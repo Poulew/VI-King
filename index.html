@@ -1106,8 +1106,8 @@ const BLD={
 };
 const ACTN={
  ship:{n:'Drakkar',full:'Drakkar de guerre',key:'N',cost:250,need:'port',d:'Patrouille, protège vos navires et coule ceux des autres. Cliquez dessus puis sur la mer pour le déplacer.'},
- meteor:{n:'Météore',full:'Météore de Surt',key:'M',cost:500,need:'altar',d:'Ravage un rayon de 6 cases. Cliquez sur la cible.'},
- ragna:{n:'Ragnarök',full:'Ragnarök',key:'R',cost:1600,need:'altar',d:'Ravage un rayon de 11 cases. Cliquez sur la cible.'},
+ meteor:{n:'Météore',full:'Météore de Surt',key:'M',cost:500,need:'altar',d:'Ravage un rayon de 6 cases et tue une part des troupes des clans touchés. Cliquez sur la cible.'},
+ ragna:{n:'Ragnarök',full:'Ragnarök',key:'R',cost:1600,need:'altar',d:'Ravage un rayon de 11 cases et anéantit près de la moitié des troupes des clans touchés. Cliquez sur la cible.'},
 };
 const bName=k=>(BLD[k]||ACTN[k]).full||(BLD[k]||ACTN[k]).n;
 const bCount=(n,type)=>{let k=0;for(const b of G.bld)if(b.type===type&&G.owner[b.t]===n.id)k++;return k};
@@ -1229,7 +1229,7 @@ function tradeTick(dt){
       const wo=G.nations[G.owner[m.ward.t]];if(m.owner===0||G.owner[m.ward.t]===0)log((G.owner[m.ward.t]===0?'Votre Pierre de garde':'La Pierre de garde de '+(wo?wo.name:'?'))+' brise un météore en plein vol !',G.owner[m.ward.t]===0?'good':'bad')}
     else if(m.t>=m.dur){m.dead=true;impact(m)}}
   G.meteors=G.meteors.filter(m=>!m.dead);
-  G.fx=G.fx.filter(f=>G.time-f.t<1.2);
+  G.fx=G.fx.filter(f=>G.time-f.t<(f.txt?2.2:1.2));
 }
 function launchMeteor(n,t,kind){
   const alts=G.bld.filter(b=>b.type==='altar'&&G.owner[b.t]===n.id);
@@ -1249,6 +1249,10 @@ function launchMeteor(n,t,kind){
   if(n.player)log((kind==='ragna'?'Le Ragnarök':'Le Météore de Surt')+' est invoqué !','good');
   return true;
 }
+// part des troupes détruites : un coup franc dès que le souffle touche un clan, plus la part de ses terres rasées
+function meteorLoss(D,k,kind,own){const fr=k/Math.max(1,D.tiles);
+  const base=own?0:(kind==='ragna'?.45:.22)*Math.min(1,k/(kind==='ragna'?40:15));
+  return Math.min(.9,base+fr*.9)}
 function impact(m){
   const W=G.W,H=G.H,lost=new Map(),before=new Map();
   for(let y=Math.max(0,Math.floor(m.ty-m.r));y<=Math.min(H-1,Math.ceil(m.ty+m.r));y++)for(let x=Math.max(0,Math.floor(m.tx-m.r));x<=Math.min(W-1,Math.ceil(m.tx+m.r));x++){
@@ -1256,16 +1260,26 @@ function impact(m){
     G.scorch[i]=G.time+30;const o=G.owner[i];
     const b=G.bAt.get(i);if(b){G.bld.splice(G.bld.indexOf(b),1);G.bAt.delete(i)}
     if(o>=0){if(!before.has(o))before.set(o,G.nations[o].tiles);lost.set(o,(lost.get(o)||0)+1);neutralize(i)}}
-  for(const[o,k]of lost){const D=G.nations[o];if(!D.alive)continue;D.troops*=1-Math.min(.8,k/Math.max(1,before.get(o))*.9);
+  const dead=new Map();
+  for(const[o,k]of lost){const D=G.nations[o];if(!D.alive)continue;
+    const f=meteorLoss({tiles:before.get(o)},k,m.kind,o===m.owner);let d=D.troops*f;D.troops-=D.troops*f;
+    // les armées en marche et les bateaux du clan frappé périssent aussi
+    for(const a of G.attacks)if(!a.dead&&a.att===o){d+=a.troops*f;a.troops*=1-f}
+    for(const b of G.boats)if(b.owner===o){d+=b.troops*f;b.troops*=1-f}
+    dead.set(o,d);
     if(o!==m.owner){D.trust=0;if(allied(o,m.owner)){if(m.owner===0)breakAlliance(D);else{const x=allied(o,m.owner);G.allies.splice(G.allies.indexOf(x),1)}}}}
   for(const n of G.nations)if(!n.player&&n.alive&&!lost.has(n.id))n.trust=Math.max(0,n.trust-(m.owner===0?8:0));
   for(const mb of G.mobs)if((mb.x-m.tx)**2+(mb.y-m.ty)**2<=m.r*m.r)mb.dead=true;
   G.mobs=G.mobs.filter(x=>!x.dead);
   for(const l of G.lairs)if(l.alive&&(l.x+.5-m.tx)**2+(l.y+.5-m.ty)**2<=m.r*m.r)destroyLair(l,G.nations[m.owner]);
   G.ships=G.ships.filter(u=>(u.x-m.tx)**2+(u.y-m.ty)**2>m.r*m.r*.5);
+  G.boats=G.boats.filter(b=>{const p=b.path[Math.min(b.path.length-1,b.k|0)];if(p==null)return true;const bx=p%W+.5,by=(p/W|0)+.5;
+    if((bx-m.tx)**2+(by-m.ty)**2>m.r*m.r)return true;dead.set(b.owner,(dead.get(b.owner)||0)+b.troops);return false});
+  for(const[o,d]of dead)if(d>=1)G.fx.push({x:G.nations[o].lx+.5,y:G.nations[o].ly+.5,r:0,t:G.time,col:'255,90,60',txt:'−'+fmt(d)});
   G.fx.push({x:m.tx,y:m.ty,r:m.r,t:G.time,col:'255,140,40'});sfx('boom');
-  const hit=[...lost.keys()].filter(o=>o!==m.owner).map(o=>G.nations[o].name);
-  if(m.owner===0&&hit.length)log('Impact ! '+hit.slice(0,3).join(', ')+' perd'+(hit.length>1?'ent':'')+' des terres et des troupes.','good');
+  const hit=[...dead.keys()].filter(o=>o!==m.owner&&dead.get(o)>=1).sort((a,b)=>dead.get(b)-dead.get(a)).map(o=>G.nations[o].name+' −'+fmt(dead.get(o))+' troupes');
+  if(m.owner===0&&hit.length)log('Impact ! '+hit.slice(0,3).join(', ')+'.','good');
+  if(m.owner!==0&&dead.get(0)>=1)log('Le feu de Surt vous coûte '+fmt(dead.get(0))+' troupes.','bad');
 }
 
 /* ---------- MONSTRES ---------- */
@@ -1785,7 +1799,9 @@ function render(){
   for(const m of G.meteors){const f=Math.min(1,m.t/m.dur),x=ox+(m.sx+(m.tx-m.sx)*f)*S,y=oy+(m.sy+(m.ty-m.sy)*f)*S-Math.sin(f*Math.PI)*80;
     ctx.save();ctx.setLineDash([5,4]);ctx.strokeStyle='rgba(255,90,40,.85)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(ox+m.tx*S,oy+m.ty*S,m.r*S,0,7);ctx.stroke();ctx.restore();
     const g=ctx.createRadialGradient(x,y,0,x,y,m.kind==='ragna'?22:14);g.addColorStop(0,'#fff6c0');g.addColorStop(.4,'#ff9a2a');g.addColorStop(1,'rgba(255,60,0,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,m.kind==='ragna'?22:14,0,7);ctx.fill()}
-  for(const f of G.fx){const k=(G.time-f.t)/1.2;const R=f.r*S*(.4+k);const g=ctx.createRadialGradient(ox+f.x*S,oy+f.y*S,0,ox+f.x*S,oy+f.y*S,R);
+  for(const f of G.fx){if(f.txt){const k=(G.time-f.t)/2.2,x=ox+f.x*S,y=oy+f.y*S-12-k*28*UIS;ctx.save();ctx.globalAlpha=Math.min(1,(1-k)*2);
+    ctx.font=`800 ${18*UIS}px "Alegreya Sans",sans-serif`;ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='rgba(0,0,0,.8)';ctx.strokeText(f.txt,x,y);ctx.fillStyle=`rgb(${f.col})`;ctx.fillText(f.txt,x,y);ctx.restore();continue}
+    const k=(G.time-f.t)/1.2;const R=f.r*S*(.4+k);const g=ctx.createRadialGradient(ox+f.x*S,oy+f.y*S,0,ox+f.x*S,oy+f.y*S,R);
     g.addColorStop(0,`rgba(255,255,220,${.9*(1-k)})`);g.addColorStop(.5,`rgba(${f.col},${.7*(1-k)})`);g.addColorStop(1,`rgba(${f.col},0)`);ctx.fillStyle=g;ctx.beginPath();ctx.arc(ox+f.x*S,oy+f.y*S,R,0,7);ctx.fill()}
   // bateaux
   for(const b of G.boats){const n=ns[b.owner];const k=Math.min(b.path.length-1,b.k),i0=Math.floor(k),i1=Math.min(b.path.length-1,i0+1),f=k-i0;
@@ -1867,8 +1883,8 @@ function drawPreview(){
     ctx.fillStyle=g;ctx.beginPath();ctx.arc(X(hx),Y(hy),r*S,0,7);ctx.fill();
     ctx.strokeStyle=`rgba(255,110,40,${pulse})`;ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(X(hx),Y(hy),r*S,0,7);ctx.stroke();
     if(ward){ctx.strokeStyle='#8fe3ff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(X(ward.t%W+.5),Y((ward.t/W|0)+.5),S*2.5,0,7);ctx.stroke()}
-    const hit=[...cnt].sort((a,b)=>b[1]-a[1]).slice(0,3).map(([o,k])=>G.nations[o].name+' '+k);
-    hv.classList.remove('hidden');hv.textContent=(G.build==='ragna'?'Ragnarök':'Météore')+' · rayon '+Math.round(r)+' · '+(hit.length?hit.join(', '):'aucune case ennemie')+(mine?' · ⚠ '+mine+' de vos cases':'')+(ward?' · ⚠ Pierre de garde : risque d’être dévié':'');
+    const hit=[...cnt].map(([o,k])=>[o,G.nations[o].troops*meteorLoss(G.nations[o],k,G.build,false)]).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([o,d])=>G.nations[o].name+' ≈ −'+fmt(d));
+    hv.classList.remove('hidden');hv.textContent=(G.build==='ragna'?'Ragnarök':'Météore')+' · rayon '+Math.round(r)+' · '+(hit.length?'troupes : '+hit.join(', '):'aucune case ennemie')+(mine?' · ⚠ '+mine+' de vos cases':'')+(ward?' · ⚠ Pierre de garde : risque d’être dévié':'');
   }else if(BLD[G.build]){
     const ok=canBuild(P,t,G.build);const s=S*1.6;
     ctx.strokeStyle=ok?'rgba(140,255,150,.95)':'rgba(255,80,70,.95)';ctx.fillStyle=ok?'rgba(140,255,150,.25)':'rgba(255,80,70,.2)';ctx.lineWidth=2;
