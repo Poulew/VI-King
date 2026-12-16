@@ -297,7 +297,7 @@ body.rm .pc::after{display:none}body.rm button{transform:none!important}
   --grain:linear-gradient(transparent,transparent);
   --rv:#f2d48c 0 1.3px,#7a5a2a 2px,#2a1c0e 2.6px,transparent 3.1px;
   --rivets:radial-gradient(circle at 7px 7px,var(--rv)),radial-gradient(circle at calc(100% - 7px) 7px,var(--rv)),radial-gradient(circle at 7px calc(100% - 7px),var(--rv)),radial-gradient(circle at calc(100% - 7px) calc(100% - 7px),var(--rv));
-  --wood:var(--grain),linear-gradient(178deg,rgba(46,32,20,.96),rgba(22,15,10,.96));
+  --wood:radial-gradient(ellipse 120% 90% at 50% 0%,rgba(255,190,110,.07),transparent 60%),linear-gradient(180deg,rgba(28,22,17,.9),rgba(12,9,7,.93));
   --panel:var(--rivets),var(--wood);
   --frame:inset 0 1px 0 rgba(255,214,140,.16),inset 0 0 16px rgba(0,0,0,.6),0 0 0 1px var(--bronze),0 0 0 2px #120c07,0 0 0 3px rgba(201,162,90,.25),0 8px 18px rgba(0,0,0,.6);
   --slotsh:inset 0 2px 5px rgba(0,0,0,.95),inset 0 0 0 1px var(--slotb),0 1px 0 rgba(255,214,140,.08);
@@ -317,7 +317,7 @@ button.main:hover:not(:disabled){color:#fff3d0!important;box-shadow:inset 0 1px 
 button.on{color:var(--good)!important;box-shadow:inset 0 1px 0 rgba(200,255,170,.12),inset 0 0 10px rgba(80,140,40,.25),0 0 0 1px #6f8f4e,0 0 0 2px #120c07,0 3px 6px rgba(0,0,0,.5)!important}
 
 /* --- panneaux --- */
-.stat,#h-obj,.ratio,#board,#atk .ar,#hover,#spawnbar,#ctx,#offer,#tip,.how div,.plaque,#side,.res div,.pi{background:var(--panel)!important;border:0!important;box-shadow:var(--frame)!important;border-radius:2px!important;color:var(--cream)}
+.stat,#h-obj,.ratio,#board,#atk .ar,#hover,#spawnbar,#ctx,#offer,#tip,.how div,.plaque,#side,.res div,.pi{-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);background:var(--panel)!important;border:0!important;box-shadow:var(--frame)!important;border-radius:2px!important;color:var(--cream)}
 .plaque .stat{box-shadow:none!important;background:none!important}
 .plaque{padding:0 6px!important;margin:3px}.plaque::before,.plaque::after{display:none}
 #h-obj{margin:3px}
@@ -443,7 +443,7 @@ button.on{color:var(--good)!important;box-shadow:inset 0 1px 0 rgba(200,255,170,
 .res b{font-size:calc(24px*var(--uis))!important;line-height:1;color:var(--cream)}
 .pi{box-shadow:var(--frame),inset 3px 0 0 var(--c)!important}
 .legend i{display:inline-grid!important;place-items:center;vertical-align:-4px;color:var(--amber)!important}.legend i .bi{width:16px;height:16px;margin:0}
-#mapwrap{background:radial-gradient(ellipse at 50% 0%,rgba(192,57,43,.2),transparent 45%),radial-gradient(ellipse at 50% 100%,rgba(143,203,216,.08),transparent 55%),var(--grain),#120d09!important}
+#mapwrap{background:radial-gradient(ellipse at 50% 0%,rgba(192,57,43,.18),transparent 45%),radial-gradient(ellipse at 50% 100%,rgba(143,203,216,.08),transparent 55%),radial-gradient(ellipse at 50% 50%,#17130f,#0a0806 80%)!important}
 .node{border-radius:50%!important;height:56px!important;width:56px!important;margin:-28px 0 0 -28px!important;background:radial-gradient(circle at 50% 35%,#2a3644,#121a22)!important;border:0!important;color:var(--t)!important;
   box-shadow:inset 0 2px 5px rgba(0,0,0,.8),0 0 0 2px var(--bronze),0 0 0 3px #0b0806,0 4px 10px rgba(0,0,0,.6)!important}
 .node .bi{width:26px;height:26px;margin:0;filter:drop-shadow(0 2px 2px #000)}
@@ -1172,11 +1172,11 @@ function drawShield(c,n,x,y,h){c.save();c.translate(x-h/2,y-h/2);c.scale(h/24,h/
 const svgPaths=(I,col)=>(I.f?`<path d="${I.f}" fill="${col}" fill-rule="evenodd"/>`:'')+(I.s?`<path d="${I.s}" fill="none" stroke="${col}" stroke-width="${I.w||2}" stroke-linecap="round" stroke-linejoin="round"/>`:'');
 const svgIcon=(k,cls)=>`<svg class="${cls||'bi'}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${svgPaths(ICON[k],'currentColor')}</svg>`;
 // texture de bois fumé, générée une fois, raccordable sans couture
-(function woodGrain(){try{const W=512,H=256,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');let r=3;const R=()=>(r=(r*9301+49297)%233280)/233280;
+const woodGrain=(function(){try{const W=512,H=256,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');let r=3;const R=()=>(r=(r*9301+49297)%233280)/233280;
   for(let i=0;i<150;i++){const y0=R()*H,k=1+Math.floor(R()*3),ph=R()*6.283,am=1+R()*5,lw=.4+R()*1.8,lt=R()<.45;g.strokeStyle=lt?`rgba(170,120,70,${.05+R()*.1})`:`rgba(0,0,0,${.08+R()*.2})`;g.lineWidth=lw;
     for(const off of[-H,0,H]){g.beginPath();for(let x=0;x<=W;x+=4){const y=y0+off+Math.sin(x/W*6.283*k+ph)*am;x?g.lineTo(x,y):g.moveTo(x,y)}g.stroke()}}
   for(let i=0;i<2600;i++){g.fillStyle=R()<.5?'rgba(255,220,170,.035)':'rgba(0,0,0,.08)';g.fillRect(R()*W,R()*H,1+R()*2,1)}
-  document.documentElement.style.setProperty('--grain',`url(${c.toDataURL()})`)}catch(e){}})();
+  }catch(e){}});
 function icInit(){document.querySelectorAll('[data-ic]').forEach(e=>{if(!e.querySelector(':scope>.bi'))e.insertAdjacentHTML('afterbegin',svgIcon(e.dataset.ic))})}
 function shieldSVG(n,sz){const st=n.player?'#ffe08a':n.boss||n.lord?'#d6a243':'rgba(0,0,0,.65)';
   return `<svg class="sh" width="${sz}" height="${sz}" viewBox="-1 -1 26 26" aria-hidden="true" focusable="false"><path d="${ICON.shield.f}" fill="rgb(${n.col})" stroke="${st}" stroke-width="2"/>${n.em?`<g transform="translate(12 11.3) scale(.54) translate(-12 -12)">${svgPaths(ICON[n.em],emCol(n))}</g>`:''}</svg>`}
@@ -2382,11 +2382,7 @@ let FRAME=null;
 function stoneFrame(c,x0,y0,w,h){const B=14,k=[x0,y0,w,h,dpr].join();
   if(!FRAME||FRAME.k!==k){const cv2=document.createElement('canvas'),W2=w+B*2+20,H2=h+B*2+20;cv2.width=W2*dpr;cv2.height=H2*dpr;const g=cv2.getContext('2d');g.scale(dpr,dpr);const X=10,Y=10,IW=w+B*2,IH=h+B*2;
     // bande de bois fumé
-    const gr=g.createLinearGradient(0,Y,0,Y+IH);gr.addColorStop(0,'#33241a');gr.addColorStop(1,'#1a120b');g.fillStyle=gr;g.beginPath();g.rect(X,Y,IW,IH);g.rect(X+B,Y+B,w,h);g.fill('evenodd');
-    // fil du bois (lignes le long de chaque montant)
-    let r=11;const rnd=()=>(r=(r*9301+49297)%233280)/233280;g.lineWidth=1;
-    for(let i=0;i<70;i++){const o=rnd()*B,a=.05+rnd()*.12;g.strokeStyle=rnd()<.5?`rgba(150,105,60,${a})`:`rgba(0,0,0,${a*1.6})`;
-      g.beginPath();g.moveTo(X,Y+o);g.lineTo(X+IW,Y+o+(rnd()-.5)*2);g.moveTo(X,Y+IH-o);g.lineTo(X+IW,Y+IH-o+(rnd()-.5)*2);g.moveTo(X+o,Y+B);g.lineTo(X+o+(rnd()-.5)*2,Y+IH-B);g.moveTo(X+IW-o,Y+B);g.lineTo(X+IW-o,Y+IH-B);g.stroke()}
+    const gr=g.createLinearGradient(0,Y,0,Y+IH);gr.addColorStop(0,'#211a14');gr.addColorStop(1,'#0e0b08');g.fillStyle=gr;g.beginPath();g.rect(X,Y,IW,IH);g.rect(X+B,Y+B,w,h);g.fill('evenodd');
     // filets de bronze
     g.strokeStyle='#0b0806';g.lineWidth=2;g.strokeRect(X-1,Y-1,IW+2,IH+2);g.strokeStyle='#8a6a3a';g.lineWidth=1;g.strokeRect(X+.5,Y+.5,IW-1,IH-1);
     g.strokeStyle='rgba(201,162,90,.35)';g.strokeRect(X+3.5,Y+3.5,IW-7,IH-7);
