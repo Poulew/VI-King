@@ -215,6 +215,9 @@ button.on{background:linear-gradient(#2c4436,#203528);border-color:#7fb08b}
 @keyframes unfurl{from{transform:scaleY(.05);opacity:.2}to{transform:none;opacity:1}}
 @media(prefers-reduced-motion:reduce){.cloth{animation:none}}
 @media(max-width:700px){.plaque{flex:1 1 100%;padding-left:12px}.plaque .stat{min-width:0}#hud-top .ctrls{order:2;flex:1;justify-content:flex-end}#h-obj{order:3}.spear{width:104%}.cloth{padding:34px 22px 70px}.knot{width:46px;height:46px}}
+.sh{vertical-align:-3px;margin-right:6px;flex:none;filter:drop-shadow(0 1px 1px rgba(0,0,0,.5))}
+.bi{width:16px;height:16px;vertical-align:-3px;margin-right:5px;color:#e3c27a;flex:none}
+.bb.act .bi{color:#d3a8f0}
 </style>
 </head>
 <body>
@@ -598,7 +601,7 @@ function showHelp(){
     <li>Cercle rouge sur la mer : zone de patrouille d’un drakkar ennemi, qui coule vos navires marchands. Cercle vert : vos drakkars.</li>
     <li>Cercle bleu en pointillés : portée d’une Pierre de garde, qui peut dévier les météores.</li>
     <li>En mode Météore ou Ragnarök, la zone d’impact s’affiche sous le curseur avec les cases touchées.</li>
-    <li>♛ : boss ou seigneur. ⚭ : votre allié. Triangle sombre : tanière de monstres.</li>
+    <li>Chaque peuple a son blason. Couronne sur liseré d'or : boss ou seigneur. Drapeau : vous. ⚭ : votre allié. Triangle sombre : tanière de monstres.</li>
     <li>Vos troupes se régénèrent le plus vite autour de la moitié de votre maximum : n’envoyez pas tout d’un coup.</li></ul>
   </div>`,[{l:'Fermer',main:1}]);
 }
@@ -779,11 +782,52 @@ function makeCfg(node){
   if(cfg.obj==='regicide'||boss)cfg.nAI=Math.max(2,cfg.nAI-1);
   return cfg;
 }
+// ---- icônes & blasons (boîte 24×24 : f = remplissage evenodd, s = trait) ----
+const ICON={
+ city:{f:'M2 12L12 4l10 8v9H2z M10 21v-5h4v5z'},
+ fort:{f:'M4 21V6h3v2h2V6h2v2h2V6h2v2h2V6h3v15h-6v-5h-4v5z'},
+ hall:{f:'M2 21v-9l10-7 10 7v9z M5 9L3 3l4.5 3.5z M19 9l2-6-4.5 3.5z M10 21v-5h4v5z'},
+ post:{f:'M3 11h18v9H3z M3 10a4 4 0 014-4h10a4 4 0 014 4z M11 13h2v4h-2z'},
+ port:{f:'M12 2.5a2.2 2.2 0 110 4.4 2.2 2.2 0 010-4.4z',s:'M12 7v14 M7.5 10.5h9 M4 14c0 4 3.6 7 8 7s8-3 8-7',w:2.4},
+ ward:{f:'M6 22c-1-7 0-15 6-19 6 4 7 12 6 19z M11 8h2v10h-2z M13 10.2l3-2v2.2l-3 2z'},
+ altar:{f:'M4 15h16l-2 4H6z M10 19h4v3h-4z M12 2c3 4 5 6 5 9a5 5 0 01-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-8z'},
+ ship:{f:'M2 14h20c-1 4-4 6-8 6h-4c-4 0-7-2-8-6z M11 3h2v11h-2z M13.5 4l6 8h-6z'},
+ meteor:{f:'M15 4a5 5 0 110 10 5 5 0 010-10z',s:'M3 21l8-8 M2 15l6-4 M9 22l4-6',w:2.2},
+ ragna:{f:'M12 8a4 4 0 110 8 4 4 0 010-8z',s:'M12 1v4 M12 19v4 M1 12h4 M19 12h4 M4 4l3 3 M17 17l3 3 M20 4l-3 3 M4 20l3-3',w:2.2},
+ hammer:{f:'M4 4h16v6h-6v11h-4V10H4z'},
+ axe:{f:'M11 2h2.4v20H11z M13.4 4.5c5 0 7.6 3 7.6 6.5s-2.6 6.5-7.6 6.5z'},
+ raven:{f:'M2 13c3-5 8-7 13-6l6-2-2.5 4.5c0 5-4 8.5-9 8.5l-3.5 3.5v-4.5c-2 0-3-1.5-4-4z'},
+ wolf:{f:'M3 2l6 6h6l6-6v10l-3 6-6 5-6-5-3-6z M8 11h2.6v2.4H8z M13.4 11H16v2.4h-2.6z'},
+ tree:{f:'M12 1l7.5 9h-4l5.5 7H3l5.5-7h-4z M10.8 17h2.4v6h-2.4z'},
+ sun:{f:'M12 6.5a5.5 5.5 0 110 11 5.5 5.5 0 010-11z M10.8 0h2.4v5h-2.4z M10.8 19h2.4v5h-2.4z M0 10.8h5v2.4H0z M19 10.8h5v2.4h-5z'},
+ algiz:{f:'M10.8 7h2.4v16h-2.4z M12 13.2L5 3l2-1.3 5 7.4 5-7.4 2 1.3z'},
+ knot:{s:'M12 3l8 9-8 9-8-9z M4 12h16 M12 3v18',w:2.6},
+ crown:{f:'M3 18h18v3.5H3z M3 16.5l1.6-11 4.6 5.4L12 3l2.8 7.9 4.6-5.4 1.6 11z'},
+ flag:{f:'M5 1h2.4v22H5z M7.4 2.5H20l-3.4 4.5 3.4 4.5H7.4z'},
+ dot:{f:'M12 7a5 5 0 110 10 5 5 0 010-10z'},
+ shield:{f:'M3 2h18v9c0 6-4 10-9 12C7 21 3 17 3 11z'},
+};
+const EMBL=['hammer','axe','ship','raven','wolf','tree','sun','algiz','knot'];
+const P2C=new Map();const p2=d=>{let p=P2C.get(d);if(!p){p=new Path2D(d);P2C.set(d,p)}return p};
+function drawIcon(c,k,x,y,sz,col){const I=ICON[k];if(!I)return;c.save();c.translate(x-sz/2,y-sz/2);c.scale(sz/24,sz/24);
+  if(I.f){c.fillStyle=col;c.fill(p2(I.f),'evenodd')}
+  if(I.s){c.strokeStyle=col;c.lineWidth=I.w||2;c.lineCap='round';c.lineJoin='round';c.stroke(p2(I.s))}c.restore()}
+const lum=c=>.299*c[0]+.587*c[1]+.114*c[2];
+const emCol=n=>lum(n.col)>165?'#1d1408':'#f3ecd9';
+function drawShield(c,n,x,y,h){c.save();c.translate(x-h/2,y-h/2);c.scale(h/24,h/24);const P=p2(ICON.shield.f);
+  c.fillStyle=`rgb(${n.col})`;c.fill(P);c.lineJoin='round';c.lineWidth=3.2;c.strokeStyle='rgba(0,0,0,.7)';c.stroke(P);
+  c.lineWidth=1.5;c.strokeStyle=n.player?'#ffe08a':n.boss||n.lord?'#d6a243':'rgba(255,255,255,.55)';c.stroke(P);c.restore();
+  if(n.em)drawIcon(c,n.em,x,y-h*.03,h*.54,emCol(n))}
+const svgPaths=(I,col)=>(I.f?`<path d="${I.f}" fill="${col}" fill-rule="evenodd"/>`:'')+(I.s?`<path d="${I.s}" fill="none" stroke="${col}" stroke-width="${I.w||2}" stroke-linecap="round" stroke-linejoin="round"/>`:'');
+const svgIcon=(k,cls)=>`<svg class="${cls||'bi'}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${svgPaths(ICON[k],'currentColor')}</svg>`;
+function shieldSVG(n,sz){const st=n.player?'#ffe08a':n.boss||n.lord?'#d6a243':'rgba(0,0,0,.65)';
+  return `<svg class="sh" width="${sz}" height="${sz}" viewBox="-1 -1 26 26" aria-hidden="true" focusable="false"><path d="${ICON.shield.f}" fill="rgb(${n.col})" stroke="${st}" stroke-width="2"/>${n.em?`<g transform="translate(12 11.3) scale(.54) translate(-12 -12)">${svgPaths(ICON[n.em],emCol(n))}</g>`:''}</svg>`}
 function addNation(o){
   const n=Object.assign({id:G.nations.length,troops:0,gold:80,tiles:0,max:1000,alive:true,cities:0,cx:0,cy:0,lx:0,ly:0,nb:new Map(),
     m:{growth:1,gold:1,maxT:1,defense:1,neutral:1,enemy:1,atkSpeed:1,rough:1,boatSpeed:1,boatTroops:1,boats:3},
     ai:{thresh:G.cfg.aiThresh,ratio:G.cfg.aiRatio,hate:G.cfg.hate,next:rng()*2,zoneLove:.5},trust:o.micro?60:50,askCd:0},o);
   n.pb=packRGB(n.col.map(v=>v*.45));n.pl=packRGB(n.col.map(v=>Math.min(255,v*.8+60)));
+  n.em=n.player?'flag':n.boss||n.lord?'crown':n.micro?'dot':EMBL[(G.emI=(G.emI==null?Math.floor(rng()*EMBL.length):G.emI+1))%EMBL.length];
   G.nations.push(n);return n;
 }
 const packRGB=c=>(255<<24)|((c[2]&255)<<16)|((c[1]&255)<<8)|(c[0]&255);
@@ -1396,7 +1440,7 @@ function openCtx(t,cx,cy){
   if(o<=0||G.phase!=='play'){box.classList.add('hidden');return}
   const n=G.nations[o],al=allied(0,o),P=G.nations[0];
   const pacts=G.allies.filter(x=>(x.a===o||x.b===o)&&x.a!==0&&x.b!==0).map(x=>G.nations[x.a===o?x.b:x.a].name);
-  box.innerHTML=`<h3 style="color:rgb(${n.col})">${esc(n.name)}</h3><p>${fmt(n.tiles)} cases · ${fmt(n.troops)} troupes · confiance ${Math.round(n.trust)}</p><p>${al?'Votre allié encore '+Math.ceil(al.until-G.time)+' s':'Non allié'}${pacts.length?' · allié de '+esc(pacts.join(', ')):''}</p>`;
+  box.innerHTML=`<h3 style="color:rgb(${n.col})">${shieldSVG(n,22)}${esc(n.name)}</h3><p>${fmt(n.tiles)} cases · ${fmt(n.troops)} troupes · confiance ${Math.round(n.trust)}</p><p>${al?'Votre allié encore '+Math.ceil(al.until-G.time)+' s':'Non allié'}${pacts.length?' · allié de '+esc(pacts.join(', ')):''}</p>`;
   const add=(l,f,dis)=>{const b=document.createElement('button');b.textContent=l;b.disabled=!!dis;b.onclick=()=>{box.classList.add('hidden');f()};box.appendChild(b)};
   if(!al)add('Attaquer ('+Math.round(G.ratio*100)+' %)',()=>{if(launch(0,t,P.troops*G.ratio,null)===false)log("Impossible d'atteindre cette cible.",'bad')});
   if(al)add("Rompre l'alliance (trahison)",()=>breakAlliance(n));
@@ -1725,14 +1769,8 @@ function render(){
   for(const b of G.bld){const o=owner[b.t];if(o<0)continue;const n=ns[o];const x=tx(b.t%W),y=ty(b.t/W|0),s=Math.max(o===0?5:4.2,S*(o===0?1.45:1.2));
     ctx.fillStyle='rgba(8,18,24,.62)';ctx.beginPath();ctx.arc(x,y-s*.1,s*1.55,0,7);ctx.fill();
     if(o===0){ctx.strokeStyle='rgba(255,224,138,.95)';ctx.lineWidth=1.5;ctx.stroke()}
-    ctx.fillStyle=`rgb(${n.col})`;ctx.strokeStyle='#0b1418';ctx.lineWidth=1.1;
-    if(b.type==='city'){ctx.beginPath();ctx.rect(x-s,y-s*.3,s*2,s*1.2);ctx.moveTo(x-s*1.2,y-s*.3);ctx.lineTo(x,y-s*1.3);ctx.lineTo(x+s*1.2,y-s*.3);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle='#111';ctx.fillRect(x-s*.25,y+s*.3,s*.5,s*.6)}
-    else if(b.type==='hall'){ctx.beginPath();ctx.moveTo(x-s*1.2,y+s*.8);ctx.lineTo(x-s*1.2,y);ctx.lineTo(x,y-s*1.1);ctx.lineTo(x+s*1.2,y);ctx.lineTo(x+s*1.2,y+s*.8);ctx.closePath();ctx.fill();ctx.stroke();ctx.strokeStyle='#111';ctx.beginPath();ctx.moveTo(x-s*.5,y-s*.9);ctx.lineTo(x-s*.9,y-s*1.4);ctx.moveTo(x+s*.5,y-s*.9);ctx.lineTo(x+s*.9,y-s*1.4);ctx.stroke()}
-    else if(b.type==='post'){ctx.beginPath();ctx.rect(x-s,y-s*.2,s*2,s*1.1);ctx.fill();ctx.stroke();ctx.fillStyle='#f2c14e';ctx.beginPath();ctx.moveTo(x-s*1.2,y-s*.2);ctx.lineTo(x-s*.8,y-s);ctx.lineTo(x+s*.8,y-s);ctx.lineTo(x+s*1.2,y-s*.2);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle='#111';ctx.beginPath();ctx.arc(x,y+s*.35,s*.28,0,7);ctx.fill()}
-    else if(b.type==='port'){ctx.beginPath();ctx.arc(x,y,s,0,7);ctx.fill();ctx.stroke();ctx.strokeStyle='#111';ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(x,y-s*.7);ctx.lineTo(x,y+s*.6);ctx.moveTo(x-s*.45,y-s*.3);ctx.lineTo(x+s*.45,y-s*.3);ctx.moveTo(x-s*.6,y+s*.15);ctx.quadraticCurveTo(x,y+s*.95,x+s*.6,y+s*.15);ctx.stroke()}
-    else if(b.type==='ward'){ctx.beginPath();ctx.moveTo(x-s*.55,y+s);ctx.lineTo(x-s*.45,y-s*.8);ctx.quadraticCurveTo(x,y-s*1.4,x+s*.45,y-s*.8);ctx.lineTo(x+s*.55,y+s);ctx.closePath();ctx.fill();ctx.stroke();ctx.strokeStyle=(b.wcd||0)>G.time?'#456':'#8fe3ff';ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(x,y-s*.6);ctx.lineTo(x,y+s*.6);ctx.moveTo(x,y-s*.2);ctx.lineTo(x+s*.3,y-s*.5);ctx.stroke()}
-    else if(b.type==='altar'){ctx.beginPath();ctx.rect(x-s,y+s*.1,s*2,s*.8);ctx.fill();ctx.stroke();ctx.fillStyle='#ff7a1a';ctx.beginPath();ctx.moveTo(x-s*.6,y+s*.1);ctx.quadraticCurveTo(x-s*.5,y-s*.8,x,y-s*1.4);ctx.quadraticCurveTo(x+s*.5,y-s*.8,x+s*.6,y+s*.1);ctx.closePath();ctx.fill();ctx.fillStyle='#ffd34d';ctx.beginPath();ctx.arc(x,y-s*.2,s*.25,0,7);ctx.fill()}
-    else{ctx.beginPath();ctx.moveTo(x-s*.8,y+s);ctx.lineTo(x-s*.8,y-s*.8);ctx.lineTo(x-s*.4,y-s*.8);ctx.lineTo(x-s*.4,y-s*.4);ctx.lineTo(x+s*.4-.01,y-s*.4);ctx.lineTo(x+s*.4,y-s*.8);ctx.lineTo(x+s*.8,y-s*.8);ctx.lineTo(x+s*.8,y+s);ctx.closePath();ctx.fill();ctx.stroke()}}
+    const gc=b.type==='ward'&&(b.wcd||0)>G.time?'rgba(150,170,180,.55)':n.player?'#ffe08a':`rgb(${n.col.map(v=>Math.min(255,v*.75+70)|0)})`;
+    drawIcon(ctx,b.type in ICON?b.type:'fort',x,y-s*.1,s*2.2,gc)}
   // caravanes, navires marchands, drakkars de guerre
   for(const u of G.caravans){const n=ns[u.owner];const x=ox+u.x*S,y=oy+u.y*S,s=Math.max(3,S*.8);
     ctx.fillStyle='#6b4a2a';ctx.fillRect(x-s,y-s*.6,s*2,s*1.2);ctx.fillStyle=`rgb(${n.col})`;ctx.fillRect(x-s*.5,y-s*1.2,s,s*.6)}
@@ -1770,7 +1808,7 @@ function render(){
   for(const n of ns){if(!n.alive||n.tiles<4)continue;
     const fs=(n.micro?clamp(Math.sqrt(n.tiles)*S*.16,9,13):clamp(Math.sqrt(n.tiles)*S*.22,11,24))*UIS;const x=tx(n.lx),y=ty(n.ly);
     ctx.font=`${n.boss||n.lord?'400':'800'} ${fs}px ${n.boss||n.lord?"'Uncial Antiqua',serif":"'Alegreya Sans',sans-serif"}`;ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.75)';
-    const al=!n.player&&allied(0,n.id);const nm=(n.lord||n.boss?'♛ ':'')+(al?'⚭ ':'')+n.name;ctx.strokeText(nm,x,y-fs*.45);ctx.fillStyle=n.player?'#ffe08a':al?'#a8f0b0':'#fff';ctx.fillText(nm,x,y-fs*.45);
+    const al=!n.player&&allied(0,n.id);const nm=(al?'⚭ ':'')+n.name;const sh=fs*(n.micro?1.05:1.2),tw=ctx.measureText(nm).width;const lx=x+sh*.33;drawShield(ctx,n,lx-tw/2-sh*.62,y-fs*.45,sh);ctx.font=`${n.boss||n.lord?'400':'800'} ${fs}px ${n.boss||n.lord?"'Uncial Antiqua',serif":"'Alegreya Sans',sans-serif"}`;ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.75)';ctx.strokeText(nm,lx,y-fs*.45);ctx.fillStyle=n.player?'#ffe08a':al?'#a8f0b0':'#fff';ctx.fillText(nm,lx,y-fs*.45);
     ctx.font=`600 ${fs*.85}px 'Alegreya Sans',sans-serif`;const t=fmt(n.troops);ctx.strokeText(t,x,y+fs*.55);ctx.fillText(t,x,y+fs*.55)}
   // curseur clavier
   if(G.kbd&&document.activeElement===cv){ctx.strokeStyle='rgba(255,224,138,.55)';ctx.lineWidth=2;ctx.strokeRect(ox-2,oy-2,W*S+4,H*S+4)}
@@ -1916,7 +1954,7 @@ function hud(){
     const lb=ok?fmt(c):(k==='ship'?'port requis':'autel requis');b.querySelector('small').textContent=lb;b.disabled=!ok||P.gold<c;b.classList.toggle('on',G.build===k);
     const al=(BLD[k]?(BLD[k].full||BLD[k].n):ACTN[k].n)+', '+(ok?'coût '+fmt(c)+' or':lb)+(ok&&P.gold<c?', or insuffisant':'');if(b.getAttribute('aria-label')!==al)b.setAttribute('aria-label',al)}
   const top=[...G.nations].filter(n=>n.alive&&!n.micro).sort((a,b)=>b.tiles-a.tiles).slice(0,7);
-  $('#board').innerHTML=top.map(n=>`<div><span><s style="background:rgb(${n.col})"></s>${esc(n.name)}${!n.player&&allied(0,n.id)?' <i style="color:#a8f0b0;font-style:normal">allié</i>':''}</span><span>${(n.tiles/G.land*100).toFixed(1)} %</span></div>`).join('');
+  $('#board').innerHTML=top.map(n=>`<div><span>${shieldSVG(n,15)}${esc(n.name)}${!n.player&&allied(0,n.id)?' <i style="color:#a8f0b0;font-style:normal">allié</i>':''}</span><span>${(n.tiles/G.land*100).toFixed(1)} %</span></div>`).join('');
   if(G.phase==='spawn')$('#sp-t').textContent=(G.nations[0].tiles?'Cliquez ailleurs pour changer, ou lancez la bataille.':'Cliquez sur une terre libre.')+(OPT.auto?` Départ automatique dans ${Math.ceil(G.spawnReal)} s.`:' Au clavier : flèches puis Entrée.');
   const hm=G.hover>=0&&G.phase==='play'?mobAt(G.hover):null,hl=G.hover>=0?lairAt(G.hover):null;
   if(hm||hl){$('#hover').classList.remove('hidden');const K=MOB[G.mobKind];$('#hover').textContent=hm?K.n+' · force '+fmt(hm.str)+' · cliquez pour combattre':K.lair+' · résistance '+fmt(hl.hp)+' · cliquez pour l\'assaillir'}
@@ -2007,7 +2045,7 @@ function setBuild(t){if(!G)return;if(t==='ship'){spawnWarship(G.nations[0]);retu
   document.querySelectorAll('#builds .bb').forEach(b=>{b.classList.toggle('on',G.build===b.dataset.b);b.setAttribute('aria-pressed',G.build===b.dataset.b)});
   cv.style.cursor=G.build?(ACTN[G.build]?'crosshair':'cell'):'crosshair';
   if(G.build)log(bName(G.build)+' : '+(BLD[G.build]||ACTN[G.build]).d+(BLD[G.build]?' Cliquez sur vos terres (Maj pour en poser plusieurs).':''))}
-$('#builds').innerHTML=[...Object.entries(BLD),...Object.entries(ACTN)].map(([k,b])=>`<button class="bb${ACTN[k]?' act':''}" data-b="${k}" title="${esc((b.full||b.n)+' ('+b.key+') — '+b.d)}" aria-pressed="false" aria-keyshortcuts="${b.key}"><span>${esc(b.n)}<kbd aria-hidden="true">${b.key}</kbd></span><small></small></button>`).join('');
+$('#builds').innerHTML=[...Object.entries(BLD),...Object.entries(ACTN)].map(([k,b])=>`<button class="bb${ACTN[k]?' act':''}" data-b="${k}" title="${esc((b.full||b.n)+' ('+b.key+') — '+b.d)}" aria-pressed="false" aria-keyshortcuts="${b.key}"><span>${svgIcon(k)}${esc(b.n)}<kbd aria-hidden="true">${b.key}</kbd></span><small></small></button>`).join('');
 document.querySelectorAll('#builds .bb').forEach(b=>b.onclick=()=>setBuild(b.dataset.b));
 function setSpeed(s){G.speed=s;document.querySelectorAll('[data-sp]').forEach(b=>{b.classList.toggle('on',+b.dataset.sp===s);b.setAttribute('aria-pressed',+b.dataset.sp===s)})}
 document.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>setSpeed(+b.dataset.sp));
