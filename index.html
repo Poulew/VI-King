@@ -752,11 +752,11 @@ const MODS={
  brume:{n:'Mers agitées',d:'Bateaux 40 % plus lents pour tous.'},
 };
 const BOSSES={
- jarl:{n:'Hrafnir, Jarl de Fer',style:'continent',d:"Le Jarl tient le cœur du continent derrière ses forts. Affaibli, il entre en rage.",col:[150,30,40]},
+ jarl:{n:'Hrafnir, Jarl de Fer',style:'continent',d:"Trois bannières de guerre se dressent sur ses terres : tant qu’elles tiennent, ses guerriers sont plus résistants et chargent depuis chacune d’elles. Prenez leurs cases pour les abattre. Affaibli, il entre en rage.",col:[150,30,40]},
  fenrir:{n:'Fenrir, le Loup-Monde',style:'continent',d:"Ses meutes jaillissent de tanières autour de son domaine et ne l'attaquent jamais. Rasez-les avant de le frapper : affaibli, il hurle et toutes les meutes chargent.",col:[95,82,70]},
- valk:{n:'Sigrún, Reine des Valkyries',style:'mixte',d:"Des cavalières foudroyantes : ses troupes avancent deux fois plus vite, et toutes les 25 s elle lance une chevauchée contre vous. Ses terres se défendent mal.",col:[205,205,235]},
- ran:{n:'Rán, Reine des Marées',style:'archipel',d:"Depuis son île, la reine lance sans cesse des flottes contre vous. Affaiblie, ses raids redoublent.",col:[40,60,150]},
- kraken:{n:'Le Kraken des Abysses',style:'archipel',d:"Ses tentacules arrachent régulièrement vos côtes et ses drakkars rôdent. Gardez vos bâtiments loin du rivage.",col:[70,35,100]},
+ valk:{n:'Sigrún, Reine des Valkyries',style:'mixte',d:"Ses cavalières ailées survolent terres et mers pour emporter vos bâtiments. Forts et pierres de garde les abattent au passage ; cliquez dessus pour les combattre. Ses terres se défendent mal.",col:[205,205,235]},
+ ran:{n:'Rán, Reine des Marées',style:'archipel',d:"Ses maelströms se lèvent près de vos côtes : ils engloutissent navires et flottes, et ses raids en surgissent. Détruisez-les avec vos drakkars de guerre, ou depuis la côte d’un clic. Affaiblie, la marée redouble.",col:[40,60,150]},
+ kraken:{n:'Le Kraken des Abysses',style:'archipel',d:"Ses tentacules surgissent le long de vos côtes et les broient tant qu’elles vivent. Frappez-les d’un clic ou avec vos drakkars. Gardez vos bâtiments loin du rivage.",col:[70,35,100]},
  loki:{n:'Loki le Trompeur',style:'mixte',d:"Par ses ruses, il retourne des terres autour de vos bâtiments. Affaibli, il se dédouble en illusions.",col:[30,160,140]},
  hydra:{n:'Níðhögg, le Roi-Serpent',style:'mixte',d:"Coupez-lui la moitié de son royaume et il se scindera en trois têtes. L'hiver ne le quitte jamais.",col:[60,120,40]},
  surtr:{n:'Surtr, Géant de Muspell',style:'continent',d:"Ses autels font pleuvoir le feu sur votre capitale toutes les 30 s. Pierres de garde conseillées. Affaibli, il déchaîne le Ragnarök.",col:[205,75,20]},
@@ -1288,7 +1288,7 @@ function startLevel(node){
     if(bid==='fenrir'||bid==='hel'){G.mobAvoid=lord.id}
     if(bid==='ymir'){lord.troops*=.8;G.ymirFirst=best}
     if(asc()>=6){lord.troops*=1.3;lord.m.growth*=1.3}lord.m.gold=cfg.aiGold*1.2;
-    G.bossState={peak:lord.tiles,phase:1,nextRaid:45,cd:25};
+    G.bossState={peak:lord.tiles,phase:1,nextRaid:45,cd:25};bossSetup(lord,bid);
   }
   if(cfg.obj==='regicide'){
     lord=addNation({name:'Seigneur de Vargheim',col:[120,20,30],lord:true});
@@ -1420,6 +1420,8 @@ function annexPass(){
 }
 function endAttack(a){G.nations[a.att].troops+=a.troops;a.troops=0;a.dead=true}
 function retreat(a){if(a.dead)return;G.nations[a.att].troops+=a.troops*.8;a.troops=0;a.dead=true;log('Retraite : 80 % des troupes rentrent.')}
+// le coup de grâce revient au joueur : passé la moitié de son royaume, les autres clans n'entament plus un boss
+function bossGuard(D){D.peakT=Math.max(D.peakT||0,D.tiles);const g=D.tiles<D.peakT*.5;if(g&&!G.guardMsg){G.guardMsg=1;log('Les autres clans reculent devant '+D.name.split(',')[0]+' affaibli : le coup de grâce vous revient.','good')}return g}
 function stepAttack(a,dt){
   const A=G.nations[a.att];if(!A.alive){a.dead=true;return}
   if(a.tgt>=0&&!G.nations[a.tgt].alive){endAttack(a);return}
@@ -1427,6 +1429,7 @@ function stepAttack(a,dt){
   n=Math.min(n,Math.max(1,a.heap.size*.35));
   n=Math.floor(n)+(rng()<n%1?1:0);
   const D=a.tgt>=0?G.nations[a.tgt]:null,W=G.W,N=G.N,owner=G.owner;
+  if(D&&(D.boss||D.lord)&&!A.player&&bossGuard(D)){endAttack(a);return}
   while(n>0){
     if(!a.heap.size){if(!a.rebuilt){a.rebuilt=true;buildHeap(a);if(a.heap.size)continue}endAttack(a);return}
     const t=a.heap.pop();a.inSet.delete(t);
@@ -1643,7 +1646,8 @@ function tradeTick(dt){
         if(o===0&&len>30&&rng()<.35)log((u.kind==='trade'?'Un navire marchand':'Une caravane')+' rapporte '+Math.round(g)+' or.')}}}
   // drakkars de guerre
   for(const w of G.ships){if(w.kind!=='war')continue;
-    let tgt=null,bd=49;
+    if(w.hp<w.max)for(const b of G.bld)if(b.type==='port'&&G.owner[b.t]===w.owner&&(b.t%W+.5-w.x)**2+((b.t/W|0)+.5-w.y)**2<25){w.hp=Math.min(w.max,w.hp+w.max*.05*dt);break}
+    let tgt=null,bd=w.job==='repair'?4:49;
     for(const u of G.ships)if(u!==w&&hostile(w.owner,u.owner)){const d=(u.x-w.x)**2+(u.y-w.y)**2;if(d<bd){bd=d;tgt=u}}
     for(const bt of G.boats)if(hostile(w.owner,bt.owner)){const[x,y]=uxy(bt);const d=(x-w.x)**2+(y-w.y)**2;if(d<bd){bd=d;tgt=bt;bt.x=x;bt.y=y}}
     if(tgt){steer(w,tgt.x,tgt.y,dt);
@@ -1932,10 +1936,34 @@ function openCtx(t,cx,cy){
 }
 
 /* ---------- IA ---------- */
+/* ---------- marine des bots : interception, escorte, chasse aux marchands, blocus, réparation ---------- */
+function aiNavy(n){if((n.ai.navT||0)>G.time)return;n.ai.navT=G.time+1.2;
+  const mine=G.ships.filter(u=>u.kind==='war'&&u.owner===n.id&&!u.dead);if(!mine.length)return;
+  const W=G.W,ports=G.bld.filter(b=>b.type==='port'),myP=ports.filter(b=>G.owner[b.t]===n.id),pxy=b=>[b.t%W+.5,(b.t/W|0)+.5];
+  const d2=(a,b,x,y)=>(a-x)**2+(b-y)**2,free=new Set(mine),go=(w,x,y,why)=>{w.px=x;w.py=y;w.job=why;free.delete(w)};
+  const nearest=(x,y)=>{let bw=null,bd=1e18;for(const w of free){const d=d2(w.x,w.y,x,y);if(d<bd){bd=d;bw=w}}return bw};
+  // 1. réparation : un drakkar abîmé rentre au port
+  for(const w of mine)if(w.hp<w.max*.35&&myP.length){let bp=myP[0],bd=1e18;for(const b of myP){const[x,y]=pxy(b),d=d2(w.x,w.y,x,y);if(d<bd){bd=d;bp=b}}const ww=wn(bp.t);if(ww.length){const t=ww[0];go(w,t%W+.5,(t/W|0)+.5,'repair')}}
+  // 2. interception des flottes et drakkars qui menacent nos côtes
+  const threats=[];for(const bt of G.boats)if(hostile(n.id,bt.owner)&&(bt.tgt===n.id||G.owner[bt.land]===n.id)){const[x,y]=uxy(bt);threats.push([x,y,3])}
+  for(const u of G.ships)if(u.kind==='war'&&hostile(n.id,u.owner)&&myP.some(b=>{const[x,y]=pxy(b);return d2(u.x,u.y,x,y)<400}))threats.push([u.x,u.y,2]);
+  threats.sort((a,b)=>b[2]-a[2]);for(const[x,y]of threats){const w=nearest(x,y);if(!w)break;go(w,x,y,'intercept')}
+  // 3. escorte de nos propres flottes de débarquement
+  for(const bt of G.boats)if(bt.owner===n.id&&free.size){const[x,y]=uxy(bt);const w=nearest(x,y);if(w&&d2(w.x,w.y,x,y)<900)go(w,x,y,'escort')}
+  // 4. chasse aux navires marchands ennemis, puis blocus des ports ennemis
+  const prey=G.ships.filter(u=>u.kind==='trade'&&hostile(n.id,u.owner));
+  for(const u of prey){if(!free.size)break;const w=nearest(u.x,u.y);if(w&&d2(w.x,w.y,u.x,u.y)<2500)go(w,u.x,u.y,'hunt')}
+  const foe=o=>o>=0&&hostile(n.id,o)&&G.nations[o].alive&&!G.nations[o].micro&&!(G.nations[o].player&&G.time<G.cfg.truce);
+  const eP=ports.filter(b=>foe(G.owner[b.t])).sort((a,b)=>(G.owner[b.t]===0?n.ai.hate||1:1)-(G.owner[a.t]===0?n.ai.hate||1:1));let pi=0;
+  for(const w of [...free]){
+    if(eP.length){const b=eP[pi++%eP.length],ww=wn(b.t);if(ww.length){const t=ww[(w.wa*7|0)%ww.length];const x=t%W+.5,y=(t/W|0)+.5;const ox_=(Math.cos(w.wa)*4),oy_=(Math.sin(w.wa)*4);
+      const tx=x+ox_,ty=y+oy_,ti=Math.floor(ty)*W+Math.floor(tx);go(w,tx>=0&&ty>=0&&tx<W&&ty<G.H&&!G.terrain[ti]?tx:x,tx>=0&&ty>=0&&tx<W&&ty<G.H&&!G.terrain[ti]?ty:y,'blockade');continue}}
+    // aucune cible : patrouille au large plutôt que de stagner devant le port
+    if(w.job!=='roam'||d2(w.x,w.y,w.px,w.py)<9){for(let k=0;k<30;k++){const i=ri(G.N);if(G.terrain[i])continue;const x=i%W+.5,y=(i/W|0)+.5;if(d2(x,y,n.cx,n.cy)<(Math.sqrt(n.tiles)*1.6+25)**2){go(w,x,y,'roam');break}}}}}
 function aiThink(n){
   n.ai.next=G.time+.5+rng()*1.3;
   if(n.micro){n.ai.next=G.time+2+rng()*3;const ne=n.nb.get(-1);if(ne&&n.troops>n.max*n.ai.thresh&&n.tiles<60)launch(n.id,ne.t,n.troops*n.ai.ratio,null);return}
-  aiEconomy(n);
+  aiEconomy(n);aiNavy(n);
   if(n.troops<n.max*n.ai.thresh)return;
   let act=0;for(const a of G.attacks)if(a.att===n.id&&!a.dead)act++;
   if(act>=3)return;
@@ -1946,6 +1974,7 @@ function aiThink(n){
   for(const[o,v]of n.nb){if(o<0)continue;const E=G.nations[o];if(!E.alive)continue;
     if(E.player&&G.time<G.cfg.truce)continue;
     if(allied(n.id,o))continue;
+    if((E.boss||E.lord)&&!n.player&&E.tiles<(E.peakT||E.tiles)*.5)continue;
     if(G.coal&&G.coal.has(n.id)&&G.coal.has(o))continue;
     let sc=(E.troops/(E.tiles+1)+5)*(.6+rng()*.8);
     if(allied(n.id,0)&&G.attacks.some(a=>a.att===0&&a.tgt===o))sc*=.35;if(E.player)sc/=hateP;if((E.boss||E.lord)&&!n.boss&&!n.lord)sc*=2.5;if(n.boss&&!E.player)sc*=1.8;if(E.micro)sc*=.5;if(sc<best){best=sc;pe=[o,v]}}
@@ -2007,8 +2036,10 @@ function bossTick(dt){
   case'jarl':if(weak){S.phase=2;B.m.growth*=1.4;B.ai.thresh=.35;B.ai.ratio=.4;B.ai.hate=2;banner('Le Jarl entre en rage !','Ses guerriers déferlent sur vos terres.')}break;
   case'ran':
     if(weak){S.phase=2;banner('La marée monte !','Les raids de Rán redoublent.')}
+    S.nm=(S.nm==null?6:S.nm)-dt;
+    if(S.nm<=0&&P.alive){S.nm=S.phase===1?32:20;if(G.foes.filter(f=>f.k==='mael').length<(S.phase===1?2:4)&&foeSpawn(B,'mael')){log('Un maelström de Rán se lève près de vos côtes ! Détruisez-le avec vos drakkars ou depuis la côte.','bad');if(!S.mh){S.mh=1;banner('Les maelströms de Rán','Ils engloutissent les navires et lancent ses flottes.')}}}
     S.nextRaid-=dt;
-    if(S.nextRaid<=0&&P.alive){S.nextRaid=S.phase===1?17:9;
+    if(S.nextRaid<=0&&P.alive){S.nextRaid=S.phase===1?30:16;
       for(let k=0;k<40;k++){const i=ri(G.N);if(G.owner[i]===0&&G.coast[i]){if(sendBoat(B.id,i,B.troops*.2))log('Une flotte de Rán fait voile vers vous !','bad');break}}}
     break;
   case'hydra':if(S.phase===1&&B.tiles<S.peak*.5){S.phase=2;splitBoss(B,'Tête de Níðhögg',[[30,150,60],[110,170,40]],'Le Roi-Serpent se scinde !','Trois têtes. Tranchez-les toutes.')}break;
@@ -2018,16 +2049,13 @@ function bossTick(dt){
     break;
   case'valk':
     if(weak){S.phase=2;B.ai.hate=2;banner('Le chant des Valkyries !','Les chevauchées se succèdent.')}
-    if(fire){S.cd=S.phase===1?30:17;B.troops+=B.max*.2;
-      const e=B.nb.get(0);let ok=false;
-      if(e)ok=launch(B.id,e.t,B.troops*.35,null)!==false;
-      if(!ok)for(let k=0;k<40;k++){const i=ri(G.N);if(G.owner[i]===0&&G.coast[i]){ok=sendBoat(B.id,i,B.troops*.3);break}}
-      if(ok){sfx('horn');log('Chevauchée des Valkyries ! Sigrún fond sur vos terres.','bad')}}
+    if(fire){S.cd=S.phase===1?26:16;B.troops+=B.max*.12;let k=0;for(let j=0;j<(S.phase===1?2:3);j++)if(foeSpawn(B,'rider'))k++;
+      const e=B.nb.get(0);if(e&&S.phase>=2)launch(B.id,e.t,B.troops*.25,null);
+      if(k){sfx('horn');log('Chevauchée des Valkyries ! '+k+' cavalières fondent sur vos bâtiments : forts et pierres de garde les abattent, cliquez dessus pour les combattre.','bad')}}
     break;
   case'kraken':
     if(weak){S.phase=2;banner('Le Kraken enrage !','Ses tentacules frappent sans relâche.')}
-    if(fire){S.cd=S.phase===1?28:16;
-      for(let k=0;k<80;k++){const i=ri(G.N);if(G.owner[i]===0&&G.coast[i]){krakenStrike(i);break}}}
+    if(fire){S.cd=S.phase===1?24:14;if(G.foes.filter(f=>f.k==='tent').length<(S.phase===1?3:5)&&foeSpawn(B,'tent')){log('Une tentacule du Kraken surgit près de vos côtes !','bad');if(!S.th){S.th=1;banner('Les tentacules du Kraken','Elles broient vos côtes tant qu’elles restent en vie. Frappez-les !')}}}
     break;
   case'loki':
     if(weak){S.phase=2;splitBoss(B,'Illusion de Loki',[[60,190,170]],"Loki se dédouble !","Laquelle est la vraie ? Abattez les deux.")}
@@ -2045,6 +2073,94 @@ function bossTick(dt){
     break;
   }
 }
+/* ---------- mécaniques propres aux boss : bannières (Jarl), cavalières (Valkyries), maelströms (Rán), tentacules (Kraken) ---------- */
+const FOE={banner:'Bannière de guerre',rider:'Cavalière valkyrie',mael:'Maelström',tent:'Tentacule du Kraken'};
+function foeBoss(){return G.nations.find(n=>n.boss&&n.bossKind)}
+function bossSetup(B,bid){G.foes=[];B.def0=B.m.defense;
+  if(bid==='jarl'){const W=G.W,cx=B.cap%W,cy=B.cap/W|0;
+    for(let k=0;k<3;k++){let best=-1;for(let tr=0;tr<200&&best<0;tr++){const a=k/3*Math.PI*2+1.1+(rng()-.5)*.6,r=10+rng()*5,t=Math.round(cy+Math.sin(a)*r)*W+Math.round(cx+Math.cos(a)*r);
+      if(t>=0&&t<G.N&&G.owner[t]===B.id&&G.terrain[t]&&!G.bAt.has(t))best=t}
+      if(best>=0)G.foes.push({k:'banner',t:best,x:best%W+.5,y:(best/W|0)+.5,o:B.id,next:30+k*6,hp:1,max:1,uid:++uidc})}
+    B.m.defense=B.def0*(1+.22*G.foes.length)}}
+function seaNear(c,r0,r1){const W=G.W,cx=c%W,cy=c/W|0;for(let k=0;k<60;k++){const a=rng()*6.283,r=r0+rng()*(r1-r0),x=Math.round(cx+Math.cos(a)*r),y=Math.round(cy+Math.sin(a)*r);
+  if(x<1||y<1||x>=W-1||y>=G.H-1)continue;const i=y*W+x;if(G.terrain[i])continue;if((G.foes||[]).some(f=>(f.x-x)**2+(f.y-y)**2<64))continue;return i}return -1}
+function playerCoast(){const P=G.nations[0],bs=G.bld.filter(b=>G.owner[b.t]===0&&G.coast[b.t]);if(bs.length&&rng()<.6)return pick(bs).t;
+  for(let k=0;k<300;k++){const i=ri(G.N);if(G.owner[i]===0&&G.coast[i])return i}return -1}
+function foeSpawn(B,k){const W=G.W,act=run?run.act:1;
+  if(k==='rider'){const bs=G.bld.filter(b=>G.owner[b.t]===0);let tt=bs.length?pick(bs).t:G.nations[0].ly*W+G.nations[0].lx;
+    const hp=(450+300*act)*(G.bossState.phase>=2?1.25:1);let s0=B.ly*W+B.lx;for(let q=0;q<200;q++){const i=ri(G.N);if(G.owner[i]===B.id&&(i%W-B.lx)**2+((i/W|0)-B.ly)**2>40){s0=i;break}}G.foes.push({k,x:s0%W+.5,y:(s0/W|0)+.5,tt,o:B.id,hp,max:hp,sp:5+rng(),uid:++uidc,ph:rng()*6});return true}
+  const c=playerCoast();if(c<0)return false;const i=k==='tent'?seaNear(c,1,3):seaNear(c,5,11);if(i<0)return false;
+  const hp=k==='tent'?1400+900*act:2200+1400*act;G.foes.push({k,t:i,x:i%W+.5,y:(i/W|0)+.5,o:B.id,hp,max:hp,next:G.time+(k==='tent'?5:12),uid:++uidc,born:G.time});
+  shake(.3);ring(i%W+.5,(i/W|0)+.5,8,k==='tent'?'170,110,230':'90,170,255',.9,5);sfx('splash');return true}
+function maelBoat(f,B){const W=G.W,N=G.N,prev=new Int32Array(N).fill(-2),q=new Int32Array(N);let qh=0,qt=0;prev[f.t]=-1;q[qt++]=f.t;let end=-1,land=-1;
+  while(qh<qt&&end<0){const c=q[qh++];const x=c%W;for(const j of [x>0?c-1:-1,x<W-1?c+1:-1,c-W,c+W]){if(j<0||j>=N)continue;
+    if(G.terrain[j]){if(G.owner[j]===0&&!G.blocked[j]){end=c;land=j;break}continue}if(prev[j]!==-2)continue;prev[j]=c;q[qt++]=j}}
+  if(end<0)return false;const path=[];for(let c=end;c!==-1;c=prev[c])path.push(c);path.reverse();path.push(land);
+  const tr=B.troops*.14;if(tr<50)return false;B.troops-=tr;G.boats.push({owner:B.id,troops:tr,path,k:0,land,tgt:0,uid:++uidc});return true}
+function foeHit(f,dmg,byPlayer){f.hp-=dmg;if(f.hp>0||f.dead)return;f.dead=true;const B=G.nations[f.o];
+  ring(f.x,f.y,9,'255,224,138',.8,5);burst(f.x,f.y,60,['#ffffff','#ffe08a','#9ed2df'],{sp:10,life:.9});sfx('victory');
+  if(B&&B.alive){B.troops*=f.k==='rider'?.97:.88}
+  const g=f.k==='rider'?40:90;if(byPlayer){G.nations[0].gold+=g;coinsFly(...scr(ox+f.x*scale,oy+f.y*scale),6)}
+  log(FOE[f.k]+(f.k==='rider'?' abattue':' détruit')+(byPlayer?' ! +'+g+' or.':'.'),'good')}
+function fightFoe(f){const P=G.nations[0];
+  if(!nearOwned(0,f.x,f.y,f.k==='rider'?9:8)){log(f.k==='rider'?'Cette cavalière est trop loin de vos terres.':'Trop loin de vos côtes : envoyez un drakkar de guerre.','bad');return}
+  const send=P.troops*G.ratio;if(send<5)return;const need=f.hp/.85;
+  if(send>=need){P.troops-=need;foeHit(f,f.hp+1,true)}else{P.troops-=send;foeHit(f,send*.85,true);sfx('attack');log(FOE[f.k]+' blessé'+(f.k==='rider'?'e':'')+' (reste '+fmt(f.hp)+').')}}
+function foeAt(t){if(!G.foes)return null;const W=G.W,x=t%W+.5,y=(t/W|0)+.5;let b=null,bd=7;for(const f of G.foes){if(f.k==='banner'||f.dead)continue;const d=(f.x-x)**2+(f.y-y)**2;if(d<bd){bd=d;b=f}}return b}
+function foeTick(dt){if(!G.foes||!G.foes.length)return;const W=G.W,P=G.nations[0],S=G.bossState,ph2=S.phase>=2;
+  for(const f of G.foes){if(f.dead)continue;const B=G.nations[f.o];if(!B||!B.alive){f.dead=true;continue}
+    if(f.k==='banner'){
+      if(G.owner[f.t]!==f.o){f.dead=true;B.troops*=.85;shake(.4);ring(f.x,f.y,10,'226,83,62',.8,5);burst(f.x,f.y,70,['#e2533e','#ffb23a','#2a1a10'],{sp:10,life:1});sfx('clang');
+        const left=G.foes.filter(o=>o.k==='banner'&&!o.dead).length;B.m.defense=B.def0*(left?1+.22*left:.8);
+        if(left)log('Une bannière de guerre du Jarl est tombée ! Il en reste '+left+'.','good');else banner('Le Jarl est à découvert !','Ses bannières sont tombées : sa défense s’effondre.');continue}
+      if(G.time<G.cfg.truce)continue;f.next-=dt;if(f.next<=0){f.next=ph2?14:22;B.troops+=B.max*.04;
+        const v=B.nb.get(0)||[...B.nb].filter(([o])=>o!==B.id&&(o<0||G.nations[o].alive)).map(e=>e[1])[0];if(v&&B.troops>B.max*.2){launch(B.id,v.t,B.troops*.16,{x:f.x,y:f.y});if(B.nb.get(0))log('Une bannière du Jarl sonne la charge !','bad')}}}
+    else if(f.k==='rider'){
+      if(G.owner[f.tt]!==0){const bs=G.bld.filter(b=>G.owner[b.t]===0);if(bs.length)f.tt=pick(bs).t;else if(P.alive)f.tt=P.ly*W+P.lx;else{f.dead=true;continue}}
+      const tx=f.tt%W+.5,ty=(f.tt/W|0)+.5,d=Math.hypot(tx-f.x,ty-f.y);f.ph+=dt*9;
+      // forts et pierres de garde abattent les cavalières qui survolent vos terres
+      const ti=Math.floor(f.y)*W+Math.floor(f.x);if(G.owner[ti]===0){let dmg=fortNear(ti,0)?f.max*.32:0;
+        for(const b of G.bld)if(b.type==='ward'&&G.owner[b.t]===0){const wr=bv(P,'ward','wardR');if((b.t%W+.5-f.x)**2+((b.t/W|0)+.5-f.y)**2<wr*wr){dmg+=f.max*.45;break}}
+        if(dmg)foeHit(f,dmg*dt,false)}
+      if(f.dead)continue;
+      if(d<.7){f.dead=true;const dens=P.troops/Math.max(1,P.tiles),def=(dens*8+60)*P.m.defense;
+        if(f.hp<def){P.troops=Math.max(0,P.troops-f.hp*.5);log('Vos guerriers repoussent une cavalière valkyrie.','good');ring(tx,ty,5,'255,224,138',.5,3);continue}
+        const b=G.bAt.get(f.tt);if(b){G.bld.splice(G.bld.indexOf(b),1);G.bAt.delete(f.tt)}
+        const cx=f.tt%W,cy=f.tt/W|0;let k=0;for(let y=cy-3;y<=cy+3;y++)for(let x=cx-3;x<=cx+3;x++){if(x<0||y<0||x>=W||y>=G.H||(x-cx)**2+(y-cy)**2>10)continue;const i=y*W+x;if(G.owner[i]===0&&P.tiles>k+6){capture(i,B.id);k++}}
+        P.troops=Math.max(0,P.troops-f.hp*.6);shake(.45);flashScr(.2,'230,235,255');ring(tx,ty,7,'230,235,255',.7,5);burst(tx,ty,60,['#ffffff','#dfe6ff','#ffe08a'],{sp:11,life:.9});sfx('boom');
+        log(b?'Une valkyrie fond sur votre '+BLD[b.type].n.toLowerCase()+' et l’emporte !':'Une valkyrie fond sur vos terres !','bad');stats();continue}
+      const st=Math.min(d,f.sp*dt);f.x+=(tx-f.x)/d*st;f.y+=(ty-f.y)/d*st}
+    else{ // maelström et tentacule
+      const R=f.k==='mael'?5:4;
+      for(const w of G.ships)if(w.kind==='war'&&hostile(w.owner,f.o)){const d=(w.x-f.x)**2+(w.y-f.y)**2;if(d<(R+2)**2){foeHit(f,w.dmg*6*dt,w.owner===0);if(w.owner===0)w.px=f.x,w.py=f.y;w.hp-=w.max*.025*dt;if(w.hp<=0&&!w.dead){w.dead=true;if(w.owner===0)log(FOE[f.k]+' a englouti un de vos drakkars.','bad')}}}
+      for(const u of G.ships)if(u.kind==='trade'&&hostile(u.owner,f.o)&&(u.x-f.x)**2+(u.y-f.y)**2<R*R){u.dead=true;if(u.owner===0)log(FOE[f.k]+' engloutit un de vos navires marchands.','bad')}
+      for(const bt of G.boats)if(hostile(bt.owner,f.o)){const[x,y]=uxy(bt);if((x-f.x)**2+(y-f.y)**2<R*R){bt.troops*=Math.pow(.75,dt);if(bt.owner===0&&!bt.warned){bt.warned=1;log('Votre flotte est prise dans '+(f.k==='mael'?'un maelström':'les tentacules')+' !','bad')}}}
+      if(f.dead||G.time<f.next)continue;
+      if(f.k==='mael'){f.next=G.time+(ph2?12:18);if(maelBoat(f,B))log('Une flotte de Rán surgit du maelström !','bad')}
+      else{f.next=G.time+(ph2?7:11);let c=-1,bd=30;for(let y=Math.floor(f.y)-5;y<=f.y+5;y++)for(let x=Math.floor(f.x)-5;x<=f.x+5;x++){if(x<0||y<0||x>=W||y>=G.H)continue;const i=y*W+x;if(G.owner[i]!==0)continue;const d=(x+.5-f.x)**2+(y+.5-f.y)**2;if(d<bd){bd=d;c=i}}
+        if(c>=0)krakenStrike(c);else{const c2=playerCoast(),i=c2>=0?seaNear(c2,1,3):-1;if(i>=0){f.t=i;f.x=i%W+.5;f.y=(i/W|0)+.5;f.born=G.time}}}}}
+  G.foes=G.foes.filter(f=>!f.dead)}
+function foeBar(c,x,y,w,p,col){c.fillStyle='rgba(10,8,6,.85)';c.fillRect(x-w/2-1,y-1,w+2,5);c.fillStyle=col;c.fillRect(x-w/2,y,w*clamp(p,0,1),3)}
+function drawFoes(c,S,air){if(!G.foes)return;const q=performance.now()/1000,X=x=>ox+x*S,Y=y=>oy+y*S,u=Math.max(7,S*1.4);
+  for(const f of G.foes){if((f.k==='rider')!==!!air)continue;const x=X(f.x),y=Y(f.y);c.save();
+    if(f.k==='banner'){const pu=RM?.5:.5+.5*Math.sin(q*3+f.uid);c.strokeStyle=`rgba(226,83,62,${.35+.4*pu})`;c.lineWidth=2;c.beginPath();c.arc(x,y,u*2.2+pu*3,0,7);c.stroke();const h=u*4.2,sw=RM?0:Math.sin(q*3+f.uid)*u*.35;c.fillStyle='rgba(0,0,0,.35)';c.beginPath();c.ellipse(x+u*.6,y+u*.2,u*1.3,u*.45,0,0,7);c.fill();
+      c.strokeStyle='#2a1a10';c.lineWidth=Math.max(2,u*.35);c.beginPath();c.moveTo(x,y+u*.3);c.lineTo(x,y-h);c.stroke();c.strokeStyle='#c9a25a';c.lineWidth=Math.max(1,u*.15);c.stroke();
+      c.fillStyle='#b3261e';c.strokeStyle='#1a0c08';c.lineWidth=1.5;c.beginPath();c.moveTo(x,y-h);c.quadraticCurveTo(x+u*1.4,y-h-u*.3+sw,x+u*2.8,y-h+u*.1+sw);c.lineTo(x+u*2.2,y-h+u*1.1+sw*.6);c.lineTo(x+u*2.8,y-h+u*2.1+sw);c.quadraticCurveTo(x+u*1.4,y-h+u*1.8+sw,x,y-h+u*2);c.closePath();c.fill();c.stroke();
+      drawIcon(c,'crown',x+u*1.25,y-h+u*1+sw*.5,u*1.2,'#ffe08a');c.fillStyle='#ffe08a';c.beginPath();c.arc(x,y-h,u*.3,0,7);c.fill()}
+    else if(f.k==='rider'){const tx=X(f.tt%G.W+.5),ty=Y((f.tt/G.W|0)+.5);c.setLineDash([4,5]);c.strokeStyle='rgba(230,235,255,.45)';c.lineWidth=1.5;c.beginPath();c.moveTo(x,y);c.lineTo(tx,ty);c.stroke();c.setLineDash([]);
+      c.strokeStyle='rgba(255,120,100,.8)';c.lineWidth=2;c.beginPath();c.arc(tx,ty,u*2+(RM?0:Math.sin(q*6)*2),0,7);c.stroke();
+      const fl=RM?.5:Math.sin(f.ph),r=u*1.9;const g=c.createRadialGradient(x,y,0,x,y,r*2.4);g.addColorStop(0,'rgba(230,240,255,.55)');g.addColorStop(1,'rgba(230,240,255,0)');c.fillStyle=g;c.beginPath();c.arc(x,y,r*2.4,0,7);c.fill();
+      c.fillStyle='#eef2ff';c.strokeStyle='#5a6a8a';c.lineWidth=1.2;for(const sd of[-1,1]){c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+sd*r*1.2,y-r*(1.2+fl*.6),x+sd*r*2.2,y-r*(.3+fl*.9));c.quadraticCurveTo(x+sd*r*1.3,y-r*.1,x,y+r*.25);c.fill();c.stroke()}
+      c.fillStyle='#c9a25a';c.beginPath();c.arc(x,y-r*.15,r*.42,0,7);c.fill();c.strokeStyle='#2a1a10';c.stroke();foeBar(c,x,y+r*1.1,u*3,f.hp/f.max,'#dfe6ff')}
+    else if(f.k==='mael'){const R=Math.max(30,5*S),a0=RM?0:q*2.2;const g=c.createRadialGradient(x,y,0,x,y,R);g.addColorStop(0,'rgba(2,8,20,.95)');g.addColorStop(.5,'rgba(20,60,120,.55)');g.addColorStop(1,'rgba(40,110,180,0)');c.fillStyle=g;c.beginPath();c.arc(x,y,R,0,7);c.fill();
+      c.lineCap='round';for(let k=0;k<4;k++){c.strokeStyle=`rgba(200,235,255,${.75-k*.13})`;c.lineWidth=2.4-k*.4;c.beginPath();for(let s2=0;s2<=24;s2++){const tt=s2/24,a=a0+k*1.57+tt*4.2,rr=R*(.95-tt*.8);const px=x+Math.cos(a)*rr,py=y+Math.sin(a)*rr*.8;s2?c.lineTo(px,py):c.moveTo(px,py)}c.stroke()}
+      foeBar(c,x,y+R*.85,u*4,f.hp/f.max,'#5ab0ff')}
+    else if(f.k==='tent'){const up=clamp((G.time-f.born)*1.5,0,1),h=u*5*up,sw=RM?0:Math.sin(q*2+f.uid)*u*1.2;
+      c.fillStyle='rgba(20,10,40,.45)';c.beginPath();c.ellipse(x,y,u*1.8,u*.7,0,0,7);c.fill();c.strokeStyle='rgba(200,235,255,.6)';c.lineWidth=1.5;c.beginPath();c.ellipse(x,y,u*2.2+(RM?0:Math.sin(q*4)*1.5),u*.85,0,0,7);c.stroke();
+      c.lineCap='round';for(const[lw,col]of[[u*1.5,'#2a1240'],[u*1.05,'#7a4fc0']]){c.strokeStyle=col;c.lineWidth=lw;c.beginPath();c.moveTo(x,y);c.bezierCurveTo(x+sw,y-h*.4,x-sw*.8,y-h*.75,x+sw*1.3,y-h);c.stroke()}
+      c.fillStyle='#d7b8ff';for(let k=1;k<4;k++){const tt=k/4,px=x+sw*(3*tt*(1-tt)**2*1+3*tt*tt*(1-tt)*-.8+tt**3*1.3),py=y-h*tt;c.beginPath();c.arc(px-u*.25,py,u*.18,0,7);c.fill()}
+      foeBar(c,x,y+u*1.3,u*3.5,f.hp/f.max,'#b88cff')}
+    c.restore()}}
 /* ---------- portails ---------- */
 function openPortal(B,t,r,troops,quiet){
   const W=G.W,cx=t%W,cy=t/W|0;let k=0;
@@ -2144,7 +2260,7 @@ function tick(){
   siteTick();
   evTick(dt);
   monsterTick(dt);
-  portalTick(dt);
+  portalTick(dt);foeTick(dt);
   tradeTick(dt);
   bossTick(dt);
   coalTick();
@@ -2213,7 +2329,7 @@ function resize(){
   cv.width=innerWidth*dpr;cv.height=innerHeight*dpr;
   if(!G)return;
   const ht=$('#hud-top').offsetHeight||62,hb=$('#hud-bot').offsetHeight||56;const top=ht+6,bot=hb+4;
-  $('#spawnbar').style.top=(ht+10)+'px';$('#atk').style.bottom=(hb+6)+'px';$('#log').style.bottom=(hb+8)+'px';$('#hover').style.bottom=(hb+4)+'px';
+  $('#spawnbar').style.top=(ht+10)+'px';{const bb=document.getElementById('bossbar');if(bb)bb.style.top=(ht+6)+'px';const lt=document.getElementById('loot');if(lt)lt.style.top=(ht+(G.cfg&&G.cfg.boss?64:22))+'px'}$('#atk').style.bottom=(hb+6)+'px';$('#log').style.bottom=(hb+8)+'px';$('#hover').style.bottom=(hb+4)+'px';
   scale=Math.min(innerWidth/G.W,(innerHeight-top-bot)/G.H);
   ox=(innerWidth-G.W*scale)/2;oy=top+(innerHeight>innerWidth*1.2?14:((innerHeight-top-bot)-G.H*scale)/2);
   if(!off||off.width!==G.W*SUB||off.height!==G.H*SUB){off=document.createElement('canvas');off.width=G.W*SUB;off.height=G.H*SUB;offc=off.getContext('2d');img=offc.createImageData(off.width,off.height);px=new Uint32Array(img.data.buffer);eo=new Int16Array(off.width*off.height);baseFor=null}
@@ -2317,7 +2433,7 @@ const EVT={
  storm:{n:'Tempête de Njörd',ic:'storm',d:'Des tornades balaient les terres : elles rasent les bâtiments et dispersent les clans sur leur passage.',dur:20,w:3},
  typhoon:{n:'Typhon',ic:'storm',d:'Un cyclone géant traverse la mer : il coule les navires et arrache les côtes.',dur:22,w:2.2},
  shower:{n:'Pluie de météorites',ic:'meteor',d:'Des pierres de feu tombent du ciel. Les cercles rouges marquent les impacts à venir.',dur:13,w:3},
- wrath:{n:'Colère de Thor',ic:'ragna',d:'La foudre frappe le clan le plus puissant.',dur:9,w:2.2},
+ wrath:{n:'Colère de Thor',ic:'ragna',d:'La foudre frappe au hasard les bâtiments de toute l’île. Les pierres de garde détournent les éclairs.',dur:9,w:2.2},
  aurora:{n:'Aurore boréale',ic:'sun',d:'Les dieux sourient : la croissance des troupes est multipliée par 1,6 pour tous.',dur:20,w:1.8},
  quake:{n:'Séisme',ic:'axe',d:'La terre se fend : une faille ravage tout sur son passage.',dur:8,w:2},
  frost:{n:'Grand froid',ic:'algiz',d:'Un froid mordant s’abat : croissance divisée par 2,5, attaques plus coûteuses.',dur:22,w:1.8},
@@ -2340,12 +2456,12 @@ function evStart(k){const e=EVT[k],W=G.W,H=G.H;const v={k,warn:G.time,start:G.ti
   if(k==='typhoon'){const side=ri(4),r=10;let x,y,a;if(side===0){x=-r;y=rng()*H;a=0}else if(side===1){x=W+r;y=rng()*H;a=Math.PI}else if(side===2){x=rng()*W;y=-r;a=Math.PI/2}else{x=rng()*W;y=H+r;a=-Math.PI/2}
     a+=(rng()-.5)*.6;v.d.ty={x,y,a,r,sp:(Math.hypot(W,H)+2*r)/e.dur};sfx('wind')}
   if(k==='shower'){v.d.rocks=[];const n=12+ri(6)+(G.W>170?6:0);for(let j=0;j<n;j++){const i=randLandTile(t=>rng()<.75?G.owner[t]>=0:true);if(i>=0)v.d.rocks.push({t:i,at:v.start+1.2+j*(e.dur-2)/n+rng()*.4,r:2+ri(2)})}}
-  if(k==='wrath'){const tg=G.nations.filter(n=>n.alive&&!n.micro).sort((a,b)=>b.tiles-a.tiles)[0];v.d.tg=tg?tg.id:-1;v.d.next=v.start+.4;v.d.bolts=[];
-    if(tg)log(tg.player?'Thor vous a pris pour cible : vous êtes le clan le plus puissant !':'Thor foudroie '+tg.name+', le clan le plus puissant.',tg.player?'bad':'good')}
+  if(k==='wrath'){v.d.tg=0;v.d.next=v.start+1;v.d.bolts=[];v.d.nt=wrathPick();log('Thor frappe au hasard sur toute l’île : protégez vos bâtiments avec des pierres de garde.')}
   if(k==='quake'){const i=randLandTile(t=>G.isz[G.island[t]]>300);const x0=i%W,y0=i/W|0,a=rng()*6.28,L=Math.min(W,H)*(.55+rng()*.25);const pts=[];let x=x0-Math.cos(a)*L/2,y=y0-Math.sin(a)*L/2;
     let bend=0;for(let j=0;j<=30;j++){if(x>1&&y>1&&x<W-2&&y<H-2)pts.push([x,y]);bend+=(rng()-.5)*.5;bend*=.8;const z=bend*2+(rng()-.5)*1.8;x+=Math.cos(a)*L/30-Math.sin(a)*z;y+=Math.sin(a)*L/30+Math.cos(a)*z}if(pts.length<2)pts.push([x0,y0],[x0+1,y0]);v.d.pts=pts;v.d.done=0}
   if(k==='frost'){G.winter=true;G.winterEnd=v.end;sfx('wind')}
 }
+function wrathPick(){const bs=G.bld.filter(b=>G.owner[b.t]>=0);if(bs.length&&rng()<.75)return pick(bs).t;for(let k=0;k<80;k++){const i=ri(G.N);if(G.owner[i]>=0)return i}return -1}
 function evTick(dt){
   if(G.phase!=='play')return;
   if(G.nextEv==null)G.nextEv=G.cfg.truce+18+rng()*14;
@@ -2369,9 +2485,11 @@ function evTick(dt){
       if(G.coast[j]&&G.owner[j]>=0&&G.nations[G.owner[j]].tiles>12){const b=G.bAt.get(j);if(b&&b.type==='port'&&b.t===j&&G.owner[j]===0)log('Le typhon détruit votre port.','bad');neutralize(j);G.scorch[j]=G.time+20}}}}
   if(v.k==='shower')for(const r of v.d.rocks){if(r.hit||G.time<r.at)continue;r.hit=1;const x=r.t%W+.5,y=(r.t/W|0)+.5;strikeTile(r.t,r.r,.02);
     shake(.22);ring(x,y,r.r*1.8,'255,170,80',.6,3);burst(x,y,30,FIRE,{sp:r.r*3,life:.9});burst(x,y,10,ASH,{sp:3,life:1.4,sq:1,up:2});if(Math.random()<.5)sfx('boom');G.fx.push({x,y,r:r.r,t:G.time,col:'255,140,40'})}
-  if(v.k==='wrath'&&v.d.tg>=0&&G.time>=v.d.next){const D=G.nations[v.d.tg];v.d.next=G.time+1.05;
-    if(D.alive){const bs=G.bld.filter(b=>G.owner[b.t]===D.id);let t=bs.length&&rng()<.7?pick(bs).t:-1;if(t<0)for(let k=0;k<80;k++){const i=ri(G.N);if(G.owner[i]===D.id){t=i;break}}
-      if(t>=0){const b=G.bAt.get(t);if(b){G.bld.splice(G.bld.indexOf(b),1);G.bAt.delete(t)}strikeTile(t,2,.04);const x=t%W+.5,y=(t/W|0)+.5;v.d.bolts.push({x,y,t:G.time,seed:Math.random()});
+  if(v.k==='wrath'&&G.time>=v.d.next){const t=v.d.nt;v.d.next=G.time+1.05;v.d.nt=G.time+1.05<v.end?wrathPick():-1;
+    {const W=G.W,o=t>=0?G.owner[t]:-1;let wd=null;
+      if(o>=0)for(const b of G.bld){if(b.type!=='ward'||G.owner[b.t]!==o||(b.wcd||0)>G.time)continue;const wr=bv(G.nations[o],'ward','wardR');if((b.t%W-t%W)**2+((b.t/W|0)-(t/W|0))**2<=wr*wr){wd=b;break}}
+      if(wd){wd.wcd=G.time+bv(G.nations[o],'ward','wardCd');const x=wd.t%W+.5,y=(wd.t/W|0)+.5;v.d.bolts.push({x,y,t:G.time,seed:Math.random()});ring(x,y,5,'158,210,223',.6,3);sfx('clang');if(o===0)log('Une pierre de garde détourne la foudre de Thor.','good')}
+      else if(t>=0){const b=G.bAt.get(t);if(b){G.bld.splice(G.bld.indexOf(b),1);G.bAt.delete(t);if(o===0)log('La foudre de Thor détruit votre '+BLD[b.type].n.toLowerCase()+'.','bad')}strikeTile(t,2,.04);const x=t%W+.5,y=(t/W|0)+.5;v.d.bolts.push({x,y,t:G.time,seed:Math.random()});
         flashScr(.4,'235,245,255');shake(.4);ring(x,y,6,'200,230,255',.5,4);burst(x,y,40,['#ffffff','#dff6ff','#9ed2df'],{sp:10,life:.6});sfx('boom')}}}
   if(v.k==='quake'){const f=clamp((G.time-v.start)/2.5,0,1),pts=v.d.pts,n=Math.floor(f*(pts.length-1));if(!RM)JU.tr=Math.max(JU.tr,.35);
     for(let j=v.d.done;j<n;j++){const[a,b]=pts[j],[c,d]=pts[j+1];for(let s=0;s<=6;s++){const x=Math.round(a+(c-a)*s/6),y=Math.round(b+(d-b)*s/6);if(x<1||y<1||x>=W-1||y>=G.H-1)continue;
@@ -2400,7 +2518,7 @@ function drawEvents(c,S){const v=G.ev;if(!v)return;const X=x=>ox+x*S,Y=y=>oy+y*S
   if(v.k==='quake'){const pts=v.d.pts,f=clamp((G.time-v.start)/2.5,0,1),n=f*(pts.length-1);c.save();c.lineJoin='round';c.lineCap='round';
     for(const[w,col,op]of[[Math.max(12,S*4),'rgba(255,90,20,.22)','lighter'],[Math.max(6,S*2),'rgba(30,14,8,.95)','source-over'],[Math.max(2,S*.7),`rgba(255,${130+70*Math.sin(q*8)|0},40,1)`,'lighter']]){c.globalCompositeOperation=op;c.strokeStyle=col;c.lineWidth=w;c.beginPath();for(let j=0;j<=n&&j<pts.length;j++){const[x,y]=pts[j];j?c.lineTo(X(x),Y(y)):c.moveTo(X(x),Y(y))}
       const j=Math.floor(n);if(j<pts.length-1){const u=n-j,[a,b]=pts[j],[cc,d]=pts[j+1];c.lineTo(X(a+(cc-a)*u),Y(b+(d-b)*u))}c.stroke()}c.restore()}
-  if(v.k==='wrath'){if(!on&&v.d.tg>=0){const D=G.nations[v.d.tg];if(D.alive){c.strokeStyle='rgba(200,230,255,.8)';c.lineWidth=2;c.setLineDash([3,4]);c.beginPath();c.arc(X(D.lx+.5),Y(D.ly+.5),40,0,7);c.stroke();c.setLineDash([])}}
+  if(v.k==='wrath'){if(v.d.nt>=0){const t=v.d.nt,p=1-clamp((v.d.next-G.time)/1.05,0,1),R=14+(1-p)*26;c.strokeStyle=`rgba(200,230,255,${.4+.5*p})`;c.lineWidth=2;c.setLineDash([3,4]);c.beginPath();c.arc(X(t%G.W+.5),Y((t/G.W|0)+.5),R,0,7);c.stroke();c.setLineDash([])}
     for(const b of v.d.bolts){const age=G.time-b.t;if(age>.45)continue;const x=X(b.x),y=Y(b.y);let px=x+(b.seed-.5)*80,py=oy-10;c.save();c.globalAlpha=1-age/.45;
       for(const[w,col]of[[7,'rgba(140,190,255,.5)'],[2.5,'#ffffff']]){c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(px,py);let r=b.seed*99;for(let s=1;s<=10;s++){r=(r*9301+49297)%233280;const u=s/10;c.lineTo(px+(x-px)*u+(r/233280-.5)*40*(1-u),py+(y-py)*u)}c.stroke()}c.restore()}}
 }
@@ -2559,11 +2677,12 @@ function render(){
     for(let k=0;k<4;k++){const a=(RM?0:q*(1.6+k*.35))+k*1.57;ctx.strokeStyle=k%2?'rgba(158,210,223,.85)':'rgba(190,160,255,.9)';ctx.lineWidth=2.2-k*.3;ctx.beginPath();ctx.arc(x,y,R*(.55+k*.18),a,a+2.2);ctx.stroke()}
     ctx.fillStyle='#05010f';ctx.beginPath();ctx.arc(x,y,R*.38,0,7);ctx.fill();ctx.restore();
     if(!RM&&G.phase==='play'&&!G.paused&&Math.random()<.5){const a=Math.random()*6.28,d=3+Math.random()*3;JU.parts.push({x:p.x+Math.cos(a)*d,y:p.y+Math.sin(a)*d,vx:-Math.cos(a)*d*1.4,vy:-Math.sin(a)*d*1.4,g:0,dr:0,l:.6,L:.6,c:Math.random()<.5?'#c9b6ff':'#9ed2df',s:1,sq:0,add:1})}}
-  drawEvents(ctx,S);
+  drawFoes(ctx,S);drawEvents(ctx,S);
   // aura des boss
   for(const n of ns){if(!n.alive||!n.boss||n.tiles<4)continue;const x=tx(n.lx),y=ty(n.ly),pu=RM?.5:.5+.5*Math.sin(performance.now()/300),R=Math.max(26,S*7);
     const g=ctx.createRadialGradient(x,y,R*.2,x,y,R);g.addColorStop(0,`rgba(${n.col},${.25+.15*pu})`);g.addColorStop(1,`rgba(${n.col},0)`);ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,R,0,7);ctx.fill()}
   if(!R3.on)drawNames(ctx,(a,b)=>[tx(a),ty(b)],S);
+  drawFoes(ctx,S,1);
   drawSky(ctx,jdt);
   juiceDraw(ctx,jdt);
   // curseur clavier
@@ -2765,6 +2884,7 @@ function atkPanel(){
     const nm=o=>o<0?'les terres libres':G.nations[o].name,pc=Math.round(G.ratio*100)+' %';
     for(const a of G.attacks)if(!a.dead&&a.tgt===0)rows.push({k:'c'+a.uid,c:'ar in',t:nm(a.att)+' vous attaque',n:a.troops,b:'Contre-attaquer '+pc,d:['c',a.uid],go:1});
     for(const b of G.boats)if(b.tgt===0&&b.owner!==0)rows.push({k:'i'+b.uid,c:'ar sea in',t:'Flotte de '+nm(b.owner)+' en approche',n:b.troops,b:G.ships.some(u=>u.kind==='war'&&u.owner===0)?'Envoyer un drakkar':'',d:['i',b.uid]});
+    for(const f of G.foes||[])if(f.k!=='banner'&&!f.dead&&(f.k==='rider'||nearOwned(0,f.x,f.y,8)))rows.push({k:'f'+f.uid,c:'ar in foe',t:FOE[f.k]+(f.k==='rider'?' en approche':' sur vos côtes'),n:f.hp,b:'Combattre '+pc,d:['f',f.uid]});
     for(const m of G.mobs)if(m.phase==='raid'&&m.tgt===0)rows.push({k:'m'+m.uid,c:'ar mob',t:MOB[G.mobKind].n+' ravage vos terres',n:m.str,b:'Combattre '+pc,d:['m',m.uid]});
     for(const a of G.attacks)if(!a.dead&&a.att===0)rows.push({k:'r'+a.uid,c:'ar',t:'Vous attaquez '+nm(a.tgt),n:a.troops,b:'Retraite',d:['r',a.uid]});
     for(const b of G.boats)if(b.owner===0)rows.push({k:'s'+b.uid,c:'ar sea',t:'Débarquement vers '+nm(b.tgt),n:b.troops,b:''});
@@ -2789,6 +2909,7 @@ $('#atk').addEventListener('click',e=>{
     if(t>=0&&launch(0,t,P.troops*G.ratio,null)===false)log('Impossible de contre-attaquer.','bad')}
   else if(k==='r'){const a=G.attacks.find(x=>x.uid===u);if(a)retreat(a)}
   else if(k==='m'){const m=G.mobs.find(x=>x.uid===u);if(m)fightMob(m)}
+  else if(k==='f'){const f=(G.foes||[]).find(x=>x.uid===u);if(f)fightFoe(f)}
   else if(k==='i'){const bt=G.boats.find(x=>x.uid===u);if(!bt)return;const[x,y]=uxy(bt);
     let w=null,bd=1e9;for(const s2 of G.ships)if(s2.kind==='war'&&s2.owner===0){const d=(s2.x-x)**2+(s2.y-y)**2;if(d<bd){bd=d;w=s2}}
     if(w){w.px=x;w.py=y;log('Un drakkar part intercepter la flotte.','good')}}
@@ -2882,6 +3003,7 @@ function act(e,t){
    let sel=null,bd=4;for(const u of G.ships)if(u.kind==='war'&&u.owner===0){const d=(u.x-x)**2+(u.y-y)**2;if(d<bd){bd=d;sel=u}}
    if(sel){G.selShip=sel;log('Drakkar sélectionné : cliquez sur la mer pour l\'envoyer patrouiller.');return}
    G.selShip=null}
+  const fo=foeAt(t);if(fo){fightFoe(fo);return}
   const mb=mobAt(t);if(mb){fightMob(mb);return}
   const lr=lairAt(t);if(lr){assaultLair(lr);return}
   if(!G.terrain[t]||G.owner[t]===0)return;
