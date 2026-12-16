@@ -1,0 +1,1 @@
+# roguelite-navigateur-style-openfront
