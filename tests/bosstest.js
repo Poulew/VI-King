@@ -9,7 +9,7 @@ const GAME=require('url').pathToFileURL(require('path').join(__dirname,'..','ind
   const B=window.__bdg;const out={};
   const P=['natal','tresor','pion','bast','logi','elan','mont','levee','terre','blitz','ecole','forge','hege','skald','cita'];
   const ids=IDS.split(',');
-  const act={jarl:1,fenrir:1,valk:1,ran:2,kraken:2,loki:2,hydra:3,surtr:3,hel:3};
+  const act={jarl:1,fenrir:1,valk:1,ran:2,kraken:2,loki:2,ymir:2,hydra:3,surtr:3,hel:3};
   for(const id of ids){let w=0,ts=[],logs=new Set(),cnt={};
    for(let k=0;k<K;k++){
     B.newRun();B.run.act=act[id];B.run.map=B.genActMap(act[id]);B.run.map.boss.b=id;
@@ -22,6 +22,6 @@ const GAME=require('url').pathToFileURL(require('path').join(__dirname,'..','ind
    out[id]=`${w}/${K} t=${ts.join(',')} | ${JSON.stringify(cnt)}`;
   }
   return out;
- },[K,process.env.IDS||'jarl,fenrir,valk,ran,kraken,loki,hydra,surtr,hel']);
+ },[K,process.env.IDS||'jarl,fenrir,valk,ran,kraken,loki,ymir,hydra,surtr,hel']);
  console.log(res,errs.slice(0,5));await b.close();
 })();

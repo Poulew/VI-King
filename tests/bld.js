@@ -10,10 +10,11 @@ const GAME=require('url').pathToFileURL(require('path').join(__dirname,'..','ind
    for(let i=0;i<500;i++)B.tick();
    P.gold+=20000;B.tick();
    // construire un de chaque
-   const res={};
-   for(const k of ['city','hall','post','port','ward','altar','fort']){let ok=false;
+   const res={};G.sites=G.sites.filter(x=>x.o!==0);
+   for(const k of ['city','post','port','ward','altar','fort']){let ok=false;
      const cand=[];for(let i=0;i<G.N;i++)if(G.owner[i]===0&&(k!=='port'||G.coast[i]))cand.push(i);
      for(let j=0;j<200&&!ok;j++)ok=B.build(P,cand[Math.floor(Math.random()*cand.length)],k);res[k]=ok}
+   res.sites=G.sites.filter(x=>x.o===0).length;for(let i=0;i<150;i++)B.tick();res.sitesAfter=G.sites.filter(x=>x.o===0&&['city','post','port','ward','altar','fort'].includes(x.type)).length;
    window.__bdg.stats();
    res.ship=B.spawnWarship(P);
    const e=G.nations.filter(n=>!n.player&&n.alive&&!n.micro)[0];
