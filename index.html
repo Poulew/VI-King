@@ -83,6 +83,20 @@ button.on{border-color:var(--gold);background:#2b3b22}
 .stat b{font-size:calc(19px*var(--uis));display:block;line-height:1.2}
 .stat span{font-size:calc(12px*var(--uis));color:var(--mut)}
 .stat i{position:absolute;left:0;bottom:0;height:3px;background:var(--gold)}
+.stat.army{min-width:calc(210px*var(--uis))!important;padding-top:5px;padding-bottom:6px}
+.army .lbl{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:calc(12px*var(--uis));letter-spacing:.1em;text-transform:uppercase;color:#bfb79f;font-weight:700}
+.army .lbl em{font-style:normal;letter-spacing:0;text-transform:none;font-variant-numeric:tabular-nums;color:#9fe0a8;font-size:calc(12px*var(--uis))}
+.army .lbl em.slow{color:#9ed2df}.army .lbl em.zero{color:#e8a25a}
+.army .num{display:flex;align-items:baseline;gap:6px;white-space:nowrap}
+.army .num b{font-size:calc(24px*var(--uis))!important;line-height:1.1}
+.army .num small{font-size:calc(15px*var(--uis));color:#e0d8c2;font-weight:700;font-variant-numeric:tabular-nums}
+.army .gauge{position:relative;height:8px;margin:3px 0 3px;background:rgba(0,0,0,.45);border:1px solid #3d5a64;border-radius:4px;overflow:hidden}
+.army .gauge i{position:absolute;left:0;top:0;bottom:0;height:auto;background:linear-gradient(90deg,#b8862f,#ffd36a);border-radius:3px;transition:width .25s}
+.army .gauge u{position:absolute;left:40%;width:20%;top:0;bottom:0;background:rgba(158,224,168,.18);border-left:1px dashed rgba(158,224,168,.6);border-right:1px dashed rgba(158,224,168,.6)}
+.army.full .gauge i{background:linear-gradient(90deg,#d9692a,#ffb15a)}.army.full .num b{color:#ffcf8a}
+.rsend{font-size:calc(12px*var(--uis));color:#cfc8b2;margin:0 8px 0 2px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.army .tst{display:block;font-size:calc(12px*var(--uis))!important;color:#cfc8b2!important;white-space:nowrap}
+.army.full .tst{color:#ffb878!important;font-weight:700}
 #h-obj{flex:1;min-width:220px;background:rgba(12,28,38,.88);border:1px solid var(--line);border-radius:10px;padding:5px 12px;font-size:calc(14px*var(--uis))}
 #h-obj b{color:var(--gold);font-family:'Uncial Antiqua',serif}
 #h-obj .bar{height:6px;background:#203a47;border-radius:3px;margin-top:4px;overflow:hidden}
@@ -214,7 +228,7 @@ button.on{background:linear-gradient(#2c4436,#203528);border-color:#7fb08b}
 #sc-title p.sub{font-size:calc(17px*var(--uis));color:#cfe3e8;margin:14px auto 0;max-width:30ch;line-height:1.4}
 @keyframes unfurl{from{transform:scaleY(.05);opacity:.2}to{transform:none;opacity:1}}
 @media(prefers-reduced-motion:reduce){.cloth{animation:none}}
-@media(max-width:700px){.plaque{flex:1 1 100%;padding-left:12px}.plaque .stat{min-width:0}#hud-top .ctrls{order:2;flex:1;justify-content:flex-end}#h-obj{order:3}.spear{width:104%}.cloth{padding:34px 22px 70px}.knot{width:46px;height:46px}}
+@media(max-width:700px){.stat.army{min-width:0!important;flex:2}.army .num b{font-size:calc(19px*var(--uis))!important}.plaque{flex:1 1 100%;padding-left:12px}.plaque .stat{min-width:0}#hud-top .ctrls{order:2;flex:1;justify-content:flex-end}#h-obj{order:3}.spear{width:104%}.cloth{padding:34px 22px 70px}.knot{width:46px;height:46px}}
 .sh{vertical-align:-3px;margin-right:6px;flex:none;filter:drop-shadow(0 1px 1px rgba(0,0,0,.5))}
 .bi{width:16px;height:16px;vertical-align:-3px;margin-right:5px;color:#e3c27a;flex:none}
 .bb.act .bi{color:#d3a8f0}
@@ -323,7 +337,7 @@ body.rm .pc::after{display:none}body.rm button{transform:none!important}
   <p id="cv-help" class="sr-only">Flèches : déplacer le curseur sur la carte (Maj pour aller plus vite). Entrée : agir sur la case (s'étendre, attaquer, construire). D : diplomatie. X : contre-attaquer. Chiffres 1 à 0 : part des troupes envoyées. Espace : pause. Point d'interrogation : aide.</p>
   <div id="sr" class="sr-only" aria-live="polite"></div>
   <div id="hud-top" role="region" aria-label="État de la bataille">
-    <div class="plaque"><div class="stat"><b id="h-tr">0</b><span id="h-trm">troupes</span><i id="h-tbar"></i></div>
+    <div class="plaque"><div class="stat army" id="h-army"><span class="lbl">Armée <em id="h-rate"></em></span><div class="num"><b id="h-tr">0</b><small id="h-trm"></small></div><div class="gauge" aria-hidden="true"><i id="h-tbar"></i><u title="Croissance la plus rapide vers 40–60 %"></u></div><span id="h-tst" class="tst"></span></div>
     <div class="stat"><b id="h-gold">0</b><span>or</span></div>
     <div class="stat"><b id="h-land">0 %</b><span>des terres</span></div></div>
     <div id="h-obj"></div>
@@ -345,7 +359,7 @@ body.rm .pc::after{display:none}body.rm button{transform:none!important}
   <div id="bossbanner" class="hidden"></div>
   <div id="bossbar" class="hidden" aria-hidden="true"><b></b><div class="trk"><i></i><s style="left:55%"></s><s style="left:30%"></s></div><span></span></div>
   <div id="hud-bot" role="region" aria-label="Commandes">
-    <div class="ratio">Envoyer <b id="h-ratio">30 %</b><input type="range" id="ratio" min="5" max="100" step="5" value="30" aria-label="Part des troupes envoyées"></div>
+    <div class="ratio">Envoyer <b id="h-ratio">30 %</b><span id="h-rsend" class="rsend"></span><input type="range" id="ratio" min="5" max="100" step="5" value="30" aria-label="Part des troupes envoyées"></div>
     <div id="builds" role="toolbar" aria-label="Constructions et pouvoirs"></div>
     <div id="h-pass"></div>
   </div>
@@ -361,6 +375,7 @@ const rng=Math.random;
 const ri=n=>Math.floor(rng()*n);
 const pick=a=>a[ri(a.length)];
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+const fmtA=n=>{n=Math.max(0,n);return n>=1e6?(n/1e6).toFixed(2).replace('.',',')+' M':Math.floor(n).toLocaleString('fr-FR')};
 const fmt=n=>{n=Math.max(0,n);return n>=100000?Math.round(n/1000)+'k':n>=10000?(n/1000).toFixed(1)+'k':String(Math.floor(n))};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ROMAN=['I','II','III'];
@@ -1828,7 +1843,7 @@ function tick(){
     let r=n.max*.032*n.m.growth*(1+bv(n,'city','cityGrow')*(n.cities||0))*(.12+3.4*p*(1-p));
     if(G.winter&&!(n.player&&G.mods.winterImmune))r*=.4;
     if(G.ev&&G.ev.k==='aurora'&&G.time>=G.ev.start)r*=1.6;
-    if(n.troops<n.max)n.troops=Math.min(n.max,n.troops+r*dt);else n.troops-=(n.troops-n.max)*.3*dt;
+    n.rate=n.troops<n.max?Math.min(r,(n.max-n.troops)/dt):0;if(n.troops<n.max)n.troops=Math.min(n.max,n.troops+r*dt);else n.troops-=(n.troops-n.max)*.3*dt;
     n.gold+=((1.5+n.tiles*.035+n.cities*bv(n,'city','cityGold'))*n.m.gold+((n.posts||0)*bv(n,'post','postGold')+(n.ports||0)*bv(n,'port','portGold'))*(n.player?G.mods.trade:1))*dt;
   }
   for(const a of G.attacks)if(!a.dead)stepAttack(a,dt);
@@ -2348,7 +2363,11 @@ function hud(){
   if((cvT-=1)<=0){cvT=10;const P=G.nations[0];const foes=G.nations.filter(n=>!n.player&&n.alive&&!n.micro).length;
     cv.setAttribute('aria-label','Carte de bataille. Vous tenez '+(P.tiles/G.land*100).toFixed(0)+' % des terres avec '+fmt(P.troops)+' troupes et '+fmt(P.gold)+' or. '+foes+' rivaux en vie.')}
   const P=G.nations[0],cfg=G.cfg;
-  if(G._uiG!==G){G._uiG=G;UIJ.v={};UIJ.tgt={}}uiSet('h-tr',P.troops,fmt);$('#h-trm').textContent='troupes / '+fmt(P.max);$('#h-tbar').style.width=clamp(P.troops/P.max*100,0,100)+'%';
+  if(G._uiG!==G){G._uiG=G;UIJ.v={};UIJ.tgt={}}uiSet('h-tr',P.troops,fmtA);{const pr=P.troops/P.max,rt=P.rate||0,el=$('#h-army');$('#h-trm').textContent='/ '+fmtA(P.max)+' max';{const rs=$('#h-rsend'),tx='≈ '+fmt(P.troops*G.ratio)+' troupes';if(rs.textContent!==tx)rs.textContent=tx}$('#h-tbar').style.width=clamp(pr*100,0,100)+'%';
+    const re=$('#h-rate');re.textContent=(rt>=.5?'+'+fmt(rt):'+0')+' /s';re.className=rt<.5?'zero':(pr<.3||pr>.7)?'slow':'';
+    const full=pr>=.97;el.classList.toggle('full',full);
+    $('#h-tst').textContent=full?'Armée au maximum : attaquez !':pr<.3?'Peu de troupes : croissance lente':pr<=.7?'Croissance optimale':'Bientôt plein';
+    el.title=`Troupes : ${fmt(P.troops)} sur un maximum de ${fmt(P.max)}.\nLe maximum augmente avec vos terres (+22 par case) et vos villes.\nLes troupes se régénèrent le plus vite entre 40 et 60 % du maximum ; au maximum elles ne poussent plus.`}
   uiSet('h-gold',P.gold,fmt);uiSet('h-land',P.tiles/G.land*100,v=>v.toFixed(1)+' %');
   const foes=G.nations.filter(n=>!n.player&&n.alive&&!n.micro);
   if(G._foes!=null&&foes.length<G._foes&&!RM){const o=$('#h-obj');o.classList.remove('ping');void o.offsetWidth;o.classList.add('ping')}G._foes=foes.length;
