@@ -603,7 +603,7 @@ class Heap{constructor(){this.p=[];this.v=[]}
 /* ================= SON (synthétisé, aucun fichier) ================= */
 const OPT={uis:1,thick:false,rm:false,auto:true,tips:true,seen:{}};
 try{Object.assign(OPT,JSON.parse(localStorage.getItem('bdg_opt')||'{}'))}catch(e){}
-if(OPT.relief===undefined)OPT.relief=!navigator.webdriver;
+if(OPT.relief===undefined)OPT.relief=!navigator.webdriver;if(OPT.dof===undefined)OPT.dof=true;
 function optSave(){try{localStorage.setItem('bdg_opt',JSON.stringify(OPT))}catch(e){}}
 let UIS=1,RM=false;
 function applyOpt(){UIS=OPT.uis;document.documentElement.style.setProperty('--uis',OPT.uis);RM=OPT.rm||matchMedia('(prefers-reduced-motion: reduce)').matches;document.body.classList.toggle('rm',RM);if(typeof resize==='function')setTimeout(()=>{try{resize()}catch(e){}},0)}
@@ -752,16 +752,16 @@ const MODS={
  brume:{n:'Mers agitées',d:'Bateaux 40 % plus lents pour tous.'},
 };
 const BOSSES={
- jarl:{n:'Hrafnir, Jarl de Fer',style:'continent',d:"Trois bannières de guerre se dressent sur ses terres : tant qu’elles tiennent, ses guerriers sont plus résistants et chargent depuis chacune d’elles. Prenez leurs cases pour les abattre. Affaibli, il entre en rage.",col:[150,30,40]},
- fenrir:{n:'Fenrir, le Loup-Monde',style:'continent',d:"Ses meutes jaillissent de tanières autour de son domaine et ne l'attaquent jamais. Rasez-les avant de le frapper : affaibli, il hurle et toutes les meutes chargent.",col:[95,82,70]},
- valk:{n:'Sigrún, Reine des Valkyries',style:'mixte',d:"Ses cavalières ailées survolent terres et mers pour emporter vos bâtiments. Forts et pierres de garde les abattent au passage ; cliquez dessus pour les combattre. Ses terres se défendent mal.",col:[205,205,235]},
+ jarl:{n:'Hrafnir, Jarl de Fer',style:'vallees',d:"Trois bannières de guerre se dressent sur ses terres : tant qu’elles tiennent, ses guerriers sont plus résistants et chargent depuis chacune d’elles. Prenez leurs cases pour les abattre. Affaibli, il entre en rage.",col:[150,30,40]},
+ fenrir:{n:'Fenrir, le Loup-Monde',style:'serpent',d:"Ses meutes jaillissent de tanières autour de son domaine et ne l'attaquent jamais. Rasez-les avant de le frapper : affaibli, il hurle et toutes les meutes chargent.",col:[95,82,70]},
+ valk:{n:'Sigrún, Reine des Valkyries',style:'bifrost',d:"Ses cavalières ailées survolent terres et mers pour emporter vos bâtiments. Forts et pierres de garde les abattent au passage ; cliquez dessus pour les combattre. Ses terres se défendent mal.",col:[205,205,235]},
  ran:{n:'Rán, Reine des Marées',style:'archipel',d:"Ses maelströms se lèvent près de vos côtes : ils engloutissent navires et flottes, et ses raids en surgissent. Détruisez-les avec vos drakkars de guerre, ou depuis la côte d’un clic. Affaiblie, la marée redouble.",col:[40,60,150]},
- kraken:{n:'Le Kraken des Abysses',style:'archipel',d:"Ses tentacules surgissent le long de vos côtes et les broient tant qu’elles vivent. Frappez-les d’un clic ou avec vos drakkars. Gardez vos bâtiments loin du rivage.",col:[70,35,100]},
- loki:{n:'Loki le Trompeur',style:'mixte',d:"Par ses ruses, il retourne des terres autour de vos bâtiments. Affaibli, il se dédouble en illusions.",col:[30,160,140]},
- hydra:{n:'Níðhögg, le Roi-Serpent',style:'mixte',d:"Coupez-lui la moitié de son royaume et il se scindera en trois têtes. L'hiver ne le quitte jamais.",col:[60,120,40]},
+ kraken:{n:'Le Kraken des Abysses',style:'littoral',d:"Ses tentacules surgissent le long de vos côtes et les broient tant qu’elles vivent. Frappez-les d’un clic ou avec vos drakkars. Gardez vos bâtiments loin du rivage.",col:[70,35,100]},
+ loki:{n:'Loki le Trompeur',style:'rune',d:"Par ses ruses, il retourne des terres autour de vos bâtiments. Affaibli, il se dédouble en illusions.",col:[30,160,140]},
+ hydra:{n:'Níðhögg, le Roi-Serpent',style:'ygg',d:"Coupez-lui la moitié de son royaume et il se scindera en trois têtes. L'hiver ne le quitte jamais.",col:[60,120,40]},
  surtr:{n:'Surtr, Géant de Muspell',style:'continent',d:"Ses autels font pleuvoir le feu sur votre capitale toutes les 30 s. Pierres de garde conseillées. Affaibli, il déchaîne le Ragnarök.",col:[205,75,20]},
  ymir:{n:'Ymir, Père des Géants',style:'continent',d:"Ymir n'a pas de royaume : ses géants déferlent par des portails de Jötunheim, de plus en plus près de vous. Prenez la case d'un portail pour le refermer : chacun brisé l'affaiblit.",col:[175,215,240]},
- hel:{n:'Hel, Reine des Morts',style:'mixte',d:"Un hiver sans fin. Ses draugr sortent de son royaume pour ravager vos terres, sans jamais la toucher.",col:[115,125,145]},
+ hel:{n:'Hel, Reine des Morts',style:'fleuve',d:"Un hiver sans fin. Ses draugr sortent de son royaume pour ravager vos terres, sans jamais la toucher.",col:[115,125,145]},
 };
 const BPOOL=[['jarl','fenrir','valk'],['ran','kraken','loki','ymir'],['hydra','surtr','hel','ymir']];
 function bossId(){const b=run&&run.map&&run.map.boss&&run.map.boss.b;return BOSSES[b]?b:BPOOL[clamp(run.act-1,0,2)][0]}
@@ -888,7 +888,7 @@ function showOptions(){
   const cb=(k,l,d)=>`<label><input type="checkbox" data-o="${k}"${OPT[k]?' checked':''}><span>${l}${d?`<br><small style="color:var(--mut)">${d}</small>`:''}</span></label>`;
   showModal('Options',`<div class="opt">
     <fieldset><legend>Taille du texte et de l'interface</legend><div class="seg">${r(1,'Normale')}${r(1.15,'Grande')}${r(1.3,'Très grande')}</div></fieldset>
-    <fieldset><legend>Confort visuel</legend>${cb('relief','Relief 2.5D','Plateau incliné avec montagnes en relief (écrans en paysage). Décochez pour la vue de dessus.')}${cb('thick','Frontières épaisses','Rend les limites entre peuples plus visibles.')}${cb('rm','Réduire les animations','Arrête les pulsations et défilements. Activé d’office si votre système le demande.')}</fieldset>
+    <fieldset><legend>Confort visuel</legend>${cb('relief','Relief 2.5D','Plateau incliné avec montagnes en relief (écrans en paysage). Décochez pour la vue de dessus.')}${cb('dof','Flou de profondeur (relief)','Adoucit le premier plan et le lointain, façon maquette.')}${cb('thick','Frontières épaisses','Rend les limites entre peuples plus visibles.')}${cb('rm','Réduire les animations','Arrête les pulsations et défilements. Activé d’office si votre système le demande.')}</fieldset>
     <fieldset><legend>Rythme</legend>${cb('auto','Départ automatique après 25 s','Décochez pour prendre le temps de choisir votre point de départ.')}<p style="margin:4px 0 0">La vitesse ×½ et la pause (Espace) sont toujours disponibles en bataille.</p></fieldset>
     <fieldset><legend>Aide</legend>${cb('tips','Afficher les astuces pendant les batailles')}<button type="button" id="o-reset" style="margin-top:6px">Revoir toutes les astuces</button></fieldset>
   </div>`,[{l:'Fermer',main:1}],c=>{
@@ -1064,11 +1064,52 @@ function noise2(sc,W,H){
   return(x,y)=>{const fx=x/sc,fy=y/sc,ix=fx|0,iy=fy|0,tx=fx-ix,ty=fy-iy,sx=tx*tx*(3-2*tx),sy=ty*ty*(3-2*ty);
     const a=g[iy*gw+ix],b=g[iy*gw+ix+1],c=g[(iy+1)*gw+ix],d=g[(iy+1)*gw+ix+1];return a+(b-a)*sx+(c-a)*sy+(a-b-c+d)*sx*sy}
 }
-const STYLES={continent:'Continent',mixte:'Terres morcelées',archipel:'Archipel',iles:'Îles jumelles',fjords:'Fjords',couronne:'Mer intérieure',lacs:'Pays des lacs'};
-const STYLE_D={continent:'Une grande terre d’un seul tenant.',mixte:'Quelques îles autour d’une terre principale.',archipel:'Une myriade d’îles : sans bateaux ni drakkars, point de salut.',iles:'Deux à quatre grandes îles séparées par des détroits.',fjords:'Une côte déchiquetée de bras de mer : les flottes contournent les lignes de front.',couronne:'Un anneau d’îles autour d’une mer intérieure.',lacs:'Un continent criblé de lacs qui coupent les fronts.'};
+const STYLES={continent:'Continent',mixte:'Terres morcelées',archipel:'Archipel',iles:'Îles jumelles',fjords:'Fjords',couronne:'Mer intérieure',lacs:'Pays des lacs',serpent:'Jörmungandr',rune:'Terre runique',ygg:'Yggdrasil',fleuve:'Le Grand Fleuve',bifrost:'Bifröst',vallees:'Vallées gelées',littoral:'Côte des Brumes'};
+const STYLE_D={continent:'Une grande terre d’un seul tenant.',mixte:'Quelques îles autour d’une terre principale.',archipel:'Une myriade d’îles : sans bateaux ni drakkars, point de salut.',iles:'Deux à quatre grandes îles séparées par des détroits.',fjords:'Une côte déchiquetée de bras de mer : les flottes contournent les lignes de front.',couronne:'Un anneau d’îles autour d’une mer intérieure.',lacs:'Un continent criblé de lacs qui coupent les fronts.',serpent:'Le Serpent-Monde s’étire d’un bout à l’autre de la mer : une terre longue et étroite où chaque clan n’a que deux voisins.',rune:'Une terre en forme de rune géante : ses branches sont autant de fronts étroits qui se croisent en carrefours disputés.',ygg:'L’Arbre-Monde : racines, tronc et ramures. Tenir le tronc, c’est couper l’arbre en deux.',fleuve:'Un grand fleuve coupe la terre en deux rives. Quelques gués seulement permettent de traverser sans bateau.',bifrost:'Deux terres face à face, reliées par de fins ponts de terre : les batailles se jouent sur les passages.',vallees:'Des chaînes de montagnes en longues barrières, percées de rares cols. Chaque vallée est un royaume.',littoral:'Une longue côte face au large et un chapelet d’îles : la terre d’un côté, la mer de l’autre.'};
 function pickStyle(act){const last=run&&run.lastStyle;
-  const w=act===1?{continent:3,lacs:2,fjords:2,mixte:2,iles:1.5,archipel:.6}:act===2?{archipel:3,iles:2.2,fjords:2,couronne:2,mixte:1,lacs:1}:{archipel:2,iles:2,fjords:2,couronne:2,continent:1.5,lacs:1.5,mixte:1};
+  const w=act===1?{continent:1,lacs:1,fjords:1,mixte:.8,iles:.8,archipel:.3,serpent:2,fleuve:2.2,vallees:2,littoral:1.8,rune:1.4,bifrost:1.4,ygg:1.2}:act===2?{archipel:1.4,iles:1,fjords:1,couronne:1.2,mixte:.5,lacs:.5,serpent:1.8,fleuve:1.6,vallees:1.5,littoral:2,rune:2,bifrost:2,ygg:1.8}:{archipel:1,iles:1,fjords:1,couronne:1.2,continent:.6,lacs:.6,mixte:.4,serpent:1.6,fleuve:1.5,vallees:1.6,littoral:1.6,rune:2,bifrost:2,ygg:2};
   if(last&&w[last])w[last]*=.15;let t=rng()*Object.values(w).reduce((a,b)=>a+b,0);for(const[k,v]of Object.entries(w)){t-=v;if(t<0)return k}return'continent'}
+/* ---------- cartes dessinées : formes de terre tracées par des traits épais (serpent, rune, arbre, fleuve, ponts, vallées, côte) ---------- */
+const SHAPED={serpent:1,rune:1,ygg:1,fleuve:1,bifrost:1,vallees:1,littoral:1};
+const RUNES={Fehu:[[[.3,.05],[.3,.95]],[[.3,.12],[.78,.32]],[[.3,.4],[.78,.6]]],Othala:[[[.5,.05],[.84,.38]],[[.84,.38],[.5,.7]],[[.5,.7],[.16,.38]],[[.16,.38],[.5,.05]],[[.34,.54],[.82,.95]],[[.66,.54],[.18,.95]]],
+ Dagaz:[[[.1,.1],[.1,.9]],[[.9,.1],[.9,.9]],[[.1,.1],[.9,.9]],[[.1,.9],[.9,.1]]],Hagalaz:[[[.22,.05],[.22,.95]],[[.78,.05],[.78,.95]],[[.22,.32],[.78,.68]]],
+ Algiz:[[[.5,.05],[.5,.95]],[[.5,.48],[.12,.08]],[[.5,.48],[.88,.08]]],Ingwaz:[[[.5,.06],[.9,.5]],[[.9,.5],[.5,.94]],[[.5,.94],[.1,.5]],[[.1,.5],[.5,.06]]],
+ Tiwaz:[[[.5,.05],[.5,.95]],[[.5,.06],[.1,.44]],[[.5,.06],[.9,.44]]],Sowilo:[[[.72,.05],[.22,.46]],[[.22,.46],[.78,.54]],[[.78,.54],[.28,.95]]],Mannaz:[[[.15,.05],[.15,.95]],[[.85,.05],[.85,.95]],[[.15,.08],[.85,.55]],[[.85,.08],[.15,.55]]]};
+function segD(px,py,a,b){const dx=b[0]-a[0],dy=b[1]-a[1],l=dx*dx+dy*dy||1e-9,t=clamp(((px-a[0])*dx+(py-a[1])*dy)/l,0,1);return Math.hypot(px-a[0]-t*dx,py-a[1]-t*dy)}
+function shapeOf(style,W,H){const A=W/H,P=(x,y)=>[x*A,y],S=[],D=[],add=(a,b,th,amp)=>S.push({a:P(...a),b:P(...b),th,amp:amp||1}),blob=(x,y,r)=>D.push({c:P(x,y),r}),info={};
+  const poly=(pts,th,thF)=>{for(let k=0;k<pts.length-1;k++)add(pts[k],pts[k+1],thF?thF(k/(pts.length-1)):th)};
+  let fill=null,cut=[],ridge=[];
+  if(style==='serpent'){const ph=rng()*6.28,am=.22+rng()*.08,fr=1+rng()*.5,dir=rng()<.5;const pts=[];for(let k=0;k<=30;k++){const t=k/30;pts.push([.07+.86*t,.5+am*Math.sin(t*Math.PI*2*fr+ph)])}if(dir)pts.reverse();
+    poly(pts,0,t=>.045+.055*Math.sin(Math.PI*Math.min(1,t*1.15)));const hd=pts[pts.length-1];blob(hd[0],hd[1],.1);
+    for(let k=0;k<4;k++){const t=.15+k*.22,x=.07+.86*t,y=.5-am*1.1*Math.sign(Math.sin(t*Math.PI*2*fr+ph));blob(x,clamp(y,.1,.9),.035+rng()*.02)}}
+  if(style==='rune'){const ks=Object.keys(RUNES),k=pick(ks);info.rune=k;const bw=Math.min(.9,.62/A*1.6),x0=.5-bw/2;for(const[a,b]of RUNES[k])add([x0+a[0]*bw,.06+a[1]*.88],[x0+b[0]*bw,.06+b[1]*.88],.068);
+    for(let j=0;j<5;j++)blob(rng()<.5?.06+rng()*.12:.82+rng()*.12,.1+rng()*.8,.03+rng()*.03)}
+  if(style==='ygg'){const cx=.5;add([cx,.36],[cx,.7],.085);
+    const br=[[.12,.2],[.3,.06],[.5,.04],[.7,.06],[.88,.2]];for(const b of br){const m=[(cx+b[0])/2+(rng()-.5)*.06,(.36+b[1])/2];add([cx,.38],m,.055);add(m,b,.045);blob(b[0],b[1],.07+rng()*.03)}
+    const rt=[[.15,.92],[.36,.96],[.62,.96],[.86,.9]];for(const r of rt){const m=[(cx+r[0])/2,(.7+r[1])/2+.03];add([cx,.68],m,.05);add(m,r,.035)}
+    for(const w of[[.3,.8],[.7,.8],[.5,.55]])blob(w[0],w[1],.035)}
+  if(style==='fleuve'){fill=.42;const ph=rng()*6.28,am=.15+rng()*.1,fr=.8+rng()*.6,pts=[];for(let k=0;k<=32;k++){const t=k/32;pts.push([-.02+1.04*t,.5+am*Math.sin(t*Math.PI*2*fr+ph)+(rng()-.5)*.03])}
+    const fords=[];while(fords.length<3){const k=4+ri(25);if(fords.every(f=>Math.abs(f-k)>5))fords.push(k)}
+    for(let k=0;k<pts.length-1;k++)if(!fords.includes(k))cut.push({a:P(...pts[k]),b:P(...pts[k+1]),th:.045});
+    const tk=8+ri(16),tp=pts[tk],up=rng()<.5;let q=[tp[0],tp[1]];for(let k=0;k<6;k++){const n=[q[0]+(rng()-.5)*.1,q[1]+(up?-1:1)*.07];cut.push({a:P(...q),b:P(...n),th:.026});q=n}
+    for(let j=0;j<3;j++)D.push({c:P(.15+rng()*.7,.15+rng()*.7),r:-.05})}
+  if(style==='bifrost'){const lr=true;const c1=lr?[.18,.5]:[.5,.2],c2=lr?[.82,.5]:[.5,.8];blob(c1[0],c1[1],.27);blob(c2[0],c2[1],.27);
+    const nb=2+ri(2);for(let j=0;j<nb;j++){const o=(j-(nb-1)/2)*.3,a=lr?[.3,.5+o]:[.5+o*1.3,.32],b=lr?[.7,.5+o+(rng()-.5)*.1]:[.5+o*1.3+(rng()-.5)*.1,.68],m=lr?[.5,(a[1]+b[1])/2+(rng()-.5)*.15]:[(a[0]+b[0])/2+(rng()-.5)*.15,.5];
+      add(a,m,.026,.4);add(m,b,.026,.4);blob(m[0],m[1],.04)}}
+  if(style==='vallees'){fill=.4;const a0=rng()*Math.PI,n=3+ri(2);for(let j=0;j<n;j++){const off=(j-(n-1)/2)*(.8/n)*1.15,cx=.5*A+Math.cos(a0+Math.PI/2)*off,cy=.5+Math.sin(a0+Math.PI/2)*off,L=1.2;
+      const p0=[cx-Math.cos(a0)*L,cy-Math.sin(a0)*L],gaps=[.25+rng()*.15,.6+rng()*.15];let prev=p0;const st=14;for(let k=1;k<=st;k++){const t=k/st,b=[p0[0]+Math.cos(a0)*2*L*t+(rng()-.5)*.05,p0[1]+Math.sin(a0)*2*L*t+(rng()-.5)*.05];
+      if(!gaps.some(g=>Math.abs(t-g)<.045))ridge.push({a:prev,b,th:.03});prev=b}}}
+  if(style==='littoral'){fill=.42;const side=ri(4);info.side=side;const ph=rng()*6.28;
+    info.coast=(x,y)=>{const u=x/A;let d=side===0?u-.55:side===1?.45-u:side===2?y-.55:.45-y;d+=.06*Math.sin((side<2?y:u)*9+ph);return d};
+    for(let j=0;j<7;j++){const t=.08+j*.13+(rng()-.5)*.04,dd=.18+rng()*.12;const x=side===0?.55+dd:side===1?.45-dd:t,y=side===0||side===1?t:side===2?.55+dd:.45-dd;blob(x,y,.04+rng()*.035)}}
+  return{S,D,fill,cut,ridge,info,A}}
+function shapeVal(sh,X,Y){let v=-1;for(const s of sh.S){const d=segD(X,Y,s.a,s.b);v=Math.max(v,1-d/s.th)}
+  for(const b of sh.D){if(b.r>0){const d=Math.hypot(X-b.c[0],Y-b.c[1]);v=Math.max(v,1-d/b.r)}}
+  if(sh.fill!=null){let f=sh.fill;if(sh.info.coast)f=sh.info.coast(X,Y)<0?.42:-.6;v=Math.max(v,f)}
+  for(const b of sh.D)if(b.r<0){const d=Math.hypot(X-b.c[0],Y-b.c[1]);if(d<-b.r)v=Math.min(v,-.3)}
+  for(const c of sh.cut){const d=segD(X,Y,c.a,c.b);if(d<c.th)v=Math.min(v,-.4)}
+  let r=0;for(const c of sh.ridge){const d=segD(X,Y,c.a,c.b);if(d<c.th)r=Math.max(r,1-d/c.th)}
+  return[v,r]}
 function genTerrain(W,H,style){
   const N=W*H,h=new Float32Array(N),f=new Float32Array(N),terrain=new Uint8Array(N),mt=(style==='archipel'||style==='iles')?new Float32Array(N):null;
   const o1=noise2(26,W,H),o2=noise2(13,W,H),o3=noise2(6.5,W,H),o4=noise2(3.2,W,H),q1=noise2(16,W,H),q2=noise2(5,W,H),fj=noise2(11,W,H);
@@ -1077,6 +1118,7 @@ function genTerrain(W,H,style){
   if(style==='archipel')add(10+ri(5),.1,.17,.2,.1);
   if(style==='iles')add(2+ri(3),.26,.36,.42,.18);
   const L=[];if(style==='lacs')for(let k=0;k<6+ri(4);k++)L.push({x:.18+rng()*.64,y:.18+rng()*.64,r:.06+rng()*.07});
+  const SH=SHAPED[style]?shapeOf(style,W,H):null,RG=SH?new Float32Array(N):null;
   for(let y=0,i=0;y<H;y++)for(let x=0;x<W;x++,i++){
     let v=o1(x,y)*.5+o2(x,y)*.27+o3(x,y)*.15+o4(x,y)*.08;
     const dx=(x/W-.5)*2,dy=(y/H-.5)*2,dd=dx*dx+dy*dy,ux=x/W,uy=y/H;
@@ -1084,13 +1126,16 @@ function genTerrain(W,H,style){
     else if(style==='archipel'||style==='iles'){const wx=ux+(o2(x,y)-.5)*.16,wy=uy+(o3(x,y)-.5)*.16;let m=0;for(const c of C){const d=Math.sqrt(((wx-c.x)*W/H)**2+(wy-c.y)**2)/c.r;m=Math.max(m,1-d)}v=v*.75+Math.min(.55,m)*(style==='iles'?1.1:1.3)-dd*.05}
     else if(style==='couronne'){const rr=Math.sqrt(dd);v=v*.75-Math.abs(rr-.62)*1.1+(o2(x,y)-.5)*.25}
     else if(style==='fjords'){v-=dd*.36;const r=Math.abs(fj(x,y)-.5),g=clamp((dd-.18)*2.2,0,1);if(r<.055)v-=(.055-r)*11*g}
+    else if(SH){const wx=x/H+(o2(x,y)-.5)*.07,wy=y/H+(o3(x,y)-.5)*.07,[sv,rg]=shapeVal(SH,wx,wy);v=sv+(o3(x,y)-.5)*.5+(o4(x,y)-.5)*.3+(v-.5)*.25;{const ed=Math.min(x/W,y/H,1-x/W,1-y/H);if(ed<.08)v-=(.08-ed)/.08*1.4}RG[i]=rg}
     else if(style==='lacs'){v-=dd*.4;const wx=ux+(o3(x,y)-.5)*.08,wy=uy+(o4(x,y)-.5)*.08;for(const c of L){const d=Math.sqrt(((wx-c.x)*W/H)**2+(wy-c.y)**2)/c.r;if(d<1)v-=Math.min(.5,(1-d)*1.6)*.6}}
     else v-=dd*.28;
     const e=Math.min(x,y,W-1-x,H-1-y);if(e<4)v-=(4-e)*.15;
     h[i]=v;f[i]=q1(x,y)*.6+q2(x,y)*.4;if(style==='archipel'||style==='iles')mt[i]=o1(x,y)*.55+o3(x,y)*.3+o4(x,y)*.15;
   }
   const frac={continent:.56,archipel:.34,mixte:.5,iles:.46,fjords:.5,couronne:.4,lacs:.54}[style]||.5;
-  const s=Float32Array.from(h).sort();const t=s[Math.floor(N*(1-frac))],tm=s[Math.floor(N*(1-frac*.08))];
+  const s=Float32Array.from(h).sort();let t=s[Math.floor(N*(1-frac))],tm=s[Math.floor(N*(1-frac*.08))];
+  if(SH){t=0;const lh=[];for(let i=0;i<N;i++)if(h[i]>0)lh.push(h[i]);lh.sort((a,b)=>a-b);tm=lh[Math.floor(lh.length*.95)]||1e9;
+    for(let i=0;i<N;i++)if(h[i]>0&&RG[i]>.15)h[i]=Math.max(h[i],tm+.01+RG[i]*.2)}
   let mth=1e9;if(mt){const lm=[];for(let i=0;i<N;i++)if(h[i]>t)lm.push(mt[i]);lm.sort((a,b)=>a-b);mth=lm[Math.floor(lm.length*.94)]||1e9}
   for(let i=0;i<N;i++)terrain[i]=h[i]<=t?0:(mt?mt[i]>mth:h[i]>tm)?3:f[i]>.58?2:1;
   // îles
@@ -1107,7 +1152,7 @@ function genTerrain(W,H,style){
     else c=terrain[i]===1?[116,146,80]:terrain[i]===2?[66,104,58]:(h[i]>tm+(s[N-1]-tm)*.45?[214,214,206]:[128,121,110]);
     TR[i]=Math.min(255,c[0]*k);TG[i]=Math.min(255,c[1]*k);TB[i]=Math.min(255,c[2]*k)}
   let land=0;for(let i=0;i<N;i++)if(terrain[i])land++;
-  return{terrain,island,isz,coast,TR,TG,TB,land};
+  return{terrain,island,isz,coast,TR,TG,TB,land,shape:SH?SH.info:null};
 }
 
 /* ================= NIVEAU ================= */
@@ -2200,7 +2245,7 @@ function krakenStrike(c){
   const W=G.W,cx=c%W,cy=c/W|0,P=G.nations[0];let k=0;
   for(let y=cy-3;y<=cy+3;y++)for(let x=cx-3;x<=cx+3;x++){if(x<0||y<0||x>=W||y>=G.H||(x-cx)**2+(y-cy)**2>10)continue;const i=y*W+x;if(G.owner[i]===0){neutralize(i);k++}}
   P.troops*=.96;G.fx.push({x:cx+.5,y:cy+.5,r:4,t:G.time,col:'140,80,200'});sfx('splash');sfx('growl');shake(.4);ring(cx+.5,cy+.5,6,'170,110,230',.7,5);burst(cx+.5,cy+.5,50,['#c9a8ff','#7a4fc0','#2a6f9a','#dff6ff'],{sp:9,life:1,up:3,g:6,size:1.3});
-  log('Les tentacules du Kraken arrachent vos côtes ('+k+' cases) !','bad');stats();
+  if(k&&G.time>(G.ktLog||0)){G.ktLog=G.time+20;log('Les tentacules du Kraken arrachent vos côtes ('+k+' cases) !','bad')}stats();
 }
 function lokiTrick(B){
   const W=G.W,P=G.nations[0];const bs=G.bld.filter(b=>G.owner[b.t]===0);
@@ -2923,16 +2968,33 @@ function log(text,cls){
 
 /* ================= ENTRÉES ================= */
 /* ---------- relief 2.5D : la carte 2D sert de texture à un plateau incliné (WebGL) ---------- */
-const R3={ok:null,on:false,gl:null,c:null,key:'',M:60,T:.6,D:1500,k:1,cx:0,cy:0,hg:null,hs:0};
+const R3={ok:null,on:false,gl:null,c:null,key:'',M:60,T:.72,D:1500,k:1,cx:0,cy:0,hg:null,hs:0};
 function r3init(){if(R3.ok!==null)return R3.ok;R3.ok=false;try{
   const c=document.createElement('canvas');c.id='cv3';c.setAttribute('aria-hidden','true');cv.after(c);const o=document.createElement('canvas');o.id='cvo';o.setAttribute('aria-hidden','true');c.after(o);R3.o=o;R3.oc=o.getContext('2d');
   const gl=c.getContext('webgl',{antialias:true,alpha:false,depth:false,preserveDrawingBuffer:false});if(!gl){c.remove();return false}
   const sh=(t,src)=>{const o=gl.createShader(t);gl.shaderSource(o,src);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(o));return o};
   const p=gl.createProgram();
-  gl.attachShader(p,sh(gl.VERTEX_SHADER,'attribute vec4 aP;attribute vec2 aT;attribute float aL;varying vec2 vT;varying float vL;void main(){gl_Position=aP;vT=aT;vL=aL;}'));
-  gl.attachShader(p,sh(gl.FRAGMENT_SHADER,'precision mediump float;uniform sampler2D uS;varying vec2 vT;varying float vL;void main(){vec3 c=texture2D(uS,vT).rgb;gl_FragColor=vec4(c*vL,1.);}'));
+  gl.attachShader(p,sh(gl.VERTEX_SHADER,'attribute vec4 aP;attribute vec2 aT;attribute float aL;attribute float aW;varying vec2 vT;varying float vL;varying float vW;void main(){gl_Position=aP;vT=aT;vL=aL;vW=aW;}'));
+  gl.attachShader(p,sh(gl.FRAGMENT_SHADER,`precision mediump float;uniform sampler2D uS;uniform float uTime;uniform vec2 uRes;uniform float uDof;varying vec2 vT;varying float vL;varying float vW;
+float hs(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1.,0.)),f.x),mix(hs(i+vec2(0.,1.)),hs(i+vec2(1.,1.)),f.x),f.y);}
+float fbm(vec2 p){return vn(p)*.55+vn(p*2.07)*.3+vn(p*4.3)*.15;}
+void main(){
+ if(vW>1.5){gl_FragColor=vec4(mix(vec3(.13,.09,.06),vec3(.36,.25,.15),vL)*(.85+.15*vn(vT*vec2(900.,60.))),1.);return;}
+ vec2 sc=gl_FragCoord.xy/uRes;
+ float dof=uDof*(smoothstep(.62,1.,sc.y)+smoothstep(.2,0.,sc.y)*.7);
+ vec3 c=texture2D(uS,vT).rgb;
+ if(dof>.03){vec2 d=dof*2.4/uRes;c=c*.2+(texture2D(uS,vT+vec2(d.x,0.)).rgb+texture2D(uS,vT-vec2(d.x,0.)).rgb+texture2D(uS,vT+vec2(0.,d.y)).rgb+texture2D(uS,vT-vec2(0.,d.y)).rgb)*.12+(texture2D(uS,vT+d).rgb+texture2D(uS,vT-d).rgb+texture2D(uS,vT+vec2(d.x,-d.y)).rgb+texture2D(uS,vT+vec2(-d.x,d.y)).rgb)*.08;}
+ vec2 cp=vT*vec2(uRes.x/uRes.y,1.)*1.9+vec2(uTime*.016,uTime*.006);
+ float cl=smoothstep(.45,.72,fbm(cp));
+ float L=vL*(1.-cl*.36);
+ if(vW>.5){float sp=vn(vT*uRes*.09+vec2(uTime*.7,uTime*.25))*vn(vT*uRes*.055-vec2(uTime*.45,uTime*.1));L+=smoothstep(.55,.85,sp)*.4*vW*(1.-cl);}
+ vec3 col=c*L;
+ float lu=dot(col,vec3(.3,.59,.11));col=mix(col*vec3(.84,.93,1.1),col*vec3(1.1,1.01,.86),smoothstep(.15,.7,lu));
+ col=mix(col,vec3(.56,.64,.72),smoothstep(.72,1.,sc.y)*.26);
+ gl_FragColor=vec4(col,1.);}`));
   gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error('link');gl.useProgram(p);
-  R3.aP=gl.getAttribLocation(p,'aP');R3.aT=gl.getAttribLocation(p,'aT');R3.aL=gl.getAttribLocation(p,'aL');
+  R3.aP=gl.getAttribLocation(p,'aP');R3.aT=gl.getAttribLocation(p,'aT');R3.aL=gl.getAttribLocation(p,'aL');R3.aW=gl.getAttribLocation(p,'aW');R3.uT=gl.getUniformLocation(p,'uTime');R3.uR=gl.getUniformLocation(p,'uRes');R3.uD=gl.getUniformLocation(p,'uDof');
   R3.vb=gl.createBuffer();R3.ib=gl.createBuffer();R3.tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,R3.tex);
   for(const[a,b]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,a,b);
   c.addEventListener('webglcontextlost',e=>{e.preventDefault();R3.ok=false;r3sync()});
@@ -2941,7 +3003,8 @@ function r3init(){if(R3.ok!==null)return R3.ok;R3.ok=false;try{
 function r3heights(){const{W,H,terrain}=G;let h=new Float32Array(W*H);
   for(let i=0;i<W*H;i++){const t=terrain[i];h[i]=!t?-.06:t===1?.09:t===2?.15:.5}
   for(let pass=0;pass<2;pass++){const o=new Float32Array(W*H);for(let y=0;y<H;y++)for(let x=0;x<W;x++){let a=0,n=0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=W||Y>=H)continue;a+=h[Y*W+X];n++}o[y*W+x]=a/n}h=o}
-  for(let i=0;i<W*H;i++){const t=terrain[i];if(t===3)h[i]+=.35+hash2(i%W*3+7,(i/W|0)*5+1)*.55;else if(t)h[i]=Math.max(h[i],.04);else h[i]=Math.min(h[i],0)}
+  const mc=new Float32Array(W*H);for(let i=0;i<W*H;i++){if(terrain[i]!==3)continue;const x=i%W,y=i/W|0;let k=0,n=0;for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=W||Y>=H)continue;n++;if(terrain[Y*W+X]===3)k++}mc[i]=k/n}
+  for(let i=0;i<W*H;i++){const t=terrain[i];if(t===3)h[i]+=.4+hash2(i%W*3+7,(i/W|0)*5+1)*.7+mc[i]*mc[i]*.9;else if(t===2)h[i]+=.03+hash2(i%W+3,(i/W|0)+9)*.04;else if(t)h[i]=Math.max(h[i],.04);else h[i]=Math.min(h[i],0)}
   return h}
 function r3h(px,py){const g=R3.hg;if(!g)return 0;const{W,H}=G,tx=(px-ox)/scale-.5,ty=(py-oy)/scale-.5;if(tx<-1||ty<-1||tx>W||ty>H)return 0;
   const x0=Math.floor(tx),y0=Math.floor(ty),fx=tx-x0,fy=ty-y0,at=(x,y)=>x<0||y<0||x>=W||y>=H?0:g[y*W+x];
@@ -2954,18 +3017,20 @@ function r3unproj(sx,sy){let x=sx,y=sy;for(let it=0;it<14;it++){const f=r3fwd(x,
   const ex=sx-f[0],ey=sy-f[1],dx=(d*ex-b*ey)/det,dy=(-c*ex+a*ey)/det;x+=clamp(dx,-200,200);y+=clamp(dy,-200,200);if(Math.abs(dx)+Math.abs(dy)<.05)break}return[x,y]}
 const scr=(x,y)=>R3.on?r3fwd(x,y).slice(0,2):[x,y];
 function r3mesh(){const gl=R3.gl,{W,H}=G,M=R3.M,ht=$('#hud-top').offsetHeight||62,hb=$('#hud-bot').offsetHeight||56;
-  R3.hg=r3heights();R3.hs=Math.max(14,scale*4.2);R3.mx=ox+W*scale/2;R3.my=oy+H*scale/2;R3.D=Math.max(innerWidth,innerHeight)*1.9;
+  R3.hg=r3heights();R3.hs=Math.max(16,scale*5.2);R3.mx=ox+W*scale/2;R3.my=oy+H*scale/2;R3.D=Math.max(innerWidth,innerHeight)*1.55;
   const xs=[ox-M],ys=[oy-M];for(let x=0;x<=W;x++)xs.push(ox+x*scale);xs.push(ox+W*scale+M);for(let y=0;y<=H;y++)ys.push(oy+y*scale);ys.push(oy+H*scale+M);
   // ajustement : le plateau incliné remplit la zone libre entre les bandeaux
   R3.k=1;R3.cx=0;R3.cy=0;let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const px of[xs[0],xs[xs.length-1]])for(const py of[ys[0],ys[ys.length-1]]){const p=r3fwd(px,py,0);x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1])}
   const TX0=0,TX1=innerWidth,TY0=ht+2,TY1=innerHeight-hb+14;R3.k=Math.min((TX1-TX0)/(x1-x0),(TY1-TY0)/(y1-y0));R3.cx=(TX0+TX1)/2-(x0+x1)/2*R3.k;R3.cy=(TY0+TY1)/2-(y0+y1)/2*R3.k+R3.k*(y1-y0)*.01;
-  const nx=xs.length,ny=ys.length,v=new Float32Array(nx*ny*7),L=[-.45,.78,-.43],ln=Math.hypot(...L);let q=0;
+  const nx=xs.length,ny=ys.length,v=new Float32Array(nx*ny*8),L=[-.55,.7,.42],ln=Math.hypot(...L);let q=0;const sdx=-.79,sdy=.61,sst=Math.max(2,scale*.7);
   for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const px=xs[i],py=ys[j],hh=r3h(px,py),p=r3fwd(px,py,hh),w=p[2];
     const e=scale*.8,gx=(r3h(px+e,py)-r3h(px-e,py))*R3.hs/(2*e),gz=(r3h(px,py+e)-r3h(px,py-e))*R3.hs/(2*e),nl=Math.hypot(gx,1,gz),dl=(-gx*L[0]+L[1]-gz*L[2])/(nl*ln);
-    v[q++]=(p[0]/innerWidth*2-1)*w;v[q++]=(1-p[1]/innerHeight*2)*w;v[q++]=0;v[q++]=w;v[q++]=px/innerWidth;v[q++]=py/innerHeight;v[q++]=clamp(1+1.15*(dl-L[1]/ln),.5,1.3)}
+    v[q++]=(p[0]/innerWidth*2-1)*w;v[q++]=(1-p[1]/innerHeight*2)*w;v[q++]=0;v[q++]=w;v[q++]=px/innerWidth;v[q++]=py/innerHeight;let shd=1;if(hh>-.01){const h0=hh*R3.hs;for(let k=1;k<=16;k++){const d=k*sst,hr=r3h(px+sdx*d,py+sdy*d)*R3.hs;if(hr>h0+d*.42+1){shd=.6+.4*Math.min(1,(k-1)/16);break}}}
+    const ao=clamp((hh-(r3h(px+scale*2,py)+r3h(px-scale*2,py)+r3h(px,py+scale*2)+r3h(px,py-scale*2))/4)*R3.hs*.03,-.18,.12);
+    v[q++]=clamp((1+1.6*(dl-L[1]/ln)+ao)*shd,.38,1.45);v[q++]=hh<-.008?clamp(-hh*25,0,1):0}
   const ix=new Uint16Array((nx-1)*(ny-1)*6+(nx+2*ny)*6);q=0;
-  {const base=nx*ny,th=-Math.max(10,scale*2.2)/R3.hs,ed=[];for(let i=nx-1;i>=0;i--)ed.push([i,ny-1]);for(let j=0;j<ny;j++)ed.unshift([0,j]),ed.push([nx-1,ny-1-j]);
-   const sv=new Float32Array(ed.length*2*7);let r=0;for(const[i,j]of ed)for(const hh of[0,th]){const px=xs[i],py=ys[j],p=r3fwd(px,py,hh),w=p[2];sv.set([(p[0]/innerWidth*2-1)*w,(1-p[1]/innerHeight*2)*w,0,w,px/innerWidth,py/innerHeight,hh?.18:.42],r);r+=7}
+  {const base=nx*ny,th=-Math.max(16,scale*3.4)/R3.hs,ed=[];for(let i=nx-1;i>=0;i--)ed.push([i,ny-1]);for(let j=0;j<ny;j++)ed.unshift([0,j]),ed.push([nx-1,ny-1-j]);
+   const sv=new Float32Array(ed.length*2*8);let r=0;for(const[i,j]of ed)for(const hh of[0,th]){const px=xs[i],py=ys[j],p=r3fwd(px,py,hh),w=p[2];sv.set([(p[0]/innerWidth*2-1)*w,(1-p[1]/innerHeight*2)*w,0,w,px/innerWidth,py/innerHeight,hh?0:1,2],r);r+=8}
    const v2=new Float32Array(v.length+sv.length);v2.set(v);v2.set(sv,v.length);R3.v=v2;
    for(let e=0;e<ed.length-1;e++){const a=base+e*2;ix[q++]=a;ix[q++]=a+2;ix[q++]=a+1;ix[q++]=a+2;ix[q++]=a+3;ix[q++]=a+1}R3.sk=q}for(let j=0;j<ny-1;j++)for(let i=0;i<nx-1;i++){const a=j*nx+i;ix[q++]=a;ix[q++]=a+1;ix[q++]=a+nx;ix[q++]=a+1;ix[q++]=a+nx+1;ix[q++]=a+nx}
   gl.bindBuffer(gl.ARRAY_BUFFER,R3.vb);gl.bufferData(gl.ARRAY_BUFFER,R3.v,gl.STATIC_DRAW);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,R3.ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,ix,gl.STATIC_DRAW);R3.n=q}
@@ -2975,8 +3040,8 @@ function r3draw(){if(!r3sync())return;const gl=R3.gl,c=R3.c,k=[G.W,G.H,G.seed,ox
   if(R3.key!==k||R3.G!==G){R3.key=k;R3.G=G;r3mesh()}
   gl.viewport(0,0,c.width,c.height);gl.clearColor(.039,.09,.125,1);gl.clear(gl.COLOR_BUFFER_BIT);
   gl.bindTexture(gl.TEXTURE_2D,R3.tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,cv);
-  gl.bindBuffer(gl.ARRAY_BUFFER,R3.vb);gl.enableVertexAttribArray(R3.aP);gl.vertexAttribPointer(R3.aP,4,gl.FLOAT,false,28,0);gl.enableVertexAttribArray(R3.aT);gl.vertexAttribPointer(R3.aT,2,gl.FLOAT,false,28,16);
-  gl.enableVertexAttribArray(R3.aL);gl.vertexAttribPointer(R3.aL,1,gl.FLOAT,false,28,24);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,R3.ib);gl.drawElements(gl.TRIANGLES,R3.n,gl.UNSIGNED_SHORT,0);
+  gl.bindBuffer(gl.ARRAY_BUFFER,R3.vb);gl.enableVertexAttribArray(R3.aP);gl.vertexAttribPointer(R3.aP,4,gl.FLOAT,false,32,0);gl.enableVertexAttribArray(R3.aT);gl.vertexAttribPointer(R3.aT,2,gl.FLOAT,false,32,16);gl.enableVertexAttribArray(R3.aW);gl.vertexAttribPointer(R3.aW,1,gl.FLOAT,false,32,28);
+  gl.enableVertexAttribArray(R3.aL);gl.vertexAttribPointer(R3.aL,1,gl.FLOAT,false,32,24);gl.uniform1f(R3.uT,RM?0:performance.now()/1000%1000);gl.uniform2f(R3.uR,c.width,c.height);gl.uniform1f(R3.uD,OPT.dof===false?0:1);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,R3.ib);gl.drawElements(gl.TRIANGLES,R3.n,gl.UNSIGNED_SHORT,0);
   const o=R3.o,oc=R3.oc;if(o.width!==cv.width||o.height!==cv.height){o.width=cv.width;o.height=cv.height}oc.setTransform(1,0,0,1,0,0);oc.clearRect(0,0,o.width,o.height);oc.setTransform(dpr,0,0,dpr,0,0);
   drawNames(oc,(a,b)=>{const p=r3fwd(ox+(a+.5)*scale,oy+(b+.5)*scale);return[p[0],p[1]]},scale)}
 function tileAt(e){const r=cv.getBoundingClientRect();let mx=e.clientX-r.left,my=e.clientY-r.top;if(R3.on)[mx,my]=r3unproj(mx,my);const x=Math.floor((mx-ox)/scale),y=Math.floor((my-oy)/scale);if(!G||x<0||y<0||x>=G.W||y>=G.H)return -1;return y*G.W+x}
