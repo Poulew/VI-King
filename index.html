@@ -1659,9 +1659,11 @@ function sendBoat(att,t,troops){
   if(A.player)sfx('splash');if(A.player)log('Un drakkar prend la mer ('+fmt(troops)+' guerriers).');
   return true;
 }
+const BOATV=8;// vitesse des flottes de débarquement (cases/s) ; les drakkars de guerre vont plus vite pour pouvoir les intercepter
+const boatEta=b=>Math.max(0,(b.path.length-1-b.k)/(BOATV*G.nations[b.owner].m.boatSpeed*G.cfg.boatMul));
 function stepBoat(b,dt){
   const A=G.nations[b.owner];
-  b.k+=14*A.m.boatSpeed*G.cfg.boatMul*dt;
+  b.k+=BOATV*A.m.boatSpeed*G.cfg.boatMul*dt;
   if(b.k<b.path.length-1)return;
   b.dead=true;
   const L=b.land,o=G.owner[L];let tr=b.troops*A.m.boatTroops;
@@ -1784,7 +1786,7 @@ function spawnWarship(n,free){
   const c=shipCost(n);if(!free){if(n.gold<c){if(n.player)log("Pas assez d'or.",'bad');return false}n.gold-=c}
   const p=pick(ports),w=wn(p.t);if(!w.length)return false;const s0=pick(w),W=G.W;
   const hp=400*(n.player?G.mods.navy:1)*(n.boss?1.4:1)*bv(n,'port','portHp');
-  G.ships.push({kind:'war',owner:n.id,x:s0%W+.5,y:(s0/W|0)+.5,hp,max:hp,px:s0%W+.5,py:(s0/W|0)+.5,sp:8,dmg:45*(n.player?G.mods.navy:1),wa:rng()*7});
+  G.ships.push({kind:'war',owner:n.id,x:s0%W+.5,y:(s0/W|0)+.5,hp,max:hp,px:s0%W+.5,py:(s0/W|0)+.5,sp:12,dmg:45*(n.player?G.mods.navy:1),wa:rng()*7});
   if(n.player)log('Un drakkar de guerre quitte le port. Cliquez dessus puis sur la mer pour le déplacer.','good');
   return true;
 }
@@ -1821,7 +1823,7 @@ function tradeTick(dt){
   // drakkars de guerre
   for(const w of G.ships){if(w.kind!=='war')continue;
     if(w.hp<w.max)for(const b of G.bld)if(b.type==='port'&&G.owner[b.t]===w.owner&&(b.t%W+.5-w.x)**2+((b.t/W|0)+.5-w.y)**2<25){w.hp=Math.min(w.max,w.hp+w.max*.05*dt);break}
-    let tgt=null,bd=w.job==='repair'?4:49;
+    let tgt=null,bd=w.job==='repair'?4:110;
     for(const u of G.ships)if(u!==w&&hostile(w.owner,u.owner)){const d=(u.x-w.x)**2+(u.y-w.y)**2;if(d<bd){bd=d;tgt=u}}
     for(const bt of G.boats)if(hostile(w.owner,bt.owner)){const[x,y]=uxy(bt);const d=(x-w.x)**2+(y-w.y)**2;if(d<bd){bd=d;tgt=bt;bt.x=x;bt.y=y}}
     if(tgt){steer(w,tgt.x,tgt.y,dt);
@@ -3252,7 +3254,7 @@ function atkPanel(){
   if(P.alive&&G.phase==='play'){
     const nm=o=>o<0?'les terres libres':G.nations[o].name,pc=Math.round(G.ratio*100)+' %';
     for(const a of G.attacks)if(!a.dead&&a.tgt===0)rows.push({k:'c'+a.uid,c:'ar in',t:nm(a.att)+' vous attaque',n:a.troops,b:'Contre-attaquer '+pc,d:['c',a.uid],go:1});
-    for(const b of G.boats)if(b.tgt===0&&b.owner!==0)rows.push({k:'i'+b.uid,c:'ar sea in',t:'Flotte de '+nm(b.owner)+' en approche',n:b.troops,b:G.ships.some(u=>u.kind==='war'&&u.owner===0)?'Envoyer un drakkar':'',d:['i',b.uid]});
+    for(const b of G.boats)if(b.tgt===0&&b.owner!==0)rows.push({k:'i'+b.uid,c:'ar sea in',t:'Flotte de '+nm(b.owner)+' · arrive dans '+Math.ceil(boatEta(b))+' s',n:b.troops,b:G.ships.some(u=>u.kind==='war'&&u.owner===0)?'Envoyer un drakkar':'',d:['i',b.uid]});
     for(const f of G.foes||[])if(f.k!=='banner'&&!f.dead&&(f.k==='rider'||nearOwned(0,f.x,f.y,8)))rows.push({k:'f'+f.uid,c:'ar in foe',t:FOE[f.k]+(f.k==='rider'?' en approche':' sur vos côtes'),n:f.hp,b:'Combattre '+pc,d:['f',f.uid]});
     if(G.titan&&!G.titan.dead&&nearOwned(0,G.titan.x,G.titan.y,10))rows.push({k:'t'+G.titan.uid,c:'ar in foe',t:TITAN[G.titan.k].s+' menace vos terres',n:G.titan.hp,b:'Frapper '+pc,d:['t',G.titan.uid]});
     for(const m of G.mobs)if(m.phase==='raid'&&m.tgt===0)rows.push({k:'m'+m.uid,c:'ar mob',t:MOB[G.mobKind].n+' ravage vos terres',n:m.str,b:'Combattre '+pc,d:['m',m.uid]});
