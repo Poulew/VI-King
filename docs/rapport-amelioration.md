@@ -53,9 +53,9 @@ Les doublons entre audits ont été fusionnés. Chaque point indique l'effort (S
 | G4 | Palette des nations : retirer le jaune (confondu avec le joueur), le brun, le gris et le sarcelle. | S | ✅ |
 | G5 | Hameaux neutres (parchemin) au lieu de pastels qui imitent des nations. | S | ✅ |
 | G6 | Étiquettes qui se chevauchent : passe de désencombrement par priorité. | M | ✅ |
-| G7 | Zoom : sol pixelisé et eau en escalier (interpolation, dégradé d'eau continu). | M/L | ⬜ |
+| G7 | Zoom : sol pixelisé et eau en escalier (interpolation, dégradé d'eau continu). | M/L | ✅ |
 | G8 | Le HUD couvre 45 % de l'écran en zoom : objectif compact, barre de construction plus basse. | M | ✅ |
-| G9 | Typographie : 4 familles et 21 tailles. Passer à 2 familles et une échelle. | M | 🟡 |
+| G9 | Typographie : 4 familles et 21 tailles. Passer à 2 familles et une échelle. | M | ✅ |
 | G10 | L'hiver délave tout : neige moins blanche, relief et territoires conservés. | S | ✅ |
 | G11 | Carte des actes : graphe plus large, couleurs par famille de nœud, chemin parcouru en ambre (avec UX 11). | M | ✅ |
 | G12 | Carte des actes sur mobile : panneau latéral replié, étiquettes lisibles. | S | ✅ |
@@ -106,6 +106,6 @@ Les doublons entre audits ont été fusionnés. Chaque point indique l'effort (S
 | D11 | Mode Raid (un acte) pour des sessions de 20 min. | S | ✅ |
 | D12 | Maîtrise par clan. | M | ✅ |
 | D13 | Primes selon l'objectif de bataille. | S | ✅ |
-| D14 | Coop : les invités participent aux événements, au marchand et au campement. | M | ⬜ |
+| D14 | Coop : les invités participent aux événements, au marchand et au campement. | M | ✅ |
 | D15 | Ascension à paliers au choix. | S | ✅ |
 | D16 | L'or de fin de bataille se convertit en gloire. | S | ✅ |
