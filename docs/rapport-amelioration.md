@@ -98,13 +98,13 @@ Les doublons entre audits ont été fusionnés. Chaque point indique l'effort (S
 | D3 | Gloire : marchand garanti en ligne 3, relance de l'étal, retrait d'un passif, « Ignorer » à +20. | S | ✅ |
 | D4 | Campement : options Forger et Éclaireurs ; ligne 5 mélangée. | S | ✅ |
 | D5 | Difficulté selon la valeur des passifs (pas leur nombre) ; une défaite rend la bataille suivante plus dure. | S | ✅ |
-| D6 | Réputation des clans sur l'acte (Ennemi juré, allié fidèle). | M | ⬜ |
+| D6 | Réputation des clans sur l'acte (Ennemi juré, allié fidèle). | M | ✅ |
 | D7 | Événements : bienfaits pour la bataille suivante, événements en chaîne. | M | 🟡 |
 | D8 | Reliques-pouvoirs laissées par les boss. | M | ✅ |
 | D9 | Graine fixe et Saga du jour. | S/M | ✅ |
 | D10 | Carte d'acte plus structurée : nœud « ? », plus de trésors. | S | ✅ |
 | D11 | Mode Raid (un acte) pour des sessions de 20 min. | S | ✅ |
-| D12 | Maîtrise par clan. | M | ⬜ |
+| D12 | Maîtrise par clan. | M | ✅ |
 | D13 | Primes selon l'objectif de bataille. | S | ✅ |
 | D14 | Coop : les invités participent aux événements, au marchand et au campement. | M | ⬜ |
 | D15 | Ascension à paliers au choix. | S | ✅ |
