@@ -1026,7 +1026,7 @@ function save(){if(run&&run.mp)return;try{const v=run?JSON.stringify(run):null;i
 function load(){try{const s=localStorage.getItem(SAVE);return s?JSON.parse(s):null}catch(e){return null}}
 /* ================= COMPTES ET SAUVEGARDE EN LIGNE (Supabase) ================= */
 // URL du projet Supabase et sa clé publique « anon » (faite pour être dans le code du jeu ; jamais la clé service_role)
-const CLOUD={url:'',key:''};
+const CLOUD={url:'https://lsjpqdziyeqpauetktkh.supabase.co',key:'sb_publishable_xTyuIK6AlsGhzyLMEns2sw_BTnrplyE'};
 const AUTHK='bdg_auth',STAMPK='bdg_stamp',OWNK='bdg_owner',CLOUD_KEYS=['bdg_prof','bdg_run_v1','bdg_opt','bdg_snd'];
 let AUTH=null;try{AUTH=JSON.parse(localStorage.getItem(AUTHK)||'null')}catch(e){}
 const CL={st:'',busy:false,tm:0,applying:false,boot:true};

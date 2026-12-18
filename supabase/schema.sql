@@ -7,6 +7,10 @@ create table if not exists public.saves (
   updated_at timestamptz not null default now()
 );
 
+-- Droits de base pour les joueurs connectés (les nouveaux projets Supabase ne les donnent plus d'office) ;
+-- les règles ci-dessous limitent ensuite chacun à sa propre ligne.
+grant select, insert, update on public.saves to authenticated;
+
 -- Chaque joueur ne peut lire et écrire que sa propre sauvegarde.
 alter table public.saves enable row level security;
 
