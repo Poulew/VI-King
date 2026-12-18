@@ -1708,7 +1708,7 @@ function makeCfg(node){
   const style=boss?curBoss().style:(node.style||(node.style=pickStyle(run.act)));if(!boss)run.lastStyle=style;
   const cfg={obj:boss?'boss':node.obj,d,elite,boss,style,W:boss?290:150,H:boss?180:94,
     nAI:clamp(3+Math.floor(d*.7),3,6),aiGrowth:.74+.12*d,aiMax:.9+.1*d,aiR:4+Math.round(d*.8),aiThresh:clamp(.55-.04*d,.3,.6),aiRatio:.3+.04*d,
-    hate:1+.12*d,truce:boss?35:node.obj==='survie'?15:30,mod:node.mod||null,winter:node.mod==='hiver'||(boss&&(bossId()==='hydra'||bossId()==='hel')),boatMul:node.mod==='brume'?.6:1};
+    hate:1+.12*d,truce:boss?45:node.obj==='survie'?15:30,mod:node.mod||null,winter:node.mod==='hiver'||(boss&&(bossId()==='hydra'||bossId()==='hel')),boatMul:node.mod==='brume'?.6:1};
   cfg.K=node.K||(node.W?1:boss?1.25:1.5);if(node.W){cfg.W=node.W;cfg.H=node.H}else{cfg.W=Math.round(cfg.W*cfg.K);cfg.H=Math.round(cfg.H*cfg.K)}if(node.nAI!=null)cfg.nAI=node.nAI;else if(node.mpN>1)cfg.nAI=Math.min(10,cfg.nAI+node.mpN-1);if(node.mp){cfg.mp=node.mp;if(node.obj==='mp')cfg.truce=node.truce||30}
   cfg.mod2=node.mod2||null;const hasM=k=>cfg.mod===k||cfg.mod2===k;cfg.hasM=hasM;
   if(hasM('hiver'))cfg.winter=true;if(hasM('brume'))cfg.boatMul=.6;
@@ -1724,7 +1724,7 @@ function makeCfg(node){
   cfg.coalT=ascOn(8)?.3:.45;
   if(cfg.obj==='survie'){cfg.hate*=2;cfg.nAI+=2;cfg.aiThresh*=.85}
   if(cfg.obj==='regicide')cfg.nAI=Math.max(2,cfg.nAI-1);
-  if(boss){cfg.nAI=clamp(cfg.nAI+4,7,11);cfg.aiR+=3}
+  if(boss){cfg.nAI=clamp(cfg.nAI+2,5,8);cfg.aiR+=3}
   return cfg;
 }
 // ---- icônes & blasons (boîte 24×24 : f = remplissage evenodd, s = trait) ----
@@ -1898,6 +1898,8 @@ function startLevel(node){juReset();if(run&&run.seed!=null&&node&&!run.mp)seedRn
     n.m.growth=cfg.aiGrowth*(.9+rng()*.2);n.m.maxT=cfg.aiMax;n.m.gold=cfg.aiGold;giveClan(n,CLANS[(k+ri(CLANS.length))%CLANS.length].k);
     place(n,Math.round((cfg.aiR+ri(2))*G.K*(n.mods?n.mods.startR:1)));n.troops=650*(1+.18*cfg.d)*(n.mods?n.mods.startT:1);
     if(n.cap!=null&&cfg.hasM('forts')){addBld(n.cap,'city');const t=n.cap+3;if(G.owner[t]===n.id)addBld(t,'fort')}
+    // combats de boss : les autres clans démarrent plus doucement (le boss reste la vraie menace)
+    if(cfg.boss){n.m.growth*=.8;n.m.maxT*=.85;n.troops*=.7;n.ai.thresh=Math.min(.75,cfg.aiThresh+.12);n.ai.ratio=cfg.aiRatio*.8;n.ai.hate=cfg.hate*.5;n.calm=cfg.truce+60}
     if(!n.tiles)n.alive=false;
   }
   if(run&&run.rep&&!run.camp&&!run.story){const ks=Object.keys(run.rep).filter(k=>CLAN[k]).sort((a,b)=>Math.abs(run.rep[b])-Math.abs(run.rep[a]));const ais=G.nations.filter(n=>!n.player&&!n.micro&&!n.boss&&!n.lord&&n.alive);
@@ -2637,6 +2639,7 @@ function aiThink(n){
   n.ai.next=G.time+.5+rng()*1.3;
   if(n.micro){n.ai.next=G.time+2+rng()*3;const ne=n.nb.get(-1);if(ne&&n.troops>n.max*n.ai.thresh&&n.tiles<60)launch(n.id,ne.t,n.troops*n.ai.ratio,null);return}
   aiEconomy(n);aiNavy(n);
+  if(n.calm&&G.time>n.calm){n.calm=0;n.ai.thresh=Math.min(.7,G.cfg.aiThresh+.06);n.ai.ratio=G.cfg.aiRatio*.9;n.ai.hate=G.cfg.hate*.8}
   if(n.troops<n.max*n.ai.thresh)return;
   let act=0;for(const a of G.attacks)if(a.att===n.id&&!a.dead)act++;
   if(act>=3)return;
