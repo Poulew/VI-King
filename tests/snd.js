@@ -4,7 +4,7 @@ const GAME=require('url').pathToFileURL(require('path').join(__dirname,'..','ind
  const b=await chromium.launch({args:['--autoplay-policy=no-user-gesture-required']});const p=await b.newPage({viewport:{width:1366,height:800}});
  const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error')errs.push(m.text())});
  await p.goto(GAME);await p.waitForTimeout(300);
- await p.click('#b-new');await p.waitForTimeout(300);
+ await p.click('#b-new');await p.waitForTimeout(300);if(await p.$('#clans'))await p.click('#mcard .row button.main');await p.waitForTimeout(300);
  const st=await p.evaluate(async()=>{const B=window.__bdg;await new Promise(r=>setTimeout(r,300));
    const out={state:B.SND.ctx&&B.SND.ctx.state};const bad=[];
    for(const k of Object.keys(B.SFX)){B.SND.last[k]=0;try{B.SFX[k][1]()}catch(e){bad.push(k+':'+e.message)}}

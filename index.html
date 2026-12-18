@@ -568,6 +568,31 @@ button.on{color:var(--good)!important;box-shadow:inset 0 1px 0 rgba(200,255,170,
  #zoomc button{min-width:44px;min-height:44px}
  #h-res .rr{gap:4px!important;flex-direction:column!important;align-items:flex-start}#h-res .ri b{font-size:calc(13px*var(--uis))!important}
 }
+
+/* Sélection du clan */
+#clans{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start}
+#clans .cg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#clans .ct{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:10px;border:2px solid var(--line);background:var(--pan2);text-align:left;min-height:58px}
+#clans .ct .em{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:rgb(var(--cc));box-shadow:inset 0 -3px 0 rgba(0,0,0,.35),0 0 0 2px rgba(255,236,190,.25)}
+#clans .ct .em svg{width:22px;height:22px;fill:#fff3dc}
+#clans .ct b{display:block;font-family:'Uncial Antiqua',serif;font-size:calc(14.5px*var(--uis));line-height:1.15}
+#clans .ct small{color:var(--mut);font-size:calc(12px*var(--uis))}
+#clans .ct[aria-pressed="true"]{border-color:rgb(var(--cc));background:linear-gradient(90deg,rgba(var(--cc),.28),var(--pan2) 75%);box-shadow:0 0 0 1px rgba(var(--cc),.6)}
+#clans .cd{border:1px solid var(--line);border-top:4px solid rgb(var(--cc));border-radius:12px;padding:14px 16px;background:var(--pan2);display:flex;flex-direction:column;gap:9px;min-height:330px}
+#clans .cd h3{font-family:'Uncial Antiqua',serif;font-size:calc(21px*var(--uis));color:var(--gold);display:flex;align-items:center;gap:8px}
+#clans .cd .tg{color:var(--mut);font-style:italic}
+#clans .cd .meta{display:flex;gap:8px;flex-wrap:wrap;font-size:calc(12px*var(--uis))}
+#clans .cd .meta span{padding:2px 8px;border-radius:99px;background:rgba(var(--cc),.25);border:1px solid rgba(var(--cc),.6)}
+#clans .cd ul{list-style:none;display:flex;flex-direction:column;gap:5px;padding:0;margin:0}
+#clans .cd li{padding-left:20px;position:relative;font-size:calc(14px*var(--uis))}
+#clans .cd li.p::before{content:'+';position:absolute;left:2px;color:#8fe08a;font-weight:800}
+#clans .cd li.m::before{content:'−';position:absolute;left:2px;color:#ff8a7a;font-weight:800}
+#clans .cd .un{border:1px solid rgba(255,214,110,.45);background:rgba(255,214,110,.08);border-radius:9px;padding:9px 11px}
+#clans .cd .un b{color:var(--gold);display:block;margin-bottom:2px}
+.clanchip{display:inline-flex;align-items:center;gap:4px}.clanchip svg{width:14px;height:14px;fill:currentColor}
+#lob .pl .cl{display:inline-flex;align-items:center;gap:4px;font-size:calc(12px*var(--uis));color:var(--mut);margin-left:auto}#lob .pl .cl svg{width:14px;height:14px;fill:rgb(var(--cc))}
+#lob .myclan{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+@media (max-width:700px){#clans{grid-template-columns:1fr}#clans .cd{min-height:0}}
 </style>
 </head>
 <body>
@@ -814,11 +839,54 @@ const PASSIVES=[
  {id:'saga',r:'l',n:'Saga des ancêtres',d:'+50 % de troupes et de territoire au départ, +25 % de défense.',f:m=>{m.startT*=1.5;m.startR*=1.25;m.defense*=1.25}},
 ];
 const PBY=Object.fromEntries(PASSIVES.map(p=>[p.id,p]));
-function computeMods(pass){
-  const m={growth:1,gold:1,maxT:1,defense:1,neutral:1,enemy:1,atkSpeed:1,rough:1,boatSpeed:1,boatTroops:1,startT:1,startR:1,build:1,zone:1,plunder:0,freeCity:0,hate:1,refund:0,secondWind:0,winterImmune:false,boats:3,tribute:0,allyDur:1,allyBonus:0,allyGift:0,monster:1,hunt:1,trade:1,navy:1,portCost:1,meteorCost:1,meteorR:1,noAlly:false,woodMul:1,stoneMul:1,startRes:1};
+/* ================= CLANS ================= */
+// chaque clan : un axe de jeu, des bonus, un malus lié au thème et une règle unique. Budgets de puissance alignés par simulation.
+const CLANS=[
+ {k:'glouton',n:'Clan du Glouton',ic:'axe',col:[196,64,52],ax:'Agression',lvl:'Facile',t:'Des pillards affamés qui vivent de la guerre.',
+  b:['Cases ennemies 15 % moins chères à prendre','+3 or par case ennemie conquise'],x:['−15 % d’or'],
+  u:['Frénésie','Chaque case ennemie prise attise la rage du clan : vos attaques accélèrent jusqu’à +25 %, et l’élan retombe si vous cessez de combattre.'],
+  f:m=>{m.enemy*=.85;m.plunder+=3;m.gold*=.85;m.frenzy=1}},
+ {k:'berg',n:'Clan des Bergrisar',ic:'fort',col:[120,136,160],ax:'Défense',lvl:'Facile',t:'Géants des montagnes, lents à s’ébranler, impossibles à déloger.',
+  b:['+20 % de défense','Forts 35 % moins chers, zone des forts +25 %'],x:['Attaques 10 % plus lentes'],
+  u:['Racines de pierre','Chaque fort extrait de la pierre (+0,3 par seconde) : vos murailles financent vos bâtiments.'],
+  f:m=>{m.defense*=1.2;m.fortCost*=.65;m.fortR*=1.25;m.fortStone=1;m.atkSpeed*=.9}},
+ {k:'narval',n:'Clan du Narval',ic:'ship',col:[40,130,190],ax:'Mer',lvl:'Moyen',t:'Les maîtres des fjords frappent là où on ne les attend pas.',
+  b:['Bateaux 50 % plus rapides, +50 % de troupes au débarquement, +1 bateau','Ports 30 % moins chers, drakkars +30 %'],x:['Forts 30 % plus chers'],
+  u:['Strandhögg','Chaque débarquement sur une terre ennemie vole de l’or à la victime (jusqu’à 250).'],
+  f:m=>{m.boatSpeed*=1.5;m.boatTroops*=1.5;m.boats+=1;m.portCost*=.7;m.navy*=1.3;m.raid=1;m.fortCost*=1.3}},
+ {k:'pie',n:'Clan de la Pie',ic:'coin',col:[60,60,72],ax:'Commerce',lvl:'Moyen',t:'Marchands et beaux parleurs : l’or achète ce que l’épée ne prend pas.',
+  b:['Commerce, comptoirs et ports +50 % d’or, +20 % d’or','Alliances plus faciles (+25 %) et 50 % plus longues'],x:['−3 % de croissance des troupes'],
+  u:['Solde des mercenaires','Quand vos troupes tombent sous 40 % du maximum, la moitié de votre trésor engage des mercenaires (une fois toutes les 25 s).'],
+  f:m=>{m.trade*=1.5;m.gold*=1.2;m.allyBonus+=.25;m.allyDur*=1.5;m.growth*=.97;m.merc=1}},
+ {k:'renne',n:'Clan du Renne',ic:'land',col:[200,150,70],ax:'Expansion',lvl:'Facile',t:'Nomades des grands espaces, toujours un pas plus loin.',
+  b:['Terres libres 15 % moins chères','Territoire de départ 20 % plus grand, hameaux 25 % moins chers'],x:['−10 % de défense'],
+  u:['Transhumance','Jusqu’à +20 % de croissance quand votre territoire est petit ; l’effet s’éteint à 10 % des terres : un départ fulgurant qui s’essouffle en grandissant.'],
+  f:m=>{m.neutral*=.85;m.startR*=1.2;m.hamlet*=.75;m.earlyGrow=.2;m.defense*=.9}},
+ {k:'chouette',n:'Clan de la Chouette',ic:'altar',col:[130,90,190],ax:'Mystique',lvl:'Difficile',t:'Les völvas lisent les présages et appellent le feu de Surt.',
+  b:['Météores et Ragnarök 40 % moins chers, rayon +20 %','Autels 35 % moins chers'],x:['Forts 40 % plus chers'],
+  u:['Enfants de l’hiver','L’hiver ne vous affaiblit pas : pendant que les autres clans stagnent, vos troupes croissent normalement.'],
+  f:m=>{m.meteorCost*=.6;m.meteorR*=1.2;m.altarCost*=.65;m.winterImmune=true;m.fortCost*=1.4}},
+ {k:'garm',n:'Clan de Garm',ic:'wolf',col:[150,40,40],ax:'Chasse',lvl:'Moyen',t:'Ils suivent le chien des enfers et chassent ce que les autres fuient.',
+  b:['Monstres 60 % moins dangereux, trophées ×2','Forêts et montagnes 20 % moins chères'],x:['Diplomatie difficile (−25 % d’alliance)'],
+  u:['Apprivoiser','Chaque tanière rasée rallie une meute : +8 % de croissance pour la bataille (jusqu’à 3 meutes).'],
+  f:m=>{m.monster*=.4;m.hunt*=2;m.rough*=.8;m.tame=1;m.allyBonus-=.25}},
+ {k:'castor',n:'Clan du Castor',ic:'hammer',col:[140,100,60],ax:'Bâtisseurs',lvl:'Moyen',t:'Charpentiers et carriers : un départ modeste, puis une forteresse d’ateliers.',
+  b:['+50 % de bois et de pierre','Bâtiments 10 % moins chers'],x:['−20 % de troupes au départ'],
+  u:['Bois sacré','Les forêts se prennent aussi facilement que la plaine.'],
+  f:m=>{m.woodMul*=1.5;m.stoneMul*=1.5;m.build*=.9;m.forestFree=true;m.startT*=.8}},
+];
+const CLAN=Object.fromEntries(CLANS.map(c=>[c.k,c]));
+const CLAN_M=['growth','gold','maxT','defense','neutral','enemy','atkSpeed','rough','boatSpeed','boatTroops'];
+// clan d'une nation non jouée : ses bonus s'ajoutent à ses multiplicateurs, le reste passe par n.mods (MO)
+function giveClan(n,k){if(!CLAN[k])return;const M=computeMods({},k);n.clan=k;n.mods=M;for(const f of CLAN_M)n.m[f]*=M[f];n.m.boats=M.boats}
+function computeMods(pass,clan){
+  const m={growth:1,gold:1,maxT:1,defense:1,neutral:1,enemy:1,atkSpeed:1,rough:1,boatSpeed:1,boatTroops:1,startT:1,startR:1,build:1,zone:1,plunder:0,freeCity:0,hate:1,refund:0,secondWind:0,winterImmune:false,boats:3,tribute:0,allyDur:1,allyBonus:0,allyGift:0,monster:1,hunt:1,trade:1,navy:1,portCost:1,meteorCost:1,meteorR:1,noAlly:false,woodMul:1,stoneMul:1,startRes:1,frenzy:0,fortCost:1,fortR:1,fortStone:0,raid:0,merc:0,hamlet:1,earlyGrow:0,altarCost:1,winterGrow:0,tame:0,forestFree:false};
+  const ck=clan===undefined?(run&&run.clan):clan;if(ck&&CLAN[ck])CLAN[ck].f(m);
   const PS=pass||(run&&run.passives);if(PS)for(const[id,k]of Object.entries(PS)){const p=PBY[id];if(p)for(let i=0;i<k;i++)p.f(m)}
   return m;
 }
+// bonus effectifs d'une nation : joueur local (G.mods), joueurs invités et clans bots (n.mods)
+let MOD0=null;const MO=n=>n.player?G.mods:(n.mods||MOD0||(MOD0=computeMods({},'')));
 function rollPassives(k,w){
   const out=[];
   for(let t=0;t<k;t++){
@@ -928,11 +996,19 @@ PROF.bl=Object.assign({col:0,em:'flag',sh:'heater',bs:'bronze'},PROF.bl||{});
 const myBL=()=>{const b=PROF.bl,ok=isUnl;return{col:(ok(BCOL[b.col])?BCOL[b.col]:BCOL[0]).c,em:ok(BEMB.find(e=>e.k===b.em))?b.em:'flag',sh:ok(BSHP.find(e=>e.k===b.sh))?b.sh:'heater',bs:BSTY.find(e=>e.k===b.bs&&ok(e))||BSTY[0]}};
 const shpPath=n=>(BSHP.find(e=>e.k===n.shp)||BSHP[0]).p;
 const asc=()=>run&&run.asc||0;
+// fenêtre de sélection du clan (solo, saga, salon multijoueur)
+function clanDetail(c){return`<h3>${svgIcon(c.ic)}${esc(c.n)}</h3><p class="tg">${esc(c.t)}</p><div class="meta"><span>Axe : ${esc(c.ax)}</span><span>Prise en main : ${esc(c.lvl)}</span></div>
+  <ul>${c.b.map(x=>`<li class="p">${esc(x)}</li>`).join('')}${c.x.map(x=>`<li class="m">${esc(x)}</li>`).join('')}</ul><div class="un"><b>${esc(c.u[0])}</b>${esc(c.u[1])}</div>`}
+function pickClan(cb,o){o=o||{};let cur=CLAN[o.cur||PROF.clan]?(o.cur||PROF.clan):CLANS[0].k;
+  const html=`<p>Chaque clan a sa façon de gagner. Aucun n’est meilleur que les autres : choisissez celui qui vous ressemble.</p><div id="clans"><div class="cg" role="group" aria-label="Clans">${CLANS.map(c=>`<button class="ct" data-k="${c.k}" style="--cc:${c.col.join(',')}" aria-pressed="${c.k===cur}"><span class="em">${svgIcon(c.ic)}</span><span><b>${esc(c.n.replace(/^Clan (du |de la |des |de )/,''))}</b><small>${esc(c.ax)}</small></span></button>`).join('')}</div><div class="cd" aria-live="polite"></div></div>`;
+  showModal(o.title||'Choisissez votre clan',html,[{l:o.ok||'Mener ce clan',main:1,f:()=>{PROF.clan=cur;saveProf();cb(cur)}},{l:'Annuler',f:o.cancel}],c=>{
+    const d=c.querySelector('.cd');const paint=()=>{const C=CLAN[cur];d.style.setProperty('--cc',C.col.join(','));d.innerHTML=clanDetail(C);c.querySelectorAll('.ct').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===cur))};
+    c.querySelectorAll('.ct').forEach(b=>{b.onclick=()=>{cur=b.dataset.k;paint();sfx('ui')};b.ondblclick=()=>{cur=b.dataset.k;hideModal();PROF.clan=cur;saveProf();cb(cur)}});paint()})}
 function chooseAsc(){
-  if(!PROF.asc){newRun(0);return}
+  if(!PROF.asc){pickClan(k=>newRun(0,k));return}
   const rows=ASC.slice(0,PROF.asc+1).map((a,k)=>`<button class="pc asc" data-k="${k}"${k===PROF.asc?' data-r="l"':''}><span class="med num">${k?['I','II','III','IV','V','VI','VII','VIII','IX','X'][k-1]:svgIcon('knot')}</span><em>${k?'Ascension '+k:'Sans ascension'}${PROF.wins[k]?' (gagnée ×'+PROF.wins[k]+')':''}</em><b>${esc(a.n)}</b><span>${k?esc(a.d)+(k>1?' Et tous les paliers précédents.':''):esc(a.d)}</span></button>`).join('');
   showModal('Choisir l’Ascension',`<p>Chaque saga achevée débloque le palier suivant. Les paliers se cumulent.</p><div class="choices">${rows}</div>`,[{l:'Annuler'}],c=>{
-    c.querySelectorAll('.asc').forEach(b=>b.onclick=()=>{hideModal();newRun(+b.dataset.k)})});
+    c.querySelectorAll('.asc').forEach(b=>b.onclick=()=>{hideModal();const a=+b.dataset.k;pickClan(k=>newRun(a,k),{cancel:chooseAsc})})});
 }
 /* ================= RUN ================= */
 let run=null;
@@ -972,8 +1048,8 @@ function genActMap(act){
   }
   return{rows:grid,boss:{r:ROWS,c:2,type:'boss',next:[],b:pick(BPOOL[clamp(act-1,0,2)])},ROWS,COLS};
 }
-function newRun(a){a=a|0;
-  run={asc:a,act:1,map:null,pos:null,passives:{},bup:{},banners:a>=2?2:3,glory:0,wins:0,kills:0,levels:0};run.map=genActMap(1);
+function newRun(a,clan){a=a|0;
+  run={clan:CLAN[clan]?clan:'',asc:a,act:1,map:null,pos:null,passives:{},bup:{},banners:a>=2?2:3,glory:0,wins:0,kills:0,levels:0};run.map=genActMap(1);
   drawMap.scrolled=0;save();showMap();
 }
 function nodeAt(r,c){const m=run.map;return r===m.ROWS?m.boss:m.rows[r][c]}
@@ -1480,7 +1556,7 @@ function startLevel(node){
     ratio:oldRatio,zone:null,winter:false,nextWinter:50,mods:computeMods(),build:null,sw:0,statT:0,over:null,spawnReal:25,bossState:{},mobAvoid:-9,zoneP:0,hover:-1,logs:[],allies:[],traitor:-99,nextPact:12,nextOffer:40,offer:null,blocked:new Uint8Array(N),lairs:[],mobs:[],lairKills:0,mobKills:0,ships:[],caravans:[],meteors:[],sites:[],portals:[],fx:[],scorch:new Float32Array(N),selShip:null},T);
   G.K=cfg.K||1;G.K2=G.K*G.K;
   const M=G.mods;if(run&&!run.bup)run.bup={};
-  addNation({name:'Vous',col:myBL().col.slice(),shp:myBL().sh,player:true,m:{growth:M.growth,gold:M.gold,maxT:M.maxT,defense:M.defense,neutral:M.neutral,enemy:M.enemy,atkSpeed:M.atkSpeed,rough:M.rough,boatSpeed:M.boatSpeed,boatTroops:M.boatTroops,boats:M.boats}});
+  addNation({name:'Vous',clan:run&&run.clan||'',col:myBL().col.slice(),shp:myBL().sh,player:true,m:{growth:M.growth,gold:M.gold,maxT:M.maxT,defense:M.defense,neutral:M.neutral,enemy:M.enemy,atkSpeed:M.atkSpeed,rough:M.rough,boatSpeed:M.boatSpeed,boatTroops:M.boatTroops,boats:M.boats}});
   G.nations[0].m.boatTroops*=bv(G.nations[0],'port','portBoat');
   // îles valides
   const bigMin=({archipel:70,couronne:80,iles:120}[cfg.style]||150)*G.K2;
@@ -1536,8 +1612,8 @@ function startLevel(node){
   }
   for(let k=0;k<cfg.nAI;k++){
     const n=addNation({name:names[k],col:cols[k%cols.length]});
-    n.m.growth=cfg.aiGrowth*(.9+rng()*.2);n.m.maxT=cfg.aiMax;n.m.gold=cfg.aiGold;
-    place(n,Math.round((cfg.aiR+ri(2))*G.K));n.troops=650*(1+.18*cfg.d);
+    n.m.growth=cfg.aiGrowth*(.9+rng()*.2);n.m.maxT=cfg.aiMax;n.m.gold=cfg.aiGold;giveClan(n,CLANS[(k+ri(CLANS.length))%CLANS.length].k);
+    place(n,Math.round((cfg.aiR+ri(2))*G.K*(n.mods?n.mods.startR:1)));n.troops=650*(1+.18*cfg.d)*(n.mods?n.mods.startT:1);
     if(n.cap!=null&&cfg.hasM('forts')){addBld(n.cap,'city');const t=n.cap+3;if(G.owner[t]===n.id)addBld(t,'fort')}
     if(!n.tiles)n.alive=false;
   }
@@ -1560,7 +1636,7 @@ function startLevel(node){
   $('#log').innerHTML='';$('#atk').replaceChildren();G.logs=[];$('#ctx').classList.add('hidden');$('#offer').classList.add('hidden');
   setBuild(null);setSpeed(1);G.paused=false;$('#b-pause').innerHTML=svgIcon('pause');document.querySelectorAll('#b-pause,[data-sp]').forEach(x=>{x.disabled=false;x.hidden=false});
   setTimeout(resize,50);
-  $('#h-pass').innerHTML=Object.entries(run.passives).map(([id,k])=>`<span style="border-left-color:${RAR[PBY[id].r].col}">${esc(PBY[id].n)}${k>1?' ×'+k:''}</span>`).join('');
+  $('#h-pass').innerHTML=(run.clan&&CLAN[run.clan]?`<span class="clanchip" style="border-left-color:rgb(${CLAN[run.clan].col})">${svgIcon(CLAN[run.clan].ic)}${esc(CLAN[run.clan].n)}</span>`:'')+Object.entries(run.passives).map(([id,k])=>`<span style="border-left-color:${RAR[PBY[id].r].col}">${esc(PBY[id].n)}${k>1?' ×'+k:''}</span>`).join('');
   const bb=$('#bossbanner');
   if(cfg.boss||cfg.obj==='regicide')setTimeout(()=>sfx('boss'),300);
   if(cfg.boss){bb.innerHTML=`<h2>${esc(curBoss().n)}</h2><p>${esc(curBoss().d)}</p>`;bb.classList.remove('hidden');bb.style.opacity=1}
@@ -1598,13 +1674,13 @@ function beginBattle(){
 
 /* ---------- combat ---------- */
 function adjOwned(t,n){const{W,N,owner}=G,x=t%W;return(x>0&&owner[t-1]===n)||(x<W-1&&owner[t+1]===n)||(t>=W&&owner[t-W]===n)||(t<N-W&&owner[t+W]===n)}
-function fortMul(t,o){if(o<0)return 1;const n=G.nations[o],R=bv(n,'fort','fortR'),W=G.W,x=t%W,y=t/W|0;for(const b of G.bld){if(b.type!=='fort'||G.owner[b.t]!==o)continue;const bx=b.t%W,by=b.t/W|0;if((bx-x)**2+(by-y)**2<=R*R)return bv(n,'fort','fortMul')}return 1}
+function fortMul(t,o){if(o<0)return 1;const n=G.nations[o],R=bv(n,'fort','fortR')*MO(n).fortR,W=G.W,x=t%W,y=t/W|0;for(const b of G.bld){if(b.type!=='fort'||G.owner[b.t]!==o)continue;const bx=b.t%W,by=b.t/W|0;if((bx-x)**2+(by-y)**2<=R*R)return bv(n,'fort','fortMul')}return 1}
 const fortNear=(t,o)=>fortMul(t,o)>1;
 function tileCost(a,t){
-  const A=G.nations[a.att];let tc=TCOST[G.terrain[t]];tc=1+(tc-1)*A.m.rough;
+  const A=G.nations[a.att];let tc=TCOST[G.terrain[t]];if(G.terrain[t]===2&&MO(A).forestFree)tc=1;tc=1+(tc-1)*A.m.rough;
   if(a.tgt<0)return 4*tc*A.m.neutral/G.K2;
   const D=G.nations[a.tgt];const dens=D.troops/Math.max(1,D.tiles);
-  return tc*(10/G.K2+dens*1.3)*D.m.defense*(D.frozen>G.time?.6:1)*(D.player&&G.time<G.traitor+30?.7:1)*fortMul(t,a.tgt)*A.m.enemy*(G.winter?1.15:1);
+  return tc*(10/G.K2+dens*1.3)*D.m.defense*(D.frozen>G.time?.6:1)*(D.player&&G.time<G.traitor+30?.7:1)*fortMul(t,a.tgt)*A.m.enemy*(D.micro?MO(A).hamlet:1)*(G.winter?1.15:1);
 }
 // front uniforme : les cases sont prises vague par vague le long de toute la frontière (le relief ralentit un peu)
 // priorité d'avancée : vague régulière + coût du terrain + biais vers le point visé (fx,fy) : la conquête progresse surtout dans la direction cliquée
@@ -1674,7 +1750,7 @@ function stepAttack(a,dt){
   const A=G.nations[a.att];if(!A.alive){a.dead=true;return}
   if(a.tgt>=0&&!G.nations[a.tgt].alive){endAttack(a);return}
   // terres libres : vitesse d'origine ; territoire ennemi : nettement plus lent, et encore ralenti dans la zone d'un fort
-  let n=clamp(Math.sqrt(a.troops)/9*A.m.atkSpeed*(a.tgt<0?1.4:ENEMY_PACE),1,48)*G.K2*dt/.1;
+  let n=clamp(Math.sqrt(a.troops)/9*A.m.atkSpeed*(1+.25*(A.fren||0))*(a.tgt<0?1.4:ENEMY_PACE),1,48)*G.K2*dt/.1;
   n=Math.min(n,Math.max(1,a.heap.size*.35));
   n=Math.floor(n)+(rng()<n%1?1:0);
   const D=a.tgt>=0?G.nations[a.tgt]:null,W=G.W,N=G.N,owner=G.owner;
@@ -1686,10 +1762,10 @@ function stepAttack(a,dt){
     const c=tileCost(a,t);
     if(a.troops<c){endAttack(a);return}
     a.troops-=c;
-    if(D){D.troops=Math.max(0,D.troops-c*.45);if(A.player){A.gold+=G.mods.plunder/G.K2}
+    if(D){D.troops=Math.max(0,D.troops-c*.45);if(MO(A).plunder){A.gold+=MO(A).plunder/G.K2}if(MO(A).frenzy)A.fren=Math.min(1,(A.fren||0)+.012/G.K2);
       // butin : une part des réserves du vaincu, plus un peu de bois et de pierre récupérés sur place
       const sh=1/Math.max(8,D.tiles),lw=(D.wood||0)*sh,ls=(D.stone||0)*sh;D.wood=(D.wood||0)-lw;D.stone=(D.stone||0)-ls;A.wood=(A.wood||0)+lw+.3/G.K2;A.stone=(A.stone||0)+ls+.15/G.K2}
-    if(A.player&&G.mods.refund)a.troops+=c*G.mods.refund;
+    if(MO(A).refund)a.troops+=c*MO(A).refund;
     capture(t,a.att);a.seq++;smoothAround(t,a.att,a.tgt);if(D&&fortNear(t,a.tgt))n-=FORT_SLOW-1;
     const x=t%W;for(const j of [x>0?t-1:-1,x<W-1?t+1:-1,t-W,t+W]){if(j<0||j>=N||owner[j]!==a.tgt||!G.terrain[j]||G.blocked[j]||a.inSet.has(j))continue;a.inSet.add(j);a.heap.push(prio(a,j),j)}
     n--;
@@ -1755,6 +1831,7 @@ function stepBoat(b,dt){
   const a={att:b.owner,tgt:o,island:G.island[L],troops:tr,fx:L%G.W,fy:L/G.W|0,rebuilt:false,uid:++uidc,t0:G.time};
   const ex=G.attacks.find(x=>x.att===a.att&&x.tgt===a.tgt&&x.island===a.island&&!x.dead);
   if(ex){ex.troops+=tr;buildHeap(ex)}else{buildHeap(a);G.attacks.push(a)}
+  if(MO(A).raid&&o>=0){const V=G.nations[o],g=Math.min(250,V.gold*.25,tr*.15);if(g>0){V.gold-=g;A.gold+=g;if(A.player)log('Strandhögg ! '+fmt(g)+' or pillé à '+V.name+'.','good');else if(o===0)log(A.name+' pille '+fmt(g)+' or sur vos côtes.','bad')}}
   if(A.player){sfx('attack');log('Débarquement réussi !','good')}else if(o===0)log(A.name+' débarque sur vos côtes !','bad');
 }
 
@@ -1774,12 +1851,12 @@ const RCOST={city:{w:30,s:10},fort:{w:10,s:30},post:{w:40},port:{w:50,s:10},ward
 const RES={w:{n:'bois',ic:'wood'},s:{n:'pierre',ic:'stone'}};
 const RSTART={w:60,s:20},RBASE={w:.3,s:.15},RPROD={lumber:{w:2.2},mine:{s:1.5}};
 function rCost(n,type){const R=RCOST[type];if(!R)return{w:0,s:0};const k=type==='ship'?warCount(n):bCount(n,type)+(G.sites?G.sites.filter(x=>x.o===n.id&&x.type===type).length:0);
-  const f=Math.pow(1.25,k)*(n.player?G.mods.build:1);return{w:Math.round((R.w||0)*f),s:Math.round((R.s||0)*f)}}
+  const f=Math.pow(1.25,k)*(MO(n).build);return{w:Math.round((R.w||0)*f),s:Math.round((R.s||0)*f)}}
 const rHave=(n,c)=>(n.wood||0)>=c.w&&(n.stone||0)>=c.s;
 const rMiss=(n,c)=>{const m=[];if((n.wood||0)<c.w)m.push(fmt(c.w-(n.wood||0))+' bois');if((n.stone||0)<c.s)m.push(fmt(c.s-(n.stone||0))+' pierre');return m.join(' et ')};
 const rTxt=c=>[c.w?c.w+' bois':'',c.s?c.s+' pierre':''].filter(Boolean).join(', ');
 function rPay(n,c){n.wood=(n.wood||0)-c.w;n.stone=(n.stone||0)-c.s}
-function rTick(n,dt){const wm=n.player?G.mods.woodMul:1,sm=n.player?G.mods.stoneMul:1;
+function rTick(n,dt){const wm=MO(n).woodMul,sm=MO(n).stoneMul;if(MO(n).fortStone&&n.forts)n.stone=(n.stone||0)+n.forts*.3*dt;
   n.wood=(n.wood||0)+(RBASE.w+(n.lumbers||0)*RPROD.lumber.w)*wm*dt;n.stone=(n.stone||0)+(RBASE.s+(n.mines||0)*RPROD.mine.s)*sm*dt}
 const ACTN={
  ship:{n:'Drakkar',full:'Drakkar de guerre',key:'N',cost:250,need:'port',d:'Patrouille, protège vos navires et coule ceux des autres. Cliquez dessus puis sur la mer pour le déplacer.'},
@@ -1817,11 +1894,11 @@ function bDesc(k,n){const L=blv(n,k);const f=v=>String(v).replace('.',',');
 const siteOf=(n,type)=>G.sites&&G.sites.find(s=>s.o===n.id&&s.type===type);
 const bName=k=>(BLD[k]||ACTN[k]).full||(BLD[k]||ACTN[k]).n;
 const bCount=(n,type)=>{let k=0;for(const b of G.bld)if(b.type===type&&G.owner[b.t]===n.id)k++;return k};
-const bCost=(n,type)=>{const B=BLD[type];return Math.round(B.base*Math.pow(B.mul,bCount(n,type)+(G.sites?G.sites.filter(s=>s.o===n.id&&s.type===type).length:0))*(n.player?G.mods.build*(type==='port'?G.mods.portCost:1):1))};
+const bCost=(n,type)=>{const B=BLD[type];return Math.round(B.base*Math.pow(B.mul,bCount(n,type)+(G.sites?G.sites.filter(s=>s.o===n.id&&s.type===type).length:0))*MO(n).build*(type==='port'?MO(n).portCost:type==='fort'?MO(n).fortCost:type==='altar'?MO(n).altarCost:1))};
 const cityCost=n=>bCost(n,'city'),fortCost=n=>bCost(n,'fort');
 const warCount=n=>G.ships.filter(u=>u.kind==='war'&&u.owner===n.id).length;
 const shipCost=n=>Math.round(ACTN.ship.cost*Math.pow(1.25,warCount(n))*bv(n,'port','portShip'));
-const metCost=(n,k)=>Math.round(ACTN[k].cost*(n.player?G.mods.meteorCost:1)*bv(n,'altar','altCost'));
+const metCost=(n,k)=>Math.round(ACTN[k].cost*(MO(n).meteorCost)*bv(n,'altar','altCost'));
 function canBuild(n,t,type){
   if(G.owner[t]!==n.id||!G.terrain[t]||G.blocked[t])return false;
   if(type==='port'&&!G.coast[t])return false;
@@ -1865,7 +1942,7 @@ function aiEconomy(n){
   else if(n.gold>bCost(n,'post')&&n.posts<3&&r<.42)aiBuild(n,'post');
   else if(n.gold>bCost(n,'port')&&n.ports<2&&r<.52)aiBuild(n,'port');
   else if((n.boss||n.lord)&&n.gold>bCost(n,'fort')&&r<.7)aiBuild(n,'fort');
-  else if((run.act>=2||asc()>=10)&&n.tiles>500&&!bCount(n,'altar')&&n.gold>bCost(n,'altar')*1.2&&r<.76)aiBuild(n,'altar');
+  else if((run.act>=2||asc()>=10||MO(n).altarCost<1)&&n.tiles>500&&!bCount(n,'altar')&&n.gold>bCost(n,'altar')*1.2&&r<.76)aiBuild(n,'altar');
   if(!bCount(n,'ward')&&n.gold>bCost(n,'ward')&&rng()<.2&&G.bld.some(b=>b.type==='altar'&&G.owner[b.t]>=0&&G.owner[b.t]!==n.id))aiBuild(n,'ward');
   if(n.ports&&n.gold>shipCost(n)*1.4&&rHave(n,rCost(n,'ship'))&&warCount(n)<(n.boss?5:1)&&rng()<.15)spawnWarship(n);
   if(!n.micro&&!n.boss&&rng()<.12){if(!(n.lumbers>0)&&n.gold>bCost(n,'lumber'))aiBuild(n,'lumber');else if(!(n.mines>0)&&n.gold>bCost(n,'mine')&&rHave(n,rCost(n,'mine')))aiBuild(n,'mine')}
@@ -1886,15 +1963,15 @@ function bfs(starts,ok,goal){
 const wn=t=>{const W=G.W,x=t%W;return [x>0?t-1:-1,x<W-1?t+1:-1,t-W,t+W].filter(j=>j>=0&&j<G.N&&!G.terrain[j])};
 function seaPath(a,b){const goal=new Set(wn(b));if(!goal.size)return null;return bfs(wn(a),j=>!G.terrain[j],c=>goal.has(c))}
 function landPath(a,b){return bfs([a],j=>G.terrain[j]&&!G.blocked[j],c=>c===b)}
-function tradeGold(o,len,other){const n=G.nations[o];let g=(12+len/G.K*.7)*(other!==o&&allied(o,other)?1.5:1)*(other===o?.5:1);if(n.player)g*=G.mods.trade;g*=bv(n,'post','postTrade');return g}
+function tradeGold(o,len,other){const n=G.nations[o];let g=(12+len/G.K*.7)*(other!==o&&allied(o,other)?1.5:1)*(other===o?.5:1);g*=MO(n).trade;g*=bv(n,'post','postTrade');return g}
 function uxy(u){const k=Math.min(u.path.length-1,u.k),i0=Math.floor(k),i1=Math.min(u.path.length-1,i0+1),f=k-i0,W=G.W;
   return[(u.path[i0]%W)*(1-f)+(u.path[i1]%W)*f+.5,((u.path[i0]/W|0))*(1-f)+((u.path[i1]/W|0))*f+.5]}
 function spawnWarship(n,free){
   const ports=G.bld.filter(b=>b.type==='port'&&G.owner[b.t]===n.id);if(!ports.length){if(n.player)log('Il vous faut un port.','bad');return false}
   const c=shipCost(n),rc=rCost(n,'ship');if(!free){if(n.gold<c){if(n.player)log("Pas assez d'or.",'bad');return false}if(!rHave(n,rc)){if(n.player)log('Il manque '+rMiss(n,rc)+' pour armer un drakkar.','bad');return false}n.gold-=c;rPay(n,rc)}
   const p=pick(ports),w=wn(p.t);if(!w.length)return false;const s0=pick(w),W=G.W;
-  const hp=400*(n.player?G.mods.navy:1)*(n.boss?1.4:1)*bv(n,'port','portHp');
-  G.ships.push({kind:'war',owner:n.id,x:s0%W+.5,y:(s0/W|0)+.5,hp,max:hp,px:s0%W+.5,py:(s0/W|0)+.5,sp:12*G.K,dmg:45*(n.player?G.mods.navy:1),wa:rng()*7});
+  const hp=400*(MO(n).navy)*(n.boss?1.4:1)*bv(n,'port','portHp');
+  G.ships.push({kind:'war',owner:n.id,x:s0%W+.5,y:(s0/W|0)+.5,hp,max:hp,px:s0%W+.5,py:(s0/W|0)+.5,sp:12*G.K,dmg:45*(MO(n).navy),wa:rng()*7});
   if(n.player)log('Un drakkar de guerre quitte le port. Cliquez dessus puis sur la mer pour le déplacer.','good');
   return true;
 }
@@ -1936,7 +2013,7 @@ function tradeTick(dt){
     for(const bt of G.boats)if(hostile(w.owner,bt.owner)){const[x,y]=uxy(bt);const d=(x-w.x)**2+(y-w.y)**2;if(d<bd){bd=d;tgt=bt;bt.x=x;bt.y=y}}
     if(tgt){steer(w,tgt.x,tgt.y,dt);
       if((tgt.x-w.x)**2+(tgt.y-w.y)**2<3.2*G.K2){
-        if(tgt.kind==='trade'){tgt.dead=true;const g=25*(w.owner===0?G.mods.trade:1);G.nations[w.owner].gold+=g;
+        if(tgt.kind==='trade'){tgt.dead=true;const g=25*MO(G.nations[w.owner]).trade;G.nations[w.owner].gold+=g;
           if(w.owner===0||tgt.owner===0)sfx('splash');if(w.owner===0)log('Votre drakkar coule un navire marchand de '+G.nations[tgt.owner].name+' (+'+g+' or).','good');
           else if(tgt.owner===0)log(G.nations[w.owner].name+' a coulé un de vos navires marchands !','bad')}
         else if(tgt.kind==='war'){tgt.hp-=w.dmg*dt;if(tgt.hp<=0&&!tgt.dead){tgt.dead=true;
@@ -1961,7 +2038,7 @@ function launchMeteor(n,t,kind){
   n.gold-=c;n.metCd=G.time+(n.player?bv(n,'altar','altCd'):45);
   const W=G.W,tx=t%W+.5,ty=(t/W|0)+.5;let a=alts[0],bd=1e9;for(const b of alts){const d=(b.t%W-tx)**2+((b.t/W|0)-ty)**2;if(d<bd){bd=d;a=b}}
   const sx=a.t%W+.5,sy=(a.t/W|0)+.5,dur=1.6+Math.hypot(tx-sx,ty-sy)/30;
-  const r=((kind==='ragna'?11:6)*G.K+bv(n,'altar','altR'))*(n.player?G.mods.meteorR:1);
+  const r=((kind==='ragna'?11:6)*G.K+bv(n,'altar','altR'))*(MO(n).meteorR);
   const m={owner:n.id,sx,sy,tx,ty,t:0,dur,r,kind,ward:null};
   for(const b of G.bld){if(b.type!=='ward')continue;const o=G.owner[b.t];if(o<0||!hostile(o,n.id))continue;
     const wn_=G.nations[o],wr=bv(wn_,'ward','wardR');if((b.t%W-tx)**2+((b.t/W|0)-ty)**2<=wr*wr&&(b.wcd||0)<=G.time&&rng()<bv(wn_,'ward',kind==='ragna'?'wardPr':'wardPm')){b.wcd=G.time+bv(wn_,'ward','wardCd');m.ward=b;break}}
@@ -2077,9 +2154,9 @@ function monsterTick(dt){
       for(let yy=cy-mr;yy<=cy+mr&&eaten<me;yy++)for(let xx=cx-mr;xx<=cx+mr&&eaten<me;xx++){
         if(xx<0||yy<0||xx>=W||yy>=G.H)continue;const t=yy*W+xx;const o=G.owner[t];if(o<0||o===G.mobAvoid)continue;
         const N2=G.nations[o];const dens=N2.troops/Math.max(1,N2.tiles);
-        const c=(dens*.25+3/G.K2)*(N2.player?G.mods.monster:1)*(fortNear(t,o)?2.5:1)*N2.m.defense;
+        const mk=MO(N2).monster,c=(dens*.25+3/G.K2)*(fortNear(t,o)?2.5:1)*N2.m.defense/mk;
         if(m.str<c){m.str=0;break}
-        m.str-=c;N2.troops=Math.max(0,N2.troops-c*1.2*(N2.player?G.mods.monster:1));N2.gold=Math.max(0,N2.gold-.5/G.K2);
+        m.str-=c;N2.troops=Math.max(0,N2.troops-c*1.2*mk*mk);N2.gold=Math.max(0,N2.gold-.5/G.K2);
         neutralize(t);eaten++;
       }
       if(m.life>90)m.str*=.995;
@@ -2119,6 +2196,7 @@ function hamletWon(D){const P=G.nations[0],hb=hbOf(D);const g=Math.round((70+D.m
   lootAt(D.lx,D.ly,'rgb('+D.col+')',0,'+'+g+' or');lootToast(hb.ic,D.name+' vous prête serment',['+'+fmt(g)+' or','+'+fmt(tr)+' guerriers',hb.d],'ham');
   log(D.name+' se soumet : +'+g+' or, +'+tr+' guerriers, '+hb.d+'.','good')}
 function destroyLair(l,by){
+  if(by&&MO(by).tame&&(by.tame||0)<3){by.tame=(by.tame||0)+1;by.m.growth*=1.08;if(by.player)log('Une meute vous rejoint (+8 % de croissance).','good')}
   l.alive=false;const W=G.W;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)G.blocked[(l.y+dy)*W+l.x+dx]=0;
   G.mobs.forEach(m=>{if(m.lair===l)m.str*=.5});
   const K=MOB[G.mobKind];
@@ -2127,6 +2205,8 @@ function destroyLair(l,by){
     sfx('victory');lootAt(l.x,l.y,'#ff8a6a',1,K.lair+' rasée');
     lootToast(T.ic,'Trophée : '+T.n,['+'+fmt(g)+' or','+'+fmt(tr)+' guerriers',T.d,'+1 choix de récompense'],'lair');
     log(K.lair+' rasée ! Trophée « '+T.n+' » : '+T.d.toLowerCase()+'. +'+g+' or, +'+tr+' guerriers.','good')}
+  else if(by.human){const g=Math.round((150+l.max*.08)*MO(by).hunt),tr=Math.round(l.max*.25);by.gold+=g;by.troops+=tr;const T=TROPHY[ri(TROPHY.length)];T.f(by.m,by);
+    log(by.name+' rase '+K.lair.toLowerCase()+' : trophée « '+T.n+' », +'+g+' or, +'+tr+' guerriers.','good')}
   else log(by.name+' rase '+K.lair.toLowerCase()+'.');
 }
 function fightMob(m){
@@ -2207,7 +2287,7 @@ function openCtx(t,cx,cy){
   if(o<=0||G.phase!=='play'){box.classList.add('hidden');return}
   const n=G.nations[o],al=allied(0,o),P=G.nations[0];
   const pacts=G.allies.filter(x=>(x.a===o||x.b===o)&&x.a!==0&&x.b!==0).map(x=>G.nations[x.a===o?x.b:x.a].name);
-  box.innerHTML=`<h3 style="color:rgb(${n.col})">${shieldSVG(n,22)}${esc(n.name)}</h3><p>${fmt(n.tiles)} cases · ${fmt(n.troops)} troupes · confiance ${Math.round(n.trust)}</p><p>${al?'Votre allié encore '+Math.ceil(al.until-G.time)+' s':'Non allié'}${pacts.length?' · allié de '+esc(pacts.join(', ')):''}</p>`;
+  box.innerHTML=`<h3 style="color:rgb(${n.col})">${shieldSVG(n,22)}${esc(n.name)}</h3>${CLAN[n.clan]?`<p class="clanchip" style="color:rgb(${CLAN[n.clan].col.map(v=>Math.min(255,v+60))})" title="${esc(CLAN[n.clan].u[0]+' : '+CLAN[n.clan].u[1])}">${svgIcon(CLAN[n.clan].ic)}${esc(CLAN[n.clan].n)} · ${esc(CLAN[n.clan].ax)}</p>`:''}<p>${fmt(n.tiles)} cases · ${fmt(n.troops)} troupes · confiance ${Math.round(n.trust)}</p><p>${al?'Votre allié encore '+Math.ceil(al.until-G.time)+' s':'Non allié'}${pacts.length?' · allié de '+esc(pacts.join(', ')):''}</p>`;
   const add=(l,f,dis)=>{const b=document.createElement('button');b.textContent=l;b.disabled=!!dis;b.onclick=()=>{box.classList.add('hidden');f()};box.appendChild(b)};
   if(!al)add('Attaquer ('+Math.round(G.ratio*100)+' %)',()=>{if(launch(0,t,P.troops*G.ratio,null)===false)log("Impossible d'atteindre cette cible.",'bad')});
   if(al)add("Rompre l'alliance (trahison)",()=>breakAlliance(n));
@@ -2653,18 +2733,23 @@ function banner(t,s){if(NET.role==='host')mpBroadcast({t:'bn',a:t,b:s});sfx('bos
 const PACE=.7;
 function tick(){
   const dt=.1*PACE;G.time+=dt;
+  if(!G.landN){let c=0;for(let i=0;i<G.N;i++)if(G.terrain[i])c++;G.landN=c}
   if(G.cfg.winter){if(!G.winter&&G.time>=G.nextWinter){G.winter=true;G.winterEnd=G.time+20;sfx('wind');log("L'hiver tombe : la croissance chute.",'bad')}
     else if(G.winter&&G.time>=G.winterEnd){G.winter=false;G.nextWinter=G.time+55;log('Le dégel revient.')}}
   for(const n of G.nations){if(!n.alive)continue;
     n.max=(900+n.tiles*(n.boss?15:22)/G.K2+n.cities*bv(n,'city','cityMax')+(n.forts||0)*bv(n,'fort','fortMax'))*n.m.maxT;
     const p=Math.min(1,n.troops/n.max);
     let r=n.max*.032*n.m.growth*(1+bv(n,'city','cityGrow')*(n.cities||0))*(.12+3.4*p*(1-p));
-    if(G.winter&&!(n.player&&G.mods.winterImmune))r*=.4;
+    const MN=MO(n);if(G.winter)r*=MN.winterImmune?1+MN.winterGrow:.4;
+    if(MN.earlyGrow)r*=1+MN.earlyGrow*Math.max(0,1-n.tiles/(G.landN*.1));
+    if(n.fren)n.fren=Math.max(0,n.fren-.08*dt);
+    if(MN.merc&&n.troops<n.max*.4&&G.time>(n.mercT||0)&&n.gold>=80&&G.phase==='play'){const g=Math.min(n.gold*.5,600);n.gold-=g;n.troops+=g*3;n.mercT=G.time+25;
+      if(n.player)log('Solde des mercenaires : '+fmt(g)+' or, +'+fmt(g*3)+' troupes.','good')}
     if(G.ev&&G.ev.k==='aurora'&&G.time>=G.ev.start)r*=1.6;
     if(n.frozen>G.time)r=0;
     n.rate=n.troops<n.max?Math.min(r,(n.max-n.troops)/dt):0;if(n.troops<n.max)n.troops=Math.min(n.max,n.troops+r*dt);else n.troops-=(n.troops-n.max)*.3*dt;
     rTick(n,dt);
-    n.gold+=((1.5+n.tiles*.035/G.K2+n.cities*bv(n,'city','cityGold'))*n.m.gold+((n.posts||0)*bv(n,'post','postGold')+(n.ports||0)*bv(n,'port','portGold'))*(n.player?G.mods.trade:1))*dt;
+    n.gold+=((1.5+n.tiles*.035/G.K2+n.cities*bv(n,'city','cityGold'))*n.m.gold+((n.posts||0)*bv(n,'post','postGold')+(n.ports||0)*bv(n,'port','portGold'))*(MO(n).trade))*dt;
   }
   for(const a of G.attacks)if(!a.dead)stepAttack(a,dt);
   G.attacks=G.attacks.filter(a=>!a.dead);
@@ -3562,7 +3647,7 @@ function hud(){
     if(cs)ok=false;const dis=!ok||P.gold<c||!rok;if(b.disabled&&!dis&&G.phase==='play'&&!RM){b.classList.remove('ready');void b.offsetWidth;b.classList.add('ready')}b.disabled=dis;b.classList.toggle('on',G.build===k);
     const al=(BLD[k]?(BLD[k].full||BLD[k].n):ACTN[k].n)+', '+(ok?'coût '+fmt(c)+' or'+(rc&&(rc.w||rc.s)?', '+rTxt(rc):''):lb)+(ok&&P.gold<c?', or insuffisant':'')+(ok&&!rok?', il manque '+rMiss(P,rc):'');if(b.getAttribute('aria-label')!==al)b.setAttribute('aria-label',al)}
   const top=[...G.nations].filter(n=>n.alive&&!n.micro).sort((a,b)=>b.tiles-a.tiles).slice(0,7);
-  $('#board').innerHTML=top.map(n=>`<div class="${n.id===0?'me':n.boss?'boss':''}"><span>${shieldSVG(n,15)}${esc(n.name)}${!n.player&&allied(0,n.id)?' <i style="color:#a8f0b0;font-style:normal">allié</i>':''}</span><span>${(n.tiles/G.land*100).toFixed(1)} %</span></div>`).join('');
+  $('#board').innerHTML=top.map(n=>`<div class="${n.id===0?'me':n.boss?'boss':''}"${CLAN[n.clan]?` title="${esc(CLAN[n.clan].n)}"`:''}><span>${shieldSVG(n,15)}${esc(n.name)}${!n.player&&allied(0,n.id)?' <i style="color:#a8f0b0;font-style:normal">allié</i>':''}</span><span>${(n.tiles/G.land*100).toFixed(1)} %</span></div>`).join('');
   if(G.phase==='spawn')$('#sp-t').textContent=(G.nations[0].tiles?'Cliquez ailleurs pour changer, ou lancez la bataille.':'Cliquez sur une terre libre.')+(OPT.auto?` Départ automatique dans ${Math.ceil(G.spawnReal)} s.`:' Au clavier : flèches puis Entrée.');
   const hm=G.hover>=0&&G.phase==='play'?mobAt(G.hover):null,hl=G.hover>=0?lairAt(G.hover):null;
   if(hm||hl){$('#hover').classList.remove('hidden');const K=MOB[G.mobKind];$('#hover').textContent=hm?K.n+' · force '+fmt(hm.str)+' · cliquez pour combattre':K.lair+' · résistance '+fmt(hl.hp)+' · cliquez pour l\'assaillir'}
@@ -3931,7 +4016,8 @@ function mpMenu(prefill){if(NET.role){mpLobby();return}
   [{l:'Créer un salon',main:!prefill,f:()=>{mpName();mpCreate()}},{l:'Rejoindre',main:!!prefill,f:()=>{mpName();const c=($('#mpc')&&$('#mpc').value||prefill||'').trim().toUpperCase();mpJoin(c)}},{l:'Retour'}],
   c=>{const i=c.querySelector('#mpn');i.oninput=()=>{PROF.name=i.value.trim().slice(0,18)||PROF.name;saveProf()}})}
 function mpName(){const i=$('#mpn');if(i&&i.value.trim()){PROF.name=i.value.trim().slice(0,18);saveProf()}}
-function mpMe(){const b=myBL();return{name:myName(),col:b.col,em:b.em,sh:b.sh}}
+const myClan=()=>CLAN[PROF.clan]?PROF.clan:CLANS[0].k;
+function mpMe(){const b=myBL();return{name:myName(),col:b.col,em:b.em,sh:b.sh,clan:myClan()}}
 function mpWait(t){showModal('Jouer entre amis',`<div id="lob"><p class="st">${esc(t)}</p></div>`,[{l:'Annuler',f:netLeave}])}
 async function mpCreate(){mpWait('Ouverture du salon…');let code=mkCode();NET.role='host';
   for(let k=0;k<3;k++){try{await netHost(code,mpOnConn);break}catch(e){if(e&&e.type==='unavailable-id'&&k<2){code=mkCode();continue}NET.role=null;mpErr(e);return}}
@@ -3944,11 +4030,11 @@ function mpOnConn(c){c.pid='p'+(++NET.uid);NET.conns.push(c);
     else if(p)mpLobbyPush()}}
 function mpHostMsg(c,o){
   if(o.t==='hello'){let p=NET.players.find(x=>x.pid===c.pid);if(!p){if(NET.players.length>=8||NET.inGame){c.send({t:'full',why:NET.inGame?'La partie a déjà commencé.':'Le salon est plein (8 joueurs).'});setTimeout(()=>c.close(),300);return}p={pid:c.pid};NET.players.push(p)}
-    Object.assign(p,{name:String(o.name||'Viking').slice(0,18),col:Array.isArray(o.col)?o.col.slice(0,3).map(v=>clamp(+v||0,0,255)):[200,200,200],em:ICON[o.em]?o.em:'flag',sh:BSHP.some(x=>x.k===o.sh)?o.sh:'heater'});mpLobbyPush();return}
+    Object.assign(p,{name:String(o.name||'Viking').slice(0,18),col:Array.isArray(o.col)?o.col.slice(0,3).map(v=>clamp(+v||0,0,255)):[200,200,200],em:ICON[o.em]?o.em:'flag',sh:BSHP.some(x=>x.k===o.sh)?o.sh:'heater',clan:CLAN[o.clan]?o.clan:CLANS[0].k});mpLobbyPush();return}
   if(o.t==='pick'&&run&&run.camp){const off=(NET.offers||{})[c.pid];if(off&&off.includes(o.id)){run.mpPass[c.pid]=run.mpPass[c.pid]||{};run.mpPass[c.pid][o.id]=(run.mpPass[c.pid][o.id]||0)+1;delete NET.offers[c.pid];const p=NET.players.find(x=>x.pid===c.pid);if(p)log(p.name+' choisit « '+PBY[o.id].n+' ».','good')}return}
   if(o.t==='vote'&&run&&run.camp){campCast(String(o.k),c.pid);return}
   if(o.t==='in'&&G&&G.cfg&&G.cfg.mp&&!G.over){const k=NET.pmap[c.pid];if(k==null||!G.nations[k]||!G.nations[k].alive&&G.phase==='play')return;mpRemote(c.pid,k,o)}}
-function mpLobbyState(){return{t:'lobby',code:NET.code,players:NET.players.map(p=>({pid:p.pid,name:p.name,col:p.col,em:p.em,sh:p.sh,host:!!p.host})),set:NET.set}}
+function mpLobbyState(){return{t:'lobby',code:NET.code,players:NET.players.map(p=>({pid:p.pid,name:p.name,col:p.col,em:p.em,sh:p.sh,clan:p.clan,host:!!p.host})),set:NET.set}}
 function mpLobbyPush(){if(NET.role!=='host')return;const L=mpLobbyState();for(const c of NET.conns)c.send(Object.assign({you:c.pid},L));if($('#lob .pl'))mpLobbyPaint(L)}
 function mpLink(){return location.href.split('#')[0]+'#join='+NET.code}
 const MPSTY=['continent','mixte','iles','fjords','lacs','couronne','archipel','serpent','rune','ygg','fleuve','bifrost','vallees','littoral'];
@@ -3956,14 +4042,17 @@ function mpLobby(){const host=NET.role==='host',L=host?mpLobbyState():NET.lob||{
   const opt=(id,lbl,vals,cur)=>`<label>${lbl}<select id="${id}"${host?'':' disabled'}>${vals.map(([v,t])=>`<option value="${v}"${String(v)===String(cur)?' selected':''}>${esc(t)}</option>`).join('')}</select></label>`;
   const html=`<div id="lob">${host?`<div class="code">Code du salon : <b>${esc(NET.code)}</b></div><div class="code"><input type="text" id="mpl" readonly value="${esc(mpLink())}"><button id="mpcp">Copier le lien</button></div><p class="st">Envoyez ce lien à vos amis. Ils arrivent dans ce salon en l’ouvrant.</p>`:`<p class="st">Salon <b style="color:var(--amber)">${esc(L.code||'')}</b> · En attente du lancement par l’hôte…</p>`}
    <ul class="pl"></ul>
+   <div class="myclan"><span>Votre clan : <b id="mycl"></b></span><button id="mpclan">Changer de clan</button></div>
    <div class="set">${opt('mps-mode','Mode',[['ffa','Chacun pour soi'],['coop','Alliés contre les clans'],['camp','Campagne roguelite en coopération']],S.mode)}${opt('mps-style','Carte',MPSTY.map(k=>[k,STYLES[k]]),S.style)}${opt('mps-size','Taille',[['p','Petite'],['n','Normale'],['g','Grande']],S.size)}${opt('mps-ai','Clans bots',[2,3,4,5,6,8].map(v=>[v,v+' clans']),S.nAI)}${opt('mps-act','Difficulté',[[1,'Acte I (facile)'],[2,'Acte II'],[3,'Acte III (dur)']],S.act)}</div>
    <p class="st" id="mps-d"></p></div>`;
   const btns=host?[{l:'Lancer la partie',main:1,f:mpStart},{l:'Fermer le salon',f:()=>{netLeave();toTitle()}}]:[{l:'Quitter le salon',f:()=>{netLeave();toTitle()}}];
   showModal('Salon de guerre',html,btns,c=>{const cp=c.querySelector('#mpcp');if(cp)cp.onclick=()=>{const i=c.querySelector('#mpl');i.select();(navigator.clipboard?navigator.clipboard.writeText(i.value):Promise.reject()).then(()=>{cp.textContent='Lien copié !'}).catch(()=>{document.execCommand&&document.execCommand('copy');cp.textContent='Lien copié !'})};
     if(host)for(const [id,k,num] of [['mps-mode','mode'],['mps-style','style'],['mps-size','size'],['mps-ai','nAI',1],['mps-act','act',1]]){const e=c.querySelector('#'+id);e.onchange=()=>{NET.set[k]=num?+e.value:e.value;mpLobbyPush();mpSetDesc()}}
+    c.querySelector('#mpclan').onclick=()=>pickClan(k=>{if(host){const me=NET.players.find(p=>p.host);if(me)me.clan=k;mpLobbyPush()}else if(NET.host)NET.host.send(Object.assign({t:'hello'},mpMe()));mpLobby()},{title:'Clan pour cette partie',ok:'Choisir ce clan',cancel:mpLobby});
     mpLobbyPaint(L);mpSetDesc(S)})}
 function mpSetDesc(S){S=S||NET.set;const d=$('#mps-d');if(!d)return;d.textContent=S.mode==='camp'?'Toute la campagne roguelite à plusieurs : la carte des actes est partagée, chacun choisit ses propres passifs après chaque victoire, et les clans sont plus nombreux et plus forts selon le nombre de joueurs.':S.mode==='coop'?'Vous êtes alliés pour de bon : les clans bots, renforcés selon le nombre de joueurs, sont vos seuls ennemis.':'Tout le monde contre tout le monde, bots compris. Le dernier clan debout l’emporte.'}
-function mpLobbyPaint(L){const ul=$('#lob .pl');if(!ul)return;ul.innerHTML=L.players.map(p=>`<li><span class="sw" style="background:rgb(${p.col.map(v=>v|0)})"></span>${shieldSVG({col:p.col,em:p.em,shp:p.sh,player:true},22)}<b>${esc(p.name)}</b><small>${p.host?'hôte':p.pid===L.you?'vous':'prêt'}</small></li>`).join('');
+function mpLobbyPaint(L){const ul=$('#lob .pl');if(!ul)return;ul.innerHTML=L.players.map(p=>`<li><span class="sw" style="background:rgb(${p.col.map(v=>v|0)})"></span>${shieldSVG({col:p.col,em:p.em,shp:p.sh,player:true},22)}<b>${esc(p.name)}</b><small>${p.host?'hôte':p.pid===L.you?'vous':'prêt'}</small>${CLAN[p.clan]?`<span class="cl" style="--cc:${CLAN[p.clan].col.join(',')}">${svgIcon(CLAN[p.clan].ic)}${esc(CLAN[p.clan].n)}</span>`:''}</li>`).join('');
+  {const e=$('#mycl');if(e)e.textContent=CLAN[myClan()].n}
   if(NET.role!=='host'){for(const [id,k] of [['mps-mode','mode'],['mps-style','style'],['mps-size','size'],['mps-ai','nAI'],['mps-act','act']]){const e=$('#'+id);if(e)e.value=String(L.set[k])}mpSetDesc(L.set)}}
 async function mpJoin(code){if(!/^[A-Z0-9]{6}$/.test(code)){mpMenu();setTimeout(()=>{const e=$('#mpe');if(e)e.textContent='Le code fait 6 caractères.'},50);return}
   mpWait('Connexion au salon '+code+'…');NET.role='client';NET.code=code;
@@ -3983,23 +4072,23 @@ function mpRun(act){return{asc:0,act,map:null,pos:null,passives:{},bup:{},banner
 function mpNode(S,extra){const SZ={p:[150,94,1],n:[240,150,1.3],g:[330,206,1.5]}[S.size]||[240,150,1.3],hs=NET.players.length;let nAI=S.nAI;if(S.mode!=='ffa')nAI+=Math.max(0,hs-1);
   return Object.assign({type:'combat',obj:'mp',r:1,c:0,next:[],style:S.style,mp:S.mode==='ffa'?'ffa':'coop',W:SZ[0],H:SZ[1],K:SZ[2],nAI:clamp(nAI,1,10),mpN:hs},extra||{})}
 function mpStart(){if(NET.role!=='host')return;if(NET.set.mode==='camp'){campStart();return}
-  run=mpRun(NET.set.act);mpLaunch(mpNode(NET.set))}
+  run=mpRun(NET.set.act);run.clan=myClan();mpLaunch(mpNode(NET.set))}
 function mpLaunch(node){NET.inGame=true;startLevel(node);const S=NET.set,hs=NET.players.length;
   if(node.mp==='coop'){const k=1+.14*(hs-1);G.cfg.aiGrowth*=k;G.cfg.aiMax*=k;for(const n of G.nations)if(!n.player&&!n.micro){n.m.growth*=k;n.m.maxT*=k;n.troops*=k}}
   const P=G.nations[0];P.name=myName();P.pid='h';NET.pmap={h:0};
   const used=[P.col];const near=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2])<70;
   for(const p of NET.players){if(p.host)continue;let col=p.col.slice();if(used.some(u=>near(u,col))){const alt=BCOL.map(x=>x.c).concat(PAL).find(c=>!used.some(u=>near(u,c))&&!G.nations.some(n=>!n.micro&&near(n.col,c)));if(alt)col=alt.slice()}used.push(col);const n=addNation({name:p.name,col,shp:p.sh,human:true,pid:p.pid});n.em=p.em;n.alive=true;n.troops=0;NET.pmap[p.pid]=n.id;
-    if(run.mpPass&&run.mpPass[p.pid])mpApplyMods(n,run.mpPass[p.pid])}
+    mpApplyMods(n,run.mpPass&&run.mpPass[p.pid]||{},(run.mpClan&&run.mpClan[p.pid])||p.clan||'')}
   if(node.mp==='coop'){const hs2=G.nations.filter(n=>n.player||n.human);for(let i=0;i<hs2.length;i++)for(let j=i+1;j<hs2.length;j++)G.allies.push({a:hs2[i].id,b:hs2[j].id,until:1e12,perm:1})}
   G.titanT=1e9;stats();
   const T={};for(const k of G._tk)T[k]=packV(G[k]);
   const ns=G.nations.map(n=>{const o={};for(const k in n){if(k==='nb'||k==='ai')continue;o[k]=n[k]}return o});
   const cfg=Object.assign({},G.cfg);delete cfg.hasM;
-  for(const c of NET.conns){const k=NET.pmap[c.pid];if(k==null)continue;c.send({t:'init',you:k,W:G.W,H:G.H,T,blocked:packV(G.blocked),cfg,node:G.node,ns,mobKind:G.mobKind,zone:G.zone?{x:G.zone.x,y:G.zone.y,r:G.zone.r,tot:G.zone.tot,mine:0}:null,act:run.act,camp:run.camp||null,bb:run.map&&run.map.boss&&run.map.boss.b,pass:run.mpPass&&run.mpPass[c.pid]||{},banners:run.banners})}
+  for(const c of NET.conns){const k=NET.pmap[c.pid];if(k==null)continue;c.send({t:'init',you:k,W:G.W,H:G.H,T,blocked:packV(G.blocked),cfg,node:G.node,ns,mobKind:G.mobKind,zone:G.zone?{x:G.zone.x,y:G.zone.y,r:G.zone.r,tot:G.zone.tot,mine:0}:null,act:run.act,camp:run.camp||null,bb:run.map&&run.map.boss&&run.map.boss.b,pass:run.mpPass&&run.mpPass[c.pid]||{},clan:G.nations[k]&&G.nations[k].clan||'',banners:run.banners})}
   NET.lo=null;NET.ls=null;NET.kf=0;
   $('#sp-t').textContent='Cliquez sur une terre libre. Vos amis choisissent aussi. Lancez la bataille quand tout le monde est prêt.'+(OPT.auto?' Départ automatique dans 25 s.':'');
   log('Partie entre amis : '+NET.players.map(p=>p.name).join(', ')+'.','good')}
-function mpApplyMods(n,pass){const M=computeMods(pass);for(const k of['growth','gold','maxT','defense','neutral','enemy','atkSpeed','rough','boatSpeed','boatTroops','boats'])if(M[k]!=null)n.m[k]=M[k];n.mods=M}
+function mpApplyMods(n,pass,clan){const M=computeMods(pass||{},clan||'');n.clan=clan||'';for(const k of['growth','gold','maxT','defense','neutral','enemy','atkSpeed','rough','boatSpeed','boatTroops','boats'])if(M[k]!=null)n.m[k]=M[k];n.mods=M}
 function mpBegin(){for(const n of G.nations){if(!n.human)continue;if(!n.tiles){for(let k=0;k<3000&&!n.tiles;k++){const i=ri(G.N);if(G.terrain[i]&&farFromOwners(i,5)&&G.isz[G.island[i]]>=60)withPlayer(n.id,null,()=>placePlayer(i))}}
   n.troops=900*((n.mods&&n.mods.startT)||1);n.gold=100;n.wood=RSTART.w;n.stone=RSTART.s}}
 // exécute fn comme si la nation k était le joueur local (échange d'identifiants 0 <-> k)
@@ -4030,7 +4119,7 @@ function mpSnap(full){const o=G.owner,L=NET.lo;let of=null,od=null;if(full||!L){
     a:G.attacks.filter(a=>!a.dead).map(a=>({att:a.att,tgt:a.tgt,troops:a.troops,fx:a.fx,fy:a.fy,uid:a.uid,island:a.island,t0:a.t0})),
     bo:G.boats,sh:G.ships,ca:G.caravans,me:G.meteors,b:G.bld,si:G.sites,mo:G.mobs.map(m=>Object.assign({},m,{lair:m.lair?G.lairs.indexOf(m.lair):-1})),la:G.lairs,
     fx:G.fx.filter(f=>f.t>G.time-3),ev:G.ev||null,fo:G.foes||[],po:G.portals,bs:G.bossState,al:G.allies,co:G.coal?[...G.coal]:null,zp:G.zoneP,tr:G.traitor}}
-function mpView(I){NET.me=I.you;const k=I.you;NET.f=v=>v===0?k:v===k?0:v;const f=NET.f;run=mpRun(I.act);if(I.camp)run.camp=I.camp;run.map={boss:{b:I.bb}};run.passives=I.pass||{};run.banners=I.banners;
+function mpView(I){NET.me=I.you;const k=I.you;NET.f=v=>v===0?k:v===k?0:v;const f=NET.f;run=mpRun(I.act);if(I.camp)run.camp=I.camp;run.map={boss:{b:I.bb}};run.passives=I.pass||{};run.clan=I.clan||'';run.banners=I.banners;
   const T={};for(const key in I.T)T[key]=unpackV(I.T[key]);const N=I.W*I.H;
   G=Object.assign({node:I.node,cfg:I.cfg,W:I.W,H:I.H,N,owner:new Int16Array(N).fill(-1),capT:new Float32Array(N).fill(-99),nations:[],attacks:[],boats:[],bld:[],bAt:new Map(),time:0,phase:'spawn',speed:1,paused:false,acc:0,
     ratio:G?G.ratio:.3,zone:I.zone,winter:false,nextWinter:50,mods:computeMods(),build:null,sw:0,statT:0,over:null,spawnReal:25,bossState:{},mobAvoid:-9,zoneP:0,hover:-1,logs:[],allies:[],traitor:-99,nextPact:1e12,nextOffer:1e12,offer:null,blocked:unpackV(I.blocked),lairs:[],mobs:[],lairKills:0,mobKills:0,ships:[],caravans:[],meteors:[],sites:[],portals:[],fx:[],scorch:new Float32Array(N),selShip:null,foes:[],mpClient:true,mobKind:I.mobKind,titanT:1e12},T);
@@ -4070,8 +4159,8 @@ function mpEndShow(o){const f=NET.f,win=o.k==='coop'||o.k==='camp'?!!o.w:f(o.w)=
   const xr=gainXP(win?60:20);const host=NET.role==='host';
   showModal(win?'Victoire !':'Défaite',`<p>${esc(o.why)}${xpTxt(xr)}</p>`,host?[{l:'Retour au salon',main:1,f:()=>{NET.inGame=false;screen('sc-title');mpLobby();mpLobbyPush()}},{l:'Quitter',f:()=>{netLeave();toTitle()}}]:[{l:'Retour au salon',main:1,f:()=>{screen('sc-title');mpLobby()}},{l:'Quitter',f:()=>{netLeave();toTitle()}}])}
 // --- campagne roguelite en coopération
-function campStart(){const hs=NET.players.length;run={asc:0,act:1,map:null,pos:null,passives:{},bup:{},banners:3+Math.max(0,hs-2),glory:0,wins:0,kills:0,levels:0,mp:true,camp:{n:hs},mpPass:{}};
-  for(const p of NET.players)if(!p.host)run.mpPass[p.pid]={};run.map=genActMap(1);NET.inGame=true;drawMap.scrolled=0;
+function campStart(){const hs=NET.players.length;run={asc:0,act:1,map:null,pos:null,passives:{},bup:{},banners:3+Math.max(0,hs-2),glory:0,wins:0,kills:0,levels:0,mp:true,camp:{n:hs},mpPass:{},clan:myClan(),mpClan:{}};
+  for(const p of NET.players)if(!p.host){run.mpPass[p.pid]={};run.mpClan[p.pid]=p.clan||''}run.map=genActMap(1);NET.inGame=true;drawMap.scrolled=0;
   mpBroadcast({t:'camp',s:'start',n:hs});showModal('Campagne en coopération',`<p>Vous menez la route sur la carte des actes : vos amis vous suivent dans chaque bataille, alliés pour de bon. Chacun choisit ses propres passifs après chaque victoire.</p><p>Les clans sont plus nombreux et plus forts : ${hs} joueur${hs>1?'s':''}, ${Math.max(0,hs-1)} clan${hs>2?'s':''} de plus et +${Math.round(14*(hs-1))} % de puissance. Bannières communes : ${run.banners}.</p>`,[{l:'En route',main:1,f:showMap}])}
 function campStatus(txt){if(NET.role!=='host'||!run||!run.camp)return;mpBroadcast({t:'camp',s:'map',txt,act:run.act,banners:run.banners})}
 function campOffer(w,why){NET.offers={};const keep=run.passives;
@@ -4171,10 +4260,10 @@ const STORY_END=['Les trois titans sont tombés. Le Nord respire.','On raconte q
 function storyMenu(){const ch=PROF.story||0,cur=load(),inStory=cur&&cur.story;
   const L=STORY.map((c,i)=>`<li class="${i<ch?'ok':i===ch?'cur':''}">${svgIcon(c.titan?TITAN[c.titan].pw&&POWER[TITAN[c.titan].pw].ic:i<ch?'check':'dot')}<span>Acte ${ROMAN[c.a-1]} · ${i+1}. ${esc(c.t)}</span></li>`).join('');
   const btns=[];if(inStory)btns.push({l:'Reprendre au chapitre '+(cur.ch+1),main:1,f:()=>{run=cur;storyIntro()}});
-  btns.push({l:inStory?'Recommencer la saga':'Commencer la saga',main:!inStory,f:()=>{if(cur&&!cur.story)showModal('Commencer la saga ?','<p>Votre campagne en cours sera perdue.</p>',[{l:'Oui',main:1,f:newStory},{l:'Annuler'}]);else newStory()}});
+  btns.push({l:inStory?'Recommencer la saga':'Commencer la saga',main:!inStory,f:()=>{if(cur&&!cur.story)showModal('Commencer la saga ?','<p>Votre campagne en cours sera perdue.</p>',[{l:'Oui',main:1,f:()=>pickClan(newStory)},{l:'Annuler'}]);else pickClan(newStory)}});
   btns.push({l:'Retour'});
   showModal('La Saga des Titans',`<div id="stc"><p>Un mode histoire en ${STORY.length} chapitres et trois actes. Suivez le petit peuple d’Eyra dans sa conquête des terres du Nord, et faites tomber les trois titans qui y règnent en tyrans.</p><p class="who">Les passifs gagnés vous suivent tout au long de la saga. Une défaite ne met pas fin à l’histoire : vous retentez simplement le chapitre.</p><ul id="stl">${L}</ul></div>`,btns)}
-function newStory(){run={asc:0,act:1,map:null,pos:null,passives:{},bup:{},banners:3,glory:0,wins:0,kills:0,levels:0,story:true,ch:0,titans:{}};save();storyIntro()}
+function newStory(clan){run={clan:CLAN[clan]?clan:'',asc:0,act:1,map:null,pos:null,passives:{},bup:{},banners:3,glory:0,wins:0,kills:0,levels:0,story:true,ch:0,titans:{}};save();storyIntro()}
 function storyNode(){const c=STORY[run.ch];return{type:c.type,obj:c.obj,r:Math.min(5,1+(run.ch%4)*1.4),c:0,next:[],style:c.style,mod:c.mod||null,titan:c.titan,tyr:c.tyr,story:run.ch}}
 function storyIntro(){const c=STORY[run.ch];run.act=c.a;save();
   const ob=OBJ[c.obj];showModal(`${esc(c.t)}`,`<div id="stc"><div class="chap">Acte ${ROMAN[c.a-1]} · Chapitre ${run.ch+1} sur ${STORY.length}</div>${c.txt.map(t=>`<p>${t}</p>`).join('')}${c.who?`<p class="who">${esc(c.who)}</p>`:''}<div class="obj"><b>${c.titan?'Abattez le titan':esc(ob.n)}</b> — ${esc(c.titan?TITAN[c.titan].d+' Vous seul pouvez lui porter le coup fatal.':ob.d)}${c.mod?' <br><small>'+esc(MODS[c.mod].n+' : '+MODS[c.mod].d)+'</small>':''}</div></div>`,[{l:c.boss?'Affronter le tyran':'Prendre la mer',main:1,f:storyPlay},{l:'Menu',f:toTitle}])}

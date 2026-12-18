@@ -6,7 +6,7 @@ const GAME=require('url').pathToFileURL(require('path').join(__dirname,'..','ind
  const p=await b.newPage(opt);p.on('pageerror',e=>errs.push(e.message));
  await p.goto(GAME);await p.waitForTimeout(400);
  await p.screenshot({path:name+'_title.png'});
- await p.click('#b-new');await p.waitForTimeout(300);await p.screenshot({path:name+'_map.png'});
+ await p.click('#b-new');await p.waitForTimeout(300);if(await p.$('#clans'))await p.click('#mcard .row button.main');await p.waitForTimeout(300);await p.screenshot({path:name+'_map.png'});
  await p.click('.node.av');await p.waitForTimeout(200);await p.click('#mcard button.main');await p.waitForTimeout(500);
  await p.screenshot({path:name+'_spawn.png'});
  await p.evaluate(()=>{const B=window.__bdg;B.beginBattle();const G=B.G;G.auto=true;for(let i=0;i<300;i++)B.tick();G.auto=false});
