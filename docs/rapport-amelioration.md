@@ -33,7 +33,7 @@ Les doublons entre audits ont été fusionnés. Chaque point indique l'effort (S
 | J7 | Son continu de conquête qui suit le rythme des prises (cliquetis en territoire ennemi). | S | ✅ |
 | J8 | Fin d'offensive signalée : « Offensive épuisée » et son descendant, petit son quand l'attaque a tout pris. | S | ✅ |
 | J9 | Bandeaux à trois tons : boss (tambours, rouge), météo (vent, bleu, plus petit), bienfait (Aurore, vert). Voile sombre derrière le titre. | S | ✅ |
-| J10 | Musique adaptative : couche de tambour liée à la tension de la bataille. | M | ⬜ |
+| J10 | Musique adaptative : couche de tambour liée à la tension de la bataille. | M | ✅ |
 | J11 | Chantiers visibles : poussière et anneau à la pose ; anneau doré, étincelles et nom du bâtiment à la fin. | S | ✅ |
 | J12 | Or : hauteur du son variable, montée d'un demi-ton en série, tintement à l'arrivée des pièces, pièces qui partent après l'explosion. | S | ✅ |
 | J13 | Choix d'un passif : la carte choisie grossit et les autres s'effacent avant la fermeture ; son selon la rareté. | M | ✅ |
@@ -47,18 +47,18 @@ Les doublons entre audits ont été fusionnés. Chaque point indique l'effort (S
 
 | # | Point | Effort | État |
 |---|---|---|---|
-| G1 | La carte n'occupe qu'un tiers de l'écran : l'agrandir, faire déborder l'océan, cadre plus fin. | M | ⬜ |
+| G1 | La carte n'occupe qu'un tiers de l'écran : l'agrandir, faire déborder l'océan, cadre plus fin. | M | ✅ |
 | G2 | Couleurs des territoires boueuses : teinter selon la luminance au lieu de mélanger avec l'herbe. | M | ✅ |
 | G3 | Le joueur est la nation la moins visible : nom de 17 px minimum, pastille ambre, or plus dense. | S | ✅ |
 | G4 | Palette des nations : retirer le jaune (confondu avec le joueur), le brun, le gris et le sarcelle. | S | ✅ |
 | G5 | Hameaux neutres (parchemin) au lieu de pastels qui imitent des nations. | S | ✅ |
 | G6 | Étiquettes qui se chevauchent : passe de désencombrement par priorité. | M | ✅ |
 | G7 | Zoom : sol pixelisé et eau en escalier (interpolation, dégradé d'eau continu). | M/L | ⬜ |
-| G8 | Le HUD couvre 45 % de l'écran en zoom : objectif compact, barre de construction plus basse. | M | ⬜ |
+| G8 | Le HUD couvre 45 % de l'écran en zoom : objectif compact, barre de construction plus basse. | M | 🟡 |
 | G9 | Typographie : 4 familles et 21 tailles. Passer à 2 familles et une échelle. | M | ⬜ |
 | G10 | L'hiver délave tout : neige moins blanche, relief et territoires conservés. | S | ✅ |
 | G11 | Carte des actes : graphe plus large, couleurs par famille de nœud, chemin parcouru en ambre (avec UX 11). | M | ⬜ |
-| G12 | Carte des actes sur mobile : panneau latéral replié, étiquettes lisibles. | S | ⬜ |
+| G12 | Carte des actes sur mobile : panneau latéral replié, étiquettes lisibles. | S | ✅ |
 | G13 | Bataille mobile : pastille de classement, boutons de zoom masqués au tactile (avec UX 5). | S | ✅ |
 | G14 | Bateaux et caravanes en formes primitives : vrais dessins. | M | ⬜ |
 | G15 | Titres de boss et d'événement sur un voile, sans retour à la ligne (fait avec J9). | S | ✅ |
