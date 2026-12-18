@@ -595,10 +595,22 @@ button.on{color:var(--good)!important;box-shadow:inset 0 1px 0 rgba(200,255,170,
 @media (max-width:700px){#clans{grid-template-columns:1fr}#clans .cd{min-height:0}}
 
 /* Compte */
-.acct{display:flex;flex-direction:column;gap:10px}.acct label{display:flex;flex-direction:column;gap:4px;font-weight:700}
-.acct input{font:inherit;padding:9px 11px;border-radius:8px;border:1px solid var(--line);background:rgba(0,0,0,.35);color:inherit}
+#acct-pop label,.acct label{display:flex;flex-direction:column;gap:4px;font-weight:700}
+#acct-pop input,.acct input{font:inherit;padding:9px 11px;border-radius:8px;border:1px solid var(--line);background:rgba(0,0,0,.35);color:inherit}
 .acct .hint{color:var(--mut);font-size:calc(13px*var(--uis))}.acct .err{color:#ff9a8a;min-height:1.2em}.acct .st{color:var(--mut)}
-#b-acct small{color:var(--gold);margin-left:4px}#b-acct.on::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:#7fdc7a;margin-right:6px;vertical-align:middle}
+#acct{position:absolute;top:14px;right:16px;z-index:3;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+#acct-b{display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:99px;background:rgba(10,20,28,.82);border:1px solid var(--line);backdrop-filter:blur(4px)}
+#acct-b svg{width:18px;height:18px;fill:var(--gold)}#acct-b .dot{width:8px;height:8px;border-radius:50%;background:#6b7680;order:3}#acct-b.on .dot{background:#7fdc7a;box-shadow:0 0 6px #7fdc7a}
+#acct-b .nm{max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#acct-pop{width:min(340px,calc(100vw - 32px));background:var(--pan);border:1px solid var(--line);border-top:3px solid var(--gold);border-radius:12px;padding:16px;box-shadow:0 14px 40px rgba(0,0,0,.55);display:flex;flex-direction:column;gap:10px;text-align:left}
+#acct-pop h3{font-family:'Uncial Antiqua',serif;color:var(--gold);font-size:calc(19px*var(--uis));display:flex;align-items:center;gap:8px}#acct-pop h3 svg{width:20px;height:20px;fill:currentColor}
+#acct-pop .tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:rgba(0,0,0,.3);padding:3px;border-radius:9px}
+#acct-pop .tabs button{padding:7px 6px;border-radius:7px;border:0;background:transparent;font-size:calc(13px*var(--uis))}#acct-pop .tabs button[aria-selected="true"]{background:var(--pan2);color:var(--gold);box-shadow:0 0 0 1px var(--line)}
+#acct-pop form{display:flex;flex-direction:column;gap:10px}#acct-pop .acts{display:flex;gap:8px;flex-wrap:wrap}
+#acct-pop .st{min-height:1.2em;color:var(--mut);font-size:calc(13px*var(--uis));display:flex;gap:8px;align-items:flex-start}#acct-pop .st.err{color:#ffb0a2;background:rgba(180,40,30,.18);border:1px solid rgba(255,120,100,.45);border-radius:8px;padding:8px 10px}
+#acct-pop .st:empty{display:none}
+.spin{flex:none;width:14px;height:14px;border-radius:50%;border:2px solid rgba(255,214,110,.3);border-top-color:var(--gold);animation:spin .8s linear infinite;margin-top:2px}@keyframes spin{to{transform:rotate(360deg)}}
+@media (max-width:700px){#acct{top:8px;right:8px}#acct-b{padding:6px 11px}}
 </style>
 </head>
 <body>
@@ -620,7 +632,6 @@ button.on{color:var(--good)!important;box-shadow:inset 0 1px 0 rgba(200,255,170,
       <button id="b-codex">Chroniques <small class="cdxn"></small></button>
       <button class="b-mus" title="Musique" aria-pressed="true">Musique</button>
       <button class="b-opt">Options</button><button class="b-help">Aide</button>
-      <button id="b-acct" class="acctb">Compte <small></small></button>
     </div>
     <div class="how">
       <div><span class="med" data-ic="swords"></span><b>Conquérez</b>Cliquez sur une terre libre pour vous étendre, sur un ennemi pour l'attaquer. Le curseur « Envoyer » règle vos troupes engagées.</div>
@@ -629,6 +640,7 @@ button.on{color:var(--good)!important;box-shadow:inset 0 1px 0 rgba(200,255,170,
       <div><span class="med" data-ic="knot"></span><b>Gardez vos passifs</b>Chaque victoire offre un passif pour toute la run. Trois bannières : à zéro, la saga s'achève.</div>
     </div>
   </div>
+<div id="acct"><button id="acct-b" aria-expanded="false" aria-controls="acct-pop"><span class="dot"></span><span class="nm">Compte</span></button><div id="acct-pop" class="hidden" role="dialog" aria-label="Compte"></div></div>
 </section>
 
 <section id="sc-map" class="screen">
@@ -1032,18 +1044,20 @@ let AUTH=null;try{AUTH=JSON.parse(localStorage.getItem(AUTHK)||'null')}catch(e){
 const CL={st:'',busy:false,tm:0,applying:false,boot:true};
 const cloudOn=()=>!!(CLOUD.url&&CLOUD.key);
 const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}},lsSet=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
-const pseudoOk=p=>/^[A-Za-z0-9_-]{3,18}$/.test(p);
-const pseudoMail=p=>p.toLowerCase()+'@joueurs.bannieres-de-givre.app';
+const pseudoOk=p=>/^[\p{L}\p{N} _'-]{3,18}$/u.test(p)&&/[\p{L}\p{N}]/u.test(p);
+const pseudoSlug=p=>p.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9_-]+/g,'-').replace(/^-+|-+$/g,'')||'joueur';
+const pseudoMail=p=>pseudoSlug(p)+'@joueurs.bannieres-de-givre.app';
 function authSave(){lsSet(AUTHK,AUTH?JSON.stringify(AUTH):null)}
 async function sb(path,o){o=o||{};const h={apikey:CLOUD.key,'Content-Type':'application/json'};if(o.auth){await authFresh();h.Authorization='Bearer '+AUTH.at}Object.assign(h,o.h||{});
-  let r;try{r=await fetch(CLOUD.url.replace(/\/+$/,'')+path,{method:o.m||'GET',headers:h,body:o.b!=null?JSON.stringify(o.b):undefined,keepalive:!!o.keep})}catch(e){const x=new Error('Serveur injoignable');x.net=true;throw x}
+  let r;const ac=typeof AbortController!=='undefined'?new AbortController():null,tmo=setTimeout(()=>ac&&ac.abort(),12000);
+  try{r=await fetch(CLOUD.url.replace(/\/+$/,'')+path,{method:o.m||'GET',headers:h,body:o.b!=null?JSON.stringify(o.b):undefined,keepalive:!!o.keep,signal:ac&&!o.keep?ac.signal:undefined})}catch(e){clearTimeout(tmo);console.warn('Compte : appel réseau impossible',e);const x=new Error('Serveur injoignable');x.net=true;throw x}clearTimeout(tmo);
   const t=await r.text();let j=null;try{j=t?JSON.parse(t):null}catch(e){}
   if(!r.ok){const x=new Error((j&&(j.msg||j.error_description||j.message||j.error))||('Erreur '+r.status));x.status=r.status;x.code=j&&(j.error_code||j.code);throw x}return j}
 function authFrom(j,name){if(!j||!j.access_token)return false;AUTH={at:j.access_token,rt:j.refresh_token,exp:Date.now()+(j.expires_in||3600)*1000,uid:j.user&&j.user.id,name:name||(AUTH&&AUTH.name)||(j.user&&j.user.user_metadata&&j.user.user_metadata.pseudo)||''};authSave();return true}
 async function authFresh(){if(!AUTH)throw new Error('Non connecté');if(AUTH.exp-60000>Date.now())return;
   try{const j=await sb('/auth/v1/token?grant_type=refresh_token',{m:'POST',b:{refresh_token:AUTH.rt}});authFrom(j)}catch(e){if(e.net)throw e;AUTH=null;authSave();CL.st='Session expirée : reconnectez-vous.';throw e}}
 function authErr(e,kind){const m=String(e.message||'');
-  if(e.net)return'Le serveur des comptes est injoignable. Vérifiez votre connexion.';
+  if(e.net)return'Le serveur des comptes ne répond pas. Vérifiez votre connexion internet ; si vous jouez dans l’aperçu Claude, essayez la version GitHub Pages du jeu.';
   if(/already registered|already exists/i.test(m)||e.code==='user_already_exists')return'Ce pseudo est déjà pris.';
   if(/invalid login|invalid credentials/i.test(m)||e.code==='invalid_credentials')return'Pseudo ou mot de passe incorrect.';
   if(/password/i.test(m)&&/(6|short|weak)/i.test(m))return'Mot de passe trop court : 6 caractères minimum.';
@@ -1067,30 +1081,39 @@ async function cloudSync(){const d=await cloudPull();const own=lsGet(OWNK),local
   if(!local||own){cloudApply(d);return}
   showModal('Deux sauvegardes',`<p>Ce compte a déjà une progression en ligne, et cette machine en a une autre qui n’est liée à aucun compte.</p><p>Laquelle garder ? L’autre sera remplacée.</p>`,
     [{l:'Garder celle du compte',main:1,f:()=>cloudApply(d)},{l:'Garder celle de cette machine',f:()=>cloudPush().then(()=>{acctMenu()}).catch(e=>acctMenu(authErr(e)))}])}
-async function acctAuth(kind,name,pw){if(!pseudoOk(name))throw new Error('Pseudo : 3 à 18 caractères (lettres, chiffres, - et _).');if(pw.length<6)throw new Error('Mot de passe trop court : 6 caractères minimum.');
+async function acctAuth(kind,name,pw){if(!pseudoOk(name))throw new Error('Pseudo : 3 à 18 caractères (lettres, chiffres, espaces, - et _).');if(pw.length<6)throw new Error('Mot de passe trop court : 6 caractères minimum.');
   let j;try{j=kind==='up'?await sb('/auth/v1/signup',{m:'POST',b:{email:pseudoMail(name),password:pw,data:{pseudo:name}}}):await sb('/auth/v1/token?grant_type=password',{m:'POST',b:{email:pseudoMail(name),password:pw}})}catch(e){throw new Error(authErr(e,kind))}
   if(!authFrom(j,name)){if(kind==='up')throw new Error('Compte créé, mais le serveur demande une confirmation par e-mail : désactivez-la dans Supabase (Authentication, Sign In / Providers, Email).');throw new Error('Connexion impossible.')}
   if(!PROF.name||/^Viking \d+$/.test(PROF.name)){PROF.name=name;try{localStorage.setItem(PROFK,JSON.stringify(PROF))}catch(e){}}
   await cloudSync()}
 function acctLogout(){const go=()=>{AUTH=null;authSave();CL.applying=true;for(const k of CLOUD_KEYS)if(k!=='bdg_opt'&&k!=='bdg_snd')lsSet(k,null);lsSet(STAMPK,null);lsSet(OWNK,null);location.reload()};
   clearTimeout(CL.tm);cloudPush(true).then(go,go)}
-function cloudChip(){const b=$('#b-acct');if(!b)return;b.querySelector('small').textContent=AUTH?AUTH.name:'';b.classList.toggle('on',!!AUTH)}
-function acctMenu(msg){
-  if(!cloudOn()){showModal('Compte',`<p>Les comptes ne sont pas encore activés sur cette version du jeu. Votre progression est gardée dans ce navigateur.</p>`,[{l:'Fermer',main:1}]);return}
-  if(AUTH){showModal('Votre compte',`<div class="acct"><p>Connecté en tant que <b>${esc(AUTH.name)}</b>. Votre progression (niveau, déblocages, campagne en cours, options) est sauvegardée en ligne : reconnectez-vous sur n’importe quelle machine pour la retrouver.</p><p class="st">${esc(msg||CL.st||'')}</p></div>`,
-    [{l:'Synchroniser maintenant',main:1,f:()=>{cloudPush().then(()=>acctMenu('Sauvegarde envoyée.')).catch(e=>acctMenu(authErr(e)))}},{l:'Se déconnecter',f:()=>showModal('Se déconnecter ?','<p>Votre progression reste sur votre compte. Elle est retirée de cette machine jusqu’à votre prochaine connexion.</p>',[{l:'Se déconnecter',main:1,f:acctLogout},{l:'Annuler',f:()=>acctMenu()}])},{l:'Fermer'}]);return}
-  showModal('Compte',`<form class="acct" id="acf" onsubmit="return false"><p>Créez un compte pour retrouver votre progression sur n’importe quelle machine. Celle de ce navigateur y sera rattachée.</p>
-    <label>Pseudo<input id="ac-n" autocomplete="username" maxlength="18" value="${esc(pseudoOk(PROF.name||'')?PROF.name:'')}"></label>
-    <label>Mot de passe<input id="ac-p" type="password" autocomplete="current-password" minlength="6"></label>
-    <p class="hint">3 à 18 caractères pour le pseudo (lettres, chiffres, - et _), 6 au moins pour le mot de passe. Aucun e-mail demandé : notez bien votre mot de passe, il ne peut pas être récupéré.</p>
-    <p class="err" role="alert">${esc(msg||CL.st||'')}</p></form>`,
-    [{l:'Se connecter',main:1,f:()=>acctGo('in')},{l:'Créer un compte',f:()=>acctGo('up')},{l:'Annuler'}],c=>{
-      const n=c.querySelector('#ac-n'),pw=c.querySelector('#ac-p');(n.value?pw:n).focus();
-      CL.form=[n,pw];pw.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();hideModal();acctGo('in')}}})}
-function acctGo(kind){const[n,pw]=CL.form||[];const name=(n&&n.value||'').trim(),p=pw&&pw.value||'';CL.st='';
-  showModal(kind==='up'?'Création du compte…':'Connexion…','<p class="st">Un instant…</p>',[]);
-  acctAuth(kind,name,p).then(()=>{if($('#mtitle')&&/…$/.test($('#mtitle').textContent))acctMenu(kind==='up'?'Compte créé. Votre progression est sauvegardée en ligne.':'Connecté. Progression synchronisée.');cloudChip()})
-    .catch(e=>{acctMenu(e.message);const m=$('#ac-n');if(m)m.value=name})}
+function cloudChip(){const b=$('#acct-b');if(!b)return;b.classList.toggle('on',!!AUTH);b.querySelector('.nm').textContent=AUTH?AUTH.name:'Compte';b.setAttribute('aria-label',AUTH?'Compte : '+AUTH.name:'Compte : créer un compte ou se connecter');
+  const st=$('#acct-pop .st');if(st&&AUTH&&!CL.busy)st.textContent=CL.st||''}
+const acctOpen=()=>!$('#acct-pop').classList.contains('hidden');
+function acctClose(){$('#acct-pop').classList.add('hidden');$('#acct-b').setAttribute('aria-expanded','false')}
+// panneau du compte : connexion / inscription, ou état du compte connecté
+function acctMenu(msg,isErr){const pop=$('#acct-pop'),btn=$('#acct-b');if(!pop)return;CL.tab=CL.tab||'in';
+  if(!cloudOn()){pop.innerHTML=`<h3>Compte</h3><p>Les comptes ne sont pas activés sur cette version du jeu. Votre progression est gardée dans ce navigateur.</p>`}
+  else if(AUTH){pop.innerHTML=`<h3>${svgIcon('helm')}${esc(AUTH.name)}</h3><p>Votre progression (niveau, déblocages, campagne en cours, options) est sauvegardée en ligne. Reconnectez-vous sur n’importe quelle machine pour la retrouver.</p>
+    <p class="st${isErr?' err':''}" role="status">${esc(msg||CL.st||'')}</p><div class="acts"><button class="main" id="ac-sync">Synchroniser</button><button id="ac-out">Se déconnecter</button></div>`;
+    pop.querySelector('#ac-sync').onclick=()=>{acctBusy('Envoi…');cloudPush().then(()=>acctMenu('Sauvegarde envoyée.')).catch(e=>acctMenu(authErr(e),true))};
+    pop.querySelector('#ac-out').onclick=()=>{const o=pop.querySelector('#ac-out');if(o.dataset.ok){acctBusy('Déconnexion…');acctLogout()}else{o.dataset.ok=1;o.textContent='Confirmer la déconnexion';pop.querySelector('.st').textContent='Votre progression reste sur votre compte ; elle quitte cette machine jusqu’à votre prochaine connexion.'}}}
+  else{const up=CL.tab==='up';pop.innerHTML=`<h3>Compte</h3><div class="tabs" role="tablist"><button role="tab" data-t="in" aria-selected="${!up}">Se connecter</button><button role="tab" data-t="up" aria-selected="${up}">Créer un compte</button></div>
+    <form id="acf" novalidate><label>Pseudo<input id="ac-n" autocomplete="username" maxlength="18" required></label>
+    <label>Mot de passe<input id="ac-p" type="password" autocomplete="${up?'new-password':'current-password'}" minlength="6" required></label>
+    ${up?'<p class="hint">3 à 18 caractères pour le pseudo, 6 au moins pour le mot de passe. Aucun e-mail : notez votre mot de passe, il ne peut pas être récupéré. La progression de ce navigateur sera rattachée au compte.</p>':'<p class="hint">Retrouvez votre progression sur cette machine.</p>'}
+    <p class="st${isErr?' err':''}" role="alert">${esc(msg||'')}</p><button class="main" type="submit">${up?'Créer mon compte':'Se connecter'}</button></form>`;
+    const n=pop.querySelector('#ac-n'),pw=pop.querySelector('#ac-p');n.value=CL.nm!=null?CL.nm:(pseudoOk(PROF.name||'')&&!/^Viking \d+$/.test(PROF.name)?PROF.name:'');
+    pop.querySelectorAll('[data-t]').forEach(t=>t.onclick=()=>{CL.nm=n.value;CL.tab=t.dataset.t;acctMenu()});
+    n.oninput=()=>{CL.nm=n.value};
+    pop.querySelector('#acf').onsubmit=e=>{e.preventDefault();acctGo(CL.tab,n.value.trim(),pw.value)};
+    setTimeout(()=>(n.value?pw:n).focus(),20)}
+  pop.classList.remove('hidden');btn.setAttribute('aria-expanded','true')}
+function acctBusy(t){const pop=$('#acct-pop');CL.busy=true;pop.querySelectorAll('button,input').forEach(x=>x.disabled=true);const st=pop.querySelector('.st');if(st){st.classList.remove('err');st.innerHTML='<span class="spin"></span>'+esc(t)}}
+function acctGo(kind,name,p){CL.st='';acctBusy(kind==='up'?'Création du compte…':'Connexion…');
+  acctAuth(kind,name,p).then(()=>{CL.busy=false;CL.nm=null;cloudChip();if(acctOpen())acctMenu(kind==='up'?'Compte créé. Votre progression est sauvegardée en ligne.':'Connecté. Progression synchronisée.')})
+    .catch(e=>{CL.busy=false;CL.nm=name;acctMenu(e.message,true)})}
 // au lancement : récupère la sauvegarde du compte si elle est plus récente que celle de la machine
 setTimeout(()=>{CL.boot=false;if(AUTH&&cloudOn())cloudSync().catch(e=>{CL.st=e.net?'Hors ligne : progression locale conservée.':CL.st||'Synchronisation impossible.';cloudChip()})},300);
 
@@ -4020,7 +4043,11 @@ $('#b-new').onclick=()=>{if(load())showModal('Nouvelle campagne ?','<p>La campag
 $('#b-cont').onclick=()=>{run=load();if(run){if(run.story){storyIntro();return}drawMap.scrolled=0;showMap()}};
 $('#b-story').onclick=storyMenu;
 $('#b-mp').onclick=()=>mpMenu();
-$('#b-acct').onclick=()=>acctMenu();cloudChip();
+$('#acct-b').innerHTML=svgIcon('helm')+$('#acct-b').innerHTML;
+$('#acct-b').onclick=e=>{e.stopPropagation();if(acctOpen())acctClose();else acctMenu()};
+$('#acct-pop').addEventListener('click',e=>e.stopPropagation());
+document.addEventListener('click',()=>{if(acctOpen()&&!CL.busy)acctClose()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&acctOpen()&&!CL.busy){acctClose();$('#acct-b').focus()}});cloudChip();
 function openBlason(){const tw=totWins(),b=PROF.bl,L=lvInfo(),ma=maxAscWon();
   const lk=o=>isUnl(o)?'':`<span class="lk">${reqShort(o)}</span>`,dis=o=>isUnl(o)?(o.ach||o.asc!=null||o.lv||o.w?` title="${esc(reqLong(o))} (débloqué)"`:''):` disabled title="${esc(reqLong(o))}"`;
   const all=[...BCOL,...BEMB,...BSHP,...BSTY],nu=all.filter(isUnl).length;
