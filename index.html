@@ -641,7 +641,7 @@ class Heap{constructor(){this.p=[];this.v=[]}
   pop(){const p=this.p,a=this.v;const top=a[0];const lp=p.pop(),lv=a.pop();const n=p.length;if(n){let i=0;for(;;){const l=2*i+1;if(l>=n)break;const r=l+1;const m=(r<n&&p[r]<p[l])?r:l;if(p[m]>=lp)break;p[i]=p[m];a[i]=a[m];i=m}p[i]=lp;a[i]=lv}return top}}
 
 /* ================= SON (synthétisé, aucun fichier) ================= */
-const OPT={uis:1,thick:false,rm:false,auto:true,tips:true,seen:{}};
+const OPT={uis:1,thick:false,rm:false,auto:true,tips:true,amb:true,hd:true,seen:{}};
 try{Object.assign(OPT,JSON.parse(localStorage.getItem('bdg_opt')||'{}'))}catch(e){}
 OPT.relief=false;
 function optSave(){try{localStorage.setItem('bdg_opt',JSON.stringify(OPT))}catch(e){}}
@@ -979,7 +979,7 @@ function showOptions(){
   const cb=(k,l,d)=>`<label><input type="checkbox" data-o="${k}"${OPT[k]?' checked':''}><span>${l}${d?`<br><small style="color:var(--mut)">${d}</small>`:''}</span></label>`;
   showModal('Options',`<div class="opt">
     <fieldset><legend>Taille du texte et de l'interface</legend><div class="seg">${r(1,'Normale')}${r(1.15,'Grande')}${r(1.3,'Très grande')}</div></fieldset>
-    <fieldset><legend>Confort visuel</legend>${cb('thick','Frontières épaisses','Rend les limites entre peuples plus visibles.')}${cb('rm','Réduire les animations','Arrête les pulsations et défilements. Activé d’office si votre système le demande.')}</fieldset>
+    <fieldset><legend>Confort visuel</legend>${cb('thick','Frontières épaisses','Rend les limites entre peuples plus visibles.')}${cb('rm','Réduire les animations','Arrête les pulsations et défilements. Activé d’office si votre système le demande.')}${cb('amb','Vie sur la carte','Soldats en marche, oiseaux, nuages, fumée des villes, reflets sur la mer.')}${cb('hd','Terrain détaillé au zoom','Côtes et textures redessinées en haute définition quand vous zoomez.')}</fieldset>
     <fieldset><legend>Rythme</legend>${cb('auto','Départ automatique après 25 s','Décochez pour prendre le temps de choisir votre point de départ.')}<p style="margin:4px 0 0">La vitesse ×½ et la pause (Espace) sont toujours disponibles en bataille.</p></fieldset>
     <fieldset><legend>Aide</legend>${cb('tips','Afficher les astuces pendant les batailles')}<button type="button" id="o-reset" style="margin-top:6px">Revoir toutes les astuces</button></fieldset>
   </div>`,[{l:'Fermer',main:1}],c=>{
@@ -2839,7 +2839,7 @@ function vnz(x,y){const xi=Math.floor(x),yi=Math.floor(y),fx=x-xi,fy=y-yi,u=fx*f
 function dtlWant(){if(!G||OPT.hd===false||VZ.z<=1.05)return null;const e=scale*dpr;if(e/SUB<2)return null;
   let D=e/1.9;const steps=[6,8,10,12,16,20,24,32];D=steps.find(s=>s>=D)||32;
   const{W,H}=G,vx0=Math.max(0,Math.floor(-ox/scale)),vy0=Math.max(0,Math.floor(-oy/scale)),vx1=Math.min(W,Math.ceil((innerWidth-ox)/scale)),vy1=Math.min(H,Math.ceil((innerHeight-oy)/scale));
-  if(vx1<=vx0||vy1<=vy0)return null;const CAP=7e5;
+  if(vx1<=vx0||vy1<=vy0)return null;const CAP=7e5*Math.min(2,Math.max(1,dpr));
   while((vx1-vx0)*(vy1-vy0)*D*D>CAP&&D>6)D=steps[steps.indexOf(D)-1];
   if((vx1-vx0)*(vy1-vy0)*D*D>CAP)return null;
   let m=0;while(m<8){const n=m+2,w=Math.min(W,vx1+n)-Math.max(0,vx0-n),h=Math.min(H,vy1+n)-Math.max(0,vy0-n);if(w*h*D*D>CAP)break;m=n}
@@ -2930,6 +2930,78 @@ function dtlFrame(){
   if(Math.abs((G.winA||0)-C.winA)>.06){C.winA=G.winA||0;dtlUpdate(C,true)}
   else if(C.pt!==G.time||G.phase!=='play'){C.pt=G.time;dtlUpdate(C,false)}
   dtlFlush(C,4);return C}
+/* ---------- VIE SUR LA CARTE : soldats, oiseaux, nuages, fumée, reflets ---------- */
+const AMB={G:null,t:performance.now(),sol:[],front:null,frT:0,birds:[],nextB:3,clouds:[],smoke:[],glint:[],cs:null};
+function ambOn(){return OPT.amb!==false&&!RM}
+function ambReset(){AMB.G=G;AMB.sol=[];AMB.front=null;AMB.frT=0;AMB.birds=[];AMB.nextB=2+Math.random()*4;AMB.smoke=[];AMB.glint=[];
+  AMB.clouds=[];const n=Math.max(4,Math.round(G.W*G.H/5000));for(let k=0;k<n;k++)AMB.clouds.push({x:Math.random()*G.W,y:Math.random()*G.H,r:8+Math.random()*14,s:.6+Math.random()*.8,e:.45+Math.random()*.35})}
+function ambDt(){const now=performance.now(),dt=Math.min(.05,(now-AMB.t)/1000);AMB.t=now;return G.paused||G.over?0:dt}
+// ombre douce prérendue d'un nuage
+function cloudSprite(){if(AMB.cs)return AMB.cs;const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');
+  for(const[x,y,r]of[[64,64,40],[40,70,28],[88,66,30],[60,48,26],[78,78,22]]){const q=g.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,'rgba(10,18,26,.55)');q.addColorStop(1,'rgba(10,18,26,0)');g.fillStyle=q;g.beginPath();g.arc(x,y,r,0,7);g.fill()}
+  return AMB.cs=c}
+// sous les bâtiments : ombres de nuages, reflets sur l'eau
+function drawAmbGround(c,dt){if(!ambOn())return;if(AMB.G!==G)ambReset();const S=scale,W=G.W,H=G.H,sp=cloudSprite();
+  const wind=G.ev&&(G.ev.k==='storm'||G.ev.k==='typhoon')&&G.time>=G.ev.start?4:1;
+  c.save();c.globalAlpha=.32;
+  for(const k of AMB.clouds){k.x+=k.s*.9*wind*dt;k.y+=k.s*.25*wind*dt;if(k.x-k.r*1.5>W){k.x=-k.r*1.5;k.y=Math.random()*H}if(k.y-k.r>H)k.y=-k.r;
+    const R=k.r*S,x=ox+k.x*S,y=oy+k.y*S;if(x+R*1.5<0||y+R<0||x-R*1.5>innerWidth||y-R>innerHeight)continue;c.drawImage(sp,x-R*1.5,y-R*k.e*1.5,R*3,R*3*k.e)}
+  c.restore();
+  // reflets du soleil sur la mer
+  if(!G.winter&&S>=2.2&&dt){for(let k=0;k<1;k++){if(Math.random()>.3)continue;const x=Math.random()*innerWidth,y=Math.random()*innerHeight,tx0=Math.floor((x-ox)/S),ty0=Math.floor((y-oy)/S);
+      if(tx0<0||ty0<0||tx0>=W||ty0>=H||G.terrain[ty0*W+tx0])continue;AMB.glint.push({x,y,l:0,L:.6+Math.random()*.6})}
+    if(AMB.glint.length>30)AMB.glint.splice(0,AMB.glint.length-30);
+    c.save();c.strokeStyle='#fffbe8';c.lineCap='round';for(const g of AMB.glint){g.l+=dt||.016;const f=Math.sin(Math.min(1,g.l/g.L)*Math.PI),z=.5+f*Math.min(2.2,S*.25);c.globalAlpha=f*.6;c.lineWidth=1;
+      c.beginPath();c.moveTo(g.x-z,g.y);c.lineTo(g.x+z,g.y);c.moveTo(g.x,g.y-z*.6);c.lineTo(g.x,g.y+z*.6);c.stroke()}c.restore();AMB.glint=AMB.glint.filter(g=>g.l<g.L)}}
+// fronts actifs : paires (case tenue -> case visée) par attaque, rafraîchies quelques fois par seconde
+function ambFronts(){const W=G.W,H=G.H,S=scale,own=G.owner,ter=G.terrain,keys=new Map();
+  for(const a of G.attacks){if(a.dead||a.troops<1)continue;keys.set(a.att*1000+(a.tgt+1),{a,p:[],n:0})}
+  if(!keys.size){AMB.front=null;return}
+  const x0=Math.max(1,Math.floor(-ox/S)),y0=Math.max(1,Math.floor(-oy/S)),x1=Math.min(W-1,Math.ceil((innerWidth-ox)/S)),y1=Math.min(H-1,Math.ceil((innerHeight-oy)/S));
+  const step=Math.max(1,Math.round(Math.sqrt((x1-x0)*(y1-y0)/60000)));
+  for(let y=y0;y<y1;y+=step)for(let x=x0;x<x1;x+=step){const i=y*W+x,o=own[i];if(o<0)continue;
+    for(const j of[i+1,i-1,i+W,i-W]){if(!ter[j])continue;const f=keys.get(o*1000+(own[j]+1));if(!f)continue;f.n++;if(f.p.length<48)f.p.push(i,j);else{const r=Math.random()*f.n|0;if(r<24)f.p[r*2]=i,f.p[r*2+1]=j}break}}
+  AMB.front=[...keys.values()].filter(f=>f.p.length)}
+function soldierSpawn(dt){if(AMB.frT<=0){AMB.frT=.4;ambFronts()}AMB.frT-=dt||.016;if(!AMB.front||!dt)return;const W=G.W;
+  for(const f of AMB.front){const want=clamp(Math.sqrt(f.a.troops)/6,2,16)*Math.min(1,f.p.length/6);if(Math.random()>want*dt*1.2)continue;if(AMB.sol.length>220)break;
+    const k=(Math.random()*f.p.length/2|0)*2,i=f.p[k],j=f.p[k+1],ax=i%W+.5,ay=(i/W|0)+.5,bx=j%W+.5,by=(j/W|0)+.5,dx=bx-ax,dy=by-ay,jit=(Math.random()-.5)*.8;
+    AMB.sol.push({x:ax-dx*1.6-dy*jit,y:ay-dy*1.6+dx*jit,dx,dy,l:0,L:1.1+Math.random()*.6,o:f.a.att,ph:Math.random()*6})}}
+function drawSoldier(c,x,y,s,col,dk,ph,dir,al){c.globalAlpha=al;const b=Math.abs(Math.sin(ph))*s*.18,st=Math.sin(ph)*s*.32;
+  c.fillStyle='rgba(0,0,0,.35)';c.beginPath();c.ellipse(x,y+s*.05,s*.45,s*.16,0,0,7);c.fill();
+  c.strokeStyle='#2a1d12';c.lineWidth=Math.max(1,s*.16);c.beginPath();c.moveTo(x,y-s*.55-b);c.lineTo(x-st,y);c.moveTo(x,y-s*.55-b);c.lineTo(x+st,y);c.stroke();
+  c.fillStyle=col;c.fillRect(x-s*.22,y-s*1.05-b,s*.44,s*.55);
+  c.fillStyle='#e8c9a0';c.beginPath();c.arc(x,y-s*1.25-b,s*.18,0,7);c.fill();c.fillStyle='#8a8f96';c.beginPath();c.arc(x,y-s*1.3-b,s*.19,Math.PI,0);c.fill();
+  c.strokeStyle='#c9c2b0';c.lineWidth=Math.max(.8,s*.08);c.beginPath();c.moveTo(x+dir*s*.34,y-s*.2-b);c.lineTo(x+dir*s*.5,y-s*1.75-b);c.stroke();
+  c.fillStyle=dk;c.strokeStyle='#1a120a';c.lineWidth=Math.max(.6,s*.07);c.beginPath();c.arc(x-dir*s*.3,y-s*.78-b,s*.27,0,7);c.fill();c.stroke()}
+function drawAmbLife(c,dt){if(!ambOn())return;if(AMB.G!==G)ambReset();const S=scale,ns=G.nations;
+  // soldiers
+  if(G.phase==="play"){soldierSpawn(dt);const s=clamp(S*.85,3,13);
+    for(const u of AMB.sol){u.l+=dt;u.ph+=dt*11;const f=u.l/u.L;u.x+=u.dx*dt*1.5;u.y+=u.dy*dt*1.5}
+    AMB.sol=AMB.sol.filter(u=>u.l<u.L);AMB.sol.sort((a,b)=>a.y-b.y);c.save();
+    for(const u of AMB.sol){const x=ox+u.x*S,y=oy+u.y*S;if(x<-20||y<-20||x>innerWidth+20||y>innerHeight+20)continue;const n=ns[u.o];if(!n)continue;const f=u.l/u.L,al=Math.min(1,f*5,(1-f)*4);
+      if(S<2.2){c.globalAlpha=al;c.fillStyle=`rgb(${n.col})`;c.fillRect(x-1,y-2,2,2);continue}
+      drawSoldier(c,x,y,s,`rgb(${n.col})`,`rgb(${n.col.map(v=>v*.6|0)})`,u.ph,u.dx>=0?1:-1,al)}
+    c.restore()}
+  // fumée des villes et des ports
+  if(dt&&AMB.smoke.length<160){const W=G.W;for(const b of G.bld){if(b.type!=='city'&&b.type!=='post'&&b.type!=='lumber'&&b.type!=='mine')continue;if(G.owner[b.t]<0||Math.random()>dt*(b.type==='city'?1.6:.7))continue;
+      const x=b.t%W+.5,y=(b.t/W|0)+.5,sx=ox+x*S,sy=oy+y*S;if(sx<-40||sy<-40||sx>innerWidth+40||sy>innerHeight+40)continue;
+      AMB.smoke.push({x:x+(Math.random()-.5)*.6+.5,y:y-1.2,l:0,L:2.4+Math.random()*1.4,r:.25+Math.random()*.15,dk:b.type==='mine'})}}
+  c.save();for(const p of AMB.smoke){p.l+=dt;p.y-=dt*.9;p.x+=dt*(.35+Math.sin(p.l*2)*.15);p.r+=dt*.22;const f=p.l/p.L,x=ox+p.x*S,y=oy+p.y*S,R=Math.max(1.5,p.r*S*1.4);
+    c.globalAlpha=Math.min(1,f*4)*(1-f)*.38;c.fillStyle=p.dk?'#5b5650':'#d9d4ca';c.beginPath();c.arc(x,y,R,0,7);c.fill()}c.restore();AMB.smoke=AMB.smoke.filter(p=>p.l<p.L)}
+// oiseaux : vols de mouettes ou de corbeaux qui traversent le ciel, avec leur ombre
+function drawBirds(c,dt){if(!ambOn())return;if(AMB.G!==G)ambReset();const Wd=innerWidth,Hd=innerHeight;
+  AMB.nextB-=dt;if(AMB.nextB<=0&&AMB.birds.length<3){AMB.nextB=7+Math.random()*12;const dir=Math.random()<.5?1:-1,a=(Math.random()-.5)*.5,raven=Math.random()<.35||G.winter,n=raven?2+(Math.random()*3|0):3+(Math.random()*5|0);
+    const x=dir>0?-60:Wd+60,y=Hd*(.15+Math.random()*.7),sp=55+Math.random()*35,fl=[];
+    for(let k=0;k<n;k++){const row=Math.ceil(k/2),side=k%2?1:-1;fl.push({ox:-row*16,oy:k?side*row*11:0,ph:Math.random()*6,fs:9+Math.random()*3})}
+    AMB.birds.push({x,y,vx:Math.cos(a)*sp*dir,vy:Math.sin(a)*sp,dir,raven,fl,sz:raven?5.5:5})}
+  c.save();c.lineCap='round';c.lineJoin='round';
+  for(const b of AMB.birds){b.x+=b.vx*dt;b.y+=b.vy*dt;const ang=Math.atan2(b.vy,b.vx);
+    for(const pass of[0,1])for(const m of b.fl){m.ph+=pass?dt*m.fs:0;const lx=m.ox,ly=m.oy,x=b.x+Math.cos(ang)*lx-Math.sin(ang)*ly,y=b.y+Math.sin(ang)*lx+Math.cos(ang)*ly,z=b.sz,w=Math.sin(m.ph);
+      if(!pass){c.globalAlpha=.18;c.strokeStyle='#000';c.lineWidth=2;c.beginPath();c.moveTo(x+38-z,y+46-w*z*.4);c.quadraticCurveTo(x+38-z*.5,y+46-z*.5-w*z*.3,x+38,y+46);c.quadraticCurveTo(x+38+z*.5,y+46-z*.5-w*z*.3,x+38+z,y+46-w*z*.4);c.stroke();continue}
+      c.globalAlpha=.9;c.strokeStyle=b.raven?'#15110d':'#f4f1ea';c.lineWidth=b.raven?2.2:1.8;
+      c.beginPath();c.moveTo(x-z*1.2,y-w*z*.7);c.quadraticCurveTo(x-z*.55,y-z*.6-w*z*.5,x,y);c.quadraticCurveTo(x+z*.55,y-z*.6-w*z*.5,x+z*1.2,y-w*z*.7);c.stroke();
+      if(!b.raven){c.strokeStyle='rgba(60,60,60,.7)';c.lineWidth=1;c.beginPath();c.moveTo(x-z*1.2,y-w*z*.7);c.lineTo(x-z*.95,y-w*z*.55);c.moveTo(x+z*1.2,y-w*z*.7);c.lineTo(x+z*.95,y-w*z*.55);c.stroke()}}}
+  c.restore();AMB.birds=AMB.birds.filter(b=>b.x>-140&&b.x<Wd+140&&b.y>-140&&b.y<Hd+140)}
 /* ---------- ÉVÉNEMENTS DE CARTE ---------- */
 const EVT={
  storm:{n:'Tempête de Njörd',ic:'storm',d:'Des tornades balaient les terres : elles rasent les bâtiments et dispersent les clans sur leur passage.',dur:20,w:3},
@@ -3110,6 +3182,7 @@ function render(){
   if(T){ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='low';const D=T.D,ax=Math.max(T.x0,Math.floor(-ox/scale)),ay=Math.max(T.y0,Math.floor(-oy/scale)),bx=Math.min(T.x0+T.tw,Math.ceil((innerWidth-ox)/scale)),by=Math.min(T.y0+T.th,Math.ceil((innerHeight-oy)/scale));
     if(bx>ax&&by>ay)ctx.drawImage(T.cv,(ax-T.x0)*D,(ay-T.y0)*D,(bx-ax)*D,(by-ay)*D,ox+ax*scale,oy+ay*scale,(bx-ax)*scale,(by-ay)*scale)}}
   if(G.deco&&OPT.deco!==false)drawDeco();
+  const adt=ambDt();drawAmbGround(ctx,adt);
   {const x0=ox,y0=oy,w=W*scale,h=H*scale;ctx.save();
    const vg=ctx.createRadialGradient(x0+w/2,y0+h/2,Math.min(w,h)*.35,x0+w/2,y0+h/2,Math.max(w,h)*.72);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(6,12,15,.38)');ctx.fillStyle=vg;ctx.fillRect(x0,y0,w,h);
    stoneFrame(ctx,x0,y0,w,h);ctx.restore()}
@@ -3139,6 +3212,7 @@ function render(){
       ctx.fillStyle=L>2?'#ffd36b':'#cfd8dc';for(let k=0;k<L-1;k++){ctx.beginPath();ctx.arc(x-s*.35+k*s*.7,y+s*1.75,Math.max(1.5,s*.22),0,7);ctx.fill()}}
     const ic=b.type==='city'?['city','hall','jarl'][L-1]:b.type in ICON?b.type:'fort';
     drawIcon(ctx,ic,x,y-s*.1,s*2.2,gc)}
+  drawAmbLife(ctx,adt);
   // caravanes, navires marchands, drakkars de guerre
   for(const u of G.caravans){const n=ns[u.owner];const x=ox+u.x*S,y=oy+u.y*S,s=Math.max(3,S*.8);
     ctx.fillStyle='#6b4a2a';ctx.fillRect(x-s,y-s*.6,s*2,s*1.2);ctx.fillStyle=`rgb(${n.col})`;ctx.fillRect(x-s*.5,y-s*1.2,s,s*.6)}
@@ -3188,7 +3262,7 @@ function render(){
     const g=ctx.createRadialGradient(x,y,R*.2,x,y,R);g.addColorStop(0,`rgba(${n.col},${.25+.15*pu})`);g.addColorStop(1,`rgba(${n.col},0)`);ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,R,0,7);ctx.fill()}
   if(!R3.on)drawNames(ctx,(a,b)=>[tx(a),ty(b)],S);
   drawFoes(ctx,S,1);if(!R3.on)drawTitan(ctx,S,1);
-  drawSky(ctx,jdt);
+  drawBirds(ctx,adt);drawSky(ctx,jdt);
   juiceDraw(ctx,jdt);
   // curseur clavier
   if(G.kbd&&document.activeElement===cv){ctx.strokeStyle='rgba(255,224,138,.55)';ctx.lineWidth=2;ctx.strokeRect(ox-2,oy-2,W*S+4,H*S+4)}
