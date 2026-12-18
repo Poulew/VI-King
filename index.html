@@ -72,7 +72,7 @@ button.on{border-color:var(--gold);background:#2b3b22}
 .node.elite{background:#3a1a1e}
 .node.boss{width:84px;height:84px;margin:-42px 0 0 -42px;font-size:calc(38px*var(--uis));background:#2b0f14;border-color:#a33}
 .node:disabled{opacity:1;cursor:default}
-.node{--t:#5f8798}.node.t-combat{--t:#6fa8c4}.node.t-elite{--t:#e0605a}.node.t-event{--t:#b48be6}.node.t-shop{--t:#f2c14e}.node.t-camp{--t:#79c08a}.node.t-treasure{--t:#f0a35e}.node.t-boss{--t:#ff5a4e}.node.t-mystery{--t:#c9b9d8}
+.node{--t:#5f8798}.node.t-combat{--t:#6fa8c4}.node.t-elite{--t:#e0605a}.node.t-event{--t:#b48be6}.node.t-shop{--t:#f2c14e}.node.t-camp{--t:#79c08a}.node.t-treasure{--t:#f0a35e}.node.t-boss{--t:#ff5a4e}.node.far{opacity:.38;filter:saturate(.4)}.node.far .nlo{display:none}.node.t-mystery{--t:#c9b9d8}
 .node .nlo{position:absolute;right:-7px;bottom:-5px;width:20px;height:20px;border-radius:50%;background:#1a120b;box-shadow:0 0 0 1.5px var(--lc,#e0951c);display:grid;place-items:center;pointer-events:none}.node .nlo .bi{width:12px;height:12px;margin:0;color:var(--lc,#e0951c)}.node .nlo.gl{--lc:#ffd27a}.node .nlo.ch{--lc:#9ed2df}.node .nlo.up{--lc:#c7e08a}
 .node{border-color:color-mix(in srgb,var(--t) 55%,#1a2e38);color:var(--t);box-shadow:inset 0 -3px 0 rgba(0,0,0,.25)}
 .node.av{border-color:var(--t);color:#fff;background:color-mix(in srgb,var(--t) 28%,#13262f)}
@@ -422,6 +422,9 @@ button.on{color:var(--amber)!important;box-shadow:inset 0 0 12px rgba(240,168,48
 #mcard.more>.row:last-child::before{content:'↓ suite';position:absolute;left:0;right:0;bottom:100%;height:56px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:4px;font-size:calc(13px*var(--uis));font-weight:700;color:var(--amber,#e0951c);background:linear-gradient(rgba(20,15,11,0),#140f0b 70%);pointer-events:none}
 @media(pointer:coarse){.bb kbd{display:none!important}}
 .pc i.hl{font-style:normal;color:var(--gold);font-weight:700}
+.choices.picking .pc:not(.picked){opacity:0;transform:scale(.92);transition:opacity .3s,transform .3s}.choices .pc.picked{transform:scale(1.07);box-shadow:0 0 0 2px #ffd27a,0 0 30px rgba(255,200,90,.55)!important;transition:transform .25s cubic-bezier(.2,1.4,.4,1),box-shadow .25s;z-index:2}
+#builds.more{-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent)}
+@media(pointer:coarse) and (max-width:700px){#zoomc{display:none!important}}
 #ctx .dhint{font-size:calc(12px*var(--uis));color:var(--mut);max-width:270px;line-height:1.35;margin:4px 0}
 #loghist{max-height:min(60vh,520px);overflow:auto;display:flex;flex-direction:column;gap:2px;text-align:left;margin:6px 0}
 #loghist div{display:flex;gap:8px;align-items:center;padding:3px 6px;border-left:3px solid #8fb3c0;background:rgba(0,0,0,.18);font-size:calc(14px*var(--uis))}
@@ -1345,7 +1348,7 @@ function offerPassives(w,title,sub,done,n=asc()>=7?2:3){
   const ch=w.upOnly?rollUps(n):mixUps(rollPassives(n,w),w);if(w.upG&&!ch.some(p=>p.up)){const u=rollUps(1)[0];if(u)ch[ch.length-1]=u}
   showModal(title,`<p>${sub}</p><div class="choices"></div>`,[{l:'Ignorer (+20 gloire)',f:()=>{run.glory+=20;save();done()}}],c=>{
     const box=c.querySelector('.choices');
-    for(const p of ch){const b=document.createElement('button');b.className='pc';b.dataset.r=p.r;b.style.borderColor=RAR[p.r].col;b.innerHTML=passiveCard(p);b.onclick=()=>{grant(p);save();hideModal();done()};box.appendChild(b)}
+    for(const p of ch){const b=document.createElement('button');b.className='pc';b.dataset.r=p.r;b.style.borderColor=RAR[p.r].col;b.innerHTML=passiveCard(p);b.onclick=()=>{if(box.dataset.pk)return;box.dataset.pk=1;grant(p);save();if(p.r==='l')sfx('horn');else if(p.r==='r')sfx('coin');b.classList.add('picked');box.classList.add('picking');setTimeout(()=>{hideModal();done()},RM?60:420)};box.appendChild(b)}
   });
 }
 
@@ -1372,10 +1375,10 @@ function drawMap(){
       svg+=`<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="${hot?'#f2c14e':n.done?'#6f8f4e':'#2c4b5a'}" stroke-width="${hot?3:2}" stroke-dasharray="${n.done||hot?'':'6 6'}"/>`}}
   $('#edges').innerHTML=svg;
   const nodes=$('#nodes');nodes.innerHTML='';
-  const all=[...m.rows.flat().filter(Boolean),m.boss];
+  const all=[...m.rows.flat().filter(Boolean),m.boss];const reach=new Set(av);{const q=[...av];while(q.length){const n=q.shift();const nx=n.type==='boss'?[]:n.r===m.ROWS-1?[m.boss]:n.next.map(c=>m.rows[n.r+1][c]);for(const x of nx)if(x&&!reach.has(x)){reach.add(x);q.push(x)}}}
   for(const n of all){
     const b=document.createElement('button');const[x,y]=pos(n);
-    b.className='node'+(n.type==='elite'?' elite':'')+(n.type==='boss'?' boss':'')+(n.done?' done':'')+(av.includes(n)?' av':'')+(run.pos&&run.pos.r===n.r&&run.pos.c===n.c&&n.type!=='boss'?' cur':'');
+    b.className='node'+(n.type==='elite'?' elite':'')+(n.type==='boss'?' boss':'')+(n.done?' done':'')+(av.includes(n)?' av':'')+(!reach.has(n)&&!n.done?' far':'')+(run.pos&&run.pos.r===n.r&&run.pos.c===n.c&&n.type!=='boss'?' cur':'');
     b.style.left=x+'px';b.style.top=y+'px';b.dataset.k=nKey(n);
     b.innerHTML=svgIcon(n.type==='combat'?NICON[n.obj]:NICON[n.type]);b.classList.add('t-'+n.type);
     if(av.includes(n)||n.type==='boss'){const l=document.createElement('span');l.className='nl';l.setAttribute('aria-hidden','true');l.textContent=n.type==='boss'?curBoss().n.split(',')[0]:n.type==='combat'||n.type==='elite'?OBJ[n.obj].n:{event:'Événement',shop:'Marchand',camp:'Campement',treasure:'Trésor',mystery:'Inconnu'}[n.type];b.appendChild(l)}
@@ -1893,7 +1896,7 @@ function beginBattle(){
   const P=G.nations[0];
   if(!P.tiles){for(let k=0;k<3000&&!P.tiles;k++){const i=ri(G.N);if(G.terrain[i]&&farFromOwners(i,Math.round(5*G.K))&&G.isz[G.island[i]]>=60*G.K2&&!(G.zone&&(i%G.W-G.zone.x)**2+((i/G.W|0)-G.zone.y)**2<(G.zone.r+4*G.K)**2))placePlayer(i)}}
   P.troops=900*G.mods.startT*(G.cfg.boss&&run&&run.scout?1.3:1);P.mercOff=OPT.merc===false;P.gold=100;P.wood=RSTART.w*(G.mods.startRes||1);P.stone=RSTART.s*(G.mods.startRes||1);if(G.cfg.mp)mpBegin();
-  G.phase='play';$('#spawnbar').classList.add('hidden');
+  G.phase='play';$('#spawnbar').classList.add('hidden');if((COARSE||innerWidth<700)&&P.tiles&&VZ.z<1.5){VZ.z=1.8;VZ.cx=P.lx+.5;VZ.cy=P.ly+.5;applyView()}
   G.pcd={};G.power=null;G.titanT=G.cfg.obj==='titan'?20:(!G.cfg.boss&&!(run&&run.story)&&rng()<(G.cfg.elite?1:.6))?100+rng()*60:1e9;powerBuild();
   const bb=$('#bossbanner');bb.style.opacity=0;setTimeout(()=>bb.classList.add('hidden'),1000);
   stats();
@@ -2010,7 +2013,7 @@ function capTint(i,o,fl){const p=G.capO?G.capO[i]:-2,f=1-fl/.9;if(o===0)return[f
 function capture(t,n){
   const o=G.owner[t];
   if(o>=0){const D=G.nations[o];D.tiles--;if(D.tiles<=0&&D.alive&&G.phase==='play')kill(D,n)}
-  G.owner[t]=n;G.nations[n].tiles++;G.capT[t]=G.time;if(G.capO)G.capO[t]=o;if(n===0){SND.cn=(SND.cn||0)+1;if(o>=0)SND.ce=1}
+  G.owner[t]=n;G.nations[n].tiles++;G.capT[t]=G.time;if(n===0){if(G.nations[0].tiles>(G.peak||0))G.peak=G.nations[0].tiles}else if(o===0){G.lostTo=G.lostTo||{};G.lostTo[n]=(G.lostTo[n]||0)+1}if(G.capO)G.capO[t]=o;if(n===0){SND.cn=(SND.cn||0)+1;if(o>=0)SND.ce=1}
   if(n===0&&Math.random()<.025)burst(t%G.W+.5,(t/G.W|0)+.5,2,['#ffe08a','#fff6d0'],{sp:4,life:.5,size:.8});
   else if(o===0&&Math.random()<.05)burst(t%G.W+.5,(t/G.W|0)+.5,2,['#ff6a4a','#ffb09a'],{sp:4,life:.6,size:.9});
   // seul le fort est rasé à la prise ; les autres bâtiments changent de mains
@@ -3054,10 +3057,18 @@ function checkObjective(dt){
 }
 function finish(win,why){if(run&&run.camp&&NET.role==='host')mpBroadcast({t:'end',k:'camp',w:win?1:0,why});
   G.over={win,why};sfx(win?'win':'lose');
-  if(win){const P=G.nations[0];for(let k=0;k<5;k++)burst(P.lx+.5+(Math.random()-.5)*G.W*.5,P.ly+.5+(Math.random()-.5)*G.H*.5,40,['#ffe08a','#fff6d0','#d6a243','#9ed2df'],{sp:12,life:1.6,up:4,g:9,size:1.3,sq:1})}else{JU.tr=Math.min(JU.tr,.7);cv.classList.add('lost');if(SND.lp&&SND.ctx)SND.lp.frequency.setTargetAtTime(180,SND.ctx.currentTime,.4)}log(why,win?'good':'bad');
+  if(win){const P=G.nations[0];if(G.logTo==null){if(!G.cfg.mp||run&&run.camp)banner('Victoire !',why,'boon');JU.flash=Math.max(JU.flash,RM?0:.35);JU.flashC='255,214,120';for(let k=0;k<4;k++)setTimeout(()=>ring(P.lx+.5,P.ly+.5,Math.max(G.W,G.H)*.9,'255,210,110',1.6,8-k*1.5),k*260);setTimeout(()=>sfx('horn'),300)}for(let k=0;k<5;k++)burst(P.lx+.5+(Math.random()-.5)*G.W*.5,P.ly+.5+(Math.random()-.5)*G.H*.5,40,['#ffe08a','#fff6d0','#d6a243','#9ed2df'],{sp:12,life:1.6,up:4,g:9,size:1.3,sq:1})}else{JU.tr=Math.min(JU.tr,.7);cv.classList.add('lost');if(SND.lp&&SND.ctx)SND.lp.frequency.setTargetAtTime(180,SND.ctx.currentTime,.4)}log(why,win?'good':'bad');
   {const L=$('#loot');if(L)L.replaceChildren();G.fx=G.fx.filter(f=>!f.txt||f.sz>=1.5)}
-  const g0=G;setTimeout(()=>{if(G===g0&&run)levelEnd(win,why)},win?1400:1800);
+  const g0=G;setTimeout(()=>{if(G===g0&&run)levelEnd(win,why)},win?2300:1800);
 }
+function defeatRecap(){if(!G)return'';const t=Math.floor(G.time),pk=Math.max(G.peak||0,G.nations[0].tiles)/G.land*100;let ki=-1,km=0;for(const k in G.lostTo||{})if(G.lostTo[k]>km){km=G.lostTo[k];ki=+k}
+  const K=ki>=0?G.nations[ki]:null,P=G.nations[0];let tip;
+  if(pk<4)tip='Étendez-vous sur les terres libres pendant la trêve : plus de cases, c’est plus de troupes.';
+  else if(K&&K.boss)tip='Contre un boss, gardez des réserves (vers 50 % du maximum) et bâtissez des forts sur sa frontière.';
+  else if(K&&km>(G.peak||1)*.5)tip=`${K.name} vous a pris l’essentiel de vos terres. Proposez-lui une alliance tôt (clic droit), ou fortifiez la frontière qui le touche.`;
+  else if(bCount(P,'city')<2)tip='Construisez des villes : elles relèvent votre maximum de troupes et votre croissance.';
+  else tip='N’envoyez pas tout : vos troupes repoussent plus vite autour de la moitié de votre maximum.';
+  return `<dl class="kv"><dt>Durée</dt><dd>${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}</dd><dt>Pic de terres</dt><dd>${pk.toFixed(1)} %</dd>${K?`<dt>Principal assaillant</dt><dd style="color:rgb(${K.col})">${esc(K.name)} (${fmt(km)} cases prises)</dd>`:''}<dt>Conseil</dt><dd>${esc(tip)}</dd></dl>`}
 function levelEnd(win,why){
   if(G.auto&&G.onEnd){G.onEnd(win);return}
   const node=G.node;const t=Math.floor(G.time);
@@ -3082,12 +3093,12 @@ function levelEnd(win,why){
     if(run.banners<=0&&run.camp){campOver(false,why+' La dernière bannière commune est tombée.');return}
     if(run.banners<=0){
       const r=run;run=null;save();
-      showModal('La saga s\'achève',`<p>${esc(why)} Votre dernière bannière est tombée.${xpTxt(xr)}</p>${runEndTxt(r,false)}<dl class="kv"><dt>Acte atteint</dt><dd>${r.act}</dd><dt>Batailles gagnées</dt><dd>${r.wins}</dd><dt>Clans éliminés</dt><dd>${r.kills}</dd></dl>`,[{l:'Nouvelle campagne',main:1,f:newRun},{l:'Menu',f:toTitle}]);
+      showModal('La saga s\'achève',`<p>${esc(why)} Votre dernière bannière est tombée.${xpTxt(xr)}</p>${defeatRecap()}${runEndTxt(r,false)}<dl class="kv"><dt>Acte atteint</dt><dd>${r.act}</dd><dt>Batailles gagnées</dt><dd>${r.wins}</dd><dt>Clans éliminés</dt><dd>${r.kills}</dd></dl>`,[{l:'Nouvelle campagne',main:1,f:newRun},{l:'Menu',f:toTitle}]);
     }else if(node.type==='boss'){
-      showModal('Défaite',`<p>${esc(why)} Vous perdez une bannière (reste ${run.banners}). Le boss vous attend toujours.${xpTxt(xr)}</p>`,[{l:'Réessayer',main:1,f:()=>run.camp?enterNode(node):startLevel(node)},{l:'Carte',f:showMap}]);
+      showModal('Défaite',`<p>${esc(why)} Vous perdez une bannière (reste ${run.banners}). Le boss vous attend toujours.${xpTxt(xr)}</p>${defeatRecap()}`,[{l:'Réessayer',main:1,f:()=>run.camp?enterNode(node):startLevel(node)},{l:'Carte',f:showMap}]);
     }else{
       run.curse=run.curse||'rancune';save();
-      showModal('Défaite',`<p>${esc(why)} Vous perdez une bannière (reste ${run.banners}), mais la saga continue. Les clans ont vu votre recul : la prochaine bataille portera le modificateur <b>${esc(MODS[run.curse].n)}</b>.${xpTxt(xr)}</p>`,[{l:'Continuer',main:1,f:()=>completeNode(node)}]);
+      showModal('Défaite',`<p>${esc(why)} Vous perdez une bannière (reste ${run.banners}), mais la saga continue. Les clans ont vu votre recul : la prochaine bataille portera le modificateur <b>${esc(MODS[run.curse].n)}</b>.${xpTxt(xr)}</p>${defeatRecap()}`,[{l:'Continuer',main:1,f:()=>completeNode(node)}]);
     }
   }
 }
@@ -4185,6 +4196,7 @@ function setBuild(t){if(!G)return;if(G.power){G.power=null;powerUI()}if(t==='shi
   cv.style.cursor=G.build?(ACTN[G.build]?'crosshair':'cell'):'crosshair';
   if(G.build)log(bName(G.build)+' : '+(BLD[G.build]?bDesc(G.build,G.nations[0]):ACTN[G.build].d)+(BLD[G.build]?' Cliquez sur vos terres (Maj pour en poser plusieurs).':''))}
 $('#builds').innerHTML=[...Object.entries(BLD),...Object.entries(ACTN)].map(([k,b])=>`<button class="bb${ACTN[k]?' act':''}" data-b="${k}" title="${esc((b.full||b.n)+' ('+b.key+') — '+b.d)}" aria-pressed="false" aria-keyshortcuts="${b.key}"><span>${svgIcon(k)}${esc(b.n)}</span><kbd aria-hidden="true">${b.key}</kbd><small></small></button>`).join('');
+{const bd=$('#builds'),f=()=>bd.classList.toggle('more',bd.scrollLeft<bd.scrollWidth-bd.clientWidth-4);bd.addEventListener('scroll',f,{passive:true});addEventListener('resize',f);setInterval(f,1500)}
 document.querySelectorAll('#builds .bb').forEach(b=>{b.onclick=()=>{if(b._lp){b._lp=0;return}setBuild(b.dataset.b)};
   b.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch')return;clearTimeout(b._lt);b._lt=setTimeout(()=>{b._lp=1;bbTip(b)},450)});
   for(const ev of ['pointerup','pointercancel','pointerleave'])b.addEventListener(ev,()=>clearTimeout(b._lt));b.addEventListener('contextmenu',e=>{if(COARSE)e.preventDefault()})});
