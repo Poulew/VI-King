@@ -59,6 +59,9 @@ button.on{border-color:var(--gold);background:#2b3b22}
 .pi span{color:var(--mut)}
 .legend{font-size:calc(13px*var(--uis));color:var(--mut);display:grid;grid-template-columns:1fr 1fr;gap:4px}
 .legend i{font-style:normal;display:inline-block;width:22px;text-align:center;color:var(--ink)}
+#vbar{position:absolute;right:14px;top:12px;z-index:5;background:rgba(14,11,8,.92);border:1px solid #8a6a3a;border-radius:10px;padding:8px 16px;color:#f4ead2;font-size:14px;text-align:center;box-shadow:0 6px 24px rgba(0,0,0,.5);max-width:min(320px,90vw)}@media(max-width:760px){#vbar{right:auto;left:50%;top:auto;bottom:10px;transform:translateX(-50%)}}#vbar span{display:block;font-size:12px;color:var(--mut)}#vbar[hidden]{display:none}
+.node .vbs{position:absolute;top:-12px;right:-14px;display:flex;gap:2px;pointer-events:none}.node .vbs i{display:grid;place-items:center;width:18px;height:18px;border-radius:50%;font:700 11px/1 sans-serif;font-style:normal;color:#111;border:1.5px solid #0b0806;box-shadow:0 1px 3px rgba(0,0,0,.6)}
+.node.vhi{box-shadow:0 0 0 4px #f2c14e,0 0 26px 6px rgba(242,193,78,.8)!important;filter:brightness(1.35)}.node.vwin{box-shadow:0 0 0 5px #ffe08a,0 0 40px 12px rgba(255,224,138,.9)!important;filter:brightness(1.5);animation:vwin .35s ease-in-out 3 alternate}@keyframes vwin{to{filter:brightness(2)}}
 #mapwrap{overflow:auto;position:relative;background:radial-gradient(ellipse at 50% 0%,rgba(163,40,40,.18),transparent 45%),radial-gradient(ellipse at 50% 100%,rgba(143,216,255,.08),transparent 55%),radial-gradient(ellipse 60% 30% at 20% 35%,rgba(158,210,223,.06),transparent),radial-gradient(ellipse 50% 25% at 80% 65%,rgba(158,210,223,.05),transparent),linear-gradient(#0b1b25,#0f2a37 60%,#0b1b25)}
 #mapin{position:relative;margin:0 auto;max-width:760px}
 #edges{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
@@ -1035,14 +1038,14 @@ function offerPassives(w,title,sub,done,n=asc()>=7?2:3){
 }
 
 function showMap(){
-  screen('sc-map');if(run&&run.camp)campStatus('Acte '+ROMAN[run.act-1]+' : l’hôte choisit la prochaine étape sur la carte.');
+  screen('sc-map');{const vb=$('#vbar');if(vb)vb.hidden=!(run&&run.camp&&NET.role)}if(run&&run.camp&&NET.role==='host')campVMap();
   $('#m-act').textContent='Acte '+ROMAN[run.act-1]+(run.asc?' · Ascension '+run.asc:'');
   $('#m-actn').textContent=ACTS[run.act-1];
   $('#m-ban').textContent=run.banners;$('#m-glo').textContent=run.glory;$('#m-win').textContent=run.wins;
   const pl=Object.entries(run.passives);
   const ups=Object.entries(run.bup||{}).filter(([t,l])=>l>1&&BUP[t]).map(([t,l])=>`<div class="pi" style="border-color:${RAR[l===2?'r':'l'].col}"><b>${svgIcon(t==='city'?['city','hall','jarl'][l-1]:t,'bi up')}${esc(BUP[t][l-2].n)} (niv. ${ROMAN[l-1]})</b><span>${esc(BUP[t][l-2].d)}</span></div>`).join('');
   $('#plist').innerHTML=(run.curse&&MODS[run.curse]?`<div class="pi" style="border-color:#e2533e"><b>${svgIcon('alert','bi')} Prochaine bataille : ${esc(MODS[run.curse].n)}</b><span>${esc(MODS[run.curse].d)}</span></div>`:'')+ups+(pl.length?pl.map(([id,k])=>{const p=PBY[id];return `<div class="pi" style="border-color:${RAR[p.r].col}"><b>${esc(p.n)}${k>1?' ×'+k:''}</b><span>${esc(p.d)}</span>${p.x?`<span class="cx">${esc(p.x)}</span>`:''}</div>`}).join(''):ups?'':'<span style="color:var(--mut);font-size:13px">Aucun pour l\'instant. Gagnez des batailles !</span>');
-  drawMap();
+  drawMap();campVPaint();
 }
 function drawMap(){
   const m=run.map,wrap=$('#mapwrap'),inn=$('#mapin');
@@ -1061,7 +1064,7 @@ function drawMap(){
   for(const n of all){
     const b=document.createElement('button');const[x,y]=pos(n);
     b.className='node'+(n.type==='elite'?' elite':'')+(n.type==='boss'?' boss':'')+(n.done?' done':'')+(av.includes(n)?' av':'')+(run.pos&&run.pos.r===n.r&&run.pos.c===n.c&&n.type!=='boss'?' cur':'');
-    b.style.left=x+'px';b.style.top=y+'px';
+    b.style.left=x+'px';b.style.top=y+'px';b.dataset.k=nKey(n);
     b.innerHTML=svgIcon(n.type==='combat'?NICON[n.obj]:NICON[n.type]);b.classList.add('t-'+n.type);
     if(av.includes(n)||n.type==='boss'){const l=document.createElement('span');l.className='nl';l.setAttribute('aria-hidden','true');l.textContent=n.type==='boss'?curBoss().n.split(',')[0]:n.type==='combat'||n.type==='elite'?OBJ[n.obj].n:{event:'Événement',shop:'Marchand',camp:'Campement',treasure:'Trésor'}[n.type];b.appendChild(l)}
     b.title=nodeTitle(n);
@@ -1079,7 +1082,7 @@ function nodeTitle(n){
 }
 function diffOf(n){return (run.act-1)*1.3+n.r*0.22+(n.type==='elite'?0.9:0)+(n.type==='boss'?1.0:0)}
 function nodeDetail(n){
-  const go=()=>enterNode(n);
+  const vote=run&&run.camp&&NET.role,go=()=>vote?campVoteFor(n):enterNode(n);
   if(n.type==='combat'||n.type==='elite'||n.type==='boss'){
     const d=diffOf(n),st=clamp(Math.round(d/0.9)+1,1,5);
     const o=n.type==='boss'?null:OBJ[n.obj];
@@ -1091,7 +1094,7 @@ function nodeDetail(n){
       ${n.mod?`<dt>Modificateur${n.mod2?'s':''}</dt><dd><b>${MODS[n.mod].n}</b> — ${MODS[n.mod].d}${n.mod2?`<br><b>${MODS[n.mod2].n}</b> — ${MODS[n.mod2].d}`:''}</dd>`:''}
       <dt>Récompense</dt><dd>${n.type==='combat'?'Passif (surtout communs) ou amélioration de bâtiment · gloire':n.type==='elite'?'Passif rare ou légendaire probable, souvent une amélioration de bâtiment · beaucoup de gloire':'Passif légendaire probable et une amélioration de bâtiment · +1 bannière · acte suivant'}</dd>
       <dt>Défaite</dt><dd>−1 bannière${n.type==='boss'?' (le boss doit être vaincu pour avancer)':' et aucune récompense'}</dd></dl>`;
-    showModal(n.type==='boss'?B.n:(n.type==='elite'?'Élite — ':'')+o.n,h,[{l:'Livrer bataille',main:1,f:go},{l:'Retour'}]);
+    showModal(n.type==='boss'?B.n:(n.type==='elite'?'Élite — ':'')+o.n,h,[{l:vote?'Voter pour cette bataille':'Livrer bataille',main:1,f:go},{l:'Retour'}]);
   }else go();
 }
 function enterNode(n){
@@ -1789,7 +1792,7 @@ function siteTick(){
       if(s.o===0){log(bName(s.type)+' : construction terminée.','good');sfx('build')}}}
   G.sites=G.sites.filter(s=>!s.dead)}
 function aiBuild(n,type){
-  if(type!=='lumber'&&type!=='mine'&&!rHave(n,rCost(n,type))){const need=(n.wood||0)<rCost(n,type).w?'lumber':'mine';if(n.gold>bCost(n,need)&&(n[need==='lumber'?'lumbers':'mines']||0)<3)type=need;else return}
+  if(type!=='lumber'&&type!=='mine'&&!rHave(n,rCost(n,type))){const need=(n.wood||0)<rCost(n,type).w?'lumber':'mine';if(n.gold>bCost(n,need)&&(n[need==='lumber'?'lumbers':'mines']||0)<2)type=need;else return}
   if(type==='port'){const c=[];for(let i=0;i<G.N;i++)if(G.owner[i]===n.id&&G.coast[i])c.push(i);
     for(let k=0;k<30&&c.length;k++){const i=pick(c);if(canBuild(n,i,'port')){build(n,i,'port');return}}return}
   for(let k=0;k<(BLD[type].need?160:60);k++){const i=ri(G.N);if(G.owner[i]===n.id&&canBuild(n,i,type)){build(n,i,type);return}}
@@ -2796,7 +2799,7 @@ function buildBase(){
       if(sh){r+=40*sh;g+=50*sh;b+=46*sh}}
     else if(!nb(-1)||!nb(1)||!nb(-SW)||!nb(SW)){r=r*.85+30;g=g*.85+26;b=b*.85+12}
     out[q]=(255<<24)|(clamp(b|0,0,255)<<16)|(clamp(g|0,0,255)<<8)|clamp(r|0,0,255)}
-  baseC=out;G.sland=land;baseFor=G;G.deco=genDeco(dist);DECO=null;
+  baseC=out;G.sland=land;G.wdist=dist;baseFor=G;DTL.cur=DTL.nw=null;G.deco=genDeco(dist);DECO=null;
 }
 function paintPixels(){
   const{W,H,owner}=G,R=SUB,SW=W*R,SH=H*R,ns=G.nations,wa=G.winA||0,win=wa>.02,land=G.sland,sc=G.scorch,now=G.time;
@@ -2818,6 +2821,101 @@ function paintPixels(){
       if(o===0&&((x+y)%10)<2){r=r*.7+77;g=g*.7+70;b=b*.7+40}}
     px[q]=(255<<24)|((b|0)<<16)|((g|0)<<8)|(r|0)}
 }
+/* ---------- RENDU DÉTAILLÉ AU ZOOM ---------- */
+// Au zoom, la zone visible est recalculée à haute résolution : côtes lissées, écume, textures par terrain, frontières fines.
+const DTL={cur:null,nw:null,G:null};
+function vnz(x,y){const xi=Math.floor(x),yi=Math.floor(y),fx=x-xi,fy=y-yi,u=fx*fx*(3-2*fx),v=fy*fy*(3-2*fy);
+  const a=hash2(xi,yi),b=hash2(xi+1,yi),c=hash2(xi,yi+1),d=hash2(xi+1,yi+1);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v}
+function dtlWant(){if(!G||OPT.hd===false||VZ.z<=1.05)return null;const e=scale*dpr;if(e/SUB<1.6)return null;
+  let D=e/1.15;const steps=[6,8,10,12,16,20,24,32];D=steps.find(s=>s>=D)||32;
+  const{W,H}=G,vx0=Math.max(0,Math.floor(-ox/scale)),vy0=Math.max(0,Math.floor(-oy/scale)),vx1=Math.min(W,Math.ceil((innerWidth-ox)/scale)),vy1=Math.min(H,Math.ceil((innerHeight-oy)/scale));
+  if(vx1<=vx0||vy1<=vy0)return null;const CAP=1.3e6;
+  while((vx1-vx0)*(vy1-vy0)*D*D>CAP&&D>6)D=steps[steps.indexOf(D)-1];
+  if((vx1-vx0)*(vy1-vy0)*D*D>CAP)return null;
+  let m=0;while(m<20){const n=m+2,w=Math.min(W,vx1+n)-Math.max(0,vx0-n),h=Math.min(H,vy1+n)-Math.max(0,vy0-n);if(w*h*D*D>CAP)break;m=n}
+  return{D,vx0,vy0,vx1,vy1,x0:Math.max(0,vx0-m),y0:Math.max(0,vy0-m),x1:Math.min(W,vx1+m),y1:Math.min(H,vy1+m)}}
+function dtlNew(w){const tw=w.x1-w.x0,th=w.y1-w.y0,D=w.D,PW=tw*D,PH=th*D,cv=document.createElement('canvas');cv.width=PW;cv.height=PH;const c=cv.getContext('2d'),img=c.createImageData(PW,PH);
+  return{x0:w.x0,y0:w.y0,tw,th,D,PW,PH,cv,c,img,px:new Uint32Array(img.data.buffer),base:new Uint32Array(PW*PH),land:new Uint8Array(PW*PH),eo:new Int16Array(PW*PH),
+    own:new Int16Array(tw*th).fill(-5),st:new Uint8Array(tw*th),row:0,ready:false,winA:-1,bw:Math.max(1,Math.round(D*.09)),G}}
+function dtlBaseRow(T,ty){const{W,H,terrain,TR,TG,TB}=G,dist=G.wdist,D=T.D,PW=T.PW,base=T.base,land=T.land;
+  for(let py=ty*D;py<(ty+1)*D;py++){let gy=T.y0+(py+.5)/D-.5,y0=Math.floor(gy),fy=gy-y0;if(y0<0){y0=0;fy=0}if(y0>=H-1){y0=H-2;fy=1}
+    const wy=T.y0+(py+.5)/D;
+    for(let px=0;px<PW;px++){let gx=T.x0+(px+.5)/D-.5,x0=Math.floor(gx),fx=gx-x0;if(x0<0){x0=0;fx=0}if(x0>=W-1){x0=W-2;fx=1}
+      const wx=T.x0+(px+.5)/D,i00=y0*W+x0,i10=i00+1,i01=i00+W,i11=i01+1,w00=(1-fx)*(1-fy),w10=fx*(1-fy),w01=(1-fx)*fy,w11=fx*fy;
+      const l00=terrain[i00]?1:0,l10=terrain[i10]?1:0,l01=terrain[i01]?1:0,l11=terrain[i11]?1:0;
+      const lf=l00*w00+l10*w10+l01*w01+l11*w11;let f=lf;
+      const mixed=(l00+l10+l01+l11)%4!==0;
+      if(mixed)f+=(vnz(wx*2.3,wy*2.3)-.5)*.34+(vnz(wx*6.1+17,wy*6.1)-.5)*.14;
+      const L=f>=.5?1:0;const q=py*PW+px;land[q]=L;
+      let r=0,g=0,b=0,ws=0,tt=0,tw2=-1;
+      for(let k=0;k<4;k++){const i=k===0?i00:k===1?i10:k===2?i01:i11,w=k===0?w00:k===1?w10:k===2?w01:w11;if((terrain[i]?1:0)!==L)continue;r+=TR[i]*w;g+=TG[i]*w;b+=TB[i]*w;ws+=w;if(w>tw2){tw2=w;tt=terrain[i]}}
+      if(ws>0){r/=ws;g/=ws;b/=ws}else{const i=L?(l00?i00:l10?i10:l01?i01:i11):(l00?(l10?(l01?i11:i01):i10):i00);r=TR[i];g=TG[i];b=TB[i];tt=terrain[i]}
+      if(L){const n1=vnz(wx*1.7,wy*1.7),n2=vnz(wx*5.3+31,wy*5.3+7),n3=hash2(px+T.x0*D,py+T.y0*D);
+        let d=(n1-.5)*16+(n2-.5)*10+(n3-.5)*7;
+        if(tt===2){const c4=vnz(wx*3.6+5,wy*3.6+9),c5=vnz(wx*3.6+5-.25,wy*3.6+9-.25);d+=(c4-.5)*34+(c5-c4)*60}
+        else if(tt===3){const rg=1-Math.abs(vnz(wx*2.6+3,wy*2.6)*2-1),rg2=1-Math.abs(vnz(wx*2.6+3-.2,wy*2.6-.2)*2-1);d+=(rg-.5)*26+(rg2-rg)*-70}
+        else if(tt===1&&n2>.8)d-=10*(n2-.8)/.2*2;
+        // biseau côtier (lumière nord-ouest)
+        const gxl=(l10-l00)*(1-fy)+(l11-l01)*fy,gyl=(l01-l00)*(1-fx)+(l11-l10)*fx;d+=(gxl+gyl)*9;
+        if(f<.58){const k=1-(f-.5)/.08;r=r*(1-.3*k)+150*.3*k;g=g*(1-.3*k)+140*.3*k;b=b*(1-.3*k)+100*.3*k;d-=k*6}
+        r+=d;g+=d;b+=d*.9}
+      else{const dd=Math.min(12,dist?(dist[i00]*w00+dist[i10]*w10+dist[i01]*w01+dist[i11]*w11):6);const dk=1-dd*.035;r*=dk;g*=dk;b*=dk*1.02;
+        const wv=vnz(wx*1.2+G.W,wy*4.5)-.5;r+=wv*5;g+=wv*6;b+=wv*7;
+        if(f>.32){const k=(f-.32)/.18,fo=vnz(wx*9+3,wy*9+11);const s=k*k*(.55+fo*.7);r+=52*s;g+=62*s;b+=58*s}
+        else if(f>.14){const k=(f-.14)/.18;r+=14*k;g+=22*k;b+=20*k}}
+      base[q]=(255<<24)|(clamp(b|0,0,255)<<16)|(clamp(g|0,0,255)<<8)|clamp(r|0,0,255)}}}
+// propriétaire lissé : ne mélange que les cases terrestres
+function dtlEo(T,ax,ay,bx,by){const{W,H,owner,terrain}=G,D=T.D,PW=T.PW,eo=T.eo;
+  for(let py=ay*D;py<by*D;py++){let gy=T.y0+(py+.5)/D-.5,y0=Math.floor(gy),fy=gy-y0;if(y0<0){y0=0;fy=0}if(y0>=H-1){y0=H-2;fy=1}
+    for(let px=ax*D;px<bx*D;px++){let gx=T.x0+(px+.5)/D-.5,x0=Math.floor(gx),fx=gx-x0;if(x0<0){x0=0;fx=0}if(x0>=W-1){x0=W-2;fx=1}
+      const i00=y0*W+x0,i10=i00+1,i01=i00+W,i11=i01+1;
+      const a=terrain[i00]?owner[i00]:-9,b=terrain[i10]?owner[i10]:-9,c=terrain[i01]?owner[i01]:-9,d=terrain[i11]?owner[i11]:-9;
+      let o=maj(a,b,c,d,a===-9?0:(1-fx)*(1-fy),b===-9?0:fx*(1-fy),c===-9?0:(1-fx)*fy,d===-9?0:fx*fy);
+      if(o===-9){const nx=Math.min(W-1,Math.max(0,Math.round(gx))),ny=Math.min(H-1,Math.max(0,Math.round(gy)));o=owner[ny*W+nx]}
+      eo[py*PW+px]=o<-1?-1:o}}}
+function dtlPaint(T,ax,ay,bx,by){const D=T.D,PW=T.PW,PH=T.PH,eo=T.eo,land=T.land,base=T.base,px=T.px,ns=G.nations,wa=T.winA,win=wa>.02,sc=G.scorch,now=G.time,W=G.W,bw=T.bw,bw2=bw*2,hp=Math.max(4,Math.round(10*D/SUB)),hw=Math.max(1,Math.round(2*D/SUB));
+  const X0=Math.max(0,ax*D),Y0=Math.max(0,ay*D),X1=Math.min(PW,bx*D),Y1=Math.min(PH,by*D);
+  for(let y=Y0;y<Y1;y++){const ti=(T.y0+(y/D|0))*W+T.x0;for(let x=X0;x<X1;x++){const q=y*PW+x,i=ti+(x/D|0);
+    let c=base[q],r=c&255,g=(c>>8)&255,b=(c>>16)&255;const ld=land[q];
+    if(win){if(ld){const a=wa*.78,l=(r+g+b)/3;r=r*(1-a)+(178+l*.3)*a;g=g*(1-a)+(188+l*.3)*a;b=b*(1-a)+(204+l*.25)*a}else if(r+g+b>150){const a=wa*.6;r=r*(1-a)+168*a;g=g*(1-a)+202*a;b=b*(1-a)+222*a}}
+    if(sc[i]>now&&ld){r=r*.45+30;g=g*.4+12;b=b*.38+6}
+    const o=ld?eo[q]:-1;
+    if(o>=0){const n=ns[o];let e=0;
+      for(let k=1;k<=bw2&&!e;k++){if((x>=k&&(eo[q-k]!==o||!land[q-k]))||(x<PW-k&&(eo[q+k]!==o||!land[q+k]))||(y>=k&&(eo[q-k*PW]!==o||!land[q-k*PW]))||(y<PH-k&&(eo[q+k*PW]!==o||!land[q+k*PW])))e=k}
+      if(e&&e<=bw){px[q]=n.pb;continue}
+      const k=.56;r=r*(1-k)+n.col[0]*k;g=g*(1-k)+n.col[1]*k;b=b*(1-k)+n.col[2]*k;
+      if(e){const pl=n.pl,a=.75;r=r*(1-a)+(pl&255)*a;g=g*(1-a)+((pl>>8)&255)*a;b=b*(1-a)+((pl>>16)&255)*a}
+      const fl=now-G.capT[i];if(fl<.9&&G.phase==='play'){const a=(1-fl/.9)*.5;r=r*(1-a)+255*a;g=g*(1-a)+240*a;b=b*(1-a)+205*a}
+      if(o===0&&((x+y+T.x0*D+T.y0*D)%hp)<hw){r=r*.7+77;g=g*.7+70;b=b*.7+40}}
+    px[q]=(255<<24)|(clamp(b|0,0,255)<<16)|(clamp(g|0,0,255)<<8)|clamp(r|0,0,255)}}}
+// met à jour le calque : cases dont le propriétaire, la brûlure ou l'éclair de capture a changé
+function dtlUpdate(T,full){const{W,owner}=G,tw=T.tw,th=T.th,own=T.own,st=T.st,now=G.time;let dirty=null,n=0;
+  if(full){dtlEo(T,0,0,tw,th);dtlPaint(T,0,0,tw,th);for(let y=0;y<th;y++)for(let x=0;x<tw;x++){const i=(T.y0+y)*W+T.x0+x;own[y*tw+x]=owner[i];st[y*tw+x]=(G.scorch[i]>now?1:0)|(now-G.capT[i]<.9?2:0)}T.c.putImageData(T.img,0,0);return}
+  dirty=new Uint8Array(tw*th);
+  for(let y=0;y<th;y++)for(let x=0;x<tw;x++){const k=y*tw+x,i=(T.y0+y)*W+T.x0+x,s=(G.scorch[i]>now?1:0)|(now-G.capT[i]<.9&&G.phase==='play'?2:0);
+    if(own[k]!==owner[i]){own[k]=owner[i];dirty[k]=2;n++}else if(s!==st[k]||(s&2))dirty[k]=Math.max(dirty[k],1),n++;st[k]=s}
+  if(!n)return;
+  // propriétaire changé : refaire l'interpolation des cases voisines, puis repeindre une case de plus
+  const eoD=new Uint8Array(tw*th),pD=new Uint8Array(tw*th);
+  for(let y=0;y<th;y++)for(let x=0;x<tw;x++){const d=dirty[y*tw+x];if(!d)continue;
+    for(let yy=Math.max(0,y-1);yy<=Math.min(th-1,y+1);yy++)for(let xx=Math.max(0,x-1);xx<=Math.min(tw-1,x+1);xx++){if(d===2)eoD[yy*tw+xx]=1;pD[yy*tw+xx]=1}}
+  for(let y=0;y<th;y++)for(let x=0;x<tw;x++)if(eoD[y*tw+x]){dtlEo(T,x,y,x+1,y+1);for(let yy=Math.max(0,y-1);yy<=Math.min(th-1,y+1);yy++)for(let xx=Math.max(0,x-1);xx<=Math.min(tw-1,x+1);xx++)pD[yy*tw+xx]=1}
+  let mx0=tw,my0=th,mx1=0,my1=0;
+  for(let y=0;y<th;y++)for(let x=0;x<tw;x++)if(pD[y*tw+x]){dtlPaint(T,x,y,x+1,y+1);if(x<mx0)mx0=x;if(y<my0)my0=y;if(x>=mx1)mx1=x+1;if(y>=my1)my1=y+1}
+  if(mx1>mx0)T.c.putImageData(T.img,0,0,mx0*T.D,my0*T.D,(mx1-mx0)*T.D,(my1-my0)*T.D)}
+function dtlFrame(){
+  if(DTL.G!==G){DTL.G=G;DTL.cur=null;DTL.nw=null}
+  const w=dtlWant();if(!w){DTL.nw=null;return null}
+  const fits=T=>T&&T.G===G&&T.D===w.D&&w.vx0>=T.x0&&w.vy0>=T.y0&&w.vx1<=T.x0+T.tw&&w.vy1<=T.y0+T.th;
+  if(!fits(DTL.cur)&&!fits(DTL.nw))DTL.nw=dtlNew(w);
+  const T=DTL.nw;
+  if(T){const t0=performance.now();T.winA=G.winA||0;while(T.row<T.th&&performance.now()-t0<7){dtlBaseRow(T,T.row);T.row++}
+    if(T.row>=T.th){dtlUpdate(T,true);T.ready=true;DTL.cur=T;DTL.nw=null}}
+  const C=DTL.cur;if(!C||C.G!==G)return null;
+  if(C.D<w.D*.6||C.D>w.D*1.8)return null;
+  if(Math.abs((G.winA||0)-C.winA)>.06){C.winA=G.winA||0;dtlUpdate(C,true)}
+  else if(C.pt!==G.time||G.phase!=='play'){C.pt=G.time;dtlUpdate(C,false)}
+  return C}
 /* ---------- ÉVÉNEMENTS DE CARTE ---------- */
 const EVT={
  storm:{n:'Tempête de Njörd',ic:'storm',d:'Des tornades balaient les terres : elles rasent les bâtiments et dispersent les clans sur leur passage.',dur:20,w:3},
@@ -2994,6 +3092,7 @@ function render(){
   if(JU.tr>0){const a=JU.tr*JU.tr*Math.min(18,6+scale*2),q=jnow/1000;ctx.translate(a*(Math.sin(q*61.3)*.6+Math.sin(q*37.1)*.4),a*(Math.sin(q*53.7+1.7)*.6+Math.sin(q*29.9)*.4));JU.tr=Math.max(0,JU.tr-jdt*1.6)}
   ctx.imageSmoothingEnabled=scale*dpr/SUB<2;ctx.imageSmoothingQuality='high';
   ctx.drawImage(off,ox,oy,W*scale,H*scale);
+  {const T=dtlFrame();if(T){ctx.imageSmoothingEnabled=true;ctx.drawImage(T.cv,ox+T.x0*scale,oy+T.y0*scale,T.tw*scale,T.th*scale)}}
   if(G.deco&&OPT.deco!==false)drawDeco();
   {const x0=ox,y0=oy,w=W*scale,h=H*scale;ctx.save();
    const vg=ctx.createRadialGradient(x0+w/2,y0+h/2,Math.min(w,h)*.35,x0+w/2,y0+h/2,Math.max(w,h)*.72);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(6,12,15,.38)');ctx.fillStyle=vg;ctx.fillRect(x0,y0,w,h);
@@ -3572,7 +3671,7 @@ function openCodex(tab){tab=tab||'p';const L=lvInfo(),all=lockable(),un=all.filt
   const html=`<div class="cdx"><p>Ce que votre clan a découvert au fil des sagas. Les nouveaux passifs et événements apparaissent ensuite dans vos campagnes. Ils se débloquent en gagnant des campagnes, en montant de niveau de clan (niveau ${L.lv}) et en accomplissant des succès.</p><p class="cdp"><b>${un} / ${all.length}</b> découvertes${next?` · prochaine au niveau ${next.lv}`:''}</p><div class="ctabs" role="group" aria-label="Catégorie">${tabs}</div><div class="cdl">${list.join('')}</div></div>`;
   showModal('Chroniques du clan',html,[{l:'Fermer',main:1}],c=>c.querySelectorAll('.ctab').forEach(b=>b.onclick=()=>{sfx('ui');openCodex(b.dataset.k)}))}
 $('#b-codex').onclick=()=>openCodex();newUnlocks();
-$('#b-quit').onclick=()=>showModal('Abandonner la run ?','<p>Toute la progression de cette campagne sera perdue.</p>',[{l:'Abandonner',f:()=>{run=null;save();toTitle()}},{l:'Annuler',main:1}]);
+$('#b-quit').onclick=()=>run&&run.camp&&NET.role?showModal('Quitter la campagne ?','<p>Vous quittez la partie en coopération : vos alliés continuent sans vous.</p>',[{l:'Quitter',f:()=>{netLeave();run=null;toTitle()}},{l:'Annuler',main:1}]):showModal('Abandonner la run ?','<p>Toute la progression de cette campagne sera perdue.</p>',[{l:'Abandonner',f:()=>{run=null;save();toTitle()}},{l:'Annuler',main:1}]);
 
 /* ================= MULTIJOUEUR (hôte autoritaire, WebRTC via PeerJS) ================= */
 const NET={role:null,code:null,conns:[],players:[],set:{mode:'ffa',style:'continent',size:'n',nAI:4,act:1},me:0,f:v=>v,st:0,kf:0,lo:null,ls:null,pmap:{},host:null,uid:0,buf:{}};
@@ -3635,6 +3734,7 @@ function mpHostMsg(c,o){
   if(o.t==='hello'){let p=NET.players.find(x=>x.pid===c.pid);if(!p){if(NET.players.length>=8||NET.inGame){c.send({t:'full',why:NET.inGame?'La partie a déjà commencé.':'Le salon est plein (8 joueurs).'});setTimeout(()=>c.close(),300);return}p={pid:c.pid};NET.players.push(p)}
     Object.assign(p,{name:String(o.name||'Viking').slice(0,18),col:Array.isArray(o.col)?o.col.slice(0,3).map(v=>clamp(+v||0,0,255)):[200,200,200],em:ICON[o.em]?o.em:'flag',sh:BSHP.some(x=>x.k===o.sh)?o.sh:'heater'});mpLobbyPush();return}
   if(o.t==='pick'&&run&&run.camp){const off=(NET.offers||{})[c.pid];if(off&&off.includes(o.id)){run.mpPass[c.pid]=run.mpPass[c.pid]||{};run.mpPass[c.pid][o.id]=(run.mpPass[c.pid][o.id]||0)+1;delete NET.offers[c.pid];const p=NET.players.find(x=>x.pid===c.pid);if(p)log(p.name+' choisit « '+PBY[o.id].n+' ».','good')}return}
+  if(o.t==='vote'&&run&&run.camp){campCast(String(o.k),c.pid);return}
   if(o.t==='in'&&G&&G.cfg&&G.cfg.mp&&!G.over){const k=NET.pmap[c.pid];if(k==null||!G.nations[k]||!G.nations[k].alive&&G.phase==='play')return;mpRemote(c.pid,k,o)}}
 function mpLobbyState(){return{t:'lobby',code:NET.code,players:NET.players.map(p=>({pid:p.pid,name:p.name,col:p.col,em:p.em,sh:p.sh,host:!!p.host})),set:NET.set}}
 function mpLobbyPush(){if(NET.role!=='host')return;const L=mpLobbyState();for(const c of NET.conns)c.send(Object.assign({you:c.pid},L));if($('#lob .pl'))mpLobbyPaint(L)}
@@ -3771,11 +3871,58 @@ function campWait(txt){if(G&&G.mpClient&&G.phase==='play'&&!G.over)return;showMo
 function campClient(o){
   if(o.s==='start'){campWait('L’hôte lance une campagne roguelite en coopération à '+o.n+' joueurs.');return}
   if(o.s==='map'){if(!$('#mcard .choices'))campWait(o.txt+' Bannières communes : '+o.banners+'.');return}
+  if(o.s==='vmap'){if($('#mcard .choices')){VOTE.pend=o;return}campClientMap(o);return}
+  if(o.s==='votes'){VOTE.v=o.v||{};VOTE.pl=o.pl||VOTE.pl;VOTE.end=o.left?performance.now()+o.left:0;if(VOTE.pend)return;campVPaint();return}
+  if(o.s==='vgo'){if(VOTE.pend){campClientMap(VOTE.pend);VOTE.pend=null}campRoulette(o.cand,o.k,o.tally||{},()=>campWait('En route : '+(nOfKey(o.k)?nodeTitle(nOfKey(o.k)):'')+'…'));return}
   if(o.s==='pick'){const ch=o.opts.map(id=>PBY[id]).filter(Boolean);
-    showModal('Victoire !',`<p>${esc(o.why)} Choisissez votre passif pour le reste de la campagne.</p><div class="choices"></div>`,[{l:'Ignorer'}],c=>{const box=c.querySelector('.choices');
-      for(const p of ch){const b=document.createElement('button');b.className='pc';b.dataset.r=p.r;b.style.borderColor=RAR[p.r].col;b.innerHTML=passiveCard(p);b.onclick=()=>{mpSend({t:'pick',id:p.id});if(run)run.passives[p.id]=(run.passives[p.id]||0)+1;sfx('pick');hideModal();campWait('Passif choisi : '+p.n+'. L’hôte poursuit la route…')};box.appendChild(b)}});return}
+    showModal('Victoire !',`<p>${esc(o.why)} Choisissez votre passif pour le reste de la campagne.</p><div class="choices"></div>`,[{l:'Ignorer',f:()=>{if(VOTE.pend){const q=VOTE.pend;VOTE.pend=null;setTimeout(()=>campClientMap(q),0)}}}],c=>{const box=c.querySelector('.choices');
+      for(const p of ch){const b=document.createElement('button');b.className='pc';b.dataset.r=p.r;b.style.borderColor=RAR[p.r].col;b.innerHTML=passiveCard(p);b.onclick=()=>{mpSend({t:'pick',id:p.id});if(run)run.passives[p.id]=(run.passives[p.id]||0)+1;sfx('pick');hideModal();campWait('Passif choisi : '+p.n+'. En attente des autres joueurs…');if(VOTE.pend){const q=VOTE.pend;VOTE.pend=null;campClientMap(q)}};box.appendChild(b)}});return}
   if(o.s==='over'){const xr=gainXP(o.win?250:40);showModal(o.win?'Saga achevée ensemble !':'La saga s’achève',`<p>${esc(o.txt)}${xpTxt(xr)}</p>`,[{l:'Retour au salon',main:1,f:()=>{screen('sc-title');mpLobby()}},{l:'Quitter',f:()=>{netLeave();toTitle()}}]);return}}
 function campBattleEnd(res){}
+// --- vote de destination : chacun choisit, la majorité l'emporte, les Nornes tranchent les égalités
+const VOTE={v:{},end:0,busy:0,pl:[],pend:null,iv:null};
+const VOTE_T=30000;
+function nKey(n){return n.type==='boss'?'b':n.r+','+n.c}
+function nOfKey(k){if(!run||!run.map||typeof k!=='string')return null;if(k==='b')return run.map.boss;const[r,c]=k.split(',').map(Number);const row=run.map.rows[r];return row&&row[c]||null}
+function campVMap(){if(NET.role!=='host'||!run||!run.camp)return;
+  for(const n of run.map.rows.flat())if(n&&(n.type==='combat'||n.type==='elite')&&!n.style)n.style=pickStyle(run.act);
+  VOTE.v={};VOTE.end=0;VOTE.busy=0;VOTE.pl=NET.players.map(p=>({pid:p.pid,name:p.name,col:p.col}));
+  mpBroadcast({t:'camp',s:'vmap',map:run.map,pos:run.pos,act:run.act,asc:run.asc,banners:run.banners,glory:run.glory,wins:run.wins,curse:run.curse||null,bup:run.bup||{},camp:run.camp,pl:VOTE.pl});
+  campVTimer()}
+function campVPush(){mpBroadcast({t:'camp',s:'votes',v:VOTE.v,left:VOTE.end?Math.max(0,VOTE.end-performance.now()):0,pl:VOTE.pl})}
+function campCast(k,pid){if(VOTE.busy)return;const n=nOfKey(k);if(!n||!available().includes(n))return;VOTE.v[pid]=k;if(!VOTE.end)VOTE.end=performance.now()+VOTE_T;campVPush();campVPaint();campVCheck()}
+function campVCheck(){if(NET.role!=='host'||VOTE.busy||!run||!run.camp)return;const ids=NET.players.map(p=>p.pid),all=ids.every(id=>VOTE.v[id]);
+  const n=Object.keys(VOTE.v).filter(id=>ids.includes(id)).length;if(!n)return;
+  if(all||performance.now()>=VOTE.end)campResolve()}
+function campResolve(){const ids=NET.players.map(p=>p.pid),tally={};for(const id of ids){const k=VOTE.v[id];if(k&&nOfKey(k))tally[k]=(tally[k]||0)+1}
+  const ks=Object.keys(tally);if(!ks.length)return;VOTE.busy=1;const mx=Math.max(...ks.map(k=>tally[k])),cand=ks.filter(k=>tally[k]===mx).sort(),k=cand[ri(cand.length)];
+  mpBroadcast({t:'camp',s:'vgo',k,cand,tally});campRoulette(cand,k,tally,()=>{const n=nOfKey(k);if(n)enterNode(n)})}
+// même séquence chez tous : la durée ne dépend que des candidats et du gagnant
+function rouletteSteps(cand,k){const st=[];if(cand.length<2)return st;let d=70,t=0,i=0;const w=cand.indexOf(k);
+  while(t<1900||i%cand.length!==w){st.push(d);t+=d;d=Math.min(420,d*1.11);i++}return st}
+function campRoulette(cand,k,tally,done){VOTE.busy=1;campVPaint();const bar=vBar();const nm=x=>{const n=nOfKey(x);return n?nodeTitle(n):''};
+  const hi=x=>{document.querySelectorAll('#nodes .node').forEach(b=>b.classList.toggle('vhi',b.dataset.k===x))};
+  const fin=()=>{hi(null);const b=document.querySelector(`#nodes .node[data-k="${k}"]`);if(b)b.classList.add('vwin');sfx('clang');
+    bar.innerHTML=`<b>Destination :</b> ${esc(nm(k))}`;setTimeout(()=>{if(b)b.classList.remove('vwin');done&&done()},1100)};
+  const st=rouletteSteps(cand,k);
+  if(!st.length){bar.innerHTML=`<b>Majorité</b> (${tally[k]} voix) : ${esc(nm(k))}`;fin();return}
+  bar.innerHTML='<b>Égalité !</b> Les Nornes tranchent…';let i=0;
+  const step=()=>{if(i>=st.length){fin();return}hi(cand[i%cand.length]);sfx('pick');setTimeout(step,st[i]);i++};step()}
+function vBar(){let b=$('#vbar');if(!b){b=document.createElement('div');b.id='vbar';b.setAttribute('role','status');$('#sc-map').appendChild(b)}return b}
+function campVPaint(){if(!run||!run.camp||!NET.role)return;const bar=vBar();
+  document.querySelectorAll('#nodes .vbs').forEach(e=>e.remove());const by={};
+  for(const[pid,k]of Object.entries(VOTE.v)){const p=VOTE.pl.find(x=>x.pid===pid);if(!p)continue;(by[k]=by[k]||[]).push(p)}
+  for(const[k,ps]of Object.entries(by)){const b=document.querySelector(`#nodes .node[data-k="${k}"]`);if(!b)continue;const s=document.createElement('span');s.className='vbs';s.setAttribute('aria-hidden','true');
+    s.innerHTML=ps.map(p=>`<i style="background:rgb(${(p.col||[200,200,200]).join(',')})" title="${esc(p.name||'')}">${esc((p.name||'?').charAt(0).toUpperCase())}</i>`).join('');b.appendChild(s);
+    b.setAttribute('aria-label',(b.getAttribute('aria-label')||'').replace(/ · \d+ voix.*$/,'')+' · '+ps.length+' voix')}
+  if(VOTE.busy)return;const n=Object.keys(VOTE.v).length,tot=VOTE.pl.length||1,left=VOTE.end?Math.max(0,Math.ceil((VOTE.end-performance.now())/1000)):0;
+  bar.innerHTML=`<b>Votez pour la prochaine étape</b> · ${n}/${tot} vote${tot>1?'s':''}${left?` · ${left} s`:''}<span>La majorité l’emporte ; en cas d’égalité, le sort décide.</span>`}
+function campVTimer(){clearInterval(VOTE.iv);VOTE.iv=setInterval(()=>{if(!run||!run.camp||!$('#sc-map').classList.contains('show')){return}campVPaint();campVCheck()},500)}
+function campVoteFor(n){if(VOTE.busy)return;sfx('pick');if(NET.role==='host')campCast(nKey(n),'h');else mpSend({t:'vote',k:nKey(n)})}
+function campClientMap(o){if(!run)run={passives:{},bup:{}};
+  Object.assign(run,{map:o.map,pos:o.pos,act:o.act,asc:o.asc,banners:o.banners,glory:o.glory,wins:o.wins,curse:o.curse||undefined,bup:o.bup||{},camp:o.camp||{n:(o.pl||[]).length},mp:true});
+  VOTE.v={};VOTE.end=0;VOTE.busy=0;VOTE.pl=o.pl||[];hideModal();drawMap.scrolled=0;showMap();campVTimer()}
+
 if(/^#join=/.test(location.hash)){const code=location.hash.slice(6).toUpperCase();setTimeout(()=>mpMenu(code),400)}
 /* ================= MODE HISTOIRE : la Saga des Titans ================= */
 const STORY=[
@@ -3826,13 +3973,15 @@ function storyAdvance(){const c=STORY[run.ch];run.ch++;PROF.story=Math.max(PROF.
 function storyEnd(){const r=run;run=null;save();NEWACH=[];unlockAch('story');NEWACH=[];const xr=gainXP(400);
   showModal('Le Nord est libre',`<div id="stc">${STORY_END.map(t=>`<p>${t}</p>`).join('')}<p>${xpTxt(xr)}</p><p>Succès débloqué : <b>${esc(ACH.story.n)}</b>. Nouveaux cosmétiques : couleur « Aube d’Eyra » et style « Runes de l’Aube ».</p><dl class="kv"><dt>Batailles gagnées</dt><dd>${r.wins}</dd><dt>Clans éliminés</dt><dd>${r.kills}</dd></dl></div>`,[{l:'Menu',main:1,f:toTitle}])}
 /* ================= BOUCLE ================= */
+// rythme global : la simulation avance à 70 % du temps réel (parties plus longues, plus lisibles)
+const PACE=.7;
 let last=performance.now();
 function frame(now){
   const dt=Math.min(.25,(now-last)/1000);last=now;
   if(G&&$('#sc-game').classList.contains('show')){
     if(G.mpClient){}else if(G.phase==='spawn'&&(G.cfg.mp||$('#modal').classList.contains('hidden'))&&OPT.auto&&!G.paused){G.spawnReal-=dt;if(G.spawnReal<=0)beginBattle()}
     mpFrame(dt);
-    if(G.phase==='play'&&!G.paused&&!G.over&&!G.mpClient){G.acc+=dt*G.speed;let k=0;while(G.acc>=.1&&k<40){tick();G.acc-=.1;k++}}
+    if(G.phase==='play'&&!G.paused&&!G.over&&!G.mpClient){G.acc+=dt*G.speed*PACE;let k=0;while(G.acc>=.1&&k<40){tick();G.acc-=.1;k++}}
     render();r3draw();uiTween(dt);hudT-=dt;if(hudT<=0){hud();atkPanel();hudT=.2}
   }
   requestAnimationFrame(frame);
@@ -3855,7 +4004,7 @@ function paintTitle(){document.querySelectorAll('.lvb').forEach(e=>e.textContent
 toTitle();icInit();sndUI();
 
 /* outil de test (non utilisé en jeu) */
-window.__bdg={NET,sendBoat:(a,t,r)=>sendBoat(a,t,r),rCost:(n,k)=>rCost(n,k),isUnl:o=>isUnl(o),PBY,EVENTS,PASSIVES,PROF,lockable:()=>lockable(),xpTxt:r=>xpTxt(r),gainXP:n=>gainXP(n),rollPassives:(k,w)=>rollPassives(k,w),showEvent:n=>showEvent(n),showMap:()=>showMap(),computeMods:p=>computeMods(p),canDeal:n=>canDeal(n),passiveCard:p=>passiveCard(p),showModal:(a,b,c,d)=>showModal(a,b,c,d),hideModal:()=>hideModal(),newRun:()=>newRun(),enterNode:n=>enterNode(n),available:()=>available(),act:(e,t)=>act(e,t),mpCreate:()=>mpCreate(),mpJoin:c=>mpJoin(c),mpStart:()=>mpStart(),mpLobby:()=>mpLobby(),newStory:()=>newStory(),storyPlay:()=>storyPlay(),storyAdvance:()=>storyAdvance(),titanSpawn:k=>titanSpawn(k),castPower:(k,t)=>castPower(k,t),fightTitan:f=>fightTitan(f),titanHit:(f,d,b)=>titanHit(f,d,b),powerBuild:()=>powerBuild(),R3,r3fwd,r3unproj,view:()=>[scale,ox,oy],render,evStart,destroyLair,genTerrain,pickStyle,offerPassives,rollUps,SND,SFX,sfx,retreat,atkPanel,spawnWarship,launchMeteor,build,bCost,tradeTick,fightMob,assaultLair,monsterTick,launch,stats,allied,proposeAlliance,breakAlliance,openCtx,acceptChance,get G(){return G},get run(){return run},set run(v){run=v},newRun,startLevel,beginBattle,tick,genActMap,showMap,completeNode,available};
+window.__bdg={NET,sendBoat:(a,t,r)=>sendBoat(a,t,r),rCost:(n,k)=>rCost(n,k),isUnl:o=>isUnl(o),PBY,EVENTS,PASSIVES,PROF,lockable:()=>lockable(),xpTxt:r=>xpTxt(r),gainXP:n=>gainXP(n),rollPassives:(k,w)=>rollPassives(k,w),showEvent:n=>showEvent(n),showMap:()=>showMap(),computeMods:p=>computeMods(p),canDeal:n=>canDeal(n),passiveCard:p=>passiveCard(p),showModal:(a,b,c,d)=>showModal(a,b,c,d),hideModal:()=>hideModal(),newRun:()=>newRun(),enterNode:n=>enterNode(n),available:()=>available(),act:(e,t)=>act(e,t),mpCreate:()=>mpCreate(),mpJoin:c=>mpJoin(c),mpStart:()=>mpStart(),mpLobby:()=>mpLobby(),newStory:()=>newStory(),storyPlay:()=>storyPlay(),storyAdvance:()=>storyAdvance(),titanSpawn:k=>titanSpawn(k),castPower:(k,t)=>castPower(k,t),fightTitan:f=>fightTitan(f),titanHit:(f,d,b)=>titanHit(f,d,b),powerBuild:()=>powerBuild(),R3,r3fwd,r3unproj,view:()=>[scale,ox,oy],dtl:()=>DTL,opt:()=>OPT,render,evStart,destroyLair,genTerrain,pickStyle,offerPassives,rollUps,SND,SFX,sfx,retreat,atkPanel,spawnWarship,launchMeteor,build,bCost,tradeTick,fightMob,assaultLair,monsterTick,launch,stats,allied,proposeAlliance,breakAlliance,openCtx,acceptChance,get G(){return G},get run(){return run},set run(v){run=v},newRun,startLevel,beginBattle,tick,genActMap,showMap,completeNode,available};
 }
 </script>
 </body>
