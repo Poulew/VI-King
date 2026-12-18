@@ -1651,7 +1651,8 @@ function capture(t,n){
   G.owner[t]=n;G.nations[n].tiles++;G.capT[t]=G.time;
   if(n===0&&Math.random()<.025)burst(t%G.W+.5,(t/G.W|0)+.5,2,['#ffe08a','#fff6d0'],{sp:4,life:.5,size:.8});
   else if(o===0&&Math.random()<.05)burst(t%G.W+.5,(t/G.W|0)+.5,2,['#ff6a4a','#ffb09a'],{sp:4,life:.6,size:.9});
-  const b=G.bAt.get(t);if(b&&(b.type==='fort'||b.type==='ward'||b.type==='altar')){G.bld.splice(G.bld.indexOf(b),1);G.bAt.delete(t);
+  // seul le fort est rasé à la prise ; les autres bâtiments changent de mains
+  const b=G.bAt.get(t);if(b&&b.type==='fort'&&o!==n){G.bld.splice(G.bld.indexOf(b),1);G.bAt.delete(t);if(o===0)log('Votre fort est tombé et a été rasé.','bad');else if(n===0)log('Fort ennemi pris et rasé.','good');
     burst(t%G.W+.5,(t/G.W|0)+.5,24,ASH.concat(FIRE.slice(1,3)),{sp:5,life:1,size:1.4,sq:1,up:1});if(o===0||n===0)shake(.15)}
 }
 function kill(D,by){
@@ -1790,8 +1791,8 @@ function build(n,t,type){
 }
 function siteTick(){
   for(const s of G.sites){const no=G.owner[s.t];if(no!==s.o){const nm=bName(s.type).toLowerCase();
-      // conquis : le chantier change de mains et continue ; rasé seulement si la case redevient libre
-      if(no<0){s.dead=true;if(s.o===0)log('Votre chantier de '+nm+' a été détruit.','bad');continue}
+      // conquis : le chantier change de mains et continue ; rasé si c'est un fort ou si la case redevient libre
+      if(no<0||s.type==='fort'){s.dead=true;if(s.o===0)log('Votre chantier de '+nm+' a été détruit.','bad');continue}
       if(s.o===0)log('Votre chantier de '+nm+' a été pris par '+G.nations[no].name+'.','bad');
       else if(no===0){log('Vous capturez un chantier de '+nm+' : il se termine pour vous.','good');sfx('pick')}
       s.o=no}
@@ -4017,7 +4018,7 @@ function paintTitle(){document.querySelectorAll('.lvb').forEach(e=>e.textContent
 toTitle();icInit();sndUI();
 
 /* outil de test (non utilisé en jeu) */
-window.__bdg={NET,sendBoat:(a,t,r)=>sendBoat(a,t,r),rCost:(n,k)=>rCost(n,k),isUnl:o=>isUnl(o),PBY,EVENTS,PASSIVES,PROF,lockable:()=>lockable(),xpTxt:r=>xpTxt(r),gainXP:n=>gainXP(n),rollPassives:(k,w)=>rollPassives(k,w),showEvent:n=>showEvent(n),showMap:()=>showMap(),computeMods:p=>computeMods(p),canDeal:n=>canDeal(n),passiveCard:p=>passiveCard(p),showModal:(a,b,c,d)=>showModal(a,b,c,d),hideModal:()=>hideModal(),newRun:()=>newRun(),enterNode:n=>enterNode(n),available:()=>available(),act:(e,t)=>act(e,t),mpCreate:()=>mpCreate(),mpJoin:c=>mpJoin(c),mpStart:()=>mpStart(),mpLobby:()=>mpLobby(),newStory:()=>newStory(),storyPlay:()=>storyPlay(),storyAdvance:()=>storyAdvance(),titanSpawn:k=>titanSpawn(k),castPower:(k,t)=>castPower(k,t),fightTitan:f=>fightTitan(f),titanHit:(f,d,b)=>titanHit(f,d,b),powerBuild:()=>powerBuild(),R3,r3fwd,r3unproj,view:()=>[scale,ox,oy],dtl:()=>DTL,opt:()=>OPT,render,evStart,destroyLair,genTerrain,pickStyle,offerPassives,rollUps,SND,SFX,sfx,retreat,atkPanel,spawnWarship,launchMeteor,build,bCost,tradeTick,fightMob,assaultLair,monsterTick,launch,stats,allied,proposeAlliance,breakAlliance,openCtx,acceptChance,get G(){return G},get run(){return run},set run(v){run=v},newRun,startLevel,beginBattle,tick,genActMap,showMap,completeNode,available};
+window.__bdg={NET,sendBoat:(a,t,r)=>sendBoat(a,t,r),rCost:(n,k)=>rCost(n,k),isUnl:o=>isUnl(o),PBY,EVENTS,PASSIVES,PROF,lockable:()=>lockable(),xpTxt:r=>xpTxt(r),gainXP:n=>gainXP(n),rollPassives:(k,w)=>rollPassives(k,w),showEvent:n=>showEvent(n),showMap:()=>showMap(),computeMods:p=>computeMods(p),canDeal:n=>canDeal(n),passiveCard:p=>passiveCard(p),showModal:(a,b,c,d)=>showModal(a,b,c,d),hideModal:()=>hideModal(),newRun:()=>newRun(),enterNode:n=>enterNode(n),available:()=>available(),act:(e,t)=>act(e,t),mpCreate:()=>mpCreate(),mpJoin:c=>mpJoin(c),mpStart:()=>mpStart(),mpLobby:()=>mpLobby(),newStory:()=>newStory(),storyPlay:()=>storyPlay(),storyAdvance:()=>storyAdvance(),titanSpawn:k=>titanSpawn(k),castPower:(k,t)=>castPower(k,t),fightTitan:f=>fightTitan(f),titanHit:(f,d,b)=>titanHit(f,d,b),powerBuild:()=>powerBuild(),R3,r3fwd,r3unproj,view:()=>[scale,ox,oy],capture:(t,n)=>capture(t,n),dtl:()=>DTL,opt:()=>OPT,render,evStart,destroyLair,genTerrain,pickStyle,offerPassives,rollUps,SND,SFX,sfx,retreat,atkPanel,spawnWarship,launchMeteor,build,bCost,tradeTick,fightMob,assaultLair,monsterTick,launch,stats,allied,proposeAlliance,breakAlliance,openCtx,acceptChance,get G(){return G},get run(){return run},set run(v){run=v},newRun,startLevel,beginBattle,tick,genActMap,showMap,completeNode,available};
 }
 </script>
 </body>
