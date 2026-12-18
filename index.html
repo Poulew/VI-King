@@ -1608,7 +1608,7 @@ function tileCost(a,t){
 }
 // front uniforme : les cases sont prises vague par vague le long de toute la frontière (le relief ralentit un peu)
 // priorité d'avancée : vague régulière + coût du terrain + biais vers le point visé (fx,fy) : la conquête progresse surtout dans la direction cliquée
-const FOCUS_W=3.6;
+const FOCUS_W=.8;
 function prio(a,t){let p=a.seq/Math.max(6,a.front)+(TCOST[G.terrain[t]]-1)*1.2+rng()*1.5;
   if(a.fr){const dx=t%G.W-a.fx,dy=(t/G.W|0)-a.fy;p+=FOCUS_W*Math.min(1,Math.sqrt(dx*dx+dy*dy)/a.fr)}return p}
 function buildHeap(a){
