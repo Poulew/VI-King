@@ -71,7 +71,7 @@ Les doublons entre audits ont été fusionnés. Chaque point indique l'effort (S
 | # | Point | Effort | État |
 |---|---|---|---|
 | U1 | Journal : les messages s'effacent en 6 s et l'historique est inaccessible. Ajouter un panneau d'historique (touche L ou clic) et garder les mauvaises nouvelles 12 s. | S | ✅ |
-| U2 | Mobile : un toucher attaque sans aperçu de la cible ni du coût. Ajouter une confirmation. | M | ⬜ |
+| U2 | Mobile : un toucher attaque sans aperçu de la cible ni du coût. Ajouter une confirmation. | M | ✅ |
 | U3 | Objectif de bataille tronqué en permanence : ligne courte, texte complet au survol. | S | ✅ |
 | U4 | Placement : expliquer le bouton grisé ; pas de départ automatique à la 1re bataille. | S | ✅ |
 | U5 | Mobile : centrer la caméra sur le joueur au début de la bataille. | S | ✅ |
@@ -84,10 +84,10 @@ Les doublons entre audits ont été fusionnés. Chaque point indique l'effort (S
 | U12 | Aide et Options : le pied de fenêtre masque le contenu. | S | ✅ |
 | U13 | Écran titre : 9 boutons de même poids ; mettre en avant le mode histoire au premier lancement. | S | ✅ |
 | U14 | « Jouer entre amis » : séparer Héberger et Rejoindre, accepter un lien collé. | S | ✅ |
-| U15 | Salon : état « prêt » visible, réglages expliqués. | M | ⬜ |
+| U15 | Salon : état « prêt » visible, réglages expliqués. | M | ✅ |
 | U16 | Marchand : « Quitter » ne doit pas être le bouton principal ; bouton d'achat clair. | S | ✅ |
 | U17 | Diplomatie : expliquer les pourcentages et ce qu'apporte une alliance. | S | ✅ |
-| U18 | Textes du HUD trop petits et peu contrastés. | M | ⬜ |
+| U18 | Textes du HUD trop petits et peu contrastés. | M | ✅ |
 
 ## D. Game design
 
