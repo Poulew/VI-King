@@ -958,6 +958,8 @@ const PASSIVES=[
  {id:'nains',r:'r',lv:2,n:'Alliance des nains',d:'+100 % de pierre et +40 % de bois.',x:'−15 % d’or.',f:m=>{m.stoneMul*=2;m.woodMul*=1.4;m.gold*=.85}},
  {id:'saga',r:'l',n:'Saga des ancêtres',d:'+50 % de troupes et de territoire au départ, +25 % de défense.',f:m=>{m.startT*=1.5;m.startR*=1.25;m.defense*=1.25}},
 ];
+const TAGS={mer:[/bateau|navire|port|drakkar|mer|côt|voile|marée/i,'Mer'],or:[/\bor\b|comptoir|commerce|marchand|tribut|pill|trésor/i,'Or'],chasse:[/monstre|tanière|chasse|trophée|meute/i,'Chasse'],defense:[/défense|fort\b|forts|remparts|siège/i,'Défense'],assaut:[/attaque|offensive|conqu|ennemi/i,'Assaut'],diplo:[/allian|allié|pacte|confiance/i,'Diplomatie'],batir:[/ville|bâti|construct|bois|pierre|charpent/i,'Bâtisseur'],croiss:[/croissance|troupes max|terres libres|troupes|chute/i,'Croissance']};
+for(const p of PASSIVES){const t=p.n+' '+p.d;p.tags=Object.keys(TAGS).filter(k=>TAGS[k][0].test(t)).slice(0,2)}
 const PBY=Object.fromEntries(PASSIVES.map(p=>[p.id,p]));
 /* ================= CLANS ================= */
 // chaque clan : un axe de jeu, des bonus, un malus lié au thème et une règle unique. Budgets de puissance alignés par simulation.
@@ -1015,7 +1017,7 @@ function rollPassives(k,w){
     const own=run.passives.jarlu&&Object.keys(run.passives).length>=6;
     let pool=PASSIVES.filter(p=>p.r===r&&isUnl(p)&&!out.includes(p)&&!(p.u&&run.passives[p.id])&&(!own||run.passives[p.id]));
     if(!pool.length)pool=PASSIVES.filter(p=>isUnl(p)&&!out.includes(p)&&!(p.u&&run.passives[p.id])&&(!own||run.passives[p.id]));
-    if(pool.length)out.push(pick(pool));
+    if(pool.length){const own=new Set(Object.keys(run.passives).flatMap(k=>PBY[k]?PBY[k].tags:[]));const ws=pool.map(p=>p.tags.some(t=>own.has(t))?2:1);let x2=rng()*ws.reduce((a,b)=>a+b,0),ch=pool[0];for(let i=0;i<pool.length;i++){x2-=ws[i];if(x2<0){ch=pool[i];break}}out.push(ch)}
   }
   return out;
 }
@@ -1375,7 +1377,7 @@ function showHelp(){
 function passiveCard(p,extra){
   if(p.up)return `<span class="med">${svgIcon(p.up==='city'?['city','hall','jarl'][p.lv-1]:p.up)}</span><em style="color:${RAR[p.r].col}">Amélioration · ${esc(BLD[p.up].full||BLD[p.up].n)} niv. ${ROMAN[p.lv-1]}</em><b>${svgIcon(p.up==='city'?['city','hall','jarl'][p.lv-1]:p.up,'bi up')}${esc(p.n)}</b><span>${esc(p.d)}</span>${extra?`<small>${extra}</small>`:''}`;
   const k=run.passives[p.id]||0;
-  return `<span class="med">${svgIcon(PICON[p.id]||'knot')}</span><em style="color:${RAR[p.r].col}">${RAR[p.r].n}${p.k?' · change une règle':''}${k?` · possédé ×${k}`:''}</em><b>${esc(p.n)}</b><span>${esc(p.d)}</span>${p.x?`<span class="cx">${svgIcon('alert')} ${esc(p.x)}</span>`:''}${extra?`<small>${extra}</small>`:''}`;
+  return `<span class="med">${svgIcon(PICON[p.id]||'knot')}</span><em style="color:${RAR[p.r].col}">${RAR[p.r].n}${p.k?' · change une règle':''}${p.tags&&p.tags.length?' · '+p.tags.map(t=>TAGS[t][1]).join(', '):''}${k?` · possédé ×${k}`:''}</em><b>${esc(p.n)}</b><span>${esc(p.d)}</span>${p.x?`<span class="cx">${svgIcon('alert')} ${esc(p.x)}</span>`:''}${extra?`<small>${extra}</small>`:''}`;
 }
 function offerPassives(w,title,sub,done,n=ascOn(7)?2:3){
   const ch=w.upOnly?rollUps(n):mixUps(rollPassives(n,w),w);if(w.upG&&!ch.some(p=>p.up)){const u=rollUps(1)[0];if(u)ch[ch.length-1]=u}
@@ -1477,6 +1479,16 @@ function scoutMenu(n){const B=run.map.boss,pool=BPOOL[clamp(run.act-1,0,2)].filt
   showModal('Rapport des éclaireurs',`<p>Vos éclaireurs reviennent de la forteresse de l’acte. Deux seigneurs se disputent la région : lequel affronterez-vous ? Vous partirez avec <b>+30 % de troupes</b> contre lui.</p><div class="choices"></div>`,[],c=>{const box=c.querySelector('.choices');
   for(const k of [B.b,alt]){const o=BOSSES[k],b=document.createElement('button');b.className='pc';b.dataset.r='l';b.innerHTML=`<em>Boss</em><b>${esc(o.n)}</b><span>${esc(o.d)}</span>`;b.onclick=()=>{B.b=k;B.alt=1;run.scout=1;save();hideModal();completeNode(n)};box.appendChild(b)}})}
 const EVENTS=[
+ {t:'L’enfant du jarl',req:()=>run.act===1&&!(run.flags||{}).child,d:'Vos guerriers ramènent un enfant capturé : le fils d’un jarl voisin. Ses hommes proposent une rançon.',ch:[
+   {l:'Le rendre sans rançon (son père s’en souviendra)',f:d=>{run.flags=Object.assign(run.flags||{},{child:'spared'});d()}},
+   {l:'Exiger la rançon (+40 gloire)',f:d=>{run.flags=Object.assign(run.flags||{},{child:'ransom'});run.glory+=40;d()}}]},
+ {t:'Le retour du jarl',pri:1,req:()=>run.act>=2&&run.flags&&(run.flags.child==='spared'||run.flags.child==='ransom')&&!run.flags.childEnd,d:'Le jarl dont vous avez tenu le fils entre vos mains se présente à votre camp, à la tête de ses guerriers.',ch:[
+   {l:'L’accueillir',f:d=>{const sp=run.flags.child==='spared';run.flags.childEnd=1;if(sp){run.boon='ally';showModal('Une dette d’honneur','<p>« Tu as épargné mon fils sans rien demander. Mes lames sont à toi. » Il combattra à vos côtés toute la prochaine bataille, et vous offre un présent.</p>',[{l:'Choisir le présent',main:1,f:()=>offerPassives({c:0,r:1,l:0},'Le présent du jarl','Choisissez.',d)}])}else{run.curse='rancune';showModal('La dette se paie','<p>« Tu as vendu mon fils comme du bétail. » Le jarl jure votre perte : la prochaine bataille portera la Rancune.</p>',[{l:'Soit',main:1,f:d}])}}}]},
+ {t:'Le skalde errant',req:()=>run.act===1&&!(run.flags||{}).skald,d:'Un vieux skalde demande l’hospitalité. Il promet de chanter vos exploits, si vous le nourrissez jusqu’au printemps.',ch:[
+   {l:'L’héberger (−20 gloire)',ok:()=>run.glory>=20,f:d=>{run.glory-=20;run.flags=Object.assign(run.flags||{},{skald:1});d()}},
+   {l:'Le renvoyer',f:d=>{run.flags=Object.assign(run.flags||{},{skald:-1});d()}}]},
+ {t:'La saga du skalde',pri:1,req:()=>run.act>=2&&run.flags&&run.flags.skald===1,d:'Votre vieux skalde a fini son poème. Dans chaque halle du fjord, on chante désormais votre nom.',ch:[
+   {l:'Écouter la saga (+1 bannière, +30 gloire)',f:d=>{run.flags.skald=2;run.banners=Math.min(5,run.banners+1);run.glory+=30;d()}}]},
  {t:'Le thing d’hiver',d:'Les jarls du fjord se réunissent autour de la pierre de loi. Chacun vient y chercher quelque chose pour la prochaine bataille.',ch:[
    {l:'Prêter serment à un jarl (un clan allié pour toute la prochaine bataille)',f:d=>{run.boon='ally';d()}},
    {l:'Lever des guerriers (+40 % de troupes au départ de la prochaine bataille)',f:d=>{run.boon='troops';d()}},
@@ -1545,7 +1557,7 @@ const EVENTS=[
 function curse(k){run.curse=k}
 function showEvent(n){
   PROF.evc=(PROF.evc||0)+1;saveProf();if(PROF.evc>=6)unlockAch('conteur');
-  const pool=EVENTS.filter(isUnl),fresh=pool.filter(x=>!(run.evSeen||[]).includes(x.t)),e=pick(fresh.length?fresh:pool);run.evSeen=[...(run.evSeen||[]),e.t];
+  const pool=EVENTS.filter(e=>isUnl(e)&&(!e.req||e.req())),fresh=pool.filter(x=>!(run.evSeen||[]).includes(x.t)),pr=fresh.filter(x=>x.pri),e=pr.length?pr[0]:pick(fresh.length?fresh:pool);run.evSeen=[...(run.evSeen||[]),e.t];
   const done=()=>{save();completeNode(n)};
   showModal(e.t,`<p>${e.d}</p>${e.w||e.lv||e.ach||e.asc!=null?'<p class="evn">Événement débloqué : '+esc(reqLong(e))+'</p>':''}`,e.ch.map(c=>({l:c.l,dis:c.ok&&!c.ok(),f:()=>c.f(done)})));
 }
