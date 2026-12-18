@@ -708,12 +708,14 @@ class Heap{constructor(){this.p=[];this.v=[]}
   pop(){const p=this.p,a=this.v;const top=a[0];const lp=p.pop(),lv=a.pop();const n=p.length;if(n){let i=0;for(;;){const l=2*i+1;if(l>=n)break;const r=l+1;const m=(r<n&&p[r]<p[l])?r:l;if(p[m]>=lp)break;p[i]=p[m];a[i]=a[m];i=m}p[i]=lp;a[i]=lv}return top}}
 
 /* ================= SON (synthétisé, aucun fichier) ================= */
-const OPT={uis:1,thick:false,rm:false,auto:true,tips:true,amb:true,hd:true,seen:{}};
+const OPT={uis:1,thick:false,rm:false,auto:true,tips:true,amb:true,hd:true,merc:true,seen:{}};
 try{Object.assign(OPT,JSON.parse(localStorage.getItem('bdg_opt')||'{}'))}catch(e){}
 OPT.relief=false;
 function optSave(){try{localStorage.setItem('bdg_opt',JSON.stringify(OPT))}catch(e){}}
 let UIS=1,RM=false;
-function applyOpt(){UIS=OPT.uis;document.documentElement.style.setProperty('--uis',OPT.uis);RM=OPT.rm||matchMedia('(prefers-reduced-motion: reduce)').matches;document.body.classList.toggle('rm',RM);if(typeof resize==='function')setTimeout(()=>{try{resize()}catch(e){}},0)}
+// interrupteur des mercenaires de la Pie : appliqué à votre nation (ou transmis à l'hôte en multijoueur)
+function mercSync(){if(typeof G==='undefined'||!G||!G.nations||!G.nations[0])return;if(NET.role==='client'){if(NET.host)NET.host.send({t:'merc',off:OPT.merc===false})}else G.nations[0].mercOff=OPT.merc===false}
+function applyOpt(){mercSync();UIS=OPT.uis;document.documentElement.style.setProperty('--uis',OPT.uis);RM=OPT.rm||matchMedia('(prefers-reduced-motion: reduce)').matches;document.body.classList.toggle('rm',RM);if(typeof resize==='function')setTimeout(()=>{try{resize()}catch(e){}},0)}
 const SND={ctx:null,on:true,mus:true,last:{},nb:null};
 try{const v=JSON.parse(localStorage.getItem('bdg_snd')||'{}');if(v.on===false)SND.on=false;if(v.mus===false)SND.mus=false}catch(e){}
 function sndSave(){try{localStorage.setItem('bdg_snd',JSON.stringify({on:SND.on,mus:SND.mus}))}catch(e){}}
@@ -1099,6 +1101,7 @@ function showOptions(){
   showModal('Options',`<div class="opt">
     <fieldset><legend>Taille du texte et de l'interface</legend><div class="seg">${r(1,'Normale')}${r(1.15,'Grande')}${r(1.3,'Très grande')}</div></fieldset>
     <fieldset><legend>Confort visuel</legend>${cb('thick','Frontières épaisses','Rend les limites entre peuples plus visibles.')}${cb('rm','Réduire les animations','Arrête les pulsations et défilements. Activé d’office si votre système le demande.')}${cb('amb','Vie sur la carte','Soldats en marche, oiseaux, nuages, fumée des villes, reflets sur la mer.')}${cb('hd','Terrain détaillé au zoom','Côtes et textures redessinées en haute définition quand vous zoomez.')}</fieldset>
+    <fieldset><legend>Clan</legend>${cb('merc','Mercenaires automatiques (clan de la Pie)','Sous 40 % de troupes, la moitié de votre or engage des renforts. Décochez pour garder votre or : la solde ne se déclenchera plus.')}</fieldset>
     <fieldset><legend>Rythme</legend>${cb('auto','Départ automatique après 25 s','Décochez pour prendre le temps de choisir votre point de départ.')}<p style="margin:4px 0 0">La vitesse ×½ et la pause (Espace) sont toujours disponibles en bataille.</p></fieldset>
     <fieldset><legend>Aide</legend>${cb('tips','Afficher les astuces pendant les batailles')}<button type="button" id="o-reset" style="margin-top:6px">Revoir toutes les astuces</button></fieldset>
   </div>`,[{l:'Fermer',main:1}],c=>{
@@ -1665,7 +1668,7 @@ function beginBattle(){
   if(G.phase!=='spawn')return;
   const P=G.nations[0];
   if(!P.tiles){for(let k=0;k<3000&&!P.tiles;k++){const i=ri(G.N);if(G.terrain[i]&&farFromOwners(i,Math.round(5*G.K))&&G.isz[G.island[i]]>=60*G.K2&&!(G.zone&&(i%G.W-G.zone.x)**2+((i/G.W|0)-G.zone.y)**2<(G.zone.r+4*G.K)**2))placePlayer(i)}}
-  P.troops=900*G.mods.startT;P.gold=100;P.wood=RSTART.w*(G.mods.startRes||1);P.stone=RSTART.s*(G.mods.startRes||1);if(G.cfg.mp)mpBegin();
+  P.troops=900*G.mods.startT;P.mercOff=OPT.merc===false;P.gold=100;P.wood=RSTART.w*(G.mods.startRes||1);P.stone=RSTART.s*(G.mods.startRes||1);if(G.cfg.mp)mpBegin();
   G.phase='play';$('#spawnbar').classList.add('hidden');
   G.pcd={};G.power=null;G.titanT=G.cfg.obj==='titan'?20:(!G.cfg.boss&&!(run&&run.story)&&rng()<(G.cfg.elite?1:.6))?100+rng()*60:1e9;powerBuild();
   const bb=$('#bossbanner');bb.style.opacity=0;setTimeout(()=>bb.classList.add('hidden'),1000);
@@ -2743,8 +2746,8 @@ function tick(){
     const MN=MO(n);if(G.winter)r*=MN.winterImmune?1+MN.winterGrow:.4;
     if(MN.earlyGrow)r*=1+MN.earlyGrow*Math.max(0,1-n.tiles/(G.landN*.1));
     if(n.fren)n.fren=Math.max(0,n.fren-.08*dt);
-    if(MN.merc&&n.troops<n.max*.4&&G.time>(n.mercT||0)&&n.gold>=80&&G.phase==='play'){const g=Math.min(n.gold*.5,600);n.gold-=g;n.troops+=g*3;n.mercT=G.time+25;
-      if(n.player)log('Solde des mercenaires : '+fmt(g)+' or, +'+fmt(g*3)+' troupes.','good')}
+    if(MN.merc&&!n.mercOff&&n.troops<n.max*.4&&G.time>(n.mercT||0)&&n.gold>=80&&G.phase==='play'){const g=Math.min(n.gold*.5,600);n.gold-=g;n.troops+=g*3;n.mercT=G.time+25;
+      if(n.player)log('Solde des mercenaires : '+fmt(g)+' or, +'+fmt(g*3)+' troupes (désactivable dans les Options).','good')}
     if(G.ev&&G.ev.k==='aurora'&&G.time>=G.ev.start)r*=1.6;
     if(n.frozen>G.time)r=0;
     n.rate=n.troops<n.max?Math.min(r,(n.max-n.troops)/dt):0;if(n.troops<n.max)n.troops=Math.min(n.max,n.troops+r*dt);else n.troops-=(n.troops-n.max)*.3*dt;
@@ -4033,6 +4036,7 @@ function mpHostMsg(c,o){
     Object.assign(p,{name:String(o.name||'Viking').slice(0,18),col:Array.isArray(o.col)?o.col.slice(0,3).map(v=>clamp(+v||0,0,255)):[200,200,200],em:ICON[o.em]?o.em:'flag',sh:BSHP.some(x=>x.k===o.sh)?o.sh:'heater',clan:CLAN[o.clan]?o.clan:CLANS[0].k});mpLobbyPush();return}
   if(o.t==='pick'&&run&&run.camp){const off=(NET.offers||{})[c.pid];if(off&&off.includes(o.id)){run.mpPass[c.pid]=run.mpPass[c.pid]||{};run.mpPass[c.pid][o.id]=(run.mpPass[c.pid][o.id]||0)+1;delete NET.offers[c.pid];const p=NET.players.find(x=>x.pid===c.pid);if(p)log(p.name+' choisit « '+PBY[o.id].n+' ».','good')}return}
   if(o.t==='vote'&&run&&run.camp){campCast(String(o.k),c.pid);return}
+  if(o.t==='merc'&&G&&G.nations){const k=NET.pmap&&NET.pmap[c.pid];if(k!=null&&G.nations[k])G.nations[k].mercOff=!!o.off;return}
   if(o.t==='in'&&G&&G.cfg&&G.cfg.mp&&!G.over){const k=NET.pmap[c.pid];if(k==null||!G.nations[k]||!G.nations[k].alive&&G.phase==='play')return;mpRemote(c.pid,k,o)}}
 function mpLobbyState(){return{t:'lobby',code:NET.code,players:NET.players.map(p=>({pid:p.pid,name:p.name,col:p.col,em:p.em,sh:p.sh,clan:p.clan,host:!!p.host})),set:NET.set}}
 function mpLobbyPush(){if(NET.role!=='host')return;const L=mpLobbyState();for(const c of NET.conns)c.send(Object.assign({you:c.pid},L));if($('#lob .pl'))mpLobbyPaint(L)}
@@ -4061,7 +4065,7 @@ async function mpJoin(code){if(!/^[A-Z0-9]{6}$/.test(code)){mpMenu();setTimeout(
 function mpClientMsg(o){
   if(o.t==='lobby'){const first=!NET.lob;NET.lob=o;NET.set=o.set;if(first||!$('#lob .pl'))mpLobby();else mpLobbyPaint(o);return}
   if(o.t==='full'){netLeave();showModal('Salon indisponible',`<p>${esc(o.why)}</p>`,[{l:'Menu',main:1,f:toTitle}]);return}
-  if(o.t==='init'){mpView(o);return}
+  if(o.t==='init'){mpView(o);mercSync();return}
   if(o.t==='s'){if(G&&G.mpClient)mpApply(o);return}
   if(o.t==='log'){if(G)log(o.x,o.c);return}
   if(o.t==='bn'){if(G)banner(o.a,o.b);return}
