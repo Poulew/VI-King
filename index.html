@@ -128,6 +128,9 @@ button.on{border-color:var(--gold);background:#2b3b22}
 #mcard .nunl{display:block;margin-top:10px;padding:8px 12px;border-left:3px solid var(--gold);background:rgba(255,200,90,.08)}#mcard .nunl>b{display:block;color:var(--gold)}#mcard .nunl span{display:block;color:var(--cream)}
 #h-pass{display:flex;gap:4px;flex-wrap:wrap;max-width:46vw}
 #h-pass span{font-size:calc(12px*var(--uis));background:rgba(12,28,38,.9);border:1px solid var(--line);border-left:3px solid var(--c);border-radius:6px;padding:2px 6px}
+#zoomc{position:absolute;right:10px;top:50%;transform:translateY(-50%);z-index:3;display:flex;flex-direction:column;align-items:center;gap:4px}
+#zoomc button{width:38px;height:38px;min-height:0;padding:0;font:700 20px/1 'Averia Serif Libre',Georgia,serif}#zoomc #zlv{font:700 12px 'Averia Serif Libre',serif;color:var(--cream2,#d8cfb8);min-height:14px;text-shadow:0 1px 2px #000}
+#cv.panning{cursor:grabbing}
 #inalert{position:absolute;left:50%;transform:translateX(-50%);top:90px;z-index:7;display:flex;align-items:center;gap:12px;padding:8px 10px 8px 14px;background:linear-gradient(90deg,rgba(120,26,14,.96),rgba(60,14,10,.96));border:1px solid #e2533e;box-shadow:0 0 0 1px #120c07,0 6px 18px rgba(0,0,0,.5),0 0 24px rgba(226,83,62,.35);border-radius:3px;color:#fff0e0;pointer-events:auto;animation:iaPulse 1.2s ease-in-out infinite}
 #inalert.hidden{display:none}#inalert .ia-ic .bi{width:26px;height:26px;margin:0;color:#ffb39a}
 #inalert b{display:block;font-family:'Averia Serif Libre',Georgia,serif;font-size:calc(16px*var(--uis));letter-spacing:.04em}#inalert small{display:block;color:#ffd2c0;font-size:calc(12px*var(--uis))}
@@ -599,6 +602,7 @@ button.on{color:var(--good)!important;box-shadow:inset 0 1px 0 rgba(200,255,170,
   <div id="hover" class="hidden"></div>
   <div id="ctx" class="hidden" role="dialog" aria-label="Diplomatie"></div>
   <div id="offer" class="hidden" role="status" aria-live="assertive"></div>
+  <div id="zoomc" role="group" aria-label="Zoom de la carte"><button id="z-in" title="Zoomer (+ ou molette)" aria-label="Zoomer">+</button><span id="zlv" aria-live="polite"></span><button id="z-out" title="Dézoomer (− ou molette)" aria-label="Dézoomer">−</button><button id="z-fit" title="Voir toute la carte (0)" aria-label="Voir toute la carte">⤢</button></div>
   <div id="inalert" class="hidden" role="status" aria-live="assertive"><span class="ia-ic"></span><div><b></b><small></small></div><button class="go">Contre-attaquer (X)</button></div>
   <div id="spawnbar"><div><b>Choisissez votre point de départ</b><br><span id="sp-t">Cliquez sur une terre libre.</span></div><button class="main" id="b-start" disabled>Lancer la bataille</button></div>
   <div id="bossbanner" class="hidden"></div>
@@ -986,7 +990,9 @@ function showHelp(){
    <h3>Souris et tactile</h3><div class="keys">
     ${k('Clic / toucher','sur une terre libre : vous étendre · sur un ennemi : attaquer sur toute la frontière')}
     ${k('Clic droit / appui long','sur un peuple : diplomatie (alliance, cadeau, trahison)')}
-    ${k('Molette','changer la part de troupes envoyée')}
+    ${k('Molette','zoomer sur la carte · glisser : se déplacer · deux doigts : zoomer')}
+    ${k('Maj + molette','changer la part de troupes envoyée')}
+    ${k('<kbd>+</kbd> <kbd>−</kbd> <kbd>0</kbd>','zoomer, dézoomer, voir toute la carte')}
     ${k('Clic sur un monstre','le combattre · sur une tanière : l’assaillir')}
     ${k('Clic sur votre drakkar','le sélectionner, puis clic sur la mer pour l’envoyer patrouiller')}</div>
    <h3>Clavier</h3><div class="keys">
@@ -1419,7 +1425,7 @@ function addBld(t,type){const b={t,type};if(G.phase==='play')b.bt=G.time;G.bld.p
   if(G.phase==='play'&&G.owner[t]===0){const x=t%G.W+.5,y=(t/G.W|0)+.5;burst(x,y,14,['#ffe08a','#d6a243','#b8862e'],{sp:5,life:.7,up:2,g:4,size:.9});ring(x,y,3.5,'255,224,138',.55,3)}
   return b}
 function startLevel(node){
-  const cfg=makeCfg(node);
+  const cfg=makeCfg(node);VZ.z=1;VZ.cx=null;
   const W=cfg.W,H=cfg.H,N=W*H;
   const need={archipel:.03,iles:.07,couronne:.04}[cfg.style]||.15;let T;for(let k=0;k<6;k++){T=genTerrain(W,H,cfg.style);if(Math.max(...T.isz)>N*need&&T.isz.filter(z=>z>=80*(cfg.K||1)**2).length>=(cfg.style==='archipel'?6:1))break}
   const oldRatio=G?G.ratio:.3;
@@ -2684,6 +2690,20 @@ function levelEnd(win,why){
 /* ================= RENDU ================= */
 const cv=$('#cv'),ctx=cv.getContext('2d');let off=null,offc=null,img=null,px=null,eo=null,baseC=null,baseFor=null,pxT=-1;const SUB=(innerWidth<700||(navigator.hardwareConcurrency||8)<=4)?3:4;
 let scale=1,ox=0,oy=0,dpr=1,showRoutes=false;
+// zoom de la carte : VZ.z = facteur (1 = carte entière), VZ.cx/cy = case au centre de la vue
+const VZ={z:1,cx:null,cy:null,b:null,max:8};
+function applyView(){if(!G||!VZ.b)return;const b=VZ.b;VZ.z=clamp(VZ.z,1,VZ.max);
+  if(VZ.cx==null||VZ.z===1){VZ.cx=G.W/2;VZ.cy=G.H/2}
+  scale=b.s*VZ.z;const hw=b.vw/2/scale,hh=b.vh/2/scale;
+  VZ.cx=G.W<=2*hw?G.W/2:clamp(VZ.cx,hw,G.W-hw);VZ.cy=G.H<=2*hh?G.H/2:clamp(VZ.cy,hh,G.H-hh);
+  ox=b.mx-VZ.cx*scale;oy=b.my-VZ.cy*scale;
+  if(VZ.z===1){ox=b.ox;oy=b.oy}
+  const zl=$('#zlv');if(zl)zl.textContent=VZ.z>1.01?'×'+VZ.z.toFixed(1).replace('.0','').replace('.',','):'';const zr=$('#z-fit');if(zr)zr.disabled=VZ.z<=1.01}
+// zoom vers un point de l'écran (sx, sy), qui reste sous le curseur
+function zoomAt(f,sx,sy){if(!G)return;const b=VZ.b;if(!b)return;const mx=(sx-ox)/scale,my=(sy-oy)/scale;const z0=VZ.z;VZ.z=clamp(VZ.z*f,1,VZ.max);if(VZ.z===z0)return;
+  const ns=b.s*VZ.z;VZ.cx=mx-(sx-b.mx)/ns;VZ.cy=my-(sy-b.my)/ns;applyView()}
+function panBy(dx,dy){if(VZ.z<=1)return;VZ.cx-=dx/scale;VZ.cy-=dy/scale;applyView()}
+function zoomReset(){VZ.z=1;VZ.cx=null;applyView()}
 function resize(){
   dpr=Math.min(2,window.devicePixelRatio||1);
   cv.width=innerWidth*dpr;cv.height=innerHeight*dpr;
@@ -2692,6 +2712,7 @@ function resize(){
   $('#spawnbar').style.top=(ht+10)+'px';{const bb=document.getElementById('bossbar');if(bb)bb.style.top=(ht+6)+'px';const lt=document.getElementById('loot');if(lt)lt.style.top=(ht+(G.cfg&&G.cfg.boss?64:22))+'px';const ia=document.getElementById('inalert');if(ia)ia.style.top=(ht+(G.cfg&&G.cfg.boss?64:10))+'px'}$('#atk').style.bottom=(hb+6)+'px';$('#log').style.bottom=(hb+8)+'px';$('#hover').style.bottom=(hb+4)+'px';
   scale=Math.min(innerWidth/G.W,(innerHeight-top-bot)/G.H);
   ox=(innerWidth-G.W*scale)/2;oy=top+(innerHeight>innerWidth*1.2?14:((innerHeight-top-bot)-G.H*scale)/2);
+  VZ.b={s:scale,ox,oy,vw:innerWidth,vh:innerHeight-top-bot,mx:innerWidth/2,my:top+(innerHeight-top-bot)/2};VZ.max=Math.max(4,Math.min(10,G.W/40));applyView();
   if(!off||off.width!==G.W*SUB||off.height!==G.H*SUB){off=document.createElement('canvas');off.width=G.W*SUB;off.height=G.H*SUB;offc=off.getContext('2d');img=offc.createImageData(off.width,off.height);px=new Uint32Array(img.data.buffer);eo=new Int16Array(off.width*off.height);baseFor=null}
   if($('#sc-map').classList.contains('show'))drawMap();
 }
@@ -3429,16 +3450,31 @@ function tileAt(e){const r=cv.getBoundingClientRect();let mx=e.clientX-r.left,my
 cv.addEventListener('pointermove',e=>{if(G){G.hover=tileAt(e);G.kbd=false}});
 cv.addEventListener('pointerleave',()=>{if(G&&!G.kbd)G.hover=-1});
 cv.addEventListener('contextmenu',e=>{e.preventDefault();if(!G)return;if(G.mpClient){if(G.build)setBuild(null);return}if(G.build){setBuild(null);return}const t=tileAt(e);if(t>=0)openCtx(t,e.clientX,e.clientY)});
-let press=null;
+let press=null;const PTR=new Map();let pinch=null,drag=null;
 cv.addEventListener('pointerdown',e=>{
   $('#ctx').classList.add('hidden');
-  if(!G||G.over||e.button===2)return;const t=tileAt(e);if(t<0)return;
-  if(e.pointerType==='touch'&&G.phase==='play'&&!G.build&&G.owner[t]>0){
-    press={t,x:e.clientX,y:e.clientY,timer:setTimeout(()=>{if(press){openCtx(press.t,press.x,press.y);press=null}},450)};return}
+  if(!G||e.button===2)return;
+  PTR.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(PTR.size===2){const[a,b]=[...PTR.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y)||1,x:(a.x+b.x)/2,y:(a.y+b.y)/2};if(press){clearTimeout(press.timer);press=null}drag=null;return}
+  if(e.button===1){e.preventDefault();drag={x:e.clientX,y:e.clientY,moved:true,mid:true};return}
+  if(G.over)return;const t=tileAt(e);
+  // carte zoomée : on attend de savoir si c'est un clic ou un glissé
+  if(VZ.z>1||e.pointerType==='touch'){drag={x:e.clientX,y:e.clientY,moved:false,t,e0:{shiftKey:e.shiftKey}};
+    if(t>=0&&e.pointerType==='touch'&&G.phase==='play'&&!G.build&&G.owner[t]>0)press={t,x:e.clientX,y:e.clientY,timer:setTimeout(()=>{if(press&&drag&&!drag.moved){openCtx(press.t,press.x,press.y);press=null;drag=null}},450)};
+    try{cv.setPointerCapture(e.pointerId)}catch(_){}return}
+  if(t<0)return;
   act(e,t);
 });
-cv.addEventListener('pointerup',e=>{if(press){clearTimeout(press.timer);const p=press;press=null;act(e,p.t)}});
-cv.addEventListener('pointercancel',()=>{if(press){clearTimeout(press.timer);press=null}});
+cv.addEventListener('pointermove',e=>{if(!PTR.has(e.pointerId))return;PTR.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pinch&&PTR.size>=2){const[a,b]=[...PTR.values()];const d=Math.hypot(a.x-b.x,a.y-b.y)||1,x=(a.x+b.x)/2,y=(a.y+b.y)/2,r=cv.getBoundingClientRect();
+    zoomAt(d/pinch.d,x-r.left,y-r.top);panBy(x-pinch.x,y-pinch.y);pinch={d,x,y};return}
+  if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!drag.moved&&Math.hypot(dx,dy)>7){drag.moved=true;if(press){clearTimeout(press.timer);press=null}cv.classList.add('panning')}
+    if(drag.moved){panBy(dx,dy);drag.x=e.clientX;drag.y=e.clientY}}});
+const ptrEnd=e=>{PTR.delete(e.pointerId);if(PTR.size<2)pinch=null;cv.classList.remove('panning');
+  const d=drag;drag=null;if(press){clearTimeout(press.timer);press=null}
+  if(e.type==='pointerup'&&d&&!d.moved&&!d.mid&&G&&!G.over&&d.t>=0&&PTR.size===0)act(d.e0,d.t)};
+cv.addEventListener('pointerup',ptrEnd);
+cv.addEventListener('pointercancel',ptrEnd);
 function act(e,t){if(G.mpClient){mpClientAct(e,t);return}
   if(G.phase==='spawn'){placePlayer(t);return}
   const P=G.nations[0];if(!P.alive)return;
@@ -3458,7 +3494,7 @@ function act(e,t){if(G.mpClient){mpClientAct(e,t);return}
   const r=launch(0,t,P.troops*G.ratio,null);
   if(r===false)log('Impossible d\'atteindre cette cible.','bad');
 }
-cv.addEventListener('wheel',e=>{e.preventDefault();setRatio(G.ratio+(e.deltaY<0?.05:-.05))},{passive:false});
+cv.addEventListener('wheel',e=>{e.preventDefault();if(!G)return;if(e.shiftKey||e.altKey){setRatio(G.ratio+((e.deltaY||e.deltaX)<0?.05:-.05));return}const r=cv.getBoundingClientRect();zoomAt(Math.pow(1.0018,-e.deltaY*(e.deltaMode===1?30:1)),e.clientX-r.left,e.clientY-r.top)},{passive:false});
 function setRatio(v){if(!G)return;G.ratio=clamp(Math.round(v*20)/20,.05,1);$('#ratio').value=Math.round(G.ratio*100);$('#h-ratio').textContent=Math.round(G.ratio*100)+' %'}
 $('#ratio').addEventListener('input',e=>setRatio(e.target.value/100));
 function setBuild(t){if(!G)return;if(G.power){G.power=null;powerUI()}if(t==='ship'){if(G.mpClient){mpSend({t:'in',a:'ship'});return}spawnWarship(G.nations[0]);return}
@@ -3472,6 +3508,7 @@ function setSpeed(s){G.speed=s;document.querySelectorAll('[data-sp]').forEach(b=
 document.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>setSpeed(+b.dataset.sp));
 $('#b-pause').onclick=()=>{G.paused=!G.paused;$('#b-pause').innerHTML=svgIcon(G.paused?'play':'pause');$('#b-pause').setAttribute('aria-label',G.paused?'Reprendre':'Pause');sr(G.paused?'Jeu en pause':'Reprise')};
 $('#b-start').onclick=()=>{if(G&&G.mpClient)return;beginBattle()};
+$('#z-in').onclick=()=>{if(VZ.b)zoomAt(1.5,VZ.b.mx,VZ.b.my)};$('#z-out').onclick=()=>{if(VZ.b)zoomAt(1/1.5,VZ.b.mx,VZ.b.my)};$('#z-fit').onclick=()=>zoomReset();
 function sr(t){const el=$('#sr');if(!el)return;el.textContent='';setTimeout(()=>{el.textContent=t},40)}
 function tileDesc(t){if(t<0)return'';const o=G.owner[t],tn=['Mer','Plaine','Forêt','Montagne'][G.terrain[t]];const mb=G.phase==='play'?mobAt(t):null,lr=lairAt(t);
   if(mb)return MOB[G.mobKind].n+', force '+fmt(mb.str)+'. Entrée pour combattre.';
@@ -3482,11 +3519,13 @@ function tileDesc(t){if(t<0)return'';const o=G.owner[t],tn=['Mer','Plaine','For�
   const n=G.nations[o];return tn+', '+n.name+', '+fmt(n.troops)+' troupes'+(allied(0,o)?', allié. D pour la diplomatie.':'. Entrée pour attaquer, D pour la diplomatie.')}
 function moveCursor(dx,dy){const W=G.W;let t=G.kc;if(t==null||t<0){const P=G.nations[0];t=P.tiles?P.ly*W+P.lx:(G.H>>1)*W+(W>>1)}
   let x=t%W+dx,y=(t/W|0)+dy;x=clamp(x,0,W-1);y=clamp(y,0,G.H-1);G.kc=y*W+x;G.kbd=true;G.hover=G.kc;
+  if(VZ.z>1&&VZ.b){const sx=ox+(x+.5)*scale,sy=oy+(y+.5)*scale,b=VZ.b,m=60;if(sx<m||sx>b.vw-m||sy<b.my-b.vh/2+m||sy>b.my+b.vh/2-m){VZ.cx=x+.5;VZ.cy=y+.5;applyView()}}
   clearTimeout(moveCursor.t);moveCursor.t=setTimeout(()=>sr(tileDesc(G.kc)),260)}
 addEventListener('keydown',e=>{
   if(!G||!$('#sc-game').classList.contains('show')||!$('#modal').classList.contains('hidden'))return;
   const ae=document.activeElement,onMap=!ae||ae===document.body||ae===cv;
   if(e.key==='?'||e.key==='F1'){e.preventDefault();showHelp();return}
+  if((e.key==='+'||e.key==='='||e.key==='-'||e.key==='0')&&!(ae&&ae.tagName==='INPUT')){e.preventDefault();if(e.key==='0')zoomReset();else{const t=G.kbd&&G.kc>=0?G.kc:-1;zoomAt(e.key==='-'?1/1.4:1.4,t>=0?ox+(t%G.W+.5)*scale:VZ.b.mx,t>=0?oy+((t/G.W|0)+.5)*scale:VZ.b.my)}return}
   if(ae&&ae.closest&&ae.closest('#ctx')){if(e.key==='Escape'){$('#ctx').classList.add('hidden');cv.focus()}return}
   if(ae&&ae.tagName==='INPUT')return;
   const ar={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
