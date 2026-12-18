@@ -1607,11 +1607,17 @@ function tileCost(a,t){
   return tc*(10/G.K2+dens*1.3)*D.m.defense*(D.frozen>G.time?.6:1)*(D.player&&G.time<G.traitor+30?.7:1)*fortMul(t,a.tgt)*A.m.enemy*(G.winter?1.15:1);
 }
 // front uniforme : les cases sont prises vague par vague le long de toute la frontière (le relief ralentit un peu)
-function prio(a,t){return a.seq/Math.max(6,a.front)+(TCOST[G.terrain[t]]-1)*1.2+rng()*1.5}
+// priorité d'avancée : vague régulière + coût du terrain + biais vers le point visé (fx,fy) : la conquête progresse surtout dans la direction cliquée
+const FOCUS_W=3.6;
+function prio(a,t){let p=a.seq/Math.max(6,a.front)+(TCOST[G.terrain[t]]-1)*1.2+rng()*1.5;
+  if(a.fr){const dx=t%G.W-a.fx,dy=(t/G.W|0)-a.fy;p+=FOCUS_W*Math.min(1,Math.sqrt(dx*dx+dy*dy)/a.fr)}return p}
 function buildHeap(a){
   a.heap=new Heap();a.inSet=new Set();a.seq=0;const{N,owner,terrain,island}=G;const L=[];
   const bl=G.blocked;for(let i=0;i<N;i++)if(owner[i]===a.tgt&&terrain[i]&&!bl[i]&&island[i]===a.island&&adjOwned(i,a.att))L.push(i);
-  a.front=L.length;for(const i of L){a.inSet.add(i);a.heap.push(prio(a,i),i)}
+  a.front=L.length;a.fr=0;
+  if(a.fx!=null&&L.length){let d0=1e9;for(const i of L){const dx=i%G.W-a.fx,dy=(i/G.W|0)-a.fy,d=dx*dx+dy*dy;if(d<d0)d0=d}
+    a.fr=Math.max(10,Math.sqrt(G.nations[a.att].tiles)*1.3+Math.sqrt(d0))}
+  for(const i of L){a.inSet.add(i);a.heap.push(prio(a,i),i)}
 }
 function launch(att,t,troops,focus){
   const A=G.nations[att];troops=Math.min(troops,A.troops);if(troops<5)return false;
