@@ -37,11 +37,11 @@ Les doublons entre audits ont été fusionnés. Chaque point indique l'effort (S
 | J11 | Chantiers visibles : poussière et anneau à la pose ; anneau doré, étincelles et nom du bâtiment à la fin. | S | ✅ |
 | J12 | Or : hauteur du son variable, montée d'un demi-ton en série, tintement à l'arrivée des pièces, pièces qui partent après l'explosion. | S | ✅ |
 | J13 | Choix d'un passif : la carte choisie grossit et les autres s'effacent avant la fermeture ; son selon la rareté. | M | ✅ |
-| J14 | Transitions d'écran en fondu ; trajet doré sur la carte d'actes. | M | ⬜ |
+| J14 | Transitions d'écran en fondu ; trajet doré sur la carte d'actes. | M | ✅ |
 | J15 | La gravité d'une attaque subie suit sa taille : rien sous 30 % de vos troupes, cor au-delà, cor + grondement + vignette rouge au-delà de 100 %. | S | ✅ |
 | J16 | Butin en file : un toast à la fois, fusion des hameaux en série, toasts plus bas pour ne pas masquer le centre. | S | ✅ |
 | J17 | Mouvement réduit : la roue de chargement tourne lentement au lieu de se figer, les compteurs changent de couleur, plus de flash fort (photosensibilité). | S | ✅ |
-| J18 | Front : flèche de direction des offensives, étiquette qui clignote quand elle perd des troupes. | M | ⬜ |
+| J18 | Front : flèche de direction des offensives, étiquette qui clignote quand elle perd des troupes. | M | 🟡 |
 
 ## B. Graphismes
 
