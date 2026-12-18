@@ -824,7 +824,7 @@ const BOSSES={
  hel:{n:'Hel, Reine des Morts',style:'fleuve',d:"Un hiver sans fin. Ses draugr sortent de son royaume pour ravager vos terres, sans jamais la toucher.",col:[115,125,145]},
 };
 const BPOOL=[['jarl','fenrir','valk'],['ran','kraken','loki','ymir'],['hydra','surtr','hel','ymir']];
-function bossId(){const b=run&&run.map&&run.map.boss&&run.map.boss.b;return BOSSES[b]?b:BPOOL[clamp(run.act-1,0,2)][0]}
+function bossId(){const b=run&&run.map&&run.map.boss&&run.map.boss.b||typeof G!=='undefined'&&G&&G.node&&G.node.b;return BOSSES[b]?b:BPOOL[clamp((run?run.act:1)-1,0,2)][0]}
 function curBoss(){return BOSSES[bossId()]}
 
 /* ================= ASCENSIONS ================= */
@@ -4097,13 +4097,17 @@ function storyEnd(){const r=run;run=null;save();NEWACH=[];unlockAch('story');NEW
 let last=performance.now();
 function frame(now){
   const dt=Math.min(.25,(now-last)/1000);last=now;
+  // une erreur d'affichage ne doit jamais arrêter la boucle (sinon la carte reste noire)
+  try{frameBody(dt)}catch(e){if(!frame.err){frame.err=1;console.error(e)}}
+  requestAnimationFrame(frame);
+}
+function frameBody(dt){
   if(G&&$('#sc-game').classList.contains('show')){
     if(G.mpClient){}else if(G.phase==='spawn'&&(G.cfg.mp||$('#modal').classList.contains('hidden'))&&OPT.auto&&!G.paused){G.spawnReal-=dt;if(G.spawnReal<=0)beginBattle()}
     mpFrame(dt);
     if(G.phase==='play'&&!G.paused&&!G.over&&!G.mpClient){G.acc+=dt*G.speed;let k=0;while(G.acc>=.1&&k<40){tick();G.acc-=.1;k++}}
     render();r3draw();uiTween(dt);hudT-=dt;if(hudT<=0){hud();atkPanel();hudT=.2}
   }
-  requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 
