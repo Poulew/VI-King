@@ -1624,7 +1624,7 @@ function stepAttack(a,dt){
   const A=G.nations[a.att];if(!A.alive){a.dead=true;return}
   if(a.tgt>=0&&!G.nations[a.tgt].alive){endAttack(a);return}
   // terres libres : vitesse d'origine ; territoire ennemi : nettement plus lent, et encore ralenti dans la zone d'un fort
-  let n=clamp(Math.sqrt(a.troops)/9*A.m.atkSpeed*(a.tgt<0?1.4:ENEMY_PACE),1,48)*G.K2;
+  let n=clamp(Math.sqrt(a.troops)/9*A.m.atkSpeed*(a.tgt<0?1.4:ENEMY_PACE),1,48)*G.K2*dt/.1;
   n=Math.min(n,Math.max(1,a.heap.size*.35));
   n=Math.floor(n)+(rng()<n%1?1:0);
   const D=a.tgt>=0?G.nations[a.tgt]:null,W=G.W,N=G.N,owner=G.owner;
@@ -1636,7 +1636,9 @@ function stepAttack(a,dt){
     const c=tileCost(a,t);
     if(a.troops<c){endAttack(a);return}
     a.troops-=c;
-    if(D){D.troops=Math.max(0,D.troops-c*.45);if(A.player){A.gold+=G.mods.plunder/G.K2}}
+    if(D){D.troops=Math.max(0,D.troops-c*.45);if(A.player){A.gold+=G.mods.plunder/G.K2}
+      // butin : une part des réserves du vaincu, plus un peu de bois et de pierre récupérés sur place
+      const sh=1/Math.max(8,D.tiles),lw=(D.wood||0)*sh,ls=(D.stone||0)*sh;D.wood=(D.wood||0)-lw;D.stone=(D.stone||0)-ls;A.wood=(A.wood||0)+lw+.3/G.K2;A.stone=(A.stone||0)+ls+.15/G.K2}
     if(A.player&&G.mods.refund)a.troops+=c*G.mods.refund;
     capture(t,a.att);a.seq++;smoothAround(t,a.att,a.tgt);if(D&&fortNear(t,a.tgt))n-=FORT_SLOW-1;
     const x=t%W;for(const j of [x>0?t-1:-1,x<W-1?t+1:-1,t-W,t+W]){if(j<0||j>=N||owner[j]!==a.tgt||!G.terrain[j]||G.blocked[j]||a.inSet.has(j))continue;a.inSet.add(j);a.heap.push(prio(a,j),j)}
@@ -1719,7 +1721,7 @@ const BLD={
 // ressources : coût en bois (w) et en pierre (s) de chaque construction ; elles augmentent doucement avec le nombre déjà bâti
 const RCOST={city:{w:30,s:10},fort:{w:10,s:30},post:{w:40},port:{w:50,s:10},ward:{s:50},altar:{w:40,s:80},lumber:{},mine:{w:25},ship:{w:30}};
 const RES={w:{n:'bois',ic:'wood'},s:{n:'pierre',ic:'stone'}};
-const RSTART={w:60,s:20},RBASE={w:.3,s:.15},RPROD={lumber:{w:1.2},mine:{s:.8}};
+const RSTART={w:60,s:20},RBASE={w:.3,s:.15},RPROD={lumber:{w:2.2},mine:{s:1.5}};
 function rCost(n,type){const R=RCOST[type];if(!R)return{w:0,s:0};const k=type==='ship'?warCount(n):bCount(n,type)+(G.sites?G.sites.filter(x=>x.o===n.id&&x.type===type).length:0);
   const f=Math.pow(1.25,k)*(n.player?G.mods.build:1);return{w:Math.round((R.w||0)*f),s:Math.round((R.s||0)*f)}}
 const rHave=(n,c)=>(n.wood||0)>=c.w&&(n.stone||0)>=c.s;
@@ -1787,7 +1789,12 @@ function build(n,t,type){
   return true;
 }
 function siteTick(){
-  for(const s of G.sites){if(G.owner[s.t]!==s.o){s.dead=true;if(s.o===0)log('Votre chantier de '+bName(s.type).toLowerCase()+' a été pris.','bad');continue}
+  for(const s of G.sites){const no=G.owner[s.t];if(no!==s.o){const nm=bName(s.type).toLowerCase();
+      // conquis : le chantier change de mains et continue ; rasé seulement si la case redevient libre
+      if(no<0){s.dead=true;if(s.o===0)log('Votre chantier de '+nm+' a été détruit.','bad');continue}
+      if(s.o===0)log('Votre chantier de '+nm+' a été pris par '+G.nations[no].name+'.','bad');
+      else if(no===0){log('Vous capturez un chantier de '+nm+' : il se termine pour vous.','good');sfx('pick')}
+      s.o=no}
     if(G.time>=s.end){s.dead=true;const b=addBld(s.t,s.type);b.cd=4+rng()*6;if(s.type==='city')G.nations[s.o].cities++;
       if(s.o===0){log(bName(s.type)+' : construction terminée.','good');sfx('build')}}}
   G.sites=G.sites.filter(s=>!s.dead)}
@@ -2591,8 +2598,10 @@ function fenrirLairs(B){
 function banner(t,s){if(NET.role==='host')mpBroadcast({t:'bn',a:t,b:s});sfx('boss');shake(.45);flashScr(.18,'190,40,40');const bb=$('#bossbanner');bb.innerHTML=`<h2>${esc(t)}</h2><p>${esc(s)}</p>`;bb.classList.remove('hidden');bb.style.opacity=1;setTimeout(()=>{bb.style.opacity=0},2600);log(t,'bad')}
 
 /* ---------- tick ---------- */
+// rythme global : 10 pas par seconde, chacun avance la partie de 0,07 s (parties plus longues, sans perdre en fluidité)
+const PACE=.7;
 function tick(){
-  const dt=.1;G.time+=dt;
+  const dt=.1*PACE;G.time+=dt;
   if(G.cfg.winter){if(!G.winter&&G.time>=G.nextWinter){G.winter=true;G.winterEnd=G.time+20;sfx('wind');log("L'hiver tombe : la croissance chute.",'bad')}
     else if(G.winter&&G.time>=G.winterEnd){G.winter=false;G.nextWinter=G.time+55;log('Le dégel revient.')}}
   for(const n of G.nations){if(!n.alive)continue;
@@ -2826,13 +2835,13 @@ function paintPixels(){
 const DTL={cur:null,nw:null,G:null};
 function vnz(x,y){const xi=Math.floor(x),yi=Math.floor(y),fx=x-xi,fy=y-yi,u=fx*fx*(3-2*fx),v=fy*fy*(3-2*fy);
   const a=hash2(xi,yi),b=hash2(xi+1,yi),c=hash2(xi,yi+1),d=hash2(xi+1,yi+1);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v}
-function dtlWant(){if(!G||OPT.hd===false||VZ.z<=1.05)return null;const e=scale*dpr;if(e/SUB<1.6)return null;
-  let D=e/1.15;const steps=[6,8,10,12,16,20,24,32];D=steps.find(s=>s>=D)||32;
+function dtlWant(){if(!G||OPT.hd===false||VZ.z<=1.05)return null;const e=scale*dpr;if(e/SUB<2)return null;
+  let D=e/1.9;const steps=[6,8,10,12,16,20,24,32];D=steps.find(s=>s>=D)||32;
   const{W,H}=G,vx0=Math.max(0,Math.floor(-ox/scale)),vy0=Math.max(0,Math.floor(-oy/scale)),vx1=Math.min(W,Math.ceil((innerWidth-ox)/scale)),vy1=Math.min(H,Math.ceil((innerHeight-oy)/scale));
-  if(vx1<=vx0||vy1<=vy0)return null;const CAP=1.3e6;
+  if(vx1<=vx0||vy1<=vy0)return null;const CAP=7e5;
   while((vx1-vx0)*(vy1-vy0)*D*D>CAP&&D>6)D=steps[steps.indexOf(D)-1];
   if((vx1-vx0)*(vy1-vy0)*D*D>CAP)return null;
-  let m=0;while(m<20){const n=m+2,w=Math.min(W,vx1+n)-Math.max(0,vx0-n),h=Math.min(H,vy1+n)-Math.max(0,vy0-n);if(w*h*D*D>CAP)break;m=n}
+  let m=0;while(m<8){const n=m+2,w=Math.min(W,vx1+n)-Math.max(0,vx0-n),h=Math.min(H,vy1+n)-Math.max(0,vy0-n);if(w*h*D*D>CAP)break;m=n}
   return{D,vx0,vy0,vx1,vy1,x0:Math.max(0,vx0-m),y0:Math.max(0,vy0-m),x1:Math.min(W,vx1+m),y1:Math.min(H,vy1+m)}}
 function dtlNew(w){const tw=w.x1-w.x0,th=w.y1-w.y0,D=w.D,PW=tw*D,PH=th*D,cv=document.createElement('canvas');cv.width=PW;cv.height=PH;const c=cv.getContext('2d'),img=c.createImageData(PW,PH);
   return{x0:w.x0,y0:w.y0,tw,th,D,PW,PH,cv,c,img,px:new Uint32Array(img.data.buffer),base:new Uint32Array(PW*PH),land:new Uint8Array(PW*PH),eo:new Int16Array(PW*PH),
@@ -2892,30 +2901,34 @@ function dtlPaint(T,ax,ay,bx,by){const D=T.D,PW=T.PW,PH=T.PH,eo=T.eo,land=T.land
 function dtlUpdate(T,full){const{W,owner}=G,tw=T.tw,th=T.th,own=T.own,st=T.st,now=G.time;let dirty=null,n=0;
   if(full){dtlEo(T,0,0,tw,th);dtlPaint(T,0,0,tw,th);for(let y=0;y<th;y++)for(let x=0;x<tw;x++){const i=(T.y0+y)*W+T.x0+x;own[y*tw+x]=owner[i];st[y*tw+x]=(G.scorch[i]>now?1:0)|(now-G.capT[i]<.9?2:0)}T.c.putImageData(T.img,0,0);return}
   dirty=new Uint8Array(tw*th);
-  for(let y=0;y<th;y++)for(let x=0;x<tw;x++){const k=y*tw+x,i=(T.y0+y)*W+T.x0+x,s=(G.scorch[i]>now?1:0)|(now-G.capT[i]<.9&&G.phase==='play'?2:0);
-    if(own[k]!==owner[i]){own[k]=owner[i];dirty[k]=2;n++}else if(s!==st[k]||(s&2))dirty[k]=Math.max(dirty[k],1),n++;st[k]=s}
+  for(let y=0;y<th;y++)for(let x=0;x<tw;x++){const k=y*tw+x,i=(T.y0+y)*W+T.x0+x,fl=now-G.capT[i],s=(G.scorch[i]>now?1:0)|(fl<.9&&G.phase==='play'?(1+Math.floor(fl/.3))<<1:0);
+    if(own[k]!==owner[i]){own[k]=owner[i];dirty[k]=2;n++}else if(s!==st[k])dirty[k]=Math.max(dirty[k],1),n++;st[k]=s}
   if(!n)return;
   // propriétaire changé : refaire l'interpolation des cases voisines, puis repeindre une case de plus
   const eoD=new Uint8Array(tw*th),pD=new Uint8Array(tw*th);
   for(let y=0;y<th;y++)for(let x=0;x<tw;x++){const d=dirty[y*tw+x];if(!d)continue;
     for(let yy=Math.max(0,y-1);yy<=Math.min(th-1,y+1);yy++)for(let xx=Math.max(0,x-1);xx<=Math.min(tw-1,x+1);xx++){if(d===2)eoD[yy*tw+xx]=1;pD[yy*tw+xx]=1}}
   for(let y=0;y<th;y++)for(let x=0;x<tw;x++)if(eoD[y*tw+x]){dtlEo(T,x,y,x+1,y+1);for(let yy=Math.max(0,y-1);yy<=Math.min(th-1,y+1);yy++)for(let xx=Math.max(0,x-1);xx<=Math.min(tw-1,x+1);xx++)pD[yy*tw+xx]=1}
-  let mx0=tw,my0=th,mx1=0,my1=0;
-  for(let y=0;y<th;y++)for(let x=0;x<tw;x++)if(pD[y*tw+x]){dtlPaint(T,x,y,x+1,y+1);if(x<mx0)mx0=x;if(y<my0)my0=y;if(x>=mx1)mx1=x+1;if(y>=my1)my1=y+1}
-  if(mx1>mx0)T.c.putImageData(T.img,0,0,mx0*T.D,my0*T.D,(mx1-mx0)*T.D,(my1-my0)*T.D)}
+  if(!T.pp)T.pp=new Uint8Array(tw*th);for(let k=0;k<tw*th;k++)if(pD[k])T.pp[k]=1;T.np=1}
+// repeint les cases en attente, dans un budget de temps par image (pas d'à-coups pendant les grosses conquêtes)
+function dtlFlush(T,budget){if(!T.np)return;const tw=T.tw,th=T.th,pp=T.pp,t0=performance.now();T.ry=T.ry||0;let left=false;
+  for(let n=0;n<th;n++){const y=(T.ry+n)%th;let mx0=tw,mx1=0;for(let x=0;x<tw;x++)if(pp[y*tw+x]){pp[y*tw+x]=0;dtlPaint(T,x,y,x+1,y+1);if(x<mx0)mx0=x;mx1=x+1}
+    if(mx1>mx0)T.c.putImageData(T.img,0,0,mx0*T.D,y*T.D,(mx1-mx0)*T.D,T.D);
+    if(performance.now()-t0>budget){T.ry=(y+1)%th;left=true;break}}
+  if(!left){T.np=0;T.ry=0}}
 function dtlFrame(){
   if(DTL.G!==G){DTL.G=G;DTL.cur=null;DTL.nw=null}
   const w=dtlWant();if(!w){DTL.nw=null;return null}
   const fits=T=>T&&T.G===G&&T.D===w.D&&w.vx0>=T.x0&&w.vy0>=T.y0&&w.vx1<=T.x0+T.tw&&w.vy1<=T.y0+T.th;
   if(!fits(DTL.cur)&&!fits(DTL.nw))DTL.nw=dtlNew(w);
   const T=DTL.nw;
-  if(T){const t0=performance.now();T.winA=G.winA||0;while(T.row<T.th&&performance.now()-t0<7){dtlBaseRow(T,T.row);T.row++}
+  if(T){const t0=performance.now();T.winA=G.winA||0;while(T.row<T.th&&performance.now()-t0<5){dtlBaseRow(T,T.row);T.row++}
     if(T.row>=T.th){dtlUpdate(T,true);T.ready=true;DTL.cur=T;DTL.nw=null}}
   const C=DTL.cur;if(!C||C.G!==G)return null;
   if(C.D<w.D*.6||C.D>w.D*1.8)return null;
   if(Math.abs((G.winA||0)-C.winA)>.06){C.winA=G.winA||0;dtlUpdate(C,true)}
   else if(C.pt!==G.time||G.phase!=='play'){C.pt=G.time;dtlUpdate(C,false)}
-  return C}
+  dtlFlush(C,4);return C}
 /* ---------- ÉVÉNEMENTS DE CARTE ---------- */
 const EVT={
  storm:{n:'Tempête de Njörd',ic:'storm',d:'Des tornades balaient les terres : elles rasent les bâtiments et dispersent les clans sur leur passage.',dur:20,w:3},
@@ -3091,8 +3104,10 @@ function render(){
   const jnow=performance.now(),jdt=Math.min(.05,(jnow-JU.t)/1000);JU.t=jnow;
   if(JU.tr>0){const a=JU.tr*JU.tr*Math.min(18,6+scale*2),q=jnow/1000;ctx.translate(a*(Math.sin(q*61.3)*.6+Math.sin(q*37.1)*.4),a*(Math.sin(q*53.7+1.7)*.6+Math.sin(q*29.9)*.4));JU.tr=Math.max(0,JU.tr-jdt*1.6)}
   ctx.imageSmoothingEnabled=scale*dpr/SUB<2;ctx.imageSmoothingQuality='high';
-  ctx.drawImage(off,ox,oy,W*scale,H*scale);
-  {const T=dtlFrame();if(T){ctx.imageSmoothingEnabled=true;ctx.drawImage(T.cv,ox+T.x0*scale,oy+T.y0*scale,T.tw*scale,T.th*scale)}}
+  {const T=dtlFrame();let cov=false;if(T){const vx0=Math.max(0,Math.floor(-ox/scale)),vy0=Math.max(0,Math.floor(-oy/scale)),vx1=Math.min(W,Math.ceil((innerWidth-ox)/scale)),vy1=Math.min(H,Math.ceil((innerHeight-oy)/scale));cov=vx0>=T.x0&&vy0>=T.y0&&vx1<=T.x0+T.tw&&vy1<=T.y0+T.th}
+  if(!cov)ctx.drawImage(off,ox,oy,W*scale,H*scale);
+  if(T){ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='low';const D=T.D,ax=Math.max(T.x0,Math.floor(-ox/scale)),ay=Math.max(T.y0,Math.floor(-oy/scale)),bx=Math.min(T.x0+T.tw,Math.ceil((innerWidth-ox)/scale)),by=Math.min(T.y0+T.th,Math.ceil((innerHeight-oy)/scale));
+    if(bx>ax&&by>ay)ctx.drawImage(T.cv,(ax-T.x0)*D,(ay-T.y0)*D,(bx-ax)*D,(by-ay)*D,ox+ax*scale,oy+ay*scale,(bx-ax)*scale,(by-ay)*scale)}}
   if(G.deco&&OPT.deco!==false)drawDeco();
   {const x0=ox,y0=oy,w=W*scale,h=H*scale;ctx.save();
    const vg=ctx.createRadialGradient(x0+w/2,y0+h/2,Math.min(w,h)*.35,x0+w/2,y0+h/2,Math.max(w,h)*.72);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(6,12,15,.38)');ctx.fillStyle=vg;ctx.fillRect(x0,y0,w,h);
@@ -3973,15 +3988,13 @@ function storyAdvance(){const c=STORY[run.ch];run.ch++;PROF.story=Math.max(PROF.
 function storyEnd(){const r=run;run=null;save();NEWACH=[];unlockAch('story');NEWACH=[];const xr=gainXP(400);
   showModal('Le Nord est libre',`<div id="stc">${STORY_END.map(t=>`<p>${t}</p>`).join('')}<p>${xpTxt(xr)}</p><p>Succès débloqué : <b>${esc(ACH.story.n)}</b>. Nouveaux cosmétiques : couleur « Aube d’Eyra » et style « Runes de l’Aube ».</p><dl class="kv"><dt>Batailles gagnées</dt><dd>${r.wins}</dd><dt>Clans éliminés</dt><dd>${r.kills}</dd></dl></div>`,[{l:'Menu',main:1,f:toTitle}])}
 /* ================= BOUCLE ================= */
-// rythme global : la simulation avance à 70 % du temps réel (parties plus longues, plus lisibles)
-const PACE=.7;
 let last=performance.now();
 function frame(now){
   const dt=Math.min(.25,(now-last)/1000);last=now;
   if(G&&$('#sc-game').classList.contains('show')){
     if(G.mpClient){}else if(G.phase==='spawn'&&(G.cfg.mp||$('#modal').classList.contains('hidden'))&&OPT.auto&&!G.paused){G.spawnReal-=dt;if(G.spawnReal<=0)beginBattle()}
     mpFrame(dt);
-    if(G.phase==='play'&&!G.paused&&!G.over&&!G.mpClient){G.acc+=dt*G.speed*PACE;let k=0;while(G.acc>=.1&&k<40){tick();G.acc-=.1;k++}}
+    if(G.phase==='play'&&!G.paused&&!G.over&&!G.mpClient){G.acc+=dt*G.speed;let k=0;while(G.acc>=.1&&k<40){tick();G.acc-=.1;k++}}
     render();r3draw();uiTween(dt);hudT-=dt;if(hudT<=0){hud();atkPanel();hudT=.2}
   }
   requestAnimationFrame(frame);
