@@ -593,6 +593,12 @@ button.on{color:var(--good)!important;box-shadow:inset 0 1px 0 rgba(200,255,170,
 #lob .pl .cl{display:inline-flex;align-items:center;gap:4px;font-size:calc(12px*var(--uis));color:var(--mut);margin-left:auto}#lob .pl .cl svg{width:14px;height:14px;fill:rgb(var(--cc))}
 #lob .myclan{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 @media (max-width:700px){#clans{grid-template-columns:1fr}#clans .cd{min-height:0}}
+
+/* Compte */
+.acct{display:flex;flex-direction:column;gap:10px}.acct label{display:flex;flex-direction:column;gap:4px;font-weight:700}
+.acct input{font:inherit;padding:9px 11px;border-radius:8px;border:1px solid var(--line);background:rgba(0,0,0,.35);color:inherit}
+.acct .hint{color:var(--mut);font-size:calc(13px*var(--uis))}.acct .err{color:#ff9a8a;min-height:1.2em}.acct .st{color:var(--mut)}
+#b-acct small{color:var(--gold);margin-left:4px}#b-acct.on::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:#7fdc7a;margin-right:6px;vertical-align:middle}
 </style>
 </head>
 <body>
@@ -614,6 +620,7 @@ button.on{color:var(--good)!important;box-shadow:inset 0 1px 0 rgba(200,255,170,
       <button id="b-codex">Chroniques <small class="cdxn"></small></button>
       <button class="b-mus" title="Musique" aria-pressed="true">Musique</button>
       <button class="b-opt">Options</button><button class="b-help">Aide</button>
+      <button id="b-acct" class="acctb">Compte <small></small></button>
     </div>
     <div class="how">
       <div><span class="med" data-ic="swords"></span><b>Conquérez</b>Cliquez sur une terre libre pour vous étendre, sur un ennemi pour l'attaquer. Le curseur « Envoyer » règle vos troupes engagées.</div>
@@ -711,7 +718,7 @@ class Heap{constructor(){this.p=[];this.v=[]}
 const OPT={uis:1,thick:false,rm:false,auto:true,tips:true,amb:true,hd:true,merc:true,seen:{}};
 try{Object.assign(OPT,JSON.parse(localStorage.getItem('bdg_opt')||'{}'))}catch(e){}
 OPT.relief=false;
-function optSave(){try{localStorage.setItem('bdg_opt',JSON.stringify(OPT))}catch(e){}}
+function optSave(){try{const v=JSON.stringify(OPT);if(v===localStorage.getItem('bdg_opt'))return;localStorage.setItem('bdg_opt',v)}catch(e){}cloudDirty()}
 let UIS=1,RM=false;
 // interrupteur des mercenaires de la Pie : appliqué à votre nation (ou transmis à l'hôte en multijoueur)
 function mercSync(){if(typeof G==='undefined'||!G||!G.nations||!G.nations[0])return;if(NET.role==='client'){if(NET.host)NET.host.send({t:'merc',off:OPT.merc===false})}else G.nations[0].mercOff=OPT.merc===false}
@@ -954,7 +961,7 @@ const ASC=[
  {n:'Ragnarök',d:'Rivaux encore +20 %, bâtiments de niveau III, autels dès l’acte I.'},
 ];
 const PROFK='bdg_prof';let PROF={asc:0,wins:{}};try{Object.assign(PROF,JSON.parse(localStorage.getItem(PROFK)||'{}'))}catch(e){}
-const saveProf=()=>{try{localStorage.setItem(PROFK,JSON.stringify(PROF))}catch(e){}};
+const saveProf=()=>{try{const v=JSON.stringify(PROF);if(v===localStorage.getItem(PROFK))return;localStorage.setItem(PROFK,v)}catch(e){}cloudDirty()};
 const totWins=()=>Object.values(PROF.wins||{}).reduce((a,b)=>a+(+b||0),0);
 PROF.xp=PROF.xp||0;PROF.evc=PROF.evc||0;PROF.elc=PROF.elc||0;PROF.ach=PROF.ach||{};PROF.tk=PROF.tk||{};PROF.bk=PROF.bk||{};
 const lvInfo=(xp=PROF.xp)=>{let lv=1,need=100;while(xp>=need){xp-=need;lv++;need=100+50*(lv-1)}return{lv,cur:xp,need}};
@@ -1015,8 +1022,77 @@ function chooseAsc(){
 /* ================= RUN ================= */
 let run=null;
 const SAVE='bdg_run_v1';
-function save(){if(run&&run.mp)return;try{run?localStorage.setItem(SAVE,JSON.stringify(run)):localStorage.removeItem(SAVE)}catch(e){}}
+function save(){if(run&&run.mp)return;try{const v=run?JSON.stringify(run):null;if(v===localStorage.getItem(SAVE))return;v?localStorage.setItem(SAVE,v):localStorage.removeItem(SAVE)}catch(e){}cloudDirty()}
 function load(){try{const s=localStorage.getItem(SAVE);return s?JSON.parse(s):null}catch(e){return null}}
+/* ================= COMPTES ET SAUVEGARDE EN LIGNE (Supabase) ================= */
+// URL du projet Supabase et sa clé publique « anon » (faite pour être dans le code du jeu ; jamais la clé service_role)
+const CLOUD={url:'',key:''};
+const AUTHK='bdg_auth',STAMPK='bdg_stamp',OWNK='bdg_owner',CLOUD_KEYS=['bdg_prof','bdg_run_v1','bdg_opt','bdg_snd'];
+let AUTH=null;try{AUTH=JSON.parse(localStorage.getItem(AUTHK)||'null')}catch(e){}
+const CL={st:'',busy:false,tm:0,applying:false,boot:true};
+const cloudOn=()=>!!(CLOUD.url&&CLOUD.key);
+const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}},lsSet=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
+const pseudoOk=p=>/^[A-Za-z0-9_-]{3,18}$/.test(p);
+const pseudoMail=p=>p.toLowerCase()+'@joueurs.bannieres-de-givre.app';
+function authSave(){lsSet(AUTHK,AUTH?JSON.stringify(AUTH):null)}
+async function sb(path,o){o=o||{};const h={apikey:CLOUD.key,'Content-Type':'application/json'};if(o.auth){await authFresh();h.Authorization='Bearer '+AUTH.at}Object.assign(h,o.h||{});
+  let r;try{r=await fetch(CLOUD.url.replace(/\/+$/,'')+path,{method:o.m||'GET',headers:h,body:o.b!=null?JSON.stringify(o.b):undefined,keepalive:!!o.keep})}catch(e){const x=new Error('Serveur injoignable');x.net=true;throw x}
+  const t=await r.text();let j=null;try{j=t?JSON.parse(t):null}catch(e){}
+  if(!r.ok){const x=new Error((j&&(j.msg||j.error_description||j.message||j.error))||('Erreur '+r.status));x.status=r.status;x.code=j&&(j.error_code||j.code);throw x}return j}
+function authFrom(j,name){if(!j||!j.access_token)return false;AUTH={at:j.access_token,rt:j.refresh_token,exp:Date.now()+(j.expires_in||3600)*1000,uid:j.user&&j.user.id,name:name||(AUTH&&AUTH.name)||(j.user&&j.user.user_metadata&&j.user.user_metadata.pseudo)||''};authSave();return true}
+async function authFresh(){if(!AUTH)throw new Error('Non connecté');if(AUTH.exp-60000>Date.now())return;
+  try{const j=await sb('/auth/v1/token?grant_type=refresh_token',{m:'POST',b:{refresh_token:AUTH.rt}});authFrom(j)}catch(e){if(e.net)throw e;AUTH=null;authSave();CL.st='Session expirée : reconnectez-vous.';throw e}}
+function authErr(e,kind){const m=String(e.message||'');
+  if(e.net)return'Le serveur des comptes est injoignable. Vérifiez votre connexion.';
+  if(/already registered|already exists/i.test(m)||e.code==='user_already_exists')return'Ce pseudo est déjà pris.';
+  if(/invalid login|invalid credentials/i.test(m)||e.code==='invalid_credentials')return'Pseudo ou mot de passe incorrect.';
+  if(/password/i.test(m)&&/(6|short|weak)/i.test(m))return'Mot de passe trop court : 6 caractères minimum.';
+  if(/email not confirmed/i.test(m))return'Compte non activé : la confirmation par e-mail doit être désactivée sur le serveur.';
+  if(/rate limit|too many/i.test(m))return'Trop d’essais : patientez une minute.';
+  return(kind==='up'?'Création impossible : ':'Connexion impossible : ')+m}
+function cloudPack(){const d={v:1,t:+(lsGet(STAMPK)||0)};for(const k of CLOUD_KEYS){const v=lsGet(k);if(v!=null)d[k]=v}return d}
+const hasLocal=()=>{const P=JSON.parse(lsGet('bdg_prof')||'{}');return !!(lsGet('bdg_run_v1')||(P.xp||0)>0||(P.asc||0)>0)};
+function cloudApply(d){CL.applying=true;for(const k of CLOUD_KEYS)lsSet(k,d[k]!=null?d[k]:null);lsSet(STAMPK,String(d.t||Date.now()));lsSet(OWNK,AUTH&&AUTH.uid);location.reload()}
+async function cloudPull(){const r=await sb('/rest/v1/saves?select=data,updated_at&user_id=eq.'+encodeURIComponent(AUTH.uid),{auth:true});return r&&r[0]?r[0].data:null}
+async function cloudPush(keep){if(!AUTH||!cloudOn())return;const d=cloudPack();
+  await sb('/rest/v1/saves?on_conflict=user_id',{m:'POST',auth:true,keep,h:{Prefer:'resolution=merge-duplicates,return=minimal'},b:{user_id:AUTH.uid,data:d,updated_at:new Date().toISOString()}});
+  lsSet(OWNK,AUTH.uid);CL.st='Sauvegardé en ligne à '+new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});cloudChip()}
+// toute sauvegarde locale est datée, puis envoyée au compte quelques secondes plus tard
+function cloudDirty(){try{if(CL.applying||CL.boot)return;lsSet(STAMPK,String(Date.now()));if(!AUTH||!cloudOn())return;clearTimeout(CL.tm);CL.tm=setTimeout(()=>{cloudPush().catch(e=>{CL.st=e.net?'Hors ligne : la sauvegarde partira à la reconnexion.':'Échec de la sauvegarde en ligne.';cloudChip()})},4000)}catch(e){}}
+addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&CL.tm&&AUTH){clearTimeout(CL.tm);CL.tm=0;cloudPush(true).catch(()=>{})}});
+// après connexion : réconcilie la progression de cette machine et celle du compte
+async function cloudSync(){const d=await cloudPull();const own=lsGet(OWNK),local=hasLocal(),lt=+(lsGet(STAMPK)||0);
+  if(!d){if(own&&own!==AUTH.uid){for(const k of CLOUD_KEYS)if(k!=='bdg_opt'&&k!=='bdg_snd')lsSet(k,null);await cloudPush();location.reload();return}await cloudPush();return}
+  if(own===AUTH.uid){if((d.t||0)>lt)cloudApply(d);else if(lt>(d.t||0))await cloudPush();else{CL.st='Sauvegarde à jour.';cloudChip()}return}
+  if(!local||own){cloudApply(d);return}
+  showModal('Deux sauvegardes',`<p>Ce compte a déjà une progression en ligne, et cette machine en a une autre qui n’est liée à aucun compte.</p><p>Laquelle garder ? L’autre sera remplacée.</p>`,
+    [{l:'Garder celle du compte',main:1,f:()=>cloudApply(d)},{l:'Garder celle de cette machine',f:()=>cloudPush().then(()=>{acctMenu()}).catch(e=>acctMenu(authErr(e)))}])}
+async function acctAuth(kind,name,pw){if(!pseudoOk(name))throw new Error('Pseudo : 3 à 18 caractères (lettres, chiffres, - et _).');if(pw.length<6)throw new Error('Mot de passe trop court : 6 caractères minimum.');
+  let j;try{j=kind==='up'?await sb('/auth/v1/signup',{m:'POST',b:{email:pseudoMail(name),password:pw,data:{pseudo:name}}}):await sb('/auth/v1/token?grant_type=password',{m:'POST',b:{email:pseudoMail(name),password:pw}})}catch(e){throw new Error(authErr(e,kind))}
+  if(!authFrom(j,name)){if(kind==='up')throw new Error('Compte créé, mais le serveur demande une confirmation par e-mail : désactivez-la dans Supabase (Authentication, Sign In / Providers, Email).');throw new Error('Connexion impossible.')}
+  if(!PROF.name||/^Viking \d+$/.test(PROF.name)){PROF.name=name;try{localStorage.setItem(PROFK,JSON.stringify(PROF))}catch(e){}}
+  await cloudSync()}
+function acctLogout(){const go=()=>{AUTH=null;authSave();CL.applying=true;for(const k of CLOUD_KEYS)if(k!=='bdg_opt'&&k!=='bdg_snd')lsSet(k,null);lsSet(STAMPK,null);lsSet(OWNK,null);location.reload()};
+  clearTimeout(CL.tm);cloudPush(true).then(go,go)}
+function cloudChip(){const b=$('#b-acct');if(!b)return;b.querySelector('small').textContent=AUTH?AUTH.name:'';b.classList.toggle('on',!!AUTH)}
+function acctMenu(msg){
+  if(!cloudOn()){showModal('Compte',`<p>Les comptes ne sont pas encore activés sur cette version du jeu. Votre progression est gardée dans ce navigateur.</p>`,[{l:'Fermer',main:1}]);return}
+  if(AUTH){showModal('Votre compte',`<div class="acct"><p>Connecté en tant que <b>${esc(AUTH.name)}</b>. Votre progression (niveau, déblocages, campagne en cours, options) est sauvegardée en ligne : reconnectez-vous sur n’importe quelle machine pour la retrouver.</p><p class="st">${esc(msg||CL.st||'')}</p></div>`,
+    [{l:'Synchroniser maintenant',main:1,f:()=>{cloudPush().then(()=>acctMenu('Sauvegarde envoyée.')).catch(e=>acctMenu(authErr(e)))}},{l:'Se déconnecter',f:()=>showModal('Se déconnecter ?','<p>Votre progression reste sur votre compte. Elle est retirée de cette machine jusqu’à votre prochaine connexion.</p>',[{l:'Se déconnecter',main:1,f:acctLogout},{l:'Annuler',f:()=>acctMenu()}])},{l:'Fermer'}]);return}
+  showModal('Compte',`<form class="acct" id="acf" onsubmit="return false"><p>Créez un compte pour retrouver votre progression sur n’importe quelle machine. Celle de ce navigateur y sera rattachée.</p>
+    <label>Pseudo<input id="ac-n" autocomplete="username" maxlength="18" value="${esc(pseudoOk(PROF.name||'')?PROF.name:'')}"></label>
+    <label>Mot de passe<input id="ac-p" type="password" autocomplete="current-password" minlength="6"></label>
+    <p class="hint">3 à 18 caractères pour le pseudo (lettres, chiffres, - et _), 6 au moins pour le mot de passe. Aucun e-mail demandé : notez bien votre mot de passe, il ne peut pas être récupéré.</p>
+    <p class="err" role="alert">${esc(msg||CL.st||'')}</p></form>`,
+    [{l:'Se connecter',main:1,f:()=>acctGo('in')},{l:'Créer un compte',f:()=>acctGo('up')},{l:'Annuler'}],c=>{
+      const n=c.querySelector('#ac-n'),pw=c.querySelector('#ac-p');(n.value?pw:n).focus();
+      CL.form=[n,pw];pw.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();hideModal();acctGo('in')}}})}
+function acctGo(kind){const[n,pw]=CL.form||[];const name=(n&&n.value||'').trim(),p=pw&&pw.value||'';CL.st='';
+  showModal(kind==='up'?'Création du compte…':'Connexion…','<p class="st">Un instant…</p>',[]);
+  acctAuth(kind,name,p).then(()=>{if($('#mtitle')&&/…$/.test($('#mtitle').textContent))acctMenu(kind==='up'?'Compte créé. Votre progression est sauvegardée en ligne.':'Connecté. Progression synchronisée.');cloudChip()})
+    .catch(e=>{acctMenu(e.message);const m=$('#ac-n');if(m)m.value=name})}
+// au lancement : récupère la sauvegarde du compte si elle est plus récente que celle de la machine
+setTimeout(()=>{CL.boot=false;if(AUTH&&cloudOn())cloudSync().catch(e=>{CL.st=e.net?'Hors ligne : progression locale conservée.':CL.st||'Synchronisation impossible.';cloudChip()})},300);
 
 function genActMap(act){
   const ROWS=6,COLS=5,grid=[...Array(ROWS)].map(()=>Array(COLS).fill(null));
@@ -3944,6 +4020,7 @@ $('#b-new').onclick=()=>{if(load())showModal('Nouvelle campagne ?','<p>La campag
 $('#b-cont').onclick=()=>{run=load();if(run){if(run.story){storyIntro();return}drawMap.scrolled=0;showMap()}};
 $('#b-story').onclick=storyMenu;
 $('#b-mp').onclick=()=>mpMenu();
+$('#b-acct').onclick=()=>acctMenu();cloudChip();
 function openBlason(){const tw=totWins(),b=PROF.bl,L=lvInfo(),ma=maxAscWon();
   const lk=o=>isUnl(o)?'':`<span class="lk">${reqShort(o)}</span>`,dis=o=>isUnl(o)?(o.ach||o.asc!=null||o.lv||o.w?` title="${esc(reqLong(o))} (débloqué)"`:''):` disabled title="${esc(reqLong(o))}"`;
   const all=[...BCOL,...BEMB,...BSHP,...BSTY],nu=all.filter(isUnl).length;
