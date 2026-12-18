@@ -598,6 +598,21 @@ button.on{color:var(--good)!important;box-shadow:inset 0 1px 0 rgba(200,255,170,
 #acct-pop label,.acct label{display:flex;flex-direction:column;gap:4px;font-weight:700}
 #acct-pop input,.acct input{font:inherit;padding:9px 11px;border-radius:8px;border:1px solid var(--line);background:rgba(0,0,0,.35);color:inherit}
 .acct .hint{color:var(--mut);font-size:calc(13px*var(--uis))}.acct .err{color:#ff9a8a;min-height:1.2em}.acct .st{color:var(--mut)}
+.inv .cd{font-family:inherit;letter-spacing:.18em;color:var(--amber,var(--gold))}
+.inv-acc{border:1px solid var(--line);border-radius:6px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;background:rgba(0,0,0,.18)}
+.inv-acc>p{display:flex;gap:8px;align-items:center}.inv-acc svg{width:18px;height:18px;flex:none}
+.inv-acc summary{cursor:pointer;display:flex;gap:8px;align-items:center;color:var(--cream,#fff);font-weight:600}
+.inv-acc[open] summary{margin-bottom:8px}.inv-acc form{display:flex;flex-direction:column;gap:8px}
+.inv-acc .tabs{display:flex;gap:6px;margin-bottom:8px}.inv-acc .tabs button{flex:1}.inv-acc .tabs button[aria-selected=true]{border-color:var(--gold);color:var(--gold)}
+.inv-acc .st.err{color:#ff8a7a}
+#awayov{position:fixed;inset:0;z-index:30;display:none;place-items:center;padding:16px;background:radial-gradient(ellipse at center,rgba(12,8,5,.55),rgba(4,3,2,.88))}
+#awayov.show{display:grid}
+#awayov .card{max-width:520px;width:100%;background:var(--panel,var(--pan));box-shadow:var(--frame,0 0 0 1px var(--line)),0 24px 70px rgba(0,0,0,.75);border-radius:4px;padding:22px;display:flex;flex-direction:column;gap:12px;border-top:3px solid #c0392b}
+#awayov h2{margin:0;color:var(--amber,var(--gold));font-size:calc(24px*var(--uis));display:flex;align-items:center;gap:10px}
+#awayov h2 svg{width:26px;height:26px;color:#e0603a}
+#awayov p{margin:0;color:var(--cream2,var(--mut))}#awayov b{color:var(--cream,#fff)}
+#awayov .wait{display:flex;align-items:center;gap:8px}
+#awayov .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:4px}
 #acct{position:absolute;top:14px;right:16px;z-index:3;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
 #acct-b{display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:99px;background:rgba(10,20,28,.82);border:1px solid var(--line);backdrop-filter:blur(4px)}
 #acct-b svg{width:18px;height:18px;fill:var(--gold)}#acct-b .dot{width:8px;height:8px;border-radius:50%;background:#6b7680;order:3}#acct-b.on .dot{background:#7fdc7a;box-shadow:0 0 6px #7fdc7a}
@@ -4021,6 +4036,7 @@ function moveCursor(dx,dy){const W=G.W;let t=G.kc;if(t==null||t<0){const P=G.nat
   clearTimeout(moveCursor.t);moveCursor.t=setTimeout(()=>sr(tileDesc(G.kc)),260)}
 addEventListener('keydown',e=>{
   if(!G||!$('#sc-game').classList.contains('show')||!$('#modal').classList.contains('hidden'))return;
+  if($('#awayov.show')){if(e.key==='Tab'){const bs=[...$('#awayov').querySelectorAll('button')];const i=bs.indexOf(document.activeElement);e.preventDefault();(bs[(i+(e.shiftKey?bs.length-1:1))%bs.length]||bs[0]).focus()}return}
   const ae=document.activeElement,onMap=!ae||ae===document.body||ae===cv;
   if(e.key==='?'||e.key==='F1'){e.preventDefault();showHelp();return}
   if((e.key==='+'||e.key==='='||e.key==='-'||e.key==='0')&&!(ae&&ae.tagName==='INPUT')){e.preventDefault();if(e.key==='0')zoomReset();else{const t=G.kbd&&G.kc>=0?G.kc:-1;zoomAt(e.key==='-'?1/1.4:1.4,t>=0?ox+(t%G.W+.5)*scale:VZ.b.mx,t>=0?oy+((t/G.W|0)+.5)*scale:VZ.b.my)}return}
@@ -4101,15 +4117,16 @@ async function netJoin(code){
   if(NET_LOCAL){const bc=new BroadcastChannel('bdg-'+code),me='p'+Math.random().toString(36).slice(2,8);NET.bc=bc;
     return await new Promise((res,rej)=>{let c=null;const to=setTimeout(()=>rej(new Error('Aucun salon ne répond à ce code.')),4000);
       bc.onmessage=e=>{const m=e.data;if(m.to!==me)return;if(m.type==='ok'&&!c){clearTimeout(to);c=wrapConn(s=>bc.postMessage({from:me,to:'host',type:'msg',d:s}),()=>bc.postMessage({from:me,to:'host',type:'bye'}));res(c)}else if(m.type==='msg'&&c)c.recv(m.d);else if(m.type==='bye'&&c){c.closed=true;c.onclose&&c.onclose()}};
+      addEventListener('pagehide',()=>{if(c&&!c.closed)bc.postMessage({from:me,to:'host',type:'bye'})});
       bc.postMessage({from:me,to:'host',type:'hello'})})}
   await loadPeer();return await new Promise((res,rej)=>{const pr=new Peer();NET.peer=pr;let done=false;const to=setTimeout(()=>{if(!done)rej(new Error('Aucun salon ne répond à ce code.'))},12000);
     pr.on('error',e=>{if(!done){done=true;clearTimeout(to);rej(new Error(e.type==='peer-unavailable'?'Aucun salon ne répond à ce code.':'Erreur réseau : '+(e.type||e.message)))}});
-    pr.on('open',()=>{const dc=pr.connect(NETPRE+code,{reliable:true});dc.on('open',()=>{done=true;clearTimeout(to);const c=wrapConn(s=>dc.send(s),()=>dc.close());dc.on('data',d=>c.recv(typeof d==='string'?d:String(d)));dc.on('close',()=>{if(!c.closed){c.closed=true;c.onclose&&c.onclose()}});res(c)})})})}
+    pr.on('open',()=>{const dc=pr.connect(NETPRE+code,{reliable:true});dc.on('open',()=>{done=true;clearTimeout(to);const c=wrapConn(s=>dc.send(s),()=>dc.close());dc.on('data',d=>c.recv(typeof d==='string'?d:String(d)));dc.on('close',()=>{if(!c.closed){c.closed=true;c.onclose&&c.onclose()}});addEventListener('pagehide',()=>{try{dc.close()}catch(e){}});res(c)})})})}
 function mpBroadcast(o){if(NET.role!=='host')return;for(const c of NET.conns)c.send(o)}
 function mpSendTo(pid,o){const c=NET.conns.find(x=>x.pid===pid);if(c)c.send(o)}
 function mpSend(o){if(NET.host)NET.host.send(o)}
 function netLeave(){try{for(const c of NET.conns)c.close();NET.host&&NET.host.close()}catch(e){}try{NET.peer&&NET.peer.destroy()}catch(e){}try{NET.bc&&NET.bc.close()}catch(e){}
-  Object.assign(NET,{role:null,code:null,conns:[],players:[],host:null,peer:null,bc:null,pmap:{},lo:null,ls:null});if(run&&run.mp)run=null}
+  Object.assign(NET,{role:null,code:null,conns:[],players:[],host:null,peer:null,bc:null,pmap:{},lo:null,ls:null,cIn:0,inGame:false});awayOvHide();if(run&&run.mp)run=null}
 // --- typed arrays <-> base64
 function tb64(a){const u=new Uint8Array(a.buffer,a.byteOffset,a.byteLength);let s0='';for(let i=0;i<u.length;i+=0x8000)s0+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s0)}
 function fb64(s0,C){const b=atob(s0),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new C(u.buffer)}
@@ -4117,14 +4134,37 @@ const TAC={Uint8Array,Int8Array,Int16Array,Uint16Array,Int32Array,Uint32Array,Fl
 const packV=v=>ArrayBuffer.isView(v)?{__ta:v.constructor.name,b:tb64(v)}:v,unpackV=v=>v&&v.__ta?fb64(v.b,TAC[v.__ta]):v;
 // --- menu et salon
 function mpMenu(prefill){if(NET.role){mpLobby();return}
+  if(prefill&&/^[A-Z0-9]{6}$/.test(prefill)){mpInvite(prefill);return}
   showModal('Jouer entre amis',`<div id="lob"><p class="st">Créez un salon et envoyez le lien à vos amis : ils rejoignent la partie depuis leur navigateur, sans compte. Votre navigateur fait tourner la partie : gardez cet onglet ouvert.</p>
   <label>Votre nom<input type="text" id="mpn" maxlength="18" value="${esc(myName())}"></label>
   <div class="code"><input type="text" id="mpc" maxlength="6" placeholder="Code du salon (pour rejoindre)" value="${esc(prefill||'')}" style="text-transform:uppercase"></div><p class="err" id="mpe"></p></div>`,
   [{l:'Créer un salon',main:!prefill,f:()=>{mpName();mpCreate()}},{l:'Rejoindre',main:!!prefill,f:()=>{mpName();const c=($('#mpc')&&$('#mpc').value||prefill||'').trim().toUpperCase();mpJoin(c)}},{l:'Retour'}],
   c=>{const i=c.querySelector('#mpn');i.oninput=()=>{PROF.name=i.value.trim().slice(0,18)||PROF.name;saveProf()}})}
+// invitation reçue par lien : choisir son nom ou se connecter à son compte avant d'entrer dans le salon
+function mpInvite(code,msg,isErr){const acc=cloudOn(),up=CL.itab==='up';
+  const accH=!acc?'':AUTH?`<div class="inv-acc"><p>${svgIcon('helm')} Connecté au compte <b>${esc(AUTH.name)}</b> : votre progression est sauvegardée en ligne.</p>${PROF.name!==AUTH.name?`<button id="inv-use">Jouer sous le nom « ${esc(AUTH.name)} »</button>`:''}</div>`
+    :`<details class="inv-acc" id="inv-d"${msg?' open':''}><summary>${svgIcon('helm')} Se connecter à mon compte (facultatif)</summary>
+      <p class="st">Votre niveau et vos déblocages vous suivent dans la partie, et restent sauvegardés en ligne.</p>
+      <div class="tabs" role="tablist"><button role="tab" data-t="in" aria-selected="${!up}">Se connecter</button><button role="tab" data-t="up" aria-selected="${up}">Créer un compte</button></div>
+      <form id="inv-f" novalidate><label>Pseudo du compte<input id="inv-n" autocomplete="username" maxlength="18"></label><label>Mot de passe<input id="inv-p" type="password" autocomplete="${up?'new-password':'current-password'}" minlength="6"></label>
+      <p class="st${isErr?' err':''}" id="inv-s" role="alert">${esc(msg||'')}</p><button class="main" type="submit">${up?'Créer mon compte':'Se connecter'}</button></form></details>`;
+  showModal('Invitation au combat',`<div id="lob" class="inv"><p class="st">Un ami vous invite dans son salon <b class="cd">${esc(code)}</b>. Choisissez le nom sous lequel les autres vous verront, puis rejoignez-le.</p>
+  <label>Votre nom dans la partie<input type="text" id="mpn" maxlength="18" value="${esc(myName())}"></label>${accH}<p class="err" id="mpe"></p></div>`,
+  [{l:'Rejoindre la partie',main:1,f:()=>{mpName();mpJoin(code)}},{l:'Plus tard',f:()=>{history.replaceState(null,'',location.href.split('#')[0])}}],
+  c=>{const i=c.querySelector('#mpn');i.oninput=()=>{PROF.name=i.value.trim().slice(0,18)||PROF.name;saveProf()};
+    const u=c.querySelector('#inv-use');if(u)u.onclick=()=>{PROF.name=AUTH.name;saveProf();mpInvite(code)};
+    const fm=c.querySelector('#inv-f');if(!fm)return;const n=c.querySelector('#inv-n'),pw=c.querySelector('#inv-p');n.value=CL.inm!=null?CL.inm:(pseudoOk(PROF.name||'')&&!/^Viking \d+$/.test(PROF.name)?PROF.name:'');n.oninput=()=>{CL.inm=n.value};
+    c.querySelectorAll('[data-t]').forEach(t=>t.onclick=()=>{mpName();CL.inm=n.value;CL.itab=t.dataset.t;mpInvite(code,'',false);setTimeout(()=>{const d=$('#inv-d');if(d){d.open=true;$('#inv-n').focus()}},40)});
+    if(msg)setTimeout(()=>(n.value?pw:n).focus(),40);
+    fm.onsubmit=e=>{e.preventDefault();if(CL.busy)return;mpName();const kind=CL.itab==='up'?'up':'in',nm=n.value.trim();CL.busy=true;
+      c.querySelectorAll('#inv-f button,#inv-f input,.tabs button').forEach(x=>x.disabled=true);const st=c.querySelector('#inv-s');st.classList.remove('err');st.innerHTML='<span class="spin"></span>'+esc(kind==='up'?'Création du compte…':'Connexion…');
+      acctAuth(kind,nm,pw.value).then(()=>{CL.busy=false;CL.inm=null;PROF.name=AUTH.name;saveProf();cloudChip();if($('#lob.inv'))mpInvite(code)})
+        .catch(e=>{CL.busy=false;CL.inm=nm;if($('#lob.inv'))mpInvite(code,e.message,true)})}})}
 function mpName(){const i=$('#mpn');if(i&&i.value.trim()){PROF.name=i.value.trim().slice(0,18);saveProf()}}
 const myClan=()=>CLAN[PROF.clan]?PROF.clan:CLANS[0].k;
-function mpMe(){const b=myBL();return{name:myName(),col:b.col,em:b.em,sh:b.sh,clan:myClan()}}
+// jeton d'invité : retrouve sa place après un rechargement ou en rouvrant le lien
+function mpTok(set){try{if(set){sessionStorage.setItem('bdg_mptok',set);localStorage.setItem('bdg_mptok',set);return set}let t=sessionStorage.getItem('bdg_mptok')||localStorage.getItem('bdg_mptok')||'';if(!t)t=mpTok(Math.random().toString(36).slice(2)+Date.now().toString(36));else sessionStorage.setItem('bdg_mptok',t);return t}catch(e){return mpTok.m||(mpTok.m=Math.random().toString(36).slice(2))}}
+function mpMe(){const b=myBL();return{name:myName(),col:b.col,em:b.em,sh:b.sh,clan:myClan(),tok:mpTok()}}
 function mpWait(t){showModal('Jouer entre amis',`<div id="lob"><p class="st">${esc(t)}</p></div>`,[{l:'Annuler',f:netLeave}])}
 async function mpCreate(){mpWait('Ouverture du salon…');let code=mkCode();NET.role='host';
   for(let k=0;k<3;k++){try{await netHost(code,mpOnConn);break}catch(e){if(e&&e.type==='unavailable-id'&&k<2){code=mkCode();continue}NET.role=null;mpErr(e);return}}
@@ -4132,18 +4172,22 @@ async function mpCreate(){mpWait('Ouverture du salon…');let code=mkCode();NET.
 function mpErr(e){showModal('Connexion impossible',`<div id="lob"><p class="err">${esc(e&&e.message||String(e))}</p><p class="st">Vérifiez votre connexion. Certains réseaux d’entreprise ou mobiles bloquent les connexions directes entre navigateurs.</p></div>`,[{l:'Retour',f:()=>{netLeave();mpMenu()}}])}
 function mpOnConn(c){c.pid='p'+(++NET.uid);NET.conns.push(c);
   c.onmsg=o=>mpHostMsg(c,o);
-  c.onclose=()=>{NET.conns=NET.conns.filter(x=>x!==c);const p=NET.players.find(x=>x.pid===c.pid);NET.players=NET.players.filter(x=>x.pid!==c.pid);
+  c.onclose=()=>{NET.conns=NET.conns.filter(x=>x!==c);const p=NET.players.find(x=>x.pid===c.pid);if(!p||NET.conns.some(x=>x.pid===c.pid))return;
+    if(NET.inGame&&p.tok){p.away=true;mpAway(p);return}
+    NET.players=NET.players.filter(x=>x.pid!==c.pid);
     if(G&&G.cfg&&G.cfg.mp&&NET.pmap[c.pid]!=null){const n=G.nations[NET.pmap[c.pid]];if(n){n.human=false;n.ai.next=G.time+1;log((p?p.name:'Un joueur')+' a quitté la partie : un chef de clan prend sa place.','bad')}}
     else if(p)mpLobbyPush()}}
 function mpHostMsg(c,o){
-  if(o.t==='hello'){let p=NET.players.find(x=>x.pid===c.pid);if(!p){if(NET.players.length>=8||NET.inGame){c.send({t:'full',why:NET.inGame?'La partie a déjà commencé.':'Le salon est plein (8 joueurs).'});setTimeout(()=>c.close(),300);return}p={pid:c.pid};NET.players.push(p)}
-    Object.assign(p,{name:String(o.name||'Viking').slice(0,18),col:Array.isArray(o.col)?o.col.slice(0,3).map(v=>clamp(+v||0,0,255)):[200,200,200],em:ICON[o.em]?o.em:'flag',sh:BSHP.some(x=>x.k===o.sh)?o.sh:'heater',clan:CLAN[o.clan]?o.clan:CLANS[0].k});mpLobbyPush();return}
+  if(o.t==='hello'){let p=NET.players.find(x=>x.pid===c.pid);let tok=String(o.tok||'').slice(0,40);
+    if(!p&&tok){const q=NET.players.find(x=>!x.host&&x.tok===tok);if(q){if(NET.inGame||q.away){mpResume(c,q,o);return}tok=(tok.slice(0,30)+'-'+c.pid).slice(0,40);c.send({t:'tok',tok})}}
+    if(!p){if(NET.players.length>=8||NET.inGame){c.send({t:'full',why:NET.inGame?'La partie a déjà commencé.':'Le salon est plein (8 joueurs).'});setTimeout(()=>c.close(),300);return}p={pid:c.pid};NET.players.push(p)}
+    Object.assign(p,{name:String(o.name||'Viking').slice(0,18),col:Array.isArray(o.col)?o.col.slice(0,3).map(v=>clamp(+v||0,0,255)):[200,200,200],em:ICON[o.em]?o.em:'flag',sh:BSHP.some(x=>x.k===o.sh)?o.sh:'heater',clan:CLAN[o.clan]?o.clan:CLANS[0].k,tok});mpLobbyPush();return}
   if(o.t==='pick'&&run&&run.camp){const off=(NET.offers||{})[c.pid];if(off&&off.includes(o.id)){run.mpPass[c.pid]=run.mpPass[c.pid]||{};run.mpPass[c.pid][o.id]=(run.mpPass[c.pid][o.id]||0)+1;delete NET.offers[c.pid];const p=NET.players.find(x=>x.pid===c.pid);if(p)log(p.name+' choisit « '+PBY[o.id].n+' ».','good')}return}
   if(o.t==='vote'&&run&&run.camp){campCast(String(o.k),c.pid);return}
   if(o.t==='merc'&&G&&G.nations){const k=NET.pmap&&NET.pmap[c.pid];if(k!=null&&G.nations[k])G.nations[k].mercOff=!!o.off;return}
   if(o.t==='in'&&G&&G.cfg&&G.cfg.mp&&!G.over){const k=NET.pmap[c.pid];if(k==null||!G.nations[k]||!G.nations[k].alive&&G.phase==='play')return;mpRemote(c.pid,k,o)}}
 function mpLobbyState(){return{t:'lobby',code:NET.code,players:NET.players.map(p=>({pid:p.pid,name:p.name,col:p.col,em:p.em,sh:p.sh,clan:p.clan,host:!!p.host})),set:NET.set}}
-function mpLobbyPush(){if(NET.role!=='host')return;const L=mpLobbyState();for(const c of NET.conns)c.send(Object.assign({you:c.pid},L));if($('#lob .pl'))mpLobbyPaint(L)}
+function mpLobbyPush(){if(NET.role!=='host')return;if(!NET.inGame)NET.players=NET.players.filter(p=>!p.away);const L=mpLobbyState();for(const c of NET.conns)c.send(Object.assign({you:c.pid},L));if($('#lob .pl'))mpLobbyPaint(L)}
 function mpLink(){return location.href.split('#')[0]+'#join='+NET.code}
 const MPSTY=['continent','mixte','iles','fjords','lacs','couronne','archipel','serpent','rune','ygg','fleuve','bifrost','vallees','littoral'];
 function mpLobby(){const host=NET.role==='host',L=host?mpLobbyState():NET.lob||{players:[],set:NET.set,code:NET.code};const S=L.set;
@@ -4164,17 +4208,28 @@ function mpLobbyPaint(L){const ul=$('#lob .pl');if(!ul)return;ul.innerHTML=L.pla
   if(NET.role!=='host'){for(const [id,k] of [['mps-mode','mode'],['mps-style','style'],['mps-size','size'],['mps-ai','nAI'],['mps-act','act']]){const e=$('#'+id);if(e)e.value=String(L.set[k])}mpSetDesc(L.set)}}
 async function mpJoin(code){if(!/^[A-Z0-9]{6}$/.test(code)){mpMenu();setTimeout(()=>{const e=$('#mpe');if(e)e.textContent='Le code fait 6 caractères.'},50);return}
   mpWait('Connexion au salon '+code+'…');NET.role='client';NET.code=code;
-  try{const c=await netJoin(code);NET.host=c;c.onmsg=mpClientMsg;c.onclose=()=>{if(NET.role==='client'){netLeave();showModal('Partie interrompue','<p>La connexion avec l’hôte est perdue. Le salon a été fermé.</p>',[{l:'Menu',main:1,f:toTitle}])}};
-    c.send(Object.assign({t:'hello'},mpMe()))}catch(e){NET.role=null;mpErr(e)}}
+  try{const c=await netJoin(code);mpHook(c)}catch(e){NET.role=null;mpErr(e)}}
+function mpHook(c){NET.host=c;c.onmsg=o=>{if(o.t!=='away'&&o.t!=='log')awayOvHide('net');mpClientMsg(o)};
+  c.onclose=()=>{if(NET.role!=='client')return;if(NET.cIn){mpRetry(NET.code,1);return}netLeave();showModal('Partie interrompue','<p>La connexion avec l’hôte est perdue. Le salon a été fermé.</p>',[{l:'Menu',main:1,f:toTitle}])};
+  c.send(Object.assign({t:'hello'},mpMe()))}
+function netDrop(){const h=NET.host;if(h){h.onclose=null;try{h.close()}catch(e){}}try{NET.peer&&NET.peer.destroy()}catch(e){}try{NET.bc&&NET.bc.close()}catch(e){}NET.host=null;NET.peer=null;NET.bc=null}
+async function mpRetry(code,i){if(NET.role!=='client')return;const MAX=10;netDrop();
+  awayOv(`<h2 id="awayov-t">Connexion perdue</h2><p>La liaison avec l’hôte est coupée. La partie est en pause de son côté : votre clan vous attend.</p><p class="st wait"><span class="spin"></span>Reconnexion… (essai ${i} sur ${MAX})</p>`,[{l:'Quitter la partie',f:()=>{awayOvHide();netLeave();toTitle()}}]);$('#awayov').dataset.k='net';
+  try{const c=await netJoin(code);if(NET.role!=='client'){try{c.close()}catch(e){}return}mpHook(c)}
+  catch(e){if(NET.role!=='client')return;if(i<MAX){setTimeout(()=>mpRetry(code,i+1),2500)}else{awayOvHide();netLeave();showModal('Partie interrompue','<p>Impossible de joindre l’hôte : il a peut-être fermé sa page. Rouvrez le lien d’invitation pour réessayer plus tard.</p>',[{l:'Menu',main:1,f:toTitle}])}}}
 function mpClientMsg(o){
-  if(o.t==='lobby'){const first=!NET.lob;NET.lob=o;NET.set=o.set;if(first||!$('#lob .pl'))mpLobby();else mpLobbyPaint(o);return}
+  if(o.t==='lobby'){NET.cIn=0;const first=!NET.lob;NET.lob=o;NET.set=o.set;if(first||!$('#lob .pl'))mpLobby();else mpLobbyPaint(o);return}
   if(o.t==='full'){netLeave();showModal('Salon indisponible',`<p>${esc(o.why)}</p>`,[{l:'Menu',main:1,f:toTitle}]);return}
-  if(o.t==='init'){mpView(o);mercSync();return}
+  if(o.t==='init'){NET.cIn=1;mpView(o);mercSync();return}
+  if(o.t==='away'){mpAwayClient(o.names||[]);return}
+  if(o.t==='tok'){mpTok(String(o.tok));return}
   if(o.t==='s'){if(G&&G.mpClient)mpApply(o);return}
   if(o.t==='log'){if(G)log(o.x,o.c);return}
   if(o.t==='bn'){if(G)banner(o.a,o.b);return}
   if(o.t==='end'){if(G&&G.mpClient)mpEndShow(o);return}
-  if(o.t==='camp'){campClient(o);return}}
+  if(o.t==='camp'){NET.cIn=1;campClient(o);return}}
+function mpAwayClient(names){if(!names.length){awayOvHide('away');return}const one=names.length<2;
+  awayOv(`<h2 id="awayov-t">${one?'Un joueur est parti':'Des joueurs sont partis'}</h2><p><b>${esc(names.join(', '))}</b> ${one?'s’est déconnecté':'se sont déconnectés'}. La partie est en pause.</p><p class="st wait"><span class="spin"></span>L’hôte attend ${one?'son':'leur'} retour ou décide de reprendre sans ${one?'lui':'eux'}.</p>`,[{l:'Quitter la partie',f:()=>{awayOvHide();netLeave();toTitle()}}]);$('#awayov').dataset.k='away'}
 // --- lancement
 function mpRun(act){return{asc:0,act,map:null,pos:null,passives:{},bup:{},banners:3,glory:0,wins:0,kills:0,levels:0,mp:true}}
 function mpNode(S,extra){const SZ={p:[150,94,1],n:[240,150,1.3],g:[330,206,1.5]}[S.size]||[240,150,1.3],hs=NET.players.length;let nAI=S.nAI;if(S.mode!=='ffa')nAI+=Math.max(0,hs-1);
@@ -4185,18 +4240,54 @@ function mpLaunch(node){NET.inGame=true;startLevel(node);const S=NET.set,hs=NET.
   if(node.mp==='coop'){const k=1+.14*(hs-1);G.cfg.aiGrowth*=k;G.cfg.aiMax*=k;for(const n of G.nations)if(!n.player&&!n.micro){n.m.growth*=k;n.m.maxT*=k;n.troops*=k}}
   const P=G.nations[0];P.name=myName();P.pid='h';NET.pmap={h:0};
   const used=[P.col];const near=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2])<70;
-  for(const p of NET.players){if(p.host)continue;let col=p.col.slice();if(used.some(u=>near(u,col))){const alt=BCOL.map(x=>x.c).concat(PAL).find(c=>!used.some(u=>near(u,c))&&!G.nations.some(n=>!n.micro&&near(n.col,c)));if(alt)col=alt.slice()}used.push(col);const n=addNation({name:p.name,col,shp:p.sh,human:true,pid:p.pid});n.em=p.em;n.alive=true;n.troops=0;NET.pmap[p.pid]=n.id;
+  for(const p of NET.players){if(p.host||p.away)continue;let col=p.col.slice();if(used.some(u=>near(u,col))){const alt=BCOL.map(x=>x.c).concat(PAL).find(c=>!used.some(u=>near(u,c))&&!G.nations.some(n=>!n.micro&&near(n.col,c)));if(alt)col=alt.slice()}used.push(col);const n=addNation({name:p.name,col,shp:p.sh,human:true,pid:p.pid});n.em=p.em;n.alive=true;n.troops=0;NET.pmap[p.pid]=n.id;
     mpApplyMods(n,run.mpPass&&run.mpPass[p.pid]||{},(run.mpClan&&run.mpClan[p.pid])||p.clan||'')}
   if(node.mp==='coop'){const hs2=G.nations.filter(n=>n.player||n.human);for(let i=0;i<hs2.length;i++)for(let j=i+1;j<hs2.length;j++)G.allies.push({a:hs2[i].id,b:hs2[j].id,until:1e12,perm:1})}
   G.titanT=1e9;stats();
-  const T={};for(const k of G._tk)T[k]=packV(G[k]);
-  const ns=G.nations.map(n=>{const o={};for(const k in n){if(k==='nb'||k==='ai')continue;o[k]=n[k]}return o});
-  const cfg=Object.assign({},G.cfg);delete cfg.hasM;
-  for(const c of NET.conns){const k=NET.pmap[c.pid];if(k==null)continue;c.send({t:'init',you:k,W:G.W,H:G.H,T,blocked:packV(G.blocked),cfg,node:G.node,ns,mobKind:G.mobKind,zone:G.zone?{x:G.zone.x,y:G.zone.y,r:G.zone.r,tot:G.zone.tot,mine:0}:null,act:run.act,camp:run.camp||null,bb:run.map&&run.map.boss&&run.map.boss.b,pass:run.mpPass&&run.mpPass[c.pid]||{},clan:G.nations[k]&&G.nations[k].clan||'',banners:run.banners})}
+  const ini=mpInitPack();for(const c of NET.conns)mpInitTo(c,ini);
   NET.lo=null;NET.ls=null;NET.kf=0;
   $('#sp-t').textContent='Cliquez sur une terre libre. Vos amis choisissent aussi. Lancez la bataille quand tout le monde est prêt.'+(OPT.auto?' Départ automatique dans 25 s.':'');
   log('Partie entre amis : '+NET.players.map(p=>p.name).join(', ')+'.','good')}
 function mpApplyMods(n,pass,clan){const M=computeMods(pass||{},clan||'');n.clan=clan||'';for(const k of['growth','gold','maxT','defense','neutral','enemy','atkSpeed','rough','boatSpeed','boatTroops','boats'])if(M[k]!=null)n.m[k]=M[k];n.mods=M}
+function mpInitPack(){const T={};for(const k of G._tk)T[k]=packV(G[k]);
+  const ns=G.nations.map(n=>{const o={};for(const k in n){if(k==='nb'||k==='ai')continue;o[k]=n[k]}return o});
+  const cfg=Object.assign({},G.cfg);delete cfg.hasM;return{T,ns,cfg}}
+function mpInitTo(c,ini){const k=NET.pmap[c.pid];if(k==null)return;ini=ini||mpInitPack();
+  c.send({t:'init',you:k,W:G.W,H:G.H,T:ini.T,blocked:packV(G.blocked),cfg:ini.cfg,node:G.node,ns:ini.ns,mobKind:G.mobKind,zone:G.zone?{x:G.zone.x,y:G.zone.y,r:G.zone.r,tot:G.zone.tot,mine:0}:null,act:run.act,camp:run.camp||null,bb:run.map&&run.map.boss&&run.map.boss.b,pass:run.mpPass&&run.mpPass[c.pid]||{},clan:G.nations[k]&&G.nations[k].clan||'',banners:run.banners})}
+// --- déconnexions en cours de partie : pause, alerte, retour du joueur
+const mpBattleOn=()=>!!(G&&G.cfg&&G.cfg.mp&&!G.over&&!G.mpClient&&$('#sc-game').classList.contains('show'));
+const mpAwayList=()=>NET.players.filter(p=>p.away&&!p.dropped);
+function setPaused(v){if(!G)return;G.paused=v;const b=$('#b-pause');if(b){b.innerHTML=svgIcon(v?'play':'pause');b.setAttribute('aria-label',v?'Reprendre':'Pause')}}
+function awayOv(html,btns){let o=$('#awayov');if(!o){o=document.createElement('div');o.id='awayov';o.setAttribute('role','alertdialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-labelledby','awayov-t');document.body.appendChild(o)}
+  const had=!o.classList.contains('show');o.innerHTML=`<div class="card">${html}<div class="row"></div></div>`;const row=o.querySelector('.row');
+  for(const b of btns||[]){const e=document.createElement('button');e.textContent=b.l;if(b.main)e.className='main';e.onclick=b.f;row.appendChild(e)}
+  o.classList.add('show');if(had){sfx('warhorn');setTimeout(()=>{const f=o.querySelector('button.main')||o.querySelector('button');if(f)f.focus({preventScroll:true})},30)}}
+function awayOvHide(kind){const o=$('#awayov');if(!o||!o.classList.contains('show'))return;if(kind&&o.dataset.k!==kind)return;o.classList.remove('show');if($('#sc-game').classList.contains('show')&&$('#modal').classList.contains('hidden'))cv.focus({preventScroll:true})}
+function mpAway(p){const k=NET.pmap[p.pid];if(mpBattleOn()&&k!=null&&G.nations[k])G.nations[k].away=1;
+  log(p.name+' s’est déconnecté.','bad');if(mpBattleOn()&&!G.paused){setPaused(true);G.awayPause=1}mpAwayUI()}
+function mpAwayUI(){if(NET.role!=='host')return;const aw=mpAwayList(),names=aw.map(p=>p.name);mpBroadcast({t:'away',names});
+  if(!aw.length){awayOvHide('away');if(G&&G.awayPause){G.awayPause=0;setPaused(false)}return}
+  const one=aw.length<2,nm=names.join(', ');
+  awayOv(`<h2 id="awayov-t">${svgIcon('flag')} ${one?'Un joueur est parti':'Des joueurs sont partis'}</h2><p><b>${esc(nm)}</b> ${one?'s’est déconnecté':'se sont déconnectés'}. ${mpBattleOn()?'La bataille est en pause.':'La campagne attend '+(one?'son':'leur')+' retour.'}</p>
+    <p class="st">Pour revenir, ${one?'il lui suffit':'il leur suffit'} de rouvrir le lien d’invitation (ou de recharger la page) : ${one?'il retrouve son clan':'ils retrouvent leur clan'} là où ${one?'il l’a laissé':'ils l’ont laissé'}.</p>
+    <p class="st wait"><span class="spin"></span>En attente de ${one?'son':'leur'} retour…</p>`,
+    [{l:'Reprendre sans '+(one?'lui':'eux'),main:1,f:mpDropAway},{l:'Quitter la partie',f:()=>{awayOvHide();netLeave();toTitle()}}]);$('#awayov').dataset.k='away'}
+function mpDropAway(){for(const p of mpAwayList()){p.dropped=true;const k=NET.pmap[p.pid];
+    if(mpBattleOn()&&k!=null&&G.nations[k]){const n=G.nations[k];n.away=0;n.human=false;n.ai.next=G.time+1;log(p.name+' est absent : un chef de clan prend sa place. Il pourra la reprendre s’il revient.','bad')}
+    else log('La campagne continue sans '+p.name+'.','bad')}
+  mpAwayUI()}
+function mpResume(c,p,o){const old=NET.conns.find(x=>x!==c&&x.pid===p.pid);if(old){old.onclose=null;NET.conns=NET.conns.filter(x=>x!==old);try{old.close()}catch(e){}}
+  c.pid=p.pid;const back=p.away;p.away=false;p.dropped=false;
+  if(!NET.inGame){Object.assign(p,{name:String(o.name||p.name).slice(0,18),clan:CLAN[o.clan]?o.clan:p.clan});mpLobbyPush();return}
+  const k=NET.pmap[p.pid],n=mpBattleOn()&&k!=null?G.nations[k]:null;
+  if(n){n.away=0;if(n.alive||G.phase==='spawn')n.human=true;mpInitTo(c);NET.kf=0;if(n.mercOff!=null)c.send({t:'log',x:'Vous avez retrouvé votre clan.',c:'good'})}
+  else if(run&&run.camp){if($('#sc-map').classList.contains('show')&&!VOTE.busy){if(!VOTE.pl.some(x=>x.pid===p.pid))VOTE.pl.push({pid:p.pid,name:p.name,col:p.col});
+      c.send({t:'camp',s:'vmap',map:run.map,pos:run.pos,act:run.act,asc:run.asc,banners:run.banners,glory:run.glory,wins:run.wins,curse:run.curse||null,bup:run.bup||{},camp:run.camp,pl:VOTE.pl});campVPush()}
+    else c.send({t:'camp',s:'map',txt:'Vous avez rejoint la campagne : vous serez de la prochaine bataille.',act:run.act,banners:run.banners});
+    const off=NET.offers&&NET.offers[p.pid];if(off)c.send({t:'camp',s:'pick',opts:off,why:'Vous voilà de retour !'})}
+  else c.send({t:'camp',s:'map',txt:'La bataille est terminée. L’hôte va relancer une partie.',act:1,banners:0});
+  if(back){log(p.name+' est de retour !','good');mpBroadcast({t:'log',x:p.name+' est de retour !',c:'good'})}
+  mpAwayUI()}
 function mpBegin(){for(const n of G.nations){if(!n.human)continue;if(!n.tiles){for(let k=0;k<3000&&!n.tiles;k++){const i=ri(G.N);if(G.terrain[i]&&farFromOwners(i,5)&&G.isz[G.island[i]]>=60)withPlayer(n.id,null,()=>placePlayer(i))}}
   n.troops=900*((n.mods&&n.mods.startT)||1);n.gold=100;n.wood=RSTART.w;n.stone=RSTART.s}}
 // exécute fn comme si la nation k était le joueur local (échange d'identifiants 0 <-> k)
@@ -4300,10 +4391,10 @@ function campVMap(){if(NET.role!=='host'||!run||!run.camp)return;
   campVTimer()}
 function campVPush(){mpBroadcast({t:'camp',s:'votes',v:VOTE.v,left:VOTE.end?Math.max(0,VOTE.end-performance.now()):0,pl:VOTE.pl})}
 function campCast(k,pid){if(VOTE.busy)return;const n=nOfKey(k);if(!n||!available().includes(n))return;VOTE.v[pid]=k;if(!VOTE.end)VOTE.end=performance.now()+VOTE_T;campVPush();campVPaint();campVCheck()}
-function campVCheck(){if(NET.role!=='host'||VOTE.busy||!run||!run.camp)return;const ids=NET.players.map(p=>p.pid),all=ids.every(id=>VOTE.v[id]);
+function campVCheck(){if(NET.role!=='host'||VOTE.busy||!run||!run.camp)return;if(mpAwayList().length){if(VOTE.end)VOTE.end=Math.max(VOTE.end,performance.now()+8000);return}const ids=NET.players.filter(p=>!p.away).map(p=>p.pid),all=ids.every(id=>VOTE.v[id]);
   const n=Object.keys(VOTE.v).filter(id=>ids.includes(id)).length;if(!n)return;
   if(all||performance.now()>=VOTE.end)campResolve()}
-function campResolve(){const ids=NET.players.map(p=>p.pid),tally={};for(const id of ids){const k=VOTE.v[id];if(k&&nOfKey(k))tally[k]=(tally[k]||0)+1}
+function campResolve(){const ids=NET.players.filter(p=>!p.away).map(p=>p.pid),tally={};for(const id of ids){const k=VOTE.v[id];if(k&&nOfKey(k))tally[k]=(tally[k]||0)+1}
   const ks=Object.keys(tally);if(!ks.length)return;VOTE.busy=1;const mx=Math.max(...ks.map(k=>tally[k])),cand=ks.filter(k=>tally[k]===mx).sort(),k=cand[ri(cand.length)];
   mpBroadcast({t:'camp',s:'vgo',k,cand,tally});campRoulette(cand,k,tally,()=>{const n=nOfKey(k);if(n)enterNode(n)})}
 // même séquence chez tous : la durée ne dépend que des candidats et du gagnant
