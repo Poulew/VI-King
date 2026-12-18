@@ -7,7 +7,7 @@ const GAME=require('url').pathToFileURL(require('path').join(__dirname,'..','ind
  await p.goto(GAME);await p.waitForTimeout(400);
  const fa=async()=>p.evaluate(()=>{const a=document.activeElement;return a.tagName+':'+(a.getAttribute('aria-label')||a.textContent||'').trim().slice(0,90)});
  // title: Tab to Nouvelle campagne then Enter
- await p.keyboard.press('Tab');console.log('title focus',await fa());await p.keyboard.press('Enter');await p.waitForTimeout(400);
+ await p.keyboard.press('Tab');await p.focus('#b-new');console.log('title focus',await fa());await p.keyboard.press('Enter');await p.waitForTimeout(400);
  // map: tab to first node
  await p.waitForTimeout(200);let f=await fa();
  console.log('map focus',f);await p.keyboard.press('Enter');await p.waitForTimeout(300);

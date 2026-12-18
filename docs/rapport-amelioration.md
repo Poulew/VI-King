@@ -62,7 +62,7 @@ Les doublons entre audits ont été fusionnés. Chaque point indique l'effort (S
 | G13 | Bataille mobile : pastille de classement, boutons de zoom masqués au tactile (avec UX 5). | S | ⬜ |
 | G14 | Bateaux et caravanes en formes primitives : vrais dessins. | M | ⬜ |
 | G15 | Titres de boss et d'événement sur un voile, sans retour à la ligne (fait avec J9). | S | ✅ |
-| G16 | Écran titre : un bouton principal, des boutons secondaires, puis des liens (avec UX 13). | S | ⬜ |
+| G16 | Écran titre : un bouton principal, des boutons secondaires, puis des liens (avec UX 13). | S | ✅ |
 | G17 | Choix du clan : panneau sarcelle hérité d'un ancien thème, à passer en bois. | S | ✅ |
 | G18 | Un seul style pour l'état « actif » (ambre) ; le vert reste réservé aux gains et aux alliés. | S | ✅ |
 
@@ -70,23 +70,23 @@ Les doublons entre audits ont été fusionnés. Chaque point indique l'effort (S
 
 | # | Point | Effort | État |
 |---|---|---|---|
-| U1 | Journal : les messages s'effacent en 6 s et l'historique est inaccessible. Ajouter un panneau d'historique (touche L ou clic) et garder les mauvaises nouvelles 12 s. | S | ⬜ |
+| U1 | Journal : les messages s'effacent en 6 s et l'historique est inaccessible. Ajouter un panneau d'historique (touche L ou clic) et garder les mauvaises nouvelles 12 s. | S | ✅ |
 | U2 | Mobile : un toucher attaque sans aperçu de la cible ni du coût. Ajouter une confirmation. | M | ⬜ |
-| U3 | Objectif de bataille tronqué en permanence : ligne courte, texte complet au survol. | S | ⬜ |
-| U4 | Placement : expliquer le bouton grisé ; pas de départ automatique à la 1re bataille. | S | ⬜ |
+| U3 | Objectif de bataille tronqué en permanence : ligne courte, texte complet au survol. | S | ✅ |
+| U4 | Placement : expliquer le bouton grisé ; pas de départ automatique à la 1re bataille. | S | ✅ |
 | U5 | Mobile : centrer la caméra sur le joueur au début de la bataille. | S | ⬜ |
 | U6 | Barre de construction mobile : signaler le défilement, masquer les touches clavier. | M | ⬜ |
-| U7 | Astuces adaptées au tactile (appui long au lieu du survol). | S | ⬜ |
-| U8 | Un clic près de son drakkar le sélectionne au lieu d'attaquer, et ce mode est caché. | S | ⬜ |
-| U9 | « Impossible d'atteindre cette cible » : donner la raison et la solution. | S | ⬜ |
+| U7 | Astuces adaptées au tactile (appui long au lieu du survol). | S | ✅ |
+| U8 | Un clic près de son drakkar le sélectionne au lieu d'attaquer, et ce mode est caché. | S | ✅ |
+| U9 | « Impossible d'atteindre cette cible » : donner la raison et la solution. | S | ✅ |
 | U10 | Écran de défaite : bilan (durée, pic de terres, qui vous a battu) et conseil. | M | ⬜ |
 | U11 | Carte d'actes : bulle de type et de récompense au survol, chemins atteignables surlignés. | M | ⬜ |
-| U12 | Aide et Options : le pied de fenêtre masque le contenu. | S | ⬜ |
-| U13 | Écran titre : 9 boutons de même poids ; mettre en avant le mode histoire au premier lancement. | S | ⬜ |
-| U14 | « Jouer entre amis » : séparer Héberger et Rejoindre, accepter un lien collé. | S | ⬜ |
+| U12 | Aide et Options : le pied de fenêtre masque le contenu. | S | ✅ |
+| U13 | Écran titre : 9 boutons de même poids ; mettre en avant le mode histoire au premier lancement. | S | ✅ |
+| U14 | « Jouer entre amis » : séparer Héberger et Rejoindre, accepter un lien collé. | S | ✅ |
 | U15 | Salon : état « prêt » visible, réglages expliqués. | M | ⬜ |
-| U16 | Marchand : « Quitter » ne doit pas être le bouton principal ; bouton d'achat clair. | S | ⬜ |
-| U17 | Diplomatie : expliquer les pourcentages et ce qu'apporte une alliance. | S | ⬜ |
+| U16 | Marchand : « Quitter » ne doit pas être le bouton principal ; bouton d'achat clair. | S | ✅ |
+| U17 | Diplomatie : expliquer les pourcentages et ce qu'apporte une alliance. | S | ✅ |
 | U18 | Textes du HUD trop petits et peu contrastés. | M | ⬜ |
 
 ## D. Game design
