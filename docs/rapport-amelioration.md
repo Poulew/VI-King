@@ -41,7 +41,7 @@ Les doublons entre audits ont été fusionnés. Chaque point indique l'effort (S
 | J15 | La gravité d'une attaque subie suit sa taille : rien sous 30 % de vos troupes, cor au-delà, cor + grondement + vignette rouge au-delà de 100 %. | S | ✅ |
 | J16 | Butin en file : un toast à la fois, fusion des hameaux en série, toasts plus bas pour ne pas masquer le centre. | S | ✅ |
 | J17 | Mouvement réduit : la roue de chargement tourne lentement au lieu de se figer, les compteurs changent de couleur, plus de flash fort (photosensibilité). | S | ✅ |
-| J18 | Front : flèche de direction des offensives, étiquette qui clignote quand elle perd des troupes. | M | 🟡 |
+| J18 | Front : flèche de direction des offensives, étiquette qui clignote quand elle perd des troupes. | M | ✅ |
 
 ## B. Graphismes
 
@@ -54,13 +54,13 @@ Les doublons entre audits ont été fusionnés. Chaque point indique l'effort (S
 | G5 | Hameaux neutres (parchemin) au lieu de pastels qui imitent des nations. | S | ✅ |
 | G6 | Étiquettes qui se chevauchent : passe de désencombrement par priorité. | M | ✅ |
 | G7 | Zoom : sol pixelisé et eau en escalier (interpolation, dégradé d'eau continu). | M/L | ⬜ |
-| G8 | Le HUD couvre 45 % de l'écran en zoom : objectif compact, barre de construction plus basse. | M | 🟡 |
-| G9 | Typographie : 4 familles et 21 tailles. Passer à 2 familles et une échelle. | M | ⬜ |
+| G8 | Le HUD couvre 45 % de l'écran en zoom : objectif compact, barre de construction plus basse. | M | ✅ |
+| G9 | Typographie : 4 familles et 21 tailles. Passer à 2 familles et une échelle. | M | 🟡 |
 | G10 | L'hiver délave tout : neige moins blanche, relief et territoires conservés. | S | ✅ |
-| G11 | Carte des actes : graphe plus large, couleurs par famille de nœud, chemin parcouru en ambre (avec UX 11). | M | ⬜ |
+| G11 | Carte des actes : graphe plus large, couleurs par famille de nœud, chemin parcouru en ambre (avec UX 11). | M | ✅ |
 | G12 | Carte des actes sur mobile : panneau latéral replié, étiquettes lisibles. | S | ✅ |
 | G13 | Bataille mobile : pastille de classement, boutons de zoom masqués au tactile (avec UX 5). | S | ✅ |
-| G14 | Bateaux et caravanes en formes primitives : vrais dessins. | M | ⬜ |
+| G14 | Bateaux et caravanes en formes primitives : vrais dessins. | M | ✅ |
 | G15 | Titres de boss et d'événement sur un voile, sans retour à la ligne (fait avec J9). | S | ✅ |
 | G16 | Écran titre : un bouton principal, des boutons secondaires, puis des liens (avec UX 13). | S | ✅ |
 | G17 | Choix du clan : panneau sarcelle hérité d'un ancien thème, à passer en bois. | S | ✅ |
