@@ -776,7 +776,7 @@ button.on{color:var(--amber)!important;box-shadow:inset 0 0 12px rgba(240,168,48
     </div>
   </div>
   <div id="board"></div>
-  <div id="selbar" hidden role="status"><b>Drakkar sélectionné</b> · cliquez sur la mer pour fixer sa patrouille <button type="button" id="selbar-x">Annuler (Échap)</button></div>
+  <div id="selbar" hidden role="status"><b>Drakkar sélectionné</b> · cliquez sur une côte ennemie ou sur la mer <button type="button" id="selbar-x">Annuler (Échap)</button></div>
   <div id="atk" role="region" aria-label="Combats en cours"></div>
   <div id="log" role="log" aria-live="polite" aria-label="Journal des événements" title="Cliquez (ou touche L) pour l’historique complet"></div>
   <div id="tip" class="hidden" role="status"></div>
@@ -2099,7 +2099,7 @@ function tileCost(a,t){
   if(a.tgt<0)return 4*tc*A.m.neutral/G.K2;
   const D=G.nations[a.tgt];const dens=D.troops/Math.max(1,D.tiles);
   let gk=1;if(A.player&&G.mods.gung&&!D.micro){G.gungS=G.gungS||{};if(G.gungS[a.tgt]==null){G.gungS[a.tgt]=G.time+8;log('Gungnir frappe '+D.name+' : 40 % de pertes en moins pendant 8 s.','good')}if(G.time<G.gungS[a.tgt])gk=.6}
-  return gk*tc*(10/G.K2+dens*1.3)*D.m.defense*(D.frozen>G.time?.6:1)*((D.player||D.human)&&G.time<(D.traitT==null?-99:D.traitT)+30?.7:1)*fortMul(t,a.tgt)*A.m.enemy*(D.micro?MO(A).hamlet:1)*(G.winter?1.15:1)*(G.tide&&G.tide[t]&&floodOn()?3:1)*(A.rg?1-A.rg:1)*(D.mark===A.id&&D.markE>G.time?1.25:1);
+  return gk*tc*(10/G.K2+dens*1.3)*D.m.defense*(D.frozen>G.time?.6:1)*((D.player||D.human)&&G.time<(D.traitT==null?-99:D.traitT)+30?.7:1)*fortMul(t,a.tgt)*A.m.enemy*(D.micro?MO(A).hamlet:1)*(G.winter?1.15:1)*(G.tide&&G.tide[t]&&floodOn()?3:1)*(A.rg?1-A.rg:1)*(D.mark===A.id&&D.markE>G.time?1.25:1)*(G.navS&&G.navS[t]===a.att+1?.75:1);
 }
 // front uniforme : les cases sont prises vague par vague le long de toute la frontière (le relief ralentit un peu)
 // priorité d'avancée : vague régulière + coût du terrain + biais vers le point visé (fx,fy) : la conquête progresse surtout dans la direction cliquée
@@ -2223,7 +2223,7 @@ function kill(D,by){
 }
 function sendBoat(att,t,troops){
   const A=G.nations[att],{W,N,owner,terrain,island,coast}=G;
-  if(G.boats.filter(b=>b.owner===att).length>=A.m.boats){if(A.player){G.failWhy=1;log('Trop de bateaux en mer.','bad')}return false}
+  if(G.boats.filter(b=>b.owner===att).length>=(A.ports?A.m.boats:1)){if(A.player){G.failWhy=1;log(A.ports?'Trop de bateaux en mer.':'Sans port, un seul bateau à la fois : construisez un port pour lancer plusieurs flottes.','bad')}return false}
   const tgt=owner[t],isl=island[t],tx=t%W,ty=t/W|0;
   if((tgt===0||tgt>0&&G.nations[tgt].human)&&!A.player&&G.time<G.cfg.truce)return false;
   if(tgt>=0&&allied(att,tgt))return false;
@@ -2238,7 +2238,7 @@ function sendBoat(att,t,troops){
   if(end<0){if(A.player){G.failWhy=1;log("Aucune route maritime depuis vos côtes.",'bad')}return false}
   const path=[];for(let c=end;c!==-1;c=prev[c])path.push(c);path.push(best);
   A.troops-=troops;
-  G.boats.push({owner:att,troops,path,k:0,land:best,tgt,uid:++uidc});
+  G.boats.push({owner:att,troops,path,k:0,land:best,tgt,uid:++uidc,np:!A.ports});
   if(A.player)sfx('splash');if(A.player)log('Un drakkar prend la mer ('+fmt(troops)+' guerriers).');
   return true;
 }
@@ -2250,7 +2250,7 @@ function stepBoat(b,dt){
   b.k+=BOATV*G.K*A.m.boatSpeed*G.cfg.boatMul*dt*(G.season?SEAS[G.season].b:1)*(G.cfg.maree?1.5:1);
   if(b.k<b.path.length-1)return;
   b.dead=true;
-  const L=b.land,o=G.owner[L];let tr=b.troops*A.m.boatTroops;
+  const L=b.land,o=G.owner[L];let tr=b.troops*A.m.boatTroops*(b.np?.85:1);
   if(o===b.owner){A.troops+=tr;return}
   capture(L,b.owner);
   {const W=G.W,r=Math.max(1,Math.round(1.5*G.K)),lx=L%W,ly=L/W|0,isl=G.island[L];let k=0;
@@ -2269,7 +2269,7 @@ const BLD={
  city:{n:'Ville',key:'C',base:300,mul:1.62,d:'Troupes max, croissance des troupes et or.'},
  fort:{n:'Fort',key:'F',base:180,mul:1.35,d:'Dans sa zone (cercle affiché sur la carte), multiplie la défense et ralentit fortement les attaques ennemies. Détruit si capturé.'},
  post:{n:'Comptoir',key:'T',base:220,mul:1.45,d:'+2,5 or/s et des caravanes marchandes vers les autres peuples de l\'île.'},
- port:{n:'Port',key:'P',base:260,mul:1.5,d:'Sur la côte. Navires marchands vers les ports étrangers, et drakkars de guerre.'},
+ port:{n:'Port',key:'P',base:260,mul:1.5,d:'Base navale sur la côte : gros revenu, navires marchands (+50 % d’or) et drakkars de guerre. Sans port, un seul bateau à la fois et −15 % de troupes débarquées.'},
  ward:{n:'Garde',full:'Pierre de garde',key:'G',base:450,mul:1.4,d:'Intercepte les météores ennemis visant à moins de 16 cases (recharge 12 s).'},
  altar:{n:'Autel',full:'Autel de Surt',key:'A',base:900,mul:2,d:'Permet d\'invoquer le Météore de Surt et le Ragnarök.'},
  lumber:{n:'Bûcheron',full:'Cabane de bûcheron',key:'B',base:60,mul:1.35,need:2,d:'Sur une forêt. Produit du bois.'},
@@ -2288,7 +2288,7 @@ function rPay(n,c){n.wood=(n.wood||0)-c.w;n.stone=(n.stone||0)-c.s}
 function rTick(n,dt){const wm=MO(n).woodMul,sm=MO(n).stoneMul;if(MO(n).fortStone&&n.forts)n.stone=(n.stone||0)+n.forts*.3*dt;
   n.wood=(n.wood||0)+(RBASE.w+(n.lumbers||0)*RPROD.lumber.w)*wm*dt;n.stone=(n.stone||0)+(RBASE.s+(n.mines||0)*RPROD.mine.s)*sm*dt}
 const ACTN={
- ship:{n:'Drakkar',full:'Drakkar de guerre',key:'N',cost:250,need:'port',d:'Patrouille, protège vos navires et coule ceux des autres. Cliquez dessus puis sur la mer pour le déplacer.'},
+ ship:{n:'Drakkar',full:'Drakkar de guerre',key:'N',cost:250,need:'port',d:'Cliquez dessus puis sur une côte ennemie. À 3 cases : bloque les ports, pille 1 or/s, −25 % de pertes pour vos attaques et protège vos flottes des serpents. Un drakkar ennemi proche annule ses effets. Entretien 0,5 or/s.'},
  meteor:{n:'Météore',full:'Météore de Surt',key:'M',cost:500,need:'altar',d:'Ravage un rayon de 6 cases et tue une part des troupes des clans touchés. Cliquez sur la cible.'},
  ragna:{n:'Ragnarök',full:'Ragnarök',key:'R',cost:1600,need:'altar',d:'Ravage un rayon de 11 cases et anéantit près de la moitié des troupes des clans touchés. Cliquez sur la cible.'},
 };
@@ -2297,14 +2297,14 @@ const BUP={
  city:[{n:'Grand-Halle',d:'Chaque ville : +3 500 troupes max et +16 % de croissance.'},{n:'Cité de jarl',d:'Chaque ville : +5 000 troupes max, +20 % de croissance et +8 or/s.'}],
  fort:[{n:'Bastion',d:'Forts : zone de 9 cases, défense ×3.'},{n:'Citadelle',d:'Forts : zone de 11 cases, défense ×3,5 et +1 500 troupes max chacun.'}],
  post:[{n:'Marché',d:'Comptoirs : +5 or/s chacun, commerce +50 %.'},{n:'Foire franche',d:'Comptoirs : +8 or/s chacun, commerce ×2.'}],
- port:[{n:'Chantier naval',d:'Ports : +3 or/s, drakkars 30 % moins chers et +30 % de vie.'},{n:'Arsenal',d:'Ports : +4,5 or/s, drakkars 40 % moins chers, +60 % de vie, débarquements +40 % de troupes.'}],
+ port:[{n:'Chantier naval',d:'Ports : +4,5 or/s, drakkars 30 % moins chers et +30 % de vie.'},{n:'Arsenal',d:'Ports : +6 or/s, drakkars 40 % moins chers, +60 % de vie, débarquements +40 % de troupes.'}],
  ward:[{n:'Menhir chantant',d:'Pierres de garde : portée 22, recharge 8 s.'},{n:'Cercle de pierres',d:'Pierres de garde : portée 28, recharge 5 s, dévient presque toujours.'}],
  altar:[{n:'Brasier de Surt',d:'Autels : météores 25 % moins chers, recharge 10 s.'},{n:'Forge de Muspell',d:'Autels : météores 40 % moins chers, recharge 6 s, rayon +2.'}],
 };
 const BV={cityMax:[2500,3500,5000],cityGrow:[.12,.16,.2],cityGold:[2,2,8],
  fortR:[7,9,11],fortMul:[2.4,3,3.5],fortMax:[0,0,1500],
  postGold:[2.5,5,8],postTrade:[1,1.5,2],
- portGold:[1.5,3,4.5],portShip:[1,.7,.6],portHp:[1,1.3,1.6],portBoat:[1,1,1.4],
+ portGold:[3,4.5,6],portShip:[1,.7,.6],portHp:[1,1.3,1.6],portBoat:[1,1,1.4],
  wardR:[16,22,28],wardCd:[12,8,5],wardPm:[.9,.95,1],wardPr:[.5,.7,.9],
  altCost:[1,.75,.6],altCd:[15,10,6],altR:[0,0,2]};
 const BT={city:9,fort:5,post:7,port:8,ward:7,altar:14,lumber:4,mine:6}; // durée de chantier (s)
@@ -2317,7 +2317,7 @@ function bDesc(k,n){const L=blv(n,k);const f=v=>String(v).replace('.',',');
   case'lumber':return `Sur une forêt. +${f(RPROD.lumber.w)} bois/s (le bois sert aux villes, comptoirs, ports et drakkars).`;
   case'mine':return `Sur une montagne. +${f(RPROD.mine.s)} pierre/s (la pierre sert aux forts, pierres de garde et autels).`;
   case'post':return `+${f(bv(n,k,'postGold'))} or/s et des caravanes vers les autres peuples de l'île${L>1?' (commerce ×'+f(bv(n,k,'postTrade'))+')':''}.`;
-  case'port':return `Sur la côte. +${f(bv(n,k,'portGold'))} or/s, navires marchands vers les ports étrangers, et drakkars de guerre.`;
+  case'port':return `Base navale. +${f(bv(n,k,'portGold'))} or/s, navires marchands (+50 % d'or), drakkars de guerre. Sans port : un seul bateau à la fois et −15 % de troupes débarquées.`;
   case'ward':return `Intercepte les météores ennemis visant à moins de ${Math.round(bv(n,k,'wardR'))} cases (recharge ${bv(n,k,'wardCd')} s).`;
   case'altar':return `Permet d'invoquer le Météore de Surt et le Ragnarök${L>1?' (coût −'+Math.round((1-bv(n,k,'altCost'))*100)+' %, recharge '+bv(n,k,'altCd')+' s)':''}.`}return BLD[k].d}
 const siteOf=(n,type)=>G.sites&&G.sites.find(s=>s.o===n.id&&s.type===type);
@@ -2400,8 +2400,8 @@ function spawnWarship(n,free){
   const c=shipCost(n),rc=rCost(n,'ship');if(!free){if(n.gold<c){if(n.player)log("Pas assez d'or.",'bad');return false}if(!rHave(n,rc)){if(n.player)log('Il manque '+rMiss(n,rc)+' pour armer un drakkar.','bad');return false}n.gold-=c;rPay(n,rc)}
   const p=pick(ports),w=wn(p.t);if(!w.length)return false;const s0=pick(w),W=G.W;
   const hp=400*(MO(n).navy)*(n.boss?1.4:1)*bv(n,'port','portHp');
-  G.ships.push({kind:'war',owner:n.id,x:s0%W+.5,y:(s0/W|0)+.5,hp,max:hp,px:s0%W+.5,py:(s0/W|0)+.5,sp:12*G.K,dmg:45*(MO(n).navy),wa:rng()*7});
-  if(n.player)log('Un drakkar de guerre quitte le port. Cliquez dessus puis sur la mer pour le déplacer.','good');
+  G.ships.push({kind:'war',owner:n.id,x:s0%W+.5,y:(s0/W|0)+.5,hp,max:hp,px:s0%W+.5,py:(s0/W|0)+.5,sp:12*G.K,dmg:45*(MO(n).navy),wa:rng()*7,uid:++uidc});
+  if(n.player)log('Un drakkar de guerre quitte le port. Cliquez dessus puis sur une côte ennemie : blocus, pillage et appui à vos attaques.','good');
   return true;
 }
 function steer(u,tx,ty,dt){
@@ -2411,11 +2411,40 @@ function steer(u,tx,ty,dt){
     if(nx<0||ny<0||nx>=W||ny>=H)continue;if(G.terrain[Math.floor(ny)*W+Math.floor(nx)])continue;u.x=nx;u.y=ny;return}
 }
 function hostile(a,b){return a!==b&&!allied(a,b)}
+/* ---------- effets des drakkars de guerre : blocus, pillage, appui, escorte ---------- */
+const NAVR=()=>3*Math.max(1,G.K);
+function navTick(dt){G.navT=(G.navT||0)-dt;if(G.navT>0)return;G.navT=.5;navCalc(true)}
+function navCalc(eco){const{W,H,N,terrain,owner}=G;if(!G.navS||G.navS.length!==N)G.navS=new Int16Array(N);else G.navS.fill(0);
+  const R=NAVR(),R2=R*R,ri=Math.ceil(R),ws=G.ships.filter(u=>u.kind==='war'&&!u.dead),raid=new Set();G.navL=[];
+  for(const n of G.nations){n.pBlk0=n.pBlk||0;n.pBlk=0}
+  for(const w of ws){w.fx=0;w.rt=-1;
+    // un drakkar ennemi à portée conteste la zone : aucun effet tant qu'il est là
+    if(ws.some(v=>v!==w&&hostile(v.owner,w.owner)&&(v.x-w.x)**2+(v.y-w.y)**2<R2*2.25)){w.ct=1;continue}w.ct=0;
+    const cx=Math.floor(w.x),cy=Math.floor(w.y),cnt=new Map();
+    for(let y=cy-ri;y<=cy+ri;y++)for(let x=cx-ri;x<=cx+ri;x++){if(x<0||y<0||x>=W||y>=H)continue;const dx=x+.5-w.x,dy=y+.5-w.y;if(dx*dx+dy*dy>R2)continue;
+      const j=y*W+x,o=owner[j];if(!terrain[j]||o<0||!hostile(w.owner,o))continue;if(!G.navS[j]){G.navS[j]=w.owner+1;G.navL.push(j)}cnt.set(o,(cnt.get(o)||0)+1)}
+    let bc=0;for(const[o,c]of cnt)if(c>bc&&G.nations[o].alive){bc=c;w.rt=o}w.fx=bc?1:0;
+    if(eco&&w.rt>=0){const k=w.owner+'>'+w.rt;if(!raid.has(k)){raid.add(k);const V=G.nations[w.rt],A=G.nations[w.owner],g=Math.min(V.gold,.5);V.gold-=g;A.gold+=g;
+      if(w.rtL!==w.rt){w.rtL=w.rt;if(w.owner===0)log('Votre drakkar pille la côte de '+V.name+' (+1 or/s) et appuie vos attaques à portée (−25 % de pertes).','good');
+        else if(w.rt===0)log(A.name+' pille vos côtes avec un drakkar (−1 or/s). Envoyez un drakkar le chasser.','bad')}}}
+    if(!w.fx)w.rtL=-1}
+  for(const b of G.bld){if(b.type!=='port')continue;const o=owner[b.t];b.blk=null;if(o<0)continue;const bx=b.t%W+.5,by=(b.t/W|0)+.5;
+    for(const w of ws)if(!w.ct&&hostile(w.owner,o)&&(w.x-bx)**2+(w.y-by)**2<(R+1.5)**2){b.blk=w.owner;G.nations[o].pBlk++;break}}
+  if(!eco)return;
+  for(const n of G.nations){if(!n.alive)continue;const c=ws.reduce((s,u)=>s+(u.owner===n.id),0);if(c)n.gold=Math.max(0,n.gold-c*.25)}
+  const P=G.nations[0];if(P&&P.pBlk>P.pBlk0){const b=G.bld.find(b=>b.type==='port'&&owner[b.t]===0&&b.blk!=null),by=b&&G.nations[b.blk];
+    log('Blocus : '+(by?by.name:'un drakkar ennemi')+' bloque '+(P.pBlk>1?P.pBlk+' de vos ports':'votre port')+' (−'+fmt(P.pBlk*bv(P,'port','portGold'))+' or/s, plus de navires marchands). Envoyez un drakkar le chasser.','bad')}
+  for(const b of G.bld)if(b.type==='port'&&b.blk===0&&!b.blkL){b.blkL=1;const o=owner[b.t];if(o>0)log('Votre drakkar bloque un port de '+G.nations[o].name+' : plus d’or ni de navires marchands pour ce port.','good')}else if(b.type==='port'&&b.blk!==0)b.blkL=0}
+function orderShip(w,t){const W=G.W;let tt=t;
+  if(G.terrain[t]){let bd=1e9;tt=-1;const tx=t%W,ty=t/W|0;for(let y=ty-5;y<=ty+5;y++)for(let x=tx-5;x<=tx+5;x++){if(x<0||y<0||x>=W||y>=G.H)continue;const j=y*W+x,d=(x-tx)**2+(y-ty)**2;if(!G.terrain[j]&&d<bd){bd=d;tt=j}}
+    if(tt<0){log('Trop loin de la mer : cliquez sur une côte.','bad');return false}}
+  w.px=tt%W+.5;w.py=(tt/W|0)+.5;const o=G.terrain[t]?G.owner[t]:-1;
+  log(o>=0&&hostile(w.owner,o)?'Le drakkar met le cap sur la côte de '+G.nations[o].name+' : blocus, pillage et appui à vos attaques.':'Le drakkar fait route vers sa nouvelle zone.');return true}
 function tradeTick(dt){
   const W=G.W;
   for(const b of G.bld){const o=G.owner[b.t];if(o<0||(b.type!=='port'&&b.type!=='post'))continue;
     b.cd=(b.cd??5)-dt;if(b.cd>0)continue;
-    if(b.type==='port'){b.cd=13+rng()*8;if(G.ships.filter(u=>u.kind==='trade'&&u.from===b.t).length>=2)continue;
+    if(b.type==='port'){b.cd=13+rng()*8;if(b.blk!=null)continue;if(G.ships.filter(u=>u.kind==='trade'&&u.from===b.t).length>=2)continue;
       let ds=G.bld.filter(d=>d.type==='port'&&G.owner[d.t]>=0&&G.owner[d.t]!==o&&!G.nations[G.owner[d.t]].boss);
       if(!ds.length)ds=G.bld.filter(d=>d.type==='port'&&G.owner[d.t]===o&&d!==b);
       if(!ds.length)continue;const d=pick(ds);const path=seaPath(b.t,d.t);if(!path||path.length<6)continue;
@@ -2432,7 +2461,7 @@ function tradeTick(dt){
     if(u.kind==='caravan'){for(const m of G.mobs)if((m.x-x)**2+(m.y-y)**2<2.5*G.K2){u.dead=true;if(u.owner===0)log('Une caravane a été dévorée par des monstres.','bad')}}
     if(!u.dead&&u.k>=u.path.length-1){u.dead=true;const len=u.path.length;
       const d=G.owner[u.to];
-      for(const o of new Set([u.owner,d])){if(o<0||!G.nations[o].alive)continue;const g=tradeGold(o,len,o===u.owner?d:u.owner);G.nations[o].gold+=g;if(o===0)sfx('coin');
+      for(const o of new Set([u.owner,d])){if(o<0||!G.nations[o].alive)continue;const g=tradeGold(o,len,o===u.owner?d:u.owner)*(u.kind==='trade'?1.5:1);G.nations[o].gold+=g;if(o===0)sfx('coin');
         if(o===0&&len>30&&rng()<.35)log((u.kind==='trade'?'Un navire marchand':'Une caravane')+' rapporte '+Math.round(g)+' or.')}}}
   // drakkars de guerre
   for(const w of G.ships){if(w.kind!=='war')continue;
@@ -2568,7 +2597,7 @@ function beastTick(dt){if(!G.trolls)return;const{W,H,terrain}=G;
   for(const s of G.serps){if(!s.alive)continue;s.a+=(rng()-.5)*dt*1.6;const v=2.2*G.K*dt,nx=s.x+Math.cos(s.a)*v,ny=s.y+Math.sin(s.a)*v,j=Math.floor(ny)*W+Math.floor(nx);
     if(nx<2||ny<2||nx>W-2||ny>H-2||terrain[j])s.a+=Math.PI*(.6+rng()*.8);else{s.x=nx;s.y=ny}
     s.cd-=dt;if(s.cd<=0)for(const b of G.boats){if(b.bit)continue;const t=b.path[Math.min(b.path.length-1,Math.floor(b.k))],bx=t%W+.5,by=(t/W|0)+.5;
-      if((bx-s.x)**2+(by-s.y)**2<9){b.bit=1;b.troops*=.6;s.cd=2;ring(bx,by,2.5,'120,220,200',.6,3);if(b.owner===0){log('Un serpent de mer attaque votre flotte : −40 % de ses troupes !','bad');sfx('growl')}break}}
+      if((bx-s.x)**2+(by-s.y)**2<9&&!G.ships.some(u=>u.kind==='war'&&!u.dead&&!hostile(u.owner,b.owner)&&(u.x-bx)**2+(u.y-by)**2<16)){b.bit=1;b.troops*=.6;s.cd=2;ring(bx,by,2.5,'120,220,200',.6,3);if(b.owner===0){log('Un serpent de mer attaque votre flotte : −40 % de ses troupes !','bad');sfx('growl')}break}}
     if(G.time>=s.hc)for(const u of G.ships||[]){if(u.kind!=='war'||u.dead)continue;if((u.x-s.x)**2+(u.y-s.y)**2<9){strikeSerp(s,G.nations[u.owner]);break}}}
   if(G.phase==='play'&&!G.ravens&&G.time>=G.nextRav&&monstersOn()){G.nextRav=G.time+50;const fromL=rng()<.5,y0=H*(.2+rng()*.6),y1=H*(.2+rng()*.6),x0=fromL?-2:W+2,x1=fromL?W+2:-2;
     G.ravens={x:x0,y:y0,vx:(x1-x0)/25,vy:(y1-y0)/25,t:0};log('Les corbeaux d’Odin traversent le ciel : cliquez sur eux (50 troupes) pour leurs faveurs.')}
@@ -2837,7 +2866,7 @@ function aiNavy(n){if((n.ai.navT||0)>G.time)return;n.ai.navT=G.time+1.2;
   const foe=o=>o>=0&&hostile(n.id,o)&&G.nations[o].alive&&!G.nations[o].micro&&!(G.nations[o].player&&G.time<G.cfg.truce);
   const eP=ports.filter(b=>foe(G.owner[b.t])).sort((a,b)=>(G.owner[b.t]===0?n.ai.hate||1:1)-(G.owner[a.t]===0?n.ai.hate||1:1));let pi=0;
   for(const w of [...free]){
-    if(eP.length){const b=eP[pi++%eP.length],ww=wn(b.t);if(ww.length){const t=ww[(w.wa*7|0)%ww.length];const x=t%W+.5,y=(t/W|0)+.5;const ox_=(Math.cos(w.wa)*4),oy_=(Math.sin(w.wa)*4);
+    if(eP.length){const b=eP[pi++%eP.length],ww=wn(b.t);if(ww.length){const t=ww[(w.wa*7|0)%ww.length];const x=t%W+.5,y=(t/W|0)+.5;const ox_=(Math.cos(w.wa)*1.5),oy_=(Math.sin(w.wa)*1.5);
       const tx=x+ox_,ty=y+oy_,ti=Math.floor(ty)*W+Math.floor(tx);go(w,tx>=0&&ty>=0&&tx<W&&ty<G.H&&!G.terrain[ti]?tx:x,tx>=0&&ty>=0&&tx<W&&ty<G.H&&!G.terrain[ti]?ty:y,'blockade');continue}}
     // aucune cible : patrouille au large plutôt que de stagner devant le port
     if(w.job!=='roam'||d2(w.x,w.y,w.px,w.py)<9){for(let k=0;k<30;k++){const i=ri(G.N);if(G.terrain[i])continue;const x=i%W+.5,y=(i/W|0)+.5;if(d2(x,y,n.cx,n.cy)<(Math.sqrt(n.tiles)*1.6+25)**2){go(w,x,y,'roam');break}}}}}
@@ -3287,7 +3316,7 @@ function tick(){
     if(n.frozen>G.time)r=0;
     n.rate=n.troops<n.max?Math.min(r,(n.max-n.troops)/dt):0;if(n.troops<n.max)n.troops=Math.min(n.max,n.troops+r*dt);else n.troops-=(n.troops-n.max)*.3*dt;
     rTick(n,dt);
-    n.gold+=((1.5+n.tiles*.035/G.K2+n.cities*bv(n,'city','cityGold'))*n.m.gold+((n.posts||0)*bv(n,'post','postGold')+(n.ports||0)*bv(n,'port','portGold'))*(MO(n).trade))*dt*(G.season?SEAS[G.season].o:1);
+    n.gold+=((1.5+n.tiles*.035/G.K2+n.cities*bv(n,'city','cityGold'))*n.m.gold+((n.posts||0)*bv(n,'post','postGold')+Math.max(0,(n.ports||0)-(n.pBlk||0))*bv(n,'port','portGold'))*(MO(n).trade))*dt*(G.season?SEAS[G.season].o:1);
   }
   for(const a of G.attacks)if(!a.dead)stepAttack(a,dt);
   G.attacks=G.attacks.filter(a=>!a.dead);
@@ -3304,7 +3333,7 @@ function tick(){
   evTick(dt);
   monsterTick(dt);beastTick(dt);
   portalTick(dt);foeTick(dt);titanTick(dt);
-  tradeTick(dt);
+  tradeTick(dt);navTick(dt);
   bossTick(dt);
   coalTick();
   const P=G.nations[0];
@@ -4135,10 +4164,14 @@ function drawRoutes(){
     const e=u.path[u.path.length-1];ctx.lineTo(X(e%W+.5),Y((e/W|0)+.5));ctx.stroke();
     if(mine){ctx.setLineDash([]);ctx.fillStyle=ctx.strokeStyle;ctx.beginPath();ctx.arc(X(e%W+.5),Y((e/W|0)+.5),3,0,7);ctx.fill()}}
   // zones de patrouille des drakkars de guerre
+  if(G.mpClient&&(G.navCD=(G.navCD||0)-1)<=0){G.navCD=15;navCalc(false)}
+  if(G.navL)for(const j of G.navL){const v=G.navS[j];if(v===1){ctx.fillStyle='rgba(150,255,170,.22)'}else if(G.owner[j]===0){ctx.fillStyle='rgba(255,70,60,.22)'}else continue;ctx.fillRect(X(j%W),Y(j/W|0),S,S)}
   for(const w of G.ships){if(w.kind!=='war')continue;const me=w.owner===0,al=!me&&allied(0,w.owner);
-    ctx.setLineDash([4,4]);ctx.lineDashOffset=0;ctx.lineWidth=1.4;ctx.strokeStyle=me?'rgba(150,255,170,.55)':al?'rgba(150,255,170,.3)':'rgba(255,90,80,.6)';
-    ctx.fillStyle=me?'rgba(150,255,170,.06)':al?'rgba(0,0,0,0)':'rgba(255,60,50,.08)';
-    ctx.beginPath();ctx.arc(X(w.x),Y(w.y),7*G.K*S,0,7);ctx.fill();ctx.stroke()}
+    ctx.setLineDash(w.ct?[2,5]:[4,4]);ctx.lineDashOffset=0;ctx.lineWidth=G.selShip===w?2.4:1.4;ctx.strokeStyle=w.ct?'rgba(220,220,220,.45)':me?'rgba(150,255,170,.6)':al?'rgba(150,255,170,.3)':'rgba(255,90,80,.65)';
+    ctx.fillStyle=w.ct?'rgba(0,0,0,0)':me?'rgba(150,255,170,.07)':al?'rgba(0,0,0,0)':'rgba(255,60,50,.08)';
+    ctx.beginPath();ctx.arc(X(w.x),Y(w.y),NAVR()*S,0,7);ctx.fill();ctx.stroke()}
+  ctx.setLineDash([]);for(const b of G.bld){if(b.type!=='port'||b.blk==null)continue;const cx=X(b.t%W+.5),cy=Y((b.t/W|0)+.5)-S*1.3,r=Math.max(3,S*.55);
+    ctx.lineWidth=Math.max(1.6,S*.28);ctx.strokeStyle=G.owner[b.t]===0?'#ff6b5b':'#ffd36b';for(const dx of [-r*.7,r*.7]){ctx.beginPath();ctx.ellipse(cx+dx,cy,r,r*.6,0,0,7);ctx.stroke()}}
   ctx.restore();
 }
 function drawPreview(){
@@ -4577,10 +4610,9 @@ function act(e,t){if(G.mpClient){mpClientAct(e,t);return}
   if(G.build==='meteor'||G.build==='ragna'){const kd=G.build;if(launchMeteor(P,t,kd)){if(kd==='ragna')unlockAch('ragna');setBuild(null)}return}
   if(G.build){if(build(P,t,G.build,true)&&!e.shiftKey)setBuild(null);return}
   {const W=G.W,x=t%W+.5,y=(t/W|0)+.5;
-   if(G.selShip&&!G.terrain[t]){G.selShip.px=x;G.selShip.py=y;log('Le drakkar fait route vers sa nouvelle zone de patrouille.');G.selShip=null;return}
-   if(G.selShip){log('Cliquez sur une case de mer pour envoyer le drakkar (Échap pour annuler).','bad');atkFail(t);return}
+   if(G.selShip){if(orderShip(G.selShip,t))G.selShip=null;else atkFail(t);return}
    let sel=null,bd=4;if(!G.terrain[t])for(const u of G.ships)if(u.kind==='war'&&u.owner===0){const d=(u.x-x)**2+(u.y-y)**2;if(d<bd){bd=d;sel=u}}
-   if(sel){G.selShip=sel;log('Drakkar sélectionné : cliquez sur la mer pour l\'envoyer patrouiller.');return}
+   if(sel){G.selShip=sel;log('Drakkar sélectionné : cliquez sur une côte ennemie (blocus, pillage, appui) ou sur la mer.');return}
    G.selShip=null}
   if(ravenAt(t)){catchRavens();return}
   const sp=serpAt(t);if(sp){strikeSerp(sp);return}
@@ -4910,9 +4942,14 @@ function withPlayer(k,pid,fn){if(k===0){fn();return}const sv={build:G.build,rati
   try{fn()}catch(e){console.error(e)}finally{swapIds(0,k);const H=G.nations[0],C=G.nations[k];H.player=true;H.human=false;C.player=false;C.human=true;Object.assign(G,sv)}
   document.querySelectorAll('#builds .bb').forEach(b=>b.classList.toggle('on',G.build===b.dataset.b))}
 function mpRemote(pid,k,o){withPlayer(k,pid,()=>{G.ratio=clamp(+o.r||.3,.05,1);G.build=(BLD[o.b]||ACTN[o.b])?o.b:null;
-  if(o.a==='act'&&o.i>=0&&o.i<G.N)act({shiftKey:!!o.s},o.i|0);else if(o.a==='atk')atkAction(String(o.k),+o.u);else if(o.a==='ship')spawnWarship(G.nations[0]);
+  if(o.a==='act'&&o.i>=0&&o.i<G.N)act({shiftKey:!!o.s},o.i|0);else if(o.a==='atk')atkAction(String(o.k),+o.u);else if(o.a==='ship')spawnWarship(G.nations[0]);else if(o.a==='mv'&&o.i>=0&&o.i<G.N){const w=G.ships.find(u=>u.kind==='war'&&u.uid===o.u&&u.owner===0);if(w)orderShip(w,o.i|0)}
   else if(['ally','break','gift','host','trib','peace','war'].includes(o.a)){const n=G.nations[o.n|0];if(!n||!n.alive||n.player||n.human)return;if(o.a==='ally'){if(canDeal(n))proposeAlliance(n)}else if(o.a==='break'){const al=allied(0,n.id);if(al&&!al.perm)breakAlliance(n)}else if(o.a==='host'){if(canDeal(n))hostageAlliance(n)}else if(o.a==='trib'){if(canDeal(n))demandTribute(n)}else if(o.a==='peace'){if(canDeal(n))buyPeace(n)}else if(o.a==='war')jointWar(n);else if(G.nations[0].gold>=100&&!n.boss&&!n.lord)giftGold(n)}else if(o.a==='go'){}})}
-function mpClientAct(e,t){mpSend({t:'in',a:'act',i:t,b:G.build,s:!!(e&&e.shiftKey),r:G.ratio});
+function mpClientAct(e,t){
+  if(G.phase==='play'&&!G.build){const W=G.W,x=t%W+.5,y=(t/W|0)+.5;
+    if(G.selShip){mpSend({t:'in',a:'mv',u:G.selShip.uid,i:t});log('Ordre envoyé au drakkar.');G.selShip=null;return}
+    if(!G.terrain[t]){let sel=null,bd=4;for(const u of G.ships)if(u.kind==='war'&&u.owner===0){const d=(u.x-x)**2+(u.y-y)**2;if(d<bd){bd=d;sel=u}}
+      if(sel){G.selShip=sel;log('Drakkar sélectionné : cliquez sur une côte ennemie (blocus, pillage, appui) ou sur la mer.');return}}}
+  mpSend({t:'in',a:'act',i:t,b:G.build,s:!!(e&&e.shiftKey),r:G.ratio});
   if(G.build&&!(e&&e.shiftKey)&&!ACTN[G.build])setBuild(null);else if(G.build&&ACTN[G.build])setBuild(null);
   if(G.phase==='play'&&!G.build&&G.owner[t]!==0)sfx('attack')}
 // --- instantanés
@@ -4945,7 +4982,7 @@ function mpApply(S){const f=NET.f,o=G.owner;
   const was=G.phase;G.time=S.tm;G.phase=S.ph;G.paused=S.pa;G.winter=S.w;G.zoneP=S.zp;G.traitor=S.tr;if(S.zn&&G.zone&&(S.zn.x!==G.zone.x||S.zn.y!==G.zone.y)){Object.assign(G.zone,S.zn);G.zone.own=new Map()}if(S.zn)G.zoneMv=S.zn.mv;if(S.ts)G.tres={me:S.ts[0],best:S.ts[1],goal:S.ts[2]};G.convoy=S.cv||null;G.loot=S.lt||0;G.trolls=S.tl||[];G.serps=S.se||[];G.ravens=S.rv||null;
   S.n.forEach((d,c)=>{const n=G.nations[f(c)];if(!n)return;n.troops=d[0];n.gold=d[1];n.wood=d[7]||0;n.stone=d[8]||0;n.max=d[2];n.rate=d[3];n.alive=!!d[4];n.frozen=d[5];n.metCd=d[6];if(d[9]!=null)n.trust=d[9];n.askCd=d[10]||0;n.traitT=d[11]==null?-99:d[11]});G.traitor=G.nations[0].traitT;
   G.attacks=S.a.map(a=>Object.assign(a,{att:f(a.att),tgt:f(a.tgt)}));
-  G.boats=S.bo.map(b=>Object.assign(b,{owner:f(b.owner),tgt:f(b.tgt)}));G.ships=S.sh.map(u=>Object.assign(u,{owner:f(u.owner),dest:u.dest!=null?f(u.dest):u.dest}));
+  G.boats=S.bo.map(b=>Object.assign(b,{owner:f(b.owner),tgt:f(b.tgt)}));G.ships=S.sh.map(u=>Object.assign(u,{owner:f(u.owner),dest:u.dest!=null?f(u.dest):u.dest}));if(G.selShip)G.selShip=G.ships.find(u=>u.uid===G.selShip.uid)||null;
   G.caravans=S.ca.map(u=>Object.assign(u,{owner:f(u.owner),dest:u.dest!=null?f(u.dest):u.dest}));G.meteors=S.me.map(m=>Object.assign(m,{owner:f(m.owner)}));
   G.bld=S.b;G.bAt=new Map(G.bld.map(b=>[b.t,b]));G.sites=S.si.map(x=>Object.assign(x,{o:f(x.o)}));G.lairs=S.la;G.mobs=S.mo.map(m=>Object.assign(m,{tgt:f(m.tgt),lair:m.lair>=0?G.lairs[m.lair]:null}));
   G.fx=S.fx;G.ev=S.ev;G.foes=(S.fo||[]).map(x=>Object.assign(x,{o:f(x.o)}));G.portals=(S.po||[]).map(x=>Object.assign(x,{o:f(x.o)}));G.bossState=S.bs||{};G.allies=S.al.map(x=>Object.assign(x,{a:f(x.a),b:f(x.b)}));G.coal=S.co?new Set(S.co.map(f)):null;
@@ -5123,7 +5160,7 @@ toTitle();icInit();sndUI();
 
 /* outil de test (non utilisé en jeu) */
 window.__bdg={NET,ART,PACTS,SETS,setCounts:p=>setCounts(p),volvaMenu:n=>volvaMenu(n),pactOffer:(n,g)=>pactOffer(n,g),artOffer:(a,b,c,d)=>artOffer(a,b,c,d),relicOffer:d=>relicOffer(d),sendBoat:(a,t,r)=>sendBoat(a,t,r),rCost:(n,k)=>rCost(n,k),isUnl:o=>isUnl(o),PBY,EVENTS,PASSIVES,PROF,lockable:()=>lockable(),xpTxt:r=>xpTxt(r),gainXP:n=>gainXP(n),rollPassives:(k,w)=>rollPassives(k,w),showEvent:n=>showEvent(n),showMap:()=>showMap(),computeMods:p=>computeMods(p),canDeal:n=>canDeal(n),passiveCard:p=>passiveCard(p),showModal:(a,b,c,d)=>showModal(a,b,c,d),hideModal:()=>hideModal(),newRun:()=>newRun(),enterNode:n=>enterNode(n),available:()=>available(),act:(e,t)=>act(e,t),mpCreate:()=>mpCreate(),mpJoin:c=>mpJoin(c),mpStart:()=>mpStart(),mpLobby:()=>mpLobby(),newStory:()=>newStory(),storyPlay:()=>storyPlay(),storyAdvance:()=>storyAdvance(),titanSpawn:k=>titanSpawn(k),castPower:(k,t)=>castPower(k,t),fightTitan:f=>fightTitan(f),titanHit:(f,d,b)=>titanHit(f,d,b),powerBuild:()=>powerBuild(),R3,r3fwd,r3unproj,view:()=>[scale,ox,oy],capture:(t,n)=>capture(t,n),dtl:()=>DTL,opt:()=>OPT,render,evStart,destroyLair,genTerrain,pickStyle,offerPassives,rollUps,SND,SFX,sfx,retreat,atkPanel,spawnWarship,launchMeteor,build,bCost,tradeTick,fightMob,assaultLair,monsterTick,launch,stats,allied,proposeAlliance,breakAlliance,openCtx,acceptChance,get G(){return G},get run(){return run},set run(v){run=v},newRun,startLevel,beginBattle,tick,genActMap,showMap,completeNode,available};
-Object.assign(window.__bdg,{showShop,levelEnd,dailyCfg,chooseMode,forgeMenu,scoutMenu});
+Object.assign(window.__bdg,{showShop,levelEnd,dailyCfg,chooseMode,forgeMenu,scoutMenu,VZ,applyView});
 }
 </script>
 </body>
