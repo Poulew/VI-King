@@ -662,6 +662,7 @@ button.on{color:var(--amber)!important;box-shadow:inset 0 0 12px rgba(240,168,48
 .clanchip{display:inline-flex;align-items:center;gap:4px}.clanchip svg{width:14px;height:14px;fill:currentColor}
 #lob .pl .cl{display:inline-flex;align-items:center;gap:4px;font-size:calc(var(--fs-s)*var(--uis));color:var(--mut);margin-left:auto}#lob .pl .cl svg{width:14px;height:14px;fill:rgb(var(--cc))}
 #lob .myclan{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#lob .mprole{display:inline-flex;align-items:center;gap:6px;color:var(--cream2)}#lob .mprole select{font:inherit;background:var(--bg2,#1d1712);color:inherit;border:1px solid var(--line);padding:4px 6px;border-radius:4px}
 @media (max-width:700px){#clans{grid-template-columns:1fr}#clans .cd{min-height:0}}
 
 /* Compte */
@@ -2171,7 +2172,7 @@ function beginBattle(){
   P.troops=900*(G.node&&G.node.pact==='or'?.8:1)*G.mods.startT*(G.cfg.boss&&run&&run.scout?1.3:1)*(run&&run.boon==='troops'?1.4:1)*(hallBat()?1+.06*hl('troupes'):1);if(G.cfg.obj==='pillage'){P.troops*=1.8;setTimeout(()=>log('Raid : votre armée est déjà levée. Pillez tout ce que vous pouvez en 75 secondes.'),300)}P.mercOff=OPT.merc===false;P.gold=100+(hallBat()?50*hl('coffre'):0)+(G.mods.bank&&run&&run.bank||0)+(run&&run.boon==='gold'?300:0);if(run&&run.bank)delete run.bank;
   if(run&&run.boon){const bn=run.boon;delete run.boon;save();if(bn==='ally'){const c=G.nations.filter(n=>!n.player&&!n.human&&n.alive&&!n.micro&&!n.boss&&!n.lord).sort((a,b)=>b.tiles-a.tiles)[0];if(c){G.allies.push({a:0,b:c.id,until:1e12,perm:1});setTimeout(()=>log(c.name+' tient son serment : allié pour toute la bataille.','good'),400)}}else setTimeout(()=>log(bn==='gold'?'Le tribut promis arrive : +300 or.':'Les guerriers promis rejoignent vos rangs : +40 % de troupes.','good'),400)}P.wood=RSTART.w*(G.mods.startRes||1);P.stone=RSTART.s*(G.mods.startRes||1);if(G.cfg.mp)mpBegin();
   G.phase='play';$('#spawnbar').classList.add('hidden');if((COARSE||innerWidth<700)&&P.tiles&&VZ.z<1.5){VZ.z=1.8;VZ.cx=P.lx+.5;VZ.cy=P.ly+.5;applyView()}
-  G.pcd={};G.power=null;G.titanT=G.cfg.obj==='titan'?20:(!G.cfg.boss&&!(run&&run.story)&&rng()<(G.cfg.elite?1:.6))?100+rng()*60:1e9;powerBuild();
+  G.pcd=G.pcd||{};G.power=null;G.titanT=G.cfg.obj==='titan'?20:(!G.cfg.boss&&!(run&&run.story)&&rng()<(G.cfg.elite?1:.6))?100+rng()*60:1e9;powerBuild();
   const bb=$('#bossbanner');bb.style.opacity=0;setTimeout(()=>bb.classList.add('hidden'),1000);
   stats();
 }
@@ -2185,7 +2186,7 @@ function tileCost(a,t){
   if(a.tgt<0)return 4*tc*A.m.neutral/G.K2;
   const D=G.nations[a.tgt];const dens=D.troops/Math.max(1,D.tiles);
   let gk=1;if(A.player&&G.mods.gung&&!D.micro){G.gungS=G.gungS||{};if(G.gungS[a.tgt]==null){G.gungS[a.tgt]=G.time+8;log('Gungnir frappe '+D.name+' : 40 % de pertes en moins pendant 8 s.','good')}if(G.time<G.gungS[a.tgt])gk=.6}
-  return gk*tc*(10/G.K2+dens*1.3)*D.m.defense*(D.frozen>G.time?.6:1)*((D.player||D.human)&&G.time<(D.traitT==null?-99:D.traitT)+30?.7:1)*fortMul(t,a.tgt)*A.m.enemy*(D.micro?MO(A).hamlet:1)*(G.winter?1.15:1)*(G.tide&&G.tide[t]&&floodOn()?3:1)*(A.rg?1-A.rg:1)*(D.mark===A.id&&D.markE>G.time?1.25:1)*(G.navS&&G.navS[t]===a.att+1?.75:1);
+  return gk*tc*(10/G.K2+dens*1.3)*D.m.defense*(D.frozen>G.time?.6:1)*((D.player||D.human)&&G.time<(D.traitT==null?-99:D.traitT)+30?.7:1)*fortMul(t,a.tgt)*A.m.enemy*(D.micro?MO(A).hamlet:1)*(G.winter?1.15:1)*(G.tide&&G.tide[t]&&floodOn()?3:1)*(A.rg?1-A.rg:1)*(D.mark===A.id&&D.markE>G.time?1.25:1)*(G.navS&&G.navS[t]===a.att+1?.75:1)*((D.player||D.human)&&wallAt(t,D)?1.8:1);
 }
 // front uniforme : les cases sont prises vague par vague le long de toute la frontière (le relief ralentit un peu)
 // priorité d'avancée : vague régulière + coût du terrain + biais vers le point visé (fx,fy) : la conquête progresse surtout dans la direction cliquée
@@ -2261,7 +2262,7 @@ function stepAttack(a,dt){
   const A=G.nations[a.att];if(!A.alive){a.dead=true;return}
   if(a.tgt>=0&&!G.nations[a.tgt].alive){endAttack(a);return}
   // terres libres : vitesse d'origine ; territoire ennemi : nettement plus lent, et encore ralenti dans la zone d'un fort
-  let n=clamp(Math.sqrt(a.troops)/9*A.m.atkSpeed*(A.player&&G.hornT>G.time?1.5:1)*(A.player&&G.vg&&G.time-G.vgT<20?1+G.vg:1)*(1+.25*(A.fren||0))*(a.tgt<0?1.4:ENEMY_PACE)*(a.tgt===0&&!A.player&&G.mods.heim?.85:1),1,48)*G.K2*dt/.1;
+  let n=clamp(Math.sqrt(a.troops)/9*A.m.atkSpeed*(A.player&&G.hornT>G.time?1.5:1)*(A.chargeT>G.time?1.5:1)*(A.player&&G.vg&&G.time-G.vgT<20?1+G.vg:1)*(1+.25*(A.fren||0))*(a.tgt<0?1.4:ENEMY_PACE)*(a.tgt===0&&!A.player&&G.mods.heim?.85:1),1,48)*G.K2*dt/.1;
   n=Math.min(n,Math.max(1,a.heap.size*.35));
   n=Math.floor(n)+(rng()<n%1?1:0);
   const D=a.tgt>=0?G.nations[a.tgt]:null,W=G.W,N=G.N,owner=G.owner;
@@ -2409,7 +2410,7 @@ function bDesc(k,n){const L=blv(n,k);const f=v=>String(v).replace('.',',');
 const siteOf=(n,type)=>G.sites&&G.sites.find(s=>s.o===n.id&&s.type===type);
 const bName=k=>(BLD[k]||ACTN[k]).full||(BLD[k]||ACTN[k]).n;
 const bCount=(n,type)=>{let k=0;for(const b of G.bld)if(b.type===type&&G.owner[b.t]===n.id)k++;return k};
-const bCost=(n,type)=>{const B=BLD[type];return Math.round(B.base*Math.pow(B.mul,bCount(n,type)+(G.sites?G.sites.filter(s=>s.o===n.id&&s.type===type).length:0))*MO(n).build*(type==='port'?MO(n).portCost:type==='fort'?MO(n).fortCost:type==='altar'?MO(n).altarCost:1))};
+const bCost=(n,type)=>{const B=BLD[type];return Math.round((n.role==='forge'?.85:1)*B.base*Math.pow(B.mul,bCount(n,type)+(G.sites?G.sites.filter(s=>s.o===n.id&&s.type===type).length:0))*MO(n).build*(type==='port'?MO(n).portCost:type==='fort'?MO(n).fortCost:type==='altar'?MO(n).altarCost:1))};
 const cityCost=n=>bCost(n,'city'),fortCost=n=>bCost(n,'fort');
 const warCount=n=>G.ships.filter(u=>u.kind==='war'&&u.owner===n.id).length;
 const shipCost=n=>Math.round(ACTN.ship.cost*Math.pow(1.25,warCount(n))*bv(n,'port','portShip'));
@@ -2458,7 +2459,7 @@ function aiEconomy(n){
   else if(n.gold>bCost(n,'post')&&n.posts<3&&r<.42)aiBuild(n,'post');
   else if(n.gold>bCost(n,'port')&&n.ports<2&&r<.52)aiBuild(n,'port');
   else if((n.boss||n.lord)&&n.gold>bCost(n,'fort')&&r<.7)aiBuild(n,'fort');
-  else if((run.act>=2||ascOn(10)||MO(n).altarCost<1)&&n.tiles>500&&!bCount(n,'altar')&&n.gold>bCost(n,'altar')*1.2&&r<.76)aiBuild(n,'altar');
+  else if((run&&run.act>=2||ascOn(10)||MO(n).altarCost<1)&&n.tiles>500&&!bCount(n,'altar')&&n.gold>bCost(n,'altar')*1.2&&r<.76)aiBuild(n,'altar');
   if(!bCount(n,'ward')&&n.gold>bCost(n,'ward')&&rng()<.2&&G.bld.some(b=>b.type==='altar'&&G.owner[b.t]>=0&&G.owner[b.t]!==n.id))aiBuild(n,'ward');
   if(n.ports&&n.gold>shipCost(n)*1.4&&rHave(n,rCost(n,'ship'))&&warCount(n)<(n.boss?5:1)&&rng()<.15)spawnWarship(n);
   if(!n.micro&&!n.boss&&rng()<.12){if(!(n.lumbers>0)&&n.gold>bCost(n,'lumber'))aiBuild(n,'lumber');else if(!(n.mines>0)&&n.gold>bCost(n,'mine')&&rHave(n,rCost(n,'mine')))aiBuild(n,'mine')}
@@ -2500,7 +2501,7 @@ function steer(u,tx,ty,dt){
 function hostile(a,b){return a!==b&&!allied(a,b)}
 /* ---------- effets des drakkars de guerre : blocus, pillage, appui, escorte ---------- */
 const NAVR=()=>3*Math.max(1,G.K);
-function navTick(dt){G.navT=(G.navT||0)-dt;if(G.navT>0)return;G.navT=.5;navCalc(true)}
+function navTick(dt){G.navT=(G.navT||0)-dt;if(G.navT>0)return;G.navT=.5;if(G.walls&&G.walls.length)G.walls=G.walls.filter(w=>w.until>G.time);navCalc(true)}
 function navCalc(eco){const{W,H,N,terrain,owner}=G;if(!G.navS||G.navS.length!==N)G.navS=new Int16Array(N);else G.navS.fill(0);
   const R=NAVR(),R2=R*R,ri=Math.ceil(R),ws=G.ships.filter(u=>u.kind==='war'&&!u.dead),raid=new Set();G.navL=[];
   for(const n of G.nations){n.pBlk0=n.pBlk||0;n.pBlk=0}
@@ -3180,8 +3181,35 @@ const POWER={
  heads:{n:'Têtes de l’Hydre',ic:'hydra',key:'W',cd:70,r:5,col:'70,210,170',d:'Arrache une côte ennemie : vous prenez ses cases côtières et les navires ennemis proches sombrent.'},
  frost:{n:'Cœur de givre',ic:'giant',key:'E',cd:80,r:2,col:'180,225,255',d:'Gèle un clan 15 s : il n’attaque plus, ne croît plus et sa défense chute de 40 %.'},
  horn:{n:'Gjallarhorn',ic:'flag',key:'H',cd:75,r:0,col:'255,214,120',relic:1,d:'Sonne la charge : toutes vos offensives avancent 50 % plus vite pendant 10 s.'}};
-const POWKEY={Q:'fire',W:'heads',E:'frost',H:'horn'};
-function hasPower(k){if(run&&run.relics&&run.relics[k])return true;if(!run||!run.titans)return false;for(const t in TITAN)if(TITAN[t].pw===k&&run.titans[t])return true;return false}
+/* ---------- rôles en coopération : un pouvoir par joueur, et des combos quand deux joueurs s'unissent ---------- */
+const ROLE={jarl:{n:'Jarl',ic:'crown',pw:'rjarl',d:'chef de guerre, +10 % de troupes maximum. Pouvoir : renforts pour toute l’équipe.'},
+ skald:{n:'Skalde',ic:'harp',pw:'rskald',d:'chantre, +15 % d’or. Pouvoir : toute l’équipe charge plus vite.'},
+ forge:{n:'Forgeron',ic:'hammer',pw:'rforge',d:'bâtisseur, bâtiments 15 % moins chers. Pouvoir : un mur de boucliers sur les terres de l’équipe.'}};
+const myRole=()=>ROLE[PROF.role]?PROF.role:'jarl';
+Object.assign(POWER,{
+ rjarl:{n:'Appel aux armes',ic:'crown',key:'X',cd:75,r:0,col:'255,190,90',role:'jarl',d:'Vous et vos alliés joueurs recevez en renfort 12 % de vos troupes maximum.'},
+ rskald:{n:'Chant de guerre',ic:'harp',key:'X',cd:70,r:0,col:'150,200,255',role:'skald',d:'Les offensives de toute votre équipe avancent 50 % plus vite pendant 10 s.'},
+ rforge:{n:'Mur de boucliers',ic:'hammer',key:'X',cd:80,r:6,col:'215,215,225',role:'forge',d:'Pendant 20 s, les terres de l’équipe dans la zone coûtent 80 % plus cher à prendre ; vos drakkars proches sont réparés.'}});
+const roleTeam=N0=>G.nations.filter(n=>n.alive&&(n.player||n.human)&&(n===N0||allied(N0.id,n.id)));
+function roleFx(k,N0,team,t,mul){const W=G.W,x=t%W+.5,y=(t/W|0)+.5;
+  if(k==='rjarl'){for(const n of team){n.troops=Math.min(n.max*1.3,n.troops+n.max*.12*mul);ring(n.lx+.5,n.ly+.5,8,'255,190,90',.9,5)}sfx('horn');return 'Appel aux armes : l’équipe reçoit des renforts (+'+Math.round(12*mul)+' % des troupes maximum).'}
+  if(k==='rskald'){for(const n of team){n.chargeT=Math.max(n.chargeT||0,G.time+10*mul);ring(n.lx+.5,n.ly+.5,10,'150,200,255',.9,5)}sfx('horn');return 'Chant de guerre : les offensives de l’équipe chargent pendant '+Math.round(10*mul)+' s !'}
+  if(k==='rforge'){const o=G.owner[t];if(!(o>=0&&team.includes(G.nations[o]))){log('Mur de boucliers : ciblez vos terres ou celles d’un allié.','bad');return false}
+    const r=POWER.rforge.r*Math.max(1,G.K);G.walls=G.walls||[];G.walls.push({x,y,r,until:G.time+20*mul,team:team.slice()});
+    for(const u of G.ships)if(u.kind==='war'&&team.some(n=>n.id===u.owner)&&(u.x-x)**2+(u.y-y)**2<(r+6)**2)u.hp=u.max;
+    ring(x,y,r,'215,215,225',1,6);sfx('ward');return 'Mur de boucliers : les terres de l’équipe tiennent bon pendant '+Math.round(20*mul)+' s.'}
+  return false}
+function wallAt(t,D){if(D.wallAll>G.time)return true;if(!G.walls||!G.walls.length)return false;const x=t%G.W+.5,y=(t/G.W|0)+.5;for(const w of G.walls)if(w.until>G.time&&w.team.includes(D)&&(w.x-x)**2+(w.y-y)**2<=w.r*w.r)return true;return false}
+function roleCombo(N0,k,team,t){const role=POWER[k].role,now=G.time;G.rcast=(G.rcast||[]).filter(c=>now-c.t<=5);
+  const mate=G.rcast.find(c=>!c.used&&c.n!==N0&&team.includes(c.n));G.rcast.push({n:N0,role,t:now,used:!!mate});if(!mate)return;mate.used=true;
+  const pair=[role,mate.role].sort().join('+');let T,D;
+  if(role===mate.role){roleFx(k,N0,team,t,.5);T='Écho des dieux';D='Deux '+ROLE[role].n+'s unissent leur pouvoir : l’effet est renforcé de moitié.'}
+  else if(pair==='jarl+skald'){for(const n of team){n.chargeT=Math.max(n.chargeT||0,now+20);n.troops=Math.min(n.max*1.4,n.troops+n.max*.1)}T='Fureur des berserkers';D='Toute l’équipe charge pendant 20 s, avec 10 % de troupes en plus.'}
+  else if(pair==='forge+jarl'){for(const n of team)n.wallAll=now+15;T='Forteresse du Nord';D='Toutes les terres de l’équipe sont protégées pendant 15 s.'}
+  else{for(const n of team){n.gold+=100;n.wood=(n.wood||0)+40;n.stone=(n.stone||0)+40}T='Saga gravée dans la pierre';D='+100 or, +40 bois et +40 pierre pour chaque joueur.'}
+  const sv=G.logTo;G.logTo=null;banner('Combo : '+T+' !',D,'boon');G.logTo=sv;flashScr(.15,'255,220,150')}
+const POWKEY={Q:'fire',W:'heads',E:'frost',H:'horn',X:'role'};
+function hasPower(k){if(k==='role')return !!(G&&G.cfg.mp&&G.nations[0]&&ROLE[G.nations[0].role]);if(POWER[k]&&POWER[k].role)return !!(G&&G.cfg.mp&&G.nations[0]&&G.nations[0].role===POWER[k].role);if(run&&run.relics&&run.relics[k])return true;if(!run||!run.titans)return false;for(const t in TITAN)if(TITAN[t].pw===k&&run.titans[t])return true;return false}
 function powerBuild(){const box=$('#powers');if(!box)return;const ks=Object.keys(POWER).filter(hasPower);box.classList.toggle('hidden',!ks.length||!G||G.cfg.boss&&false);
   box.innerHTML=ks.map(k=>{const p=POWER[k];return`<button class="bb pw" data-p="${k}" title="${esc(p.n+' ('+p.key+') — '+p.d+' Recharge '+p.cd+' s.')}" aria-pressed="false" aria-keyshortcuts="${p.key}"><span>${svgIcon(p.ic)}${esc(p.n.split(' ')[0])}</span><kbd aria-hidden="true">${p.key}</kbd><small></small></button>`}).join('');
   box.querySelectorAll('.pw').forEach(b=>b.onclick=()=>setPower(b.dataset.p));powerUI()}
@@ -3189,11 +3217,15 @@ function powerUI(){if(!G)return;for(const b of document.querySelectorAll('#power
   const lb=cd?Math.ceil(left)+' s':'prêt';const sm=b.querySelector('small');if(sm.textContent!==lb)sm.textContent=lb;b.classList.toggle('cd',cd);if(cd)b.style.setProperty('--p',Math.round((1-left/p.cd)*100)+'%');
   const dis=cd||G.phase!=='play';b.disabled=dis;const on=G.power===k;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);
   const al=p.n+', '+(cd?'recharge '+Math.ceil(left)+' s':'prêt');if(b.getAttribute('aria-label')!==al)b.setAttribute('aria-label',al)}}
-function setPower(k){if(!G||G.phase!=='play'||G.over)return;if(G.build)setBuild(G.build);if(G.time<(G.pcd[k]||0)){log(POWER[k].n+' se recharge encore.','bad');return}
+function setPower(k){if(!G||G.phase!=='play'||G.over)return;if(G.build)setBuild(G.build);G.pcd=G.pcd||{};if(G.time<(G.pcd[k]||0)){log(POWER[k].n+' se recharge encore.','bad');return}
   if(k==='horn'){castPower('horn',0);return}
+  if(POWER[k].role&&!POWER[k].r){if(G.mpClient){mpSend({t:'in',a:'pw',k,i:0});G.pcd[k]=G.time+POWER[k].cd;powerUI()}else castPower(k,0);return}
   G.power=G.power===k?null:k;powerUI();cv.style.cursor='crosshair';if(G.power)log(POWER[k].n+' : '+POWER[k].d+' Cliquez sur la carte (Échap pour annuler).')}
 function discTiles(t,r,f){const W=G.W,cx=t%W,cy=t/W|0;for(let y=Math.max(0,cy-r);y<=Math.min(G.H-1,cy+r);y++)for(let x=Math.max(0,cx-r);x<=Math.min(W-1,cx+r);x++)if((x-cx)**2+(y-cy)**2<=r*r)f(y*W+x)}
-function castPower(k,t){const P=G.nations[0],W=G.W,p=POWER[k],x=t%W+.5,y=(t/W|0)+.5;if(G.time<(G.pcd[k]||0))return false;let ok=true,msg='';
+function castPower(k,t){const P=G.nations[0],W=G.W,p=POWER[k],x=t%W+.5,y=(t/W|0)+.5;
+  if(p.role){if(P.role!==p.role)return false;P.pcd=P.pcd||{};if(G.time<(P.pcd[k]||0))return false;const team=roleTeam(P),m=roleFx(k,P,team,t,1);if(m===false)return false;
+    P.pcd[k]=G.time+p.cd;if(G.logTo==null)G.pcd[k]=P.pcd[k];G.power=null;powerUI();log(m,'good');sr(m);roleCombo(P,k,team,t);return true}
+  if(G.time<(G.pcd[k]||0))return false;let ok=true,msg='';
   if(k==='horn'){const P0=G.nations[0];G.hornT=G.time+10;shake(.25);flashScr(.12,'255,214,120');ring(P0.lx+.5,P0.ly+.5,Math.max(G.W,G.H)*.6,'255,214,120',1.2,6);sfx('horn');msg='Le Gjallarhorn sonne : vos offensives chargent pendant 10 s !'}
   else if(k==='fire'){const hit=new Map();discTiles(t,p.r,j=>{if(!G.terrain[j])return;G.scorch[j]=Math.max(G.scorch[j],G.time+25);const o=G.owner[j];if(o>0&&hostile(0,o)&&G.nations[o].tiles>8){neutralize(j);hit.set(o,(hit.get(o)||0)+1)}});
     for(const o of hit.keys())G.nations[o].troops*=.9;
@@ -4258,6 +4290,8 @@ function drawRoutes(){
     const e=u.path[u.path.length-1];ctx.lineTo(X(e%W+.5),Y((e/W|0)+.5));ctx.stroke();
     if(mine){ctx.setLineDash([]);ctx.fillStyle=ctx.strokeStyle;ctx.beginPath();ctx.arc(X(e%W+.5),Y((e/W|0)+.5),3,0,7);ctx.fill()}}
   // zones de patrouille des drakkars de guerre
+  if(G.walls)for(const w of G.walls){if(w.until<=G.time)continue;ctx.setLineDash([]);ctx.lineWidth=2.2;ctx.strokeStyle='rgba(225,225,235,.75)';ctx.fillStyle='rgba(225,225,235,.1)';ctx.beginPath();ctx.arc(X(w.x),Y(w.y),w.r*S,0,7);ctx.fill();ctx.stroke();
+    ctx.setLineDash([3,6]);ctx.beginPath();ctx.arc(X(w.x),Y(w.y),w.r*S-4,0,7);ctx.stroke()}
   if(G.mpClient&&(G.navCD=(G.navCD||0)-1)<=0){G.navCD=15;navCalc(false)}
   if(G.navL)for(const j of G.navL){const v=G.navS[j];if(v===1){ctx.fillStyle='rgba(150,255,170,.22)'}else if(G.owner[j]===0){ctx.fillStyle='rgba(255,70,60,.22)'}else continue;ctx.fillRect(X(j%W),Y(j/W|0),S,S)}
   for(const w of G.ships){if(w.kind!=='war')continue;const me=w.owner===0,al=!me&&allied(0,w.owner);
@@ -4766,7 +4800,7 @@ addEventListener('keydown',e=>{
   if(e.key==='x'||e.key==='X'){const b=$('#atk button.go:not([hidden])')||$('#atk .ar.mob button:not([hidden])');if(b)b.click();else sr('Aucune attaque à contrer.');return}
   if(e.code==='Space'){if(ae&&ae.tagName==='BUTTON'&&!onMap)return;e.preventDefault();$('#b-pause').click()}
   else if([...Object.entries(BLD),...Object.entries(ACTN)].some(([k,b])=>{if(e.key.toUpperCase()===b.key){setBuild(k);return true}return false})){}
-  else if(G.phase==='play'&&POWKEY[e.key.toUpperCase()]&&hasPower(POWKEY[e.key.toUpperCase()])){setPower(POWKEY[e.key.toUpperCase()])}
+  else if(G.phase==='play'&&POWKEY[e.key.toUpperCase()]&&hasPower(POWKEY[e.key.toUpperCase()])){const pk=POWKEY[e.key.toUpperCase()];setPower(pk==='role'?ROLE[G.nations[0].role].pw:pk)}
   else if(e.key==='v'||e.key==='V'){$('#b-routes').click()}
   else if(e.key==='l'||e.key==='L'){showLog()}
   else if(e.key==='Escape'){if(G.power){G.power=null;powerUI();cv.style.cursor='crosshair'}if(G.build)setBuild(G.build);G.selShip=null;$('#ctx').classList.add('hidden')}
@@ -4890,7 +4924,7 @@ function mpName(){const i=$('#mpn');if(i&&i.value.trim()){PROF.name=i.value.trim
 const myClan=()=>CLAN[PROF.clan]?PROF.clan:CLANS[0].k;
 // jeton d'invité : retrouve sa place après un rechargement ou en rouvrant le lien
 function mpTok(set){try{if(set){sessionStorage.setItem('bdg_mptok',set);localStorage.setItem('bdg_mptok',set);return set}let t=sessionStorage.getItem('bdg_mptok')||localStorage.getItem('bdg_mptok')||'';if(!t)t=mpTok(Math.random().toString(36).slice(2)+Date.now().toString(36));else sessionStorage.setItem('bdg_mptok',t);return t}catch(e){return mpTok.m||(mpTok.m=Math.random().toString(36).slice(2))}}
-function mpMe(){const b=myBL();return{name:myName(),col:b.col,em:b.em,sh:b.sh,clan:myClan(),tok:mpTok(),hall:{t:hl('troupes'),g:hl('coffre')}}}
+function mpMe(){const b=myBL();return{name:myName(),col:b.col,em:b.em,sh:b.sh,clan:myClan(),tok:mpTok(),role:myRole(),hall:{t:hl('troupes'),g:hl('coffre')}}}
 function mpWait(t){showModal('Jouer entre amis',`<div id="lob"><p class="st">${esc(t)}</p></div>`,[{l:'Annuler',f:netLeave}])}
 async function mpCreate(){mpWait('Ouverture du salon…');let code=mkCode();NET.role='host';
   for(let k=0;k<3;k++){try{await netHost(code,mpOnConn);break}catch(e){if(e&&e.type==='unavailable-id'&&k<2){code=mkCode();continue}NET.role=null;mpErr(e);return}}
@@ -4908,14 +4942,14 @@ function mpHostMsg(c,o){
   if(o.t==='hello'){let p=NET.players.find(x=>x.pid===c.pid);let tok=String(o.tok||'').slice(0,40);
     if(!p&&tok){const q=NET.players.find(x=>!x.host&&x.tok===tok);if(q){if(NET.inGame||q.away){mpResume(c,q,o);return}tok=(tok.slice(0,30)+'-'+c.pid).slice(0,40);c.send({t:'tok',tok})}}
     if(!p){if(NET.players.length>=8||NET.inGame){c.send({t:'full',why:NET.inGame?'La partie a déjà commencé.':'Le salon est plein (8 joueurs).'});setTimeout(()=>c.close(),300);return}p={pid:c.pid};NET.players.push(p)}
-    Object.assign(p,{name:String(o.name||'Viking').slice(0,18),col:Array.isArray(o.col)?o.col.slice(0,3).map(v=>clamp(+v||0,0,255)):[200,200,200],em:ICON[o.em]?o.em:'flag',sh:BSHP.some(x=>x.k===o.sh)?o.sh:'heater',clan:CLAN[o.clan]?o.clan:CLANS[0].k,tok,hall:{t:clamp((o.hall&&o.hall.t)|0,0,3),g:clamp((o.hall&&o.hall.g)|0,0,3)}});mpLobbyPush();return}
+    Object.assign(p,{name:String(o.name||'Viking').slice(0,18),col:Array.isArray(o.col)?o.col.slice(0,3).map(v=>clamp(+v||0,0,255)):[200,200,200],em:ICON[o.em]?o.em:'flag',sh:BSHP.some(x=>x.k===o.sh)?o.sh:'heater',clan:CLAN[o.clan]?o.clan:CLANS[0].k,tok,role:ROLE[o.role]?o.role:'jarl',hall:{t:clamp((o.hall&&o.hall.t)|0,0,3),g:clamp((o.hall&&o.hall.g)|0,0,3)}});mpLobbyPush();return}
   if(o.t==='pick'&&run&&run.camp){const off=(NET.offers||{})[c.pid];if(off&&off.includes(o.id)){run.mpPass[c.pid]=run.mpPass[c.pid]||{};run.mpPass[c.pid][o.id]=(run.mpPass[c.pid][o.id]||0)+1;delete NET.offers[c.pid];const p=NET.players.find(x=>x.pid===c.pid);if(p)log(p.name+' choisit « '+PBY[o.id].n+' ».','good')}return}
   if(o.t==='evv'&&run&&run.camp&&NET.evb){const i=o.i|0;if(i>=0&&i<NET.evb.ch.length){NET.evv[c.pid]=i;evPaint()}return}
   if(o.t==='buy'&&run&&run.camp){campBuy(c,String(o.id));return}
   if(o.t==='vote'&&run&&run.camp){campCast(String(o.k),c.pid);return}
   if(o.t==='merc'&&G&&G.nations){const k=NET.pmap&&NET.pmap[c.pid];if(k!=null&&G.nations[k])G.nations[k].mercOff=!!o.off;return}
   if(o.t==='in'&&G&&G.cfg&&G.cfg.mp&&!G.over){const k=NET.pmap[c.pid];if(k==null||!G.nations[k]||!G.nations[k].alive&&G.phase==='play')return;mpRemote(c.pid,k,o)}}
-function mpLobbyState(){return{t:'lobby',code:NET.code,players:NET.players.map(p=>({pid:p.pid,name:p.name,col:p.col,em:p.em,sh:p.sh,clan:p.clan,host:!!p.host,ready:!!p.ready})),set:NET.set}}
+function mpLobbyState(){return{t:'lobby',code:NET.code,players:NET.players.map(p=>({pid:p.pid,name:p.name,col:p.col,em:p.em,sh:p.sh,clan:p.clan,role:p.role,host:!!p.host,ready:!!p.ready})),set:NET.set}}
 function mpLobbyPush(){if(NET.role!=='host')return;if(!NET.inGame)NET.players=NET.players.filter(p=>!p.away);const L=mpLobbyState();for(const c of NET.conns)c.send(Object.assign({you:c.pid},L));if($('#lob .pl'))mpLobbyPaint(L)}
 function mpLink(){return location.href.split('#')[0]+'#join='+NET.code}
 const MPSTY=['continent','mixte','iles','fjords','lacs','couronne','archipel','serpent','rune','ygg','fleuve','bifrost','vallees','littoral'];
@@ -4923,17 +4957,18 @@ function mpLobby(){const host=NET.role==='host',L=host?mpLobbyState():NET.lob||{
   const opt=(id,lbl,vals,cur)=>`<label>${lbl}<select id="${id}"${host?'':' disabled'}>${vals.map(([v,t])=>`<option value="${v}"${String(v)===String(cur)?' selected':''}>${esc(t)}</option>`).join('')}</select></label>`;
   const html=`<div id="lob">${host?`<div class="code">Code du salon : <b>${esc(NET.code)}</b></div><div class="code"><input type="text" id="mpl" readonly value="${esc(mpLink())}"><button id="mpcp">Copier le lien</button></div><p class="st">Envoyez ce lien à vos amis. Ils arrivent dans ce salon en l’ouvrant.</p>`:`<p class="st">Salon <b style="color:var(--amber)">${esc(L.code||'')}</b> · En attente du lancement par l’hôte…</p>`}
    <ul class="pl"></ul>
-   <div class="myclan"><span>Votre clan : <b id="mycl"></b></span><button id="mpclan">Changer de clan</button>${host?'':'<button id="mprdy" class="main">Je suis prêt</button>'}</div>
+   <div class="myclan"><span>Votre clan : <b id="mycl"></b></span><button id="mpclan">Changer de clan</button><label class="mprole">Rôle <select id="mprole">${Object.entries(ROLE).map(([k,r])=>`<option value="${k}"${k===myRole()?' selected':''}>${esc(r.n)}</option>`).join('')}</select></label>${host?'':'<button id="mprdy" class="main">Je suis prêt</button>'}</div>
    <div class="set">${opt('mps-mode','Mode',[['ffa','Chacun pour soi'],['coop','Alliés contre les clans'],['camp','Campagne roguelite en coopération'],['valh','Valhalla sans fin en coopération']],S.mode)}${opt('mps-style','Carte',MPSTY.map(k=>[k,STYLES[k]]),S.style)}${opt('mps-size','Taille',[['p','Petite'],['n','Normale'],['g','Grande']],S.size)}${opt('mps-ai','Clans bots',[2,3,4,5,6,8].map(v=>[v,v+' clans']),S.nAI)}${opt('mps-act','Difficulté',[[1,'Acte I (facile)'],[2,'Acte II'],[3,'Acte III (dur)']],S.act)}${CAMPM(S.mode)?'':opt('mps-mod','Modificateur',[['','Aucun'],...Object.entries(MODS).map(([k,v])=>[k,v.n])],S.mod||'')}</div>
-   <p class="st" id="mps-d"></p></div>`;
+   <p class="st" id="mps-d"></p><p class="st" id="mprd"></p></div>`;
   const btns=host?[{l:'Lancer la partie',main:1,f:mpStart},{l:'Fermer le salon',f:()=>{netLeave();toTitle()}}]:[{l:'Quitter le salon',f:()=>{netLeave();toTitle()}}];
   showModal('Salon de guerre',html,btns,c=>{const cp=c.querySelector('#mpcp');if(cp)cp.onclick=()=>{const i=c.querySelector('#mpl');i.select();(navigator.clipboard?navigator.clipboard.writeText(i.value):Promise.reject()).then(()=>{cp.textContent='Lien copié !'}).catch(()=>{document.execCommand&&document.execCommand('copy');cp.textContent='Lien copié !'})};
     if(host)for(const [id,k,num] of [['mps-mode','mode'],['mps-style','style'],['mps-size','size'],['mps-ai','nAI',1],['mps-act','act',1],['mps-mod','mod']]){const e=c.querySelector('#'+id);if(!e)continue;e.onchange=()=>{NET.set[k]=num?+e.value:e.value;mpLobbyPush();if(k==='mode')mpLobby();else mpSetDesc()}}
+    {const rs=c.querySelector('#mprole');if(rs)rs.onchange=()=>{PROF.role=rs.value;saveProf();if(host){const me=NET.players.find(p=>p.host);if(me)me.role=myRole();mpLobbyPush()}else if(NET.host)NET.host.send(Object.assign({t:'hello'},mpMe()));mpSetDesc()}}
     c.querySelector('#mpclan').onclick=()=>pickClan(k=>{if(host){const me=NET.players.find(p=>p.host);if(me)me.clan=k;mpLobbyPush()}else if(NET.host)NET.host.send(Object.assign({t:'hello'},mpMe()));mpLobby()},{title:'Clan pour cette partie',ok:'Choisir ce clan',cancel:mpLobby});
     {const rb=c.querySelector('#mprdy');if(rb){const me=()=>(NET.lob&&NET.lob.players||[]).find(p=>p.pid===NET.lob.you);const up=()=>{const r=me()&&me().ready;rb.textContent=r?'Je ne suis plus prêt':'Je suis prêt';rb.classList.toggle('main',!r)};up();rb.onclick=()=>{const r=!(me()&&me().ready);if(NET.host)NET.host.send({t:'rdy',v:r?1:0});rb.textContent='…'};rb._up=up}}
     mpLobbyPaint(L);mpSetDesc(S)})}
-function mpSetDesc(S){S=S||NET.set;const d=$('#mps-d');if(!d)return;d.textContent=S.mode==='valh'?'Des batailles enchaînées à plusieurs, de plus en plus dures, avec un marchand toutes les 3 vagues et un boss toutes les 8. La partie s’arrête quand la dernière bannière commune tombe.':S.mode==='camp'?'Toute la campagne roguelite à plusieurs : la carte des actes est partagée, chacun choisit ses propres passifs après chaque victoire, et les clans sont plus nombreux et plus forts selon le nombre de joueurs.':S.mode==='coop'?'Vous êtes alliés pour de bon : les clans bots, renforcés selon le nombre de joueurs, sont vos seuls ennemis.':'Tout le monde contre tout le monde, bots compris. Le dernier clan debout l’emporte.'}
-function mpLobbyPaint(L){const ul=$('#lob .pl');if(!ul)return;{const rb=$('#mprdy');if(rb&&rb._up)rb._up();if(NET.role==='host'){const g=L.players.filter(p=>!p.host),r=g.filter(p=>p.ready).length,b=[...document.querySelectorAll('#mcard .row button')].find(x=>/^Lancer la partie/.test(x.textContent));if(b)b.textContent=g.length?'Lancer la partie ('+r+'/'+g.length+' prêts)':'Lancer la partie'}}ul.innerHTML=L.players.map(p=>`<li><span class="sw" style="background:rgb(${p.col.map(v=>v|0)})"></span>${shieldSVG({col:p.col,em:p.em,shp:p.sh,player:true},22)}<b>${esc(p.name)}${p.pid===L.you&&!p.host?' (vous)':''}</b><small class="${p.host||p.ready?'rd':'nr'}">${p.host?'hôte':p.ready?'✔ prêt':'pas encore prêt'}</small>${CLAN[p.clan]?`<span class="cl" style="--cc:${CLAN[p.clan].col.join(',')}">${svgIcon(CLAN[p.clan].ic)}${esc(CLAN[p.clan].n)}</span>`:''}</li>`).join('');
+function mpSetDesc(S){S=S||NET.set;const d=$('#mps-d');if(!d)return;const rd=$('#mprd');if(rd)rd.textContent='Votre rôle de '+ROLE[myRole()].n+' : '+ROLE[myRole()].d+' Deux joueurs qui lancent leur pouvoir à moins de 5 s d’écart déclenchent un combo.';d.textContent=S.mode==='valh'?'Des batailles enchaînées à plusieurs, de plus en plus dures, avec un marchand toutes les 3 vagues et un boss toutes les 8. La partie s’arrête quand la dernière bannière commune tombe.':S.mode==='camp'?'Toute la campagne roguelite à plusieurs : la carte des actes est partagée, chacun choisit ses propres passifs après chaque victoire, et les clans sont plus nombreux et plus forts selon le nombre de joueurs.':S.mode==='coop'?'Vous êtes alliés pour de bon : les clans bots, renforcés selon le nombre de joueurs, sont vos seuls ennemis.':'Tout le monde contre tout le monde, bots compris. Le dernier clan debout l’emporte.'}
+function mpLobbyPaint(L){const ul=$('#lob .pl');if(!ul)return;{const rb=$('#mprdy');if(rb&&rb._up)rb._up();if(NET.role==='host'){const g=L.players.filter(p=>!p.host),r=g.filter(p=>p.ready).length,b=[...document.querySelectorAll('#mcard .row button')].find(x=>/^Lancer la partie/.test(x.textContent));if(b)b.textContent=g.length?'Lancer la partie ('+r+'/'+g.length+' prêts)':'Lancer la partie'}}ul.innerHTML=L.players.map(p=>`<li><span class="sw" style="background:rgb(${p.col.map(v=>v|0)})"></span>${shieldSVG({col:p.col,em:p.em,shp:p.sh,player:true},22)}<b>${esc(p.name)}${p.pid===L.you&&!p.host?' (vous)':''}</b><small class="${p.host||p.ready?'rd':'nr'}">${p.host?'hôte':p.ready?'✔ prêt':'pas encore prêt'}</small>${CLAN[p.clan]?`<span class="cl" style="--cc:${CLAN[p.clan].col.join(',')}">${svgIcon(CLAN[p.clan].ic)}${esc(CLAN[p.clan].n)}</span>`:''}${ROLE[p.role]?`<span class="cl" style="--cc:200,190,160">${svgIcon(ROLE[p.role].ic)}${esc(ROLE[p.role].n)}</span>`:''}</li>`).join('');
   {const e=$('#mycl');if(e)e.textContent=CLAN[myClan()].n}
   if(NET.role!=='host'){if(!!$('#mps-mod')!==!CAMPM(L.set.mode)){mpLobby();return}for(const [id,k] of [['mps-mode','mode'],['mps-style','style'],['mps-size','size'],['mps-ai','nAI'],['mps-act','act'],['mps-mod','mod']]){const e=$('#'+id);if(e)e.value=String(L.set[k]==null?'':L.set[k])}mpSetDesc(L.set)}}
 async function mpJoin(code){if(!/^[A-Z0-9]{6}$/.test(code)){mpMenu();setTimeout(()=>{const e=$('#mpe');if(e)e.textContent='Le code fait 6 caractères.'},50);return}
@@ -4970,9 +5005,9 @@ function mpStart(){if(NET.role!=='host')return;if(CAMPM(NET.set.mode)){campStart
   run=mpRun(NET.set.act);run.clan=myClan();mpLaunch(mpNode(NET.set))}
 function mpLaunch(node){NET.inGame=true;startLevel(node);const S=NET.set,hs=NET.players.length;
   if(node.mp==='coop'){const k=1+.14*(hs-1);G.cfg.aiGrowth*=k;G.cfg.aiMax*=k;for(const n of G.nations)if(!n.player&&!n.micro){n.m.growth*=k;n.m.maxT*=k;n.troops*=k}}
-  const P=G.nations[0];P.name=myName();P.pid='h';NET.pmap={h:0};
+  const P=G.nations[0];P.name=myName();P.pid='h';P.role=myRole();NET.pmap={h:0};
   const used=[P.col];const near=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2])<70;
-  for(const p of NET.players){if(p.host||p.away)continue;let col=p.col.slice();if(used.some(u=>near(u,col))){const alt=BCOL.map(x=>x.c).concat(PAL).find(c=>!used.some(u=>near(u,c))&&!G.nations.some(n=>!n.micro&&near(n.col,c)));if(alt)col=alt.slice()}used.push(col);const n=addNation({name:p.name,col,shp:p.sh,human:true,pid:p.pid});n.em=p.em;n.alive=true;n.troops=0;NET.pmap[p.pid]=n.id;
+  for(const p of NET.players){if(p.host||p.away)continue;let col=p.col.slice();if(used.some(u=>near(u,col))){const alt=BCOL.map(x=>x.c).concat(PAL).find(c=>!used.some(u=>near(u,c))&&!G.nations.some(n=>!n.micro&&near(n.col,c)));if(alt)col=alt.slice()}used.push(col);const n=addNation({name:p.name,col,shp:p.sh,human:true,pid:p.pid});n.em=p.em;n.role=ROLE[p.role]?p.role:'jarl';n.alive=true;n.troops=0;NET.pmap[p.pid]=n.id;
     mpApplyMods(n,run.mpPass&&run.mpPass[p.pid]||{},(run.mpClan&&run.mpClan[p.pid])||p.clan||'')}
   if(node.mp==='coop'){const hs2=G.nations.filter(n=>n.player||n.human);for(let i=0;i<hs2.length;i++)for(let j=i+1;j<hs2.length;j++)G.allies.push({a:hs2[i].id,b:hs2[j].id,until:1e12,perm:1})}
   G.titanT=1e9;stats();
@@ -5020,7 +5055,8 @@ function mpResume(c,p,o){const old=NET.conns.find(x=>x!==c&&x.pid===p.pid);if(ol
   else c.send({t:'camp',s:'map',txt:'La bataille est terminée. L’hôte va relancer une partie.',act:1,banners:0});
   if(back){log(p.name+' est de retour !','good');mpBroadcast({t:'log',x:p.name+' est de retour !',c:'good'})}
   mpAwayUI()}
-function mpBegin(){for(const n of G.nations){if(!n.human)continue;if(!n.tiles){for(let k=0;k<3000&&!n.tiles;k++){const i=ri(G.N);if(G.terrain[i]&&farFromOwners(i,5)&&G.isz[G.island[i]]>=60)withPlayer(n.id,null,()=>placePlayer(i))}}
+function mpBegin(){for(const n of G.nations)if((n.player||n.human)&&n.role){if(n.role==='jarl')n.m.maxT*=1.1;else if(n.role==='skald')n.m.gold*=1.15}
+  for(const n of G.nations){if(!n.human)continue;if(!n.tiles){for(let k=0;k<3000&&!n.tiles;k++){const i=ri(G.N);if(G.terrain[i]&&farFromOwners(i,5)&&G.isz[G.island[i]]>=60)withPlayer(n.id,null,()=>placePlayer(i))}}
   const hp=NET.players.find(p=>p.pid===n.pid),hh=hallBat()&&hp&&hp.hall||{};n.troops=900*((n.mods&&n.mods.startT)||1)*(1+.06*(hh.t||0));n.gold=100+50*(hh.g||0);n.wood=RSTART.w;n.stone=RSTART.s}}
 // exécute fn comme si la nation k était le joueur local (échange d'identifiants 0 <-> k)
 function swapIds(a,b){if(a===b)return;const f=v=>v===a?b:v===b?a:v,o=G.owner;for(let i=0;i<G.N;i++){const v=o[i];if(v===a)o[i]=b;else if(v===b)o[i]=a}
@@ -5037,9 +5073,10 @@ function withPlayer(k,pid,fn){if(k===0){fn();return}const sv={build:G.build,rati
   try{fn()}catch(e){console.error(e)}finally{swapIds(0,k);const H=G.nations[0],C=G.nations[k];H.player=true;H.human=false;C.player=false;C.human=true;Object.assign(G,sv)}
   document.querySelectorAll('#builds .bb').forEach(b=>b.classList.toggle('on',G.build===b.dataset.b))}
 function mpRemote(pid,k,o){withPlayer(k,pid,()=>{G.ratio=clamp(+o.r||.3,.05,1);G.build=(BLD[o.b]||ACTN[o.b])?o.b:null;
-  if(o.a==='act'&&o.i>=0&&o.i<G.N)act({shiftKey:!!o.s},o.i|0);else if(o.a==='atk')atkAction(String(o.k),+o.u);else if(o.a==='ship')spawnWarship(G.nations[0]);else if(o.a==='mv'&&o.i>=0&&o.i<G.N){const w=G.ships.find(u=>u.kind==='war'&&u.uid===o.u&&u.owner===0);if(w)orderShip(w,o.i|0)}
+  if(o.a==='act'&&o.i>=0&&o.i<G.N)act({shiftKey:!!o.s},o.i|0);else if(o.a==='atk')atkAction(String(o.k),+o.u);else if(o.a==='ship')spawnWarship(G.nations[0]);else if(o.a==='pw'&&POWER[o.k]&&POWER[o.k].role)castPower(o.k,clamp(o.i|0,0,G.N-1));else if(o.a==='mv'&&o.i>=0&&o.i<G.N){const w=G.ships.find(u=>u.kind==='war'&&u.uid===o.u&&u.owner===0);if(w)orderShip(w,o.i|0)}
   else if(['ally','break','gift','host','trib','peace','war'].includes(o.a)){const n=G.nations[o.n|0];if(!n||!n.alive||n.player||n.human)return;if(o.a==='ally'){if(canDeal(n))proposeAlliance(n)}else if(o.a==='break'){const al=allied(0,n.id);if(al&&!al.perm)breakAlliance(n)}else if(o.a==='host'){if(canDeal(n))hostageAlliance(n)}else if(o.a==='trib'){if(canDeal(n))demandTribute(n)}else if(o.a==='peace'){if(canDeal(n))buyPeace(n)}else if(o.a==='war')jointWar(n);else if(G.nations[0].gold>=100&&!n.boss&&!n.lord)giftGold(n)}else if(o.a==='go'){}})}
 function mpClientAct(e,t){
+  if(G.power&&POWER[G.power]&&POWER[G.power].role){const k=G.power;mpSend({t:'in',a:'pw',k,i:t});G.pcd[k]=G.time+POWER[k].cd;G.power=null;powerUI();cv.style.cursor='crosshair';return}
   if(G.phase==='play'&&!G.build){const W=G.W,x=t%W+.5,y=(t/W|0)+.5;
     if(G.selShip){mpSend({t:'in',a:'mv',u:G.selShip.uid,i:t});log('Ordre envoyé au drakkar.');G.selShip=null;return}
     if(!G.terrain[t]){let sel=null,bd=4;for(const u of G.ships)if(u.kind==='war'&&u.owner===0){const d=(u.x-x)**2+(u.y-y)**2;if(d<bd){bd=d;sel=u}}
@@ -5055,14 +5092,14 @@ function mpSnap(full){const o=G.owner,L=NET.lo;let of=null,od=null;if(full||!L){
     n:G.nations.map(n=>[Math.round(n.troops),Math.round(n.gold),Math.round(n.max),Math.round((n.rate||0)*10)/10,n.alive?1:0,n.frozen||0,n.metCd||0,Math.round(n.wood||0),Math.round(n.stone||0),Math.round(n.trust||0),n.askCd||0,n.traitT==null?-99:n.traitT]),
     a:G.attacks.filter(a=>!a.dead).map(a=>({att:a.att,tgt:a.tgt,troops:a.troops,fx:a.fx,fy:a.fy,uid:a.uid,island:a.island,t0:a.t0})),
     bo:G.boats,sh:G.ships,ca:G.caravans,me:G.meteors,b:G.bld,si:G.sites,mo:G.mobs.map(m=>Object.assign({},m,{lair:m.lair?G.lairs.indexOf(m.lair):-1})),la:G.lairs,
-    fx:G.fx.filter(f=>f.t>G.time-3),ev:G.ev||null,fo:G.foes||[],po:G.portals,bs:G.bossState,al:G.allies,co:G.coal?[...G.coal]:null,zp:G.zoneP,tr:G.traitor,zn:G.zone&&G.cfg.obj==='errant'?{x:G.zone.x,y:G.zone.y,r:G.zone.r,tot:G.zone.tot,mv:G.zoneMv}:0,ts:G.tres?[G.tres.me,G.tres.best,G.tres.goal]:0,cv:G.convoy||0,lt:G.loot||0,tl:G.trolls||0,se:G.serps||0,rv:G.ravens||0}}
+    fx:G.fx.filter(f=>f.t>G.time-3),ev:G.ev||null,fo:G.foes||[],po:G.portals,bs:G.bossState,al:G.allies,co:G.coal?[...G.coal]:null,zp:G.zoneP,tr:G.traitor,zn:G.zone&&G.cfg.obj==='errant'?{x:G.zone.x,y:G.zone.y,r:G.zone.r,tot:G.zone.tot,mv:G.zoneMv}:0,ts:G.tres?[G.tres.me,G.tres.best,G.tres.goal]:0,cv:G.convoy||0,lt:G.loot||0,tl:G.trolls||0,se:G.serps||0,rv:G.ravens||0,wl:(G.walls||[]).map(w=>[w.x,w.y,w.r,w.until])}}
 function mpView(I){juReset();NET.me=I.you;const k=I.you;NET.f=v=>v===0?k:v===k?0:v;const f=NET.f;run=mpRun(I.act);if(I.camp)run.camp=I.camp;run.map={boss:{b:I.bb}};run.passives=I.pass||{};run.clan=I.clan||'';run.banners=I.banners;
   const T={};for(const key in I.T)T[key]=unpackV(I.T[key]);const N=I.W*I.H;
   G=Object.assign({node:I.node,cfg:I.cfg,W:I.W,H:I.H,N,owner:new Int16Array(N).fill(-1),capO:new Int16Array(N).fill(-2),capT:new Float32Array(N).fill(-99),nations:[],attacks:[],boats:[],bld:[],bAt:new Map(),time:0,phase:'spawn',speed:1,paused:false,acc:0,
     ratio:G?G.ratio:.3,zone:I.zone,winter:false,nextWinter:50,mods:computeMods(),build:null,sw:0,statT:0,over:null,spawnReal:25,bossState:{},mobAvoid:-9,zoneP:0,hover:-1,logs:[],allies:[],traitor:-99,nextPact:1e12,nextOffer:1e12,offer:null,blocked:unpackV(I.blocked),lairs:[],mobs:[],lairKills:0,mobKills:0,ships:[],caravans:[],meteors:[],sites:[],portals:[],fx:[],scorch:new Float32Array(N),selShip:null,foes:[],mpClient:true,mobKind:I.mobKind,titanT:1e12},T);
   G.cfg.hasM=x=>G.cfg.mod===x||G.cfg.mod2===x;G.K=G.cfg.K||1;G.K2=G.K*G.K;G.curse=I.cu?unpackV(I.cu):null;G.tide=I.td?unpackV(I.td):null;
   I.ns.forEach((o,c)=>{const n=Object.assign({},o,{id:f(c),nb:new Map(),ai:{next:1e12,thresh:.5,ratio:.3,hate:1},player:f(c)===0,human:!!o.human||o.player});G.nations[f(c)]=n});
-  G.nations[0].human=false;
+  G.nations[0].human=false;G.pcd={};setTimeout(powerBuild,0);
   screen('sc-game');hideModal();resize();requestAnimationFrame(resize);setTimeout(resize,50);
   $('#spawnbar').classList.remove('hidden');$('#b-start').disabled=true;$('#b-start').classList.add('hidden');$('#sp-t').textContent='Cliquez sur une terre libre pour choisir votre point de départ. L’hôte lance la bataille.';
   G.kc=-1;G.kbd=false;$('#tip').classList.add('hidden');$('#log').innerHTML='';$('#atk').replaceChildren();$('#ctx').classList.add('hidden');$('#offer').classList.add('hidden');$('#h-pass').innerHTML=Object.entries(run.passives).map(([id,k])=>PBY[id]?`<span style="border-left-color:${RAR[PBY[id].r].col}">${esc(PBY[id].n)}${k>1?' ×'+k:''}</span>`:'').join('');if(G.cfg.boss){const bb=$('#bossbanner');bb.innerHTML=`<h2>${esc(curBoss().n)}</h2><p>${esc(curBoss().d)}</p>`;bb.classList.remove('hidden');bb.style.opacity=1;setTimeout(()=>{bb.style.opacity=0},4000)}
@@ -5080,7 +5117,7 @@ function mpApply(S){const f=NET.f,o=G.owner;
   G.boats=S.bo.map(b=>Object.assign(b,{owner:f(b.owner),tgt:f(b.tgt)}));G.ships=S.sh.map(u=>Object.assign(u,{owner:f(u.owner),dest:u.dest!=null?f(u.dest):u.dest}));if(G.selShip)G.selShip=G.ships.find(u=>u.uid===G.selShip.uid)||null;
   G.caravans=S.ca.map(u=>Object.assign(u,{owner:f(u.owner),dest:u.dest!=null?f(u.dest):u.dest}));G.meteors=S.me.map(m=>Object.assign(m,{owner:f(m.owner)}));
   G.bld=S.b;G.bAt=new Map(G.bld.map(b=>[b.t,b]));G.sites=S.si.map(x=>Object.assign(x,{o:f(x.o)}));G.lairs=S.la;G.mobs=S.mo.map(m=>Object.assign(m,{tgt:f(m.tgt),lair:m.lair>=0?G.lairs[m.lair]:null}));
-  G.fx=S.fx;G.ev=S.ev;G.foes=(S.fo||[]).map(x=>Object.assign(x,{o:f(x.o)}));G.portals=(S.po||[]).map(x=>Object.assign(x,{o:f(x.o)}));G.bossState=S.bs||{};G.allies=S.al.map(x=>Object.assign(x,{a:f(x.a),b:f(x.b)}));G.coal=S.co?new Set(S.co.map(f)):null;
+  G.walls=(S.wl||[]).map(a=>({x:a[0],y:a[1],r:a[2],until:a[3],team:[]}));G.fx=S.fx;G.ev=S.ev;G.foes=(S.fo||[]).map(x=>Object.assign(x,{o:f(x.o)}));G.portals=(S.po||[]).map(x=>Object.assign(x,{o:f(x.o)}));G.bossState=S.bs||{};G.allies=S.al.map(x=>Object.assign(x,{a:f(x.a),b:f(x.b)}));G.coal=S.co?new Set(S.co.map(f)):null;
   if(was==='spawn'&&G.phase==='play'){$('#spawnbar').classList.add('hidden');log('La bataille commence !','good');sfx('horn')}
   stats()}
 // --- fin de partie
