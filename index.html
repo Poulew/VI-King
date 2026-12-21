@@ -701,6 +701,8 @@ button.on{color:var(--amber)!important;box-shadow:inset 0 0 12px rgba(240,168,48
 .qst h3{font-size:1rem;margin:.6em 0 .3em;color:var(--gold)}.qst ul{list-style:none;margin:0;padding:0}.qst li{display:flex;gap:.6em;align-items:baseline;padding:.3em .5em;border-bottom:1px solid var(--line)}.qst li span{flex:1}.qst li small{color:var(--mut)}.qst li.ok{opacity:.65}.qst li.ok b{color:#9fe0a0}
 .chron{margin:.6em 0;border:1px solid var(--line);padding:.4em .8em;background:rgba(0,0,0,.2)}.chron summary{cursor:pointer;color:var(--gold);font-family:'Averia Serif Libre',Georgia,serif}.chron ol{list-style:none;margin:.4em 0;padding:0;max-height:30vh;overflow:auto}.chron li{display:flex;gap:.7em;padding:.2em 0}.chron li em{flex:0 0 5.5em;color:var(--mut);font-style:normal}.chron img.chimg{display:block;max-width:240px;margin:.5em 0;border:1px solid var(--line)}.chron .crow{display:flex;gap:8px;flex-wrap:wrap;margin:.4em 0}
 #m-code{margin-left:auto;margin-right:8px}
+#pingm{position:fixed;right:12px;top:120px;z-index:40;display:flex;flex-direction:column;gap:6px;padding:10px;background:rgba(24,17,12,.96);border:1px solid var(--line);max-width:260px}#pingm[hidden]{display:none}#pingm button{display:flex;gap:8px;align-items:center;border-left:4px solid rgb(var(--pc))}#pingm small{color:var(--mut)}
+#specbar{position:fixed;left:50%;top:86px;transform:translateX(-50%);z-index:30;padding:6px 14px;background:rgba(24,17,12,.92);border:1px solid var(--gold);color:var(--cream2)}#specbar[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -776,12 +778,13 @@ button.on{color:var(--amber)!important;box-shadow:inset 0 0 12px rgba(240,168,48
     <div id="h-obj"></div>
     <div class="ctrls">
       <button id="b-pause" title="Pause (Espace)" aria-label="Pause"></button>
-      <button id="b-routes" data-ic="route" title="Afficher toutes les routes marchandes et voies maritimes (V)">Routes</button><button class="b-snd" title="Effets sonores">Son</button><button class="b-mus" title="Musique">Musique</button>
+      <button id="b-ping" data-ic="target" hidden title="Signal pour vos alliés : Attaquez ici, À l’aide, Regardez (S, ou Alt + clic)" onclick="pingMenu()">Signal</button><button id="b-routes" data-ic="route" title="Afficher toutes les routes marchandes et voies maritimes (V)">Routes</button><button class="b-snd" title="Effets sonores">Son</button><button class="b-mus" title="Musique">Musique</button>
       <button class="b-log" data-ic="info" title="Journal de bataille (L)" aria-label="Journal de bataille"></button><button class="b-help" data-ic="help" title="Aide et commandes (?)" aria-label="Aide et commandes"></button><button class="b-opt" data-ic="gear" title="Options" aria-label="Options"></button>
       <button data-sp="0.5" title="Vitesse lente" aria-label="Vitesse lente" aria-pressed="false">×½</button><button data-sp="1" class="on" aria-label="Vitesse normale" aria-pressed="true">×1</button><button data-sp="2" aria-label="Vitesse double" aria-pressed="false">×2</button><button data-sp="3" aria-label="Vitesse triple" aria-pressed="false">×3</button>
     </div>
   </div>
   <div id="board"></div>
+  <div id="pingm" hidden role="menu" aria-label="Signaux"></div><div id="specbar" hidden role="status"><b>Mode spectateur</b> · vous regardez la bataille de l’hôte et jouerez la prochaine</div>
   <div id="selbar" hidden role="status"><b>Drakkar sélectionné</b> · cliquez sur une côte ennemie ou sur la mer <button type="button" id="selbar-x">Annuler (Échap)</button></div>
   <div id="atk" role="region" aria-label="Combats en cours"></div>
   <div id="log" role="log" aria-live="polite" aria-label="Journal des événements" title="Cliquez (ou touche L) pour l’historique complet"></div>
@@ -1807,6 +1810,8 @@ function weekKey(){const d=new Date(),t=new Date(Date.UTC(d.getFullYear(),d.getM
 function weeklyCfg(){const k=weekKey();let h=2166136261;for(const ch of 'w'+k)h=Math.imul(h^ch.charCodeAt(0),16777619);h>>>=0;const mk=Object.keys(MODS),rk=Object.keys(WRULES),r1=rk[(h>>>4)%rk.length];let r2=rk[(h>>>12)%rk.length];if(r2===r1)r2=rk[(rk.indexOf(r1)+1)%rk.length];
   return{p:k,seed:(h^0x5bd1e995)|0,clan:CLANS[(h>>>2)%CLANS.length].k,mod:mk[(h>>>8)%mk.length],r:[r1,r2]}}
 const LBM={week:'Défi de la semaine',day:'Saga du jour',valh:'Valhalla'};
+function valhCoopTxt(w,team){const rec=w>(PROF.valhC||0);if(rec){PROF.valhC=w;saveProf()}const n=team.length;
+  return `<p><b style="color:var(--gold)">Valhalla en coop : ${w} vague${w>1?'s':''} gagnée${w>1?'s':''} à ${n}</b>${rec?' : nouveau record d’équipe !':' (record : '+PROF.valhC+')'}</p>`+lbAfter('valh','coop',w,{n,team})}
 async function lbSubmit(mode,period,score,detail){if(!cloudOn())return'off';if(!AUTH)return'login';
   try{await sb('/rest/v1/rpc/submit_score',{m:'POST',auth:1,b:{p_mode:mode,p_period:String(period),p_pseudo:String(AUTH.name||myName()).slice(0,18),p_score:Math.max(0,score|0),p_detail:detail||{}}});return'ok'}
   catch(e){console.warn('Classement :',e.message);return e.net?'net':e.status===404?'missing':'err'}}
@@ -1815,12 +1820,12 @@ function lbAfter(mode,period,score,detail){const id='lbs'+Math.random().toString
     e.innerHTML=st==='ok'?'Score inscrit au classement en ligne. <button type="button" class="lnk">Voir le classement</button>':st==='login'?'Connectez-vous (bouton Compte de l’écran titre) pour inscrire vos scores au classement en ligne.':st==='missing'?'Le classement en ligne n’est pas encore activé sur le serveur.':st==='off'?'':'Classement en ligne injoignable pour le moment.';
     const b=e.querySelector('button');if(b)b.onclick=()=>lbShow(mode,period,toTitle)},50);
   return `<p class="st" id="${id}"><small>Envoi au classement en ligne…</small></p>`}
-async function lbTop(mode,period){return sb('/rest/v1/scores?select=pseudo,score&mode=eq.'+mode+'&period=eq.'+encodeURIComponent(period)+'&order=score.desc&limit=10')}
-function lbShow(mode,period,back){showModal('Classement — '+LBM[mode],`<p class="st">${mode==='valh'?'Vagues gagnées, tous temps confondus.':mode==='week'?'Semaine '+esc(period)+'.':'Journée du '+esc(period)+'.'}</p><div id="lbx"><p class="st">Chargement…</p></div>`,[{l:'Retour',f:back||toTitle}],c=>{const box=c.querySelector('#lbx');
-  lbTop(mode,period).then(rows=>{box.innerHTML=rows&&rows.length?`<ol class="lb">${rows.map(r=>`<li${AUTH&&r.pseudo===AUTH.name?' class="me"':''}><b>${esc(r.pseudo)}</b><span>${fmt(r.score)}</span></li>`).join('')}</ol>`:'<p class="st">Aucun score pour le moment. Soyez le premier !</p>'})
+async function lbTop(mode,period){return sb('/rest/v1/scores?select=pseudo,score,detail&mode=eq.'+mode+'&period=eq.'+encodeURIComponent(period)+'&order=score.desc&limit=10')}
+function lbShow(mode,period,back){showModal('Classement — '+LBM[mode]+(period==='coop'?' en coop':''),`<p class="st">${mode==='valh'?(period==='coop'?'Vagues gagnées en équipe, tous temps confondus. Chaque joueur connecté inscrit le score de son équipe.':'Vagues gagnées, tous temps confondus.'):mode==='week'?'Semaine '+esc(period)+'.':'Journée du '+esc(period)+'.'}</p><div id="lbx"><p class="st">Chargement…</p></div>`,[{l:'Retour',f:back||toTitle}],c=>{const box=c.querySelector('#lbx');
+  lbTop(mode,period).then(rows=>{box.innerHTML=rows&&rows.length?`<ol class="lb">${rows.map(r=>`<li${AUTH&&r.pseudo===AUTH.name?' class="me"':''}><b>${esc(r.pseudo)}${period==='coop'&&r.detail&&Array.isArray(r.detail.team)?` <small>avec ${esc(r.detail.team.filter(x=>x!==r.pseudo).slice(0,7).join(', '))}</small>`:''}</b><span>${fmt(r.score)}</span></li>`).join('')}</ol>`:'<p class="st">Aucun score pour le moment. Soyez le premier !</p>'})
   .catch(e=>{box.innerHTML='<p class="st">'+(e.status===404?'Le classement en ligne n’est pas encore activé sur le serveur.':e.net?'Classement injoignable : vérifiez votre connexion.':'Classement indisponible pour le moment.')+'</p>'})
   .then(()=>{if(!AUTH)box.insertAdjacentHTML('beforeend','<p class="st"><small>Connectez-vous (bouton Compte de l’écran titre) pour y inscrire vos scores.</small></p>')})})}
-function lbPick(back){const W=weeklyCfg(),D=dailyCfg();showModal('Classements en ligne','<p>Quel classement ?</p>',[{l:'Défi de la semaine',main:1,f:()=>lbShow('week',W.p,()=>lbPick(back))},{l:'Saga du jour',f:()=>lbShow('day',D.d,()=>lbPick(back))},{l:'Valhalla',f:()=>lbShow('valh','all',()=>lbPick(back))},{l:'Retour',f:back||toTitle}])}
+function lbPick(back){const W=weeklyCfg(),D=dailyCfg();showModal('Classements en ligne','<p>Quel classement ?</p>',[{l:'Défi de la semaine',main:1,f:()=>lbShow('week',W.p,()=>lbPick(back))},{l:'Saga du jour',f:()=>lbShow('day',D.d,()=>lbPick(back))},{l:'Valhalla',f:()=>lbShow('valh','all',()=>lbPick(back))},{l:'Valhalla en coop',f:()=>lbShow('valh','coop',()=>lbPick(back))},{l:'Retour',f:back||toTitle}])}
 function dayKey(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function dailyCfg(){const k=dayKey();let h=2166136261;for(const ch of k)h=Math.imul(h^ch.charCodeAt(0),16777619);h>>>=0;const mk=Object.keys(MODS);return{d:k,seed:h|0,clan:CLANS[h%CLANS.length].k,mod:mk[(h>>>8)%mk.length]}}
 function runScore(r,won){const mn=(Date.now()-(r.t0||Date.now()))/60000;return Math.max(0,Math.round(Math.max(0,r.glory-(r.g0||0))+50*r.wins+(won?200:0)-2*Math.max(0,mn-25)))}
@@ -4345,6 +4350,7 @@ function drawRoutes(){
     const e=u.path[u.path.length-1];ctx.lineTo(X(e%W+.5),Y((e/W|0)+.5));ctx.stroke();
     if(mine){ctx.setLineDash([]);ctx.fillStyle=ctx.strokeStyle;ctx.beginPath();ctx.arc(X(e%W+.5),Y((e/W|0)+.5),3,0,7);ctx.fill()}}
   // zones de patrouille des drakkars de guerre
+  pingDraw(X,Y,S);
   if(G.walls)for(const w of G.walls){if(w.until<=G.time)continue;ctx.setLineDash([]);ctx.lineWidth=2.2;ctx.strokeStyle='rgba(225,225,235,.75)';ctx.fillStyle='rgba(225,225,235,.1)';ctx.beginPath();ctx.arc(X(w.x),Y(w.y),w.r*S,0,7);ctx.fill();ctx.stroke();
     ctx.setLineDash([3,6]);ctx.beginPath();ctx.arc(X(w.x),Y(w.y),w.r*S-4,0,7);ctx.stroke()}
   if(G.mpClient&&(G.navCD=(G.navCD||0)-1)<=0){G.navCD=15;navCalc(false)}
@@ -4469,7 +4475,7 @@ function bossBar(){const bb=$('#bossbar');if(!G.cfg.boss||G.phase!=='play'||G.ov
   const nm=curBoss().n.split(',')[0];if(bb.querySelector('b').textContent!==nm)bb.querySelector('b').textContent=nm;
   const w=(f*100).toFixed(1)+'%';const i=bb.querySelector('i');if(i.style.width!==w){if(parseFloat(i.style.width)-f*100>2&&!RM){bb.classList.remove('hit');void bb.offsetWidth;bb.classList.add('hit')}i.style.width=w}
   bb.querySelector('span').textContent='Phase '+ROMAN[(S.phase||1)-1]+' · '+fmt(tl)+' cases · '+fmt(bs.reduce((a,n)=>a+n.troops,0))+' troupes'+(G.portals.length?' · '+G.portals.length+' portail'+(G.portals.length>1?'s':''):'')}
-function hud(){
+function hud(){{const bp=$('#b-ping'),on=!!(G.cfg&&G.cfg.mp);if(bp&&bp.hidden===on){bp.hidden=!on;if(!on)$('#pingm').hidden=true}const sb=$('#specbar'),sp=!!(G.spec&&!G.over);if(sb&&sb.hidden===sp)sb.hidden=!sp}
   tipCheck();bossBar();if(!G.frDone&&G.phase==='play'&&G.time>=G.cfg.truce){G.frDone=1;if(!G.mods.noAlly)for(const n of G.nations)if(n.friend&&n.alive&&!allied(0,n.id)){sign(0,n.id,90);log(n.name+' se souvient de votre amitié et s’allie à vous pour 90 s.','good')}}{const sb=$('#selbar'),v=!!(G.selShip&&G.phase==='play'&&!G.over);if(sb.hidden===v)sb.hidden=!v}
   if((cvT-=1)<=0){cvT=10;const P=G.nations[0];const foes=G.nations.filter(n=>!n.player&&n.alive&&!n.micro).length;
     cv.setAttribute('aria-label','Carte de bataille. Vous tenez '+(P.tiles/G.land*100).toFixed(0)+' % des terres avec '+fmt(P.troops)+' troupes et '+fmt(P.gold)+' or. '+foes+' rivaux en vie.')}
@@ -4766,6 +4772,7 @@ cv.addEventListener('pointerdown',e=>{
   if(PTR.size===2){const[a,b]=[...PTR.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y)||1,x:(a.x+b.x)/2,y:(a.y+b.y)/2};if(press){clearTimeout(press.timer);press=null}drag=null;return}
   if(e.button===1){e.preventDefault();drag={x:e.clientX,y:e.clientY,moved:true,mid:true};return}
   if(G.over)return;const t=tileAt(e);
+  if(G.cfg.mp&&t>=0&&(e.altKey||G.pingMode)){e.preventDefault();pingSend(t,G.pingMode||G.pingK);G.pingMode=null;cv.style.cursor='';return}
   // carte zoomée : on attend de savoir si c'est un clic ou un glissé
   if(VZ.z>1||e.pointerType==='touch'){drag={x:e.clientX,y:e.clientY,moved:false,t,pt:e.pointerType,e0:{shiftKey:e.shiftKey}};
     if(t>=0&&e.pointerType==='touch'&&G.phase==='play'&&!G.build&&G.owner[t]>0)press={t,x:e.clientX,y:e.clientY,timer:setTimeout(()=>{if(press&&drag&&!drag.moved){openCtx(press.t,press.x,press.y);press=null;drag=null}},450)};
@@ -4856,6 +4863,7 @@ addEventListener('keydown',e=>{
   if(e.code==='Space'){if(ae&&ae.tagName==='BUTTON'&&!onMap)return;e.preventDefault();$('#b-pause').click()}
   else if([...Object.entries(BLD),...Object.entries(ACTN)].some(([k,b])=>{if(e.key.toUpperCase()===b.key){setBuild(k);return true}return false})){}
   else if(G.phase==='play'&&POWKEY[e.key.toUpperCase()]&&hasPower(POWKEY[e.key.toUpperCase()])){const pk=POWKEY[e.key.toUpperCase()];setPower(pk==='role'?ROLE[G.nations[0].role].pw:pk)}
+  else if((e.key==='s'||e.key==='S')&&G.cfg.mp){const t=G.kc>=0&&G.kbd?G.kc:G.hover;if(t>=0)pingSend(t,G.pingK);else sr('Placez le curseur sur la carte.')}
   else if(e.key==='v'||e.key==='V'){$('#b-routes').click()}
   else if(e.key==='l'||e.key==='L'){showLog()}
   else if(e.key==='Escape'){if(G.power){G.power=null;powerUI();cv.style.cursor='crosshair'}if(G.build)setBuild(G.build);G.selShip=null;$('#ctx').classList.add('hidden')}
@@ -4955,9 +4963,27 @@ async function netJoin(code){
   await loadPeer();return await new Promise((res,rej)=>{const pr=new Peer();NET.peer=pr;let done=false;const to=setTimeout(()=>{if(!done)rej(new Error('Aucun salon ne répond à ce code.'))},12000);
     pr.on('error',e=>{if(!done){done=true;clearTimeout(to);rej(new Error(e.type==='peer-unavailable'?'Aucun salon ne répond à ce code.':'Erreur réseau : '+(e.type||e.message)))}});
     pr.on('open',()=>{const dc=pr.connect(NETPRE+code,{reliable:true});dc.on('open',()=>{done=true;clearTimeout(to);const c=wrapConn(s=>dc.send(s),()=>dc.close());dc.on('data',d=>c.recv(typeof d==='string'?d:String(d)));dc.on('close',()=>{if(!c.closed){c.closed=true;c.onclose&&c.onclose()}});addEventListener('pagehide',()=>{try{dc.close()}catch(e){}});res(c)})})})}
+const PINGK={atk:{n:'Attaquez ici',c:'255,106,74',ic:'swords'},def:{n:'À l’aide !',c:'95,200,255',ic:'shield'},look:{n:'Regardez ici',c:'255,200,87',ic:'eye'}};
+function pingSend(t,k){if(!G||!G.cfg||!G.cfg.mp||t<0||t>=G.N)return;k=PINGK[k]?k:(G.pingK||'atk');const now=performance.now();if(now-(G.pingAt||0)<900)return;G.pingAt=now;
+  if(NET.role==='host')pingAdd('h',t,k);else mpSend({t:'ping',i:t,k})}
+function pingAdd(pid,t,k){const p=NET.players.find(x=>x.pid===pid),o={t:'ping',i:t,k:PINGK[k]?k:'atk',pid,name:p?p.name:'Un allié',col:p&&p.col||[230,220,200]};mpBroadcast(o);pingShow(o)}
+function pingShow(o){if(!G||!G.N)return;const i=o.i|0;if(i<0||i>=G.N)return;const now=performance.now(),k=PINGK[o.k]?o.k:'atk';
+  G.pings=(G.pings||[]).filter(q=>q.until>now);const mine=G.pings.filter(q=>q.pid===o.pid);if(mine.length>=3)G.pings.splice(G.pings.indexOf(mine[0]),1);
+  const col=Array.isArray(o.col)?o.col.slice(0,3).map(v=>clamp(+v||0,0,255)|0):[230,220,200];
+  G.pings.push({x:i%G.W+.5,y:(i/G.W|0)+.5,k,pid:o.pid,name:String(o.name||'').slice(0,18),col,at:now,until:now+7000});
+  const sv=G.logTo;G.logTo=null;log(String(o.name||'Un allié').slice(0,18)+' : '+PINGK[k].n,'');G.logTo=sv;sfx('ui')}
+function pingDraw(X,Y,S){if(!G.pings||!G.pings.length)return;const now=performance.now();G.pings=G.pings.filter(q=>q.until>now);
+  for(const q of G.pings){const a=now-q.at,fade=Math.min(1,(q.until-now)/1200),K=PINGK[q.k],x=X(q.x),y=Y(q.y),base=Math.max(10,S*1.6);
+    ctx.save();ctx.globalAlpha=fade;ctx.setLineDash([]);
+    for(let r=0;r<2;r++){const ph=((a/1000)+r*.5)%1;ctx.strokeStyle=`rgba(${K.c},${(1-ph)*.9})`;ctx.lineWidth=3;ctx.beginPath();ctx.arc(x,y,base+ph*base*2.2,0,7);ctx.stroke()}
+    ctx.fillStyle=`rgba(${q.col.join(',')},.95)`;ctx.strokeStyle='rgba(20,14,10,.9)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-base*.7,y-base*1.6);ctx.arc(x,y-base*1.9,base*.75,Math.PI*.8,Math.PI*.2);ctx.closePath();ctx.fill();ctx.stroke();
+    ctx.fillStyle=`rgb(${K.c})`;ctx.beginPath();ctx.arc(x,y-base*1.9,base*.38,0,7);ctx.fill();
+    ctx.font="bold 13px 'Averia Serif Libre',Georgia,serif";ctx.textAlign='center';ctx.lineWidth=3.5;ctx.strokeStyle='rgba(15,10,8,.9)';const lb=q.name+' · '+K.n;ctx.strokeText(lb,x,y-base*2.9);ctx.fillStyle='#fff3d6';ctx.fillText(lb,x,y-base*2.9);ctx.restore()}}
+function pingMenu(){const m=$('#pingm');if(!m)return;if(!m.hidden){m.hidden=true;return}m.innerHTML=Object.entries(PINGK).map(([k,v])=>`<button type="button" data-k="${k}" style="--pc:${v.c}">${svgIcon(v.ic)}${v.n}</button>`).join('')+'<small>Puis cliquez sur la carte. Raccourcis : Alt + clic, ou touche S sur le curseur.</small>';m.hidden=false;
+  m.querySelectorAll('button').forEach(b=>b.onclick=()=>{G.pingK=b.dataset.k;G.pingMode=b.dataset.k;m.hidden=true;cv.style.cursor='crosshair';sr('Cliquez sur la carte pour placer le signal.')})}
 function mpBroadcast(o){if(NET.role!=='host')return;for(const c of NET.conns)c.send(o)}
 function mpSendTo(pid,o){const c=NET.conns.find(x=>x.pid===pid);if(c)c.send(o)}
-function mpSend(o){if(NET.host)NET.host.send(o)}
+function mpSend(o){if(o&&o.t==='in'&&G&&G.spec)return;if(NET.host)NET.host.send(o)}
 function netLeave(){try{for(const c of NET.conns)c.close();NET.host&&NET.host.close()}catch(e){}try{NET.peer&&NET.peer.destroy()}catch(e){}try{NET.bc&&NET.bc.close()}catch(e){}
   Object.assign(NET,{role:null,code:null,conns:[],players:[],host:null,peer:null,bc:null,pmap:{},lo:null,ls:null,cIn:0,inGame:false});awayOvHide();if(run&&run.mp)run=null}
 // --- typed arrays <-> base64
@@ -5012,6 +5038,7 @@ function mpErr(e){showModal('Connexion impossible',`<div id="lob"><p class="err"
 function mpOnConn(c){c.pid='p'+(++NET.uid);NET.conns.push(c);
   c.onmsg=o=>mpHostMsg(c,o);
   c.onclose=()=>{NET.conns=NET.conns.filter(x=>x!==c);const p=NET.players.find(x=>x.pid===c.pid);if(!p||NET.conns.some(x=>x.pid===c.pid))return;
+    if(p.spec&&NET.inGame){NET.players=NET.players.filter(x=>x!==p);log(p.name+' ne regarde plus la partie.');return}
     if(NET.inGame&&p.tok){p.away=true;mpAway(p);return}
     NET.players=NET.players.filter(x=>x.pid!==c.pid);
     if(G&&G.cfg&&G.cfg.mp&&NET.pmap[c.pid]!=null){const n=G.nations[NET.pmap[c.pid]];if(n){n.human=false;n.ai.next=G.time+1;log((p?p.name:'Un joueur')+' a quitté la partie : un chef de clan prend sa place.','bad')}}
@@ -5020,14 +5047,17 @@ function mpHostMsg(c,o){
   if(o.t==='rdy'){const p=NET.players.find(x=>x.pid===c.pid);if(p&&!NET.inGame){p.ready=!!o.v;mpLobbyPush()}return}
   if(o.t==='hello'){let p=NET.players.find(x=>x.pid===c.pid);let tok=String(o.tok||'').slice(0,40);
     if(!p&&tok){const q=NET.players.find(x=>!x.host&&x.tok===tok);if(q){if(NET.inGame||q.away){mpResume(c,q,o);return}tok=(tok.slice(0,30)+'-'+c.pid).slice(0,40);c.send({t:'tok',tok})}}
-    if(!p){if(NET.players.length>=8||NET.inGame){c.send({t:'full',why:NET.inGame?'La partie a déjà commencé.':'Le salon est plein (8 joueurs).'});setTimeout(()=>c.close(),300);return}p={pid:c.pid};NET.players.push(p)}
-    Object.assign(p,{name:String(o.name||'Viking').slice(0,18),col:Array.isArray(o.col)?o.col.slice(0,3).map(v=>clamp(+v||0,0,255)):[200,200,200],em:ICON[o.em]?o.em:'flag',sh:BSHP.some(x=>x.k===o.sh)?o.sh:'heater',clan:CLAN[o.clan]?o.clan:CLANS[0].k,tok,role:ROLE[o.role]?o.role:'jarl',hall:{t:clamp((o.hall&&o.hall.t)|0,0,3),g:clamp((o.hall&&o.hall.g)|0,0,3)}});mpLobbyPush();return}
+    const fresh=!p;if(!p){if(NET.players.length>=8){c.send({t:'full',why:'Le salon est plein (8 joueurs).'});setTimeout(()=>c.close(),300);return}p={pid:c.pid};NET.players.push(p)}
+    Object.assign(p,{name:String(o.name||'Viking').slice(0,18),col:Array.isArray(o.col)?o.col.slice(0,3).map(v=>clamp(+v||0,0,255)):[200,200,200],em:ICON[o.em]?o.em:'flag',sh:BSHP.some(x=>x.k===o.sh)?o.sh:'heater',clan:CLAN[o.clan]?o.clan:CLANS[0].k,tok,role:ROLE[o.role]?o.role:'jarl',hall:{t:clamp((o.hall&&o.hall.t)|0,0,3),g:clamp((o.hall&&o.hall.g)|0,0,3)}});if(fresh&&NET.inGame){specJoin(c,p);return}mpLobbyPush();return}
   if(o.t==='pick'&&run&&run.camp){const off=(NET.offers||{})[c.pid];if(off&&off.includes(o.id)){run.mpPass[c.pid]=run.mpPass[c.pid]||{};run.mpPass[c.pid][o.id]=(run.mpPass[c.pid][o.id]||0)+1;delete NET.offers[c.pid];const p=NET.players.find(x=>x.pid===c.pid);if(p)log(p.name+' choisit « '+PBY[o.id].n+' ».','good')}return}
   if(o.t==='evv'&&run&&run.camp&&NET.evb){const i=o.i|0;if(i>=0&&i<NET.evb.ch.length){NET.evv[c.pid]=i;evPaint()}return}
   if(o.t==='buy'&&run&&run.camp){campBuy(c,String(o.id));return}
   if(o.t==='vote'&&run&&run.camp){campCast(String(o.k),c.pid);return}
   if(o.t==='merc'&&G&&G.nations){const k=NET.pmap&&NET.pmap[c.pid];if(k!=null&&G.nations[k])G.nations[k].mercOff=!!o.off;return}
+  if(o.t==='ping'&&G&&G.cfg&&G.cfg.mp&&!G.over){const i=o.i|0,now=performance.now();if(i<0||i>=G.N||now-(c.pingAt||0)<800)return;c.pingAt=now;pingAdd(c.pid,i,String(o.k));return}
   if(o.t==='in'&&G&&G.cfg&&G.cfg.mp&&!G.over){const k=NET.pmap[c.pid];if(k==null||!G.nations[k]||!G.nations[k].alive&&G.phase==='play')return;mpRemote(c.pid,k,o)}}
+function specJoin(c,p){if(mpBattleOn()){p.spec=1;c.spec=1;mpInitTo(c,null,0,1);NET.kf=0;const t=p.name+' rejoint la partie en spectateur : il jouera la prochaine bataille.';log(t,'good');mpBroadcast({t:'log',x:t,c:'good'})}
+  else{mpResume(c,p,{});const t=p.name+' rejoint la partie : il sera de la prochaine bataille.';log(t,'good');mpBroadcast({t:'log',x:t,c:'good'})}}
 function mpLobbyState(){return{t:'lobby',code:NET.code,players:NET.players.map(p=>({pid:p.pid,name:p.name,col:p.col,em:p.em,sh:p.sh,clan:p.clan,role:p.role,host:!!p.host,ready:!!p.ready})),set:NET.set}}
 function mpLobbyPush(){if(NET.role!=='host')return;if(!NET.inGame)NET.players=NET.players.filter(p=>!p.away);const L=mpLobbyState();for(const c of NET.conns)c.send(Object.assign({you:c.pid},L));if($('#lob .pl'))mpLobbyPaint(L)}
 function mpLink(){return location.href.split('#')[0]+'#join='+NET.code}
@@ -5069,6 +5099,7 @@ function mpClientMsg(o){
   if(o.t==='tok'){mpTok(String(o.tok));return}
   if(o.t==='fx'&&G&&G.mpClient){const a=o.a||[];if(o.f==='loot'){lootFx(+a[0],+a[1],String(a[2]),!!a[3]);sfx(a[3]?'victory':'coin')}else if(o.f==='toast')lootToast(String(a[0]),String(a[1]),(a[2]||[]).map(String),String(a[3]));return}
   if(o.t==='s'){if(G&&G.mpClient)mpApply(o);return}
+  if(o.t==='ping'){if(G&&G.mpClient)pingShow(o);return}
   if(o.t==='log'){if(G)log(o.x,o.c);return}
   if(o.t==='bn'){if(G)banner(o.a,o.b,o.tn);return}
   if(o.t==='end'){if(G&&G.mpClient)mpEndShow(o);return}
@@ -5086,7 +5117,7 @@ function mpLaunch(node){NET.inGame=true;startLevel(node);const S=NET.set,hs=NET.
   if(node.mp==='coop'){const k=1+.14*(hs-1);G.cfg.aiGrowth*=k;G.cfg.aiMax*=k;for(const n of G.nations)if(!n.player&&!n.micro){n.m.growth*=k;n.m.maxT*=k;n.troops*=k}}
   const P=G.nations[0];P.name=myName();P.pid='h';P.role=myRole();NET.pmap={h:0};
   const used=[P.col];const near=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2])<70;
-  for(const p of NET.players){if(p.host||p.away)continue;let col=p.col.slice();if(used.some(u=>near(u,col))){const alt=BCOL.map(x=>x.c).concat(PAL).find(c=>!used.some(u=>near(u,c))&&!G.nations.some(n=>!n.micro&&near(n.col,c)));if(alt)col=alt.slice()}used.push(col);const n=addNation({name:p.name,col,shp:p.sh,human:true,pid:p.pid});n.em=p.em;n.role=ROLE[p.role]?p.role:'jarl';n.alive=true;n.troops=0;NET.pmap[p.pid]=n.id;
+  for(const c of NET.conns)c.spec=0;for(const p of NET.players){if(p.host||p.away)continue;p.spec=0;let col=p.col.slice();if(used.some(u=>near(u,col))){const alt=BCOL.map(x=>x.c).concat(PAL).find(c=>!used.some(u=>near(u,c))&&!G.nations.some(n=>!n.micro&&near(n.col,c)));if(alt)col=alt.slice()}used.push(col);const n=addNation({name:p.name,col,shp:p.sh,human:true,pid:p.pid});n.em=p.em;n.role=ROLE[p.role]?p.role:'jarl';n.alive=true;n.troops=0;NET.pmap[p.pid]=n.id;
     mpApplyMods(n,run.mpPass&&run.mpPass[p.pid]||{},(run.mpClan&&run.mpClan[p.pid])||p.clan||'')}
   if(node.mp==='coop'){const hs2=G.nations.filter(n=>n.player||n.human);for(let i=0;i<hs2.length;i++)for(let j=i+1;j<hs2.length;j++)G.allies.push({a:hs2[i].id,b:hs2[j].id,until:1e12,perm:1})}
   G.titanT=1e9;stats();
@@ -5098,8 +5129,8 @@ function mpApplyMods(n,pass,clan){const M=computeMods(pass||{},clan||'',run&&run
 function mpInitPack(){const T={};for(const k of G._tk)T[k]=packV(G[k]);
   const ns=G.nations.map(n=>{const o={};for(const k in n){if(k==='nb'||k==='ai')continue;o[k]=n[k]}return o});
   const cfg=Object.assign({},G.cfg);delete cfg.hasM;return{T,ns,cfg}}
-function mpInitTo(c,ini){const k=NET.pmap[c.pid];if(k==null)return;ini=ini||mpInitPack();
-  c.send({t:'init',you:k,W:G.W,H:G.H,T:ini.T,blocked:packV(G.blocked),cfg:ini.cfg,node:G.node,ns:ini.ns,mobKind:G.mobKind,cu:G.curse?packV(G.curse):null,td:G.tide?packV(G.tide):null,zone:G.zone?{x:G.zone.x,y:G.zone.y,r:G.zone.r,tot:G.zone.tot,mine:0}:null,act:run.act,camp:run.camp||null,bb:run.map&&run.map.boss&&run.map.boss.b,pass:run.mpPass&&run.mpPass[c.pid]||{},clan:G.nations[k]&&G.nations[k].clan||'',banners:run.banners})}
+function mpInitTo(c,ini,kv,spec){const k=kv!=null?kv:NET.pmap[c.pid];if(k==null)return;ini=ini||mpInitPack();
+  c.send({t:'init',you:k,spec:spec?1:0,W:G.W,H:G.H,T:ini.T,blocked:packV(G.blocked),cfg:ini.cfg,node:G.node,ns:ini.ns,mobKind:G.mobKind,cu:G.curse?packV(G.curse):null,td:G.tide?packV(G.tide):null,zone:G.zone?{x:G.zone.x,y:G.zone.y,r:G.zone.r,tot:G.zone.tot,mine:0}:null,act:run.act,camp:run.camp||null,bb:run.map&&run.map.boss&&run.map.boss.b,pass:run.mpPass&&run.mpPass[c.pid]||{},clan:G.nations[k]&&G.nations[k].clan||'',banners:run.banners})}
 // --- déconnexions en cours de partie : pause, alerte, retour du joueur
 const mpBattleOn=()=>!!(G&&G.cfg&&G.cfg.mp&&!G.over&&!G.mpClient&&$('#sc-game').classList.contains('show'));
 const mpAwayList=()=>NET.players.filter(p=>p.away&&!p.dropped);
@@ -5155,6 +5186,7 @@ function mpRemote(pid,k,o){withPlayer(k,pid,()=>{G.ratio=clamp(+o.r||.3,.05,1);G
   if(o.a==='act'&&o.i>=0&&o.i<G.N)act({shiftKey:!!o.s},o.i|0);else if(o.a==='atk')atkAction(String(o.k),+o.u);else if(o.a==='ship')spawnWarship(G.nations[0]);else if(o.a==='pw'&&POWER[o.k]&&POWER[o.k].role)castPower(o.k,clamp(o.i|0,0,G.N-1));else if(o.a==='mv'&&o.i>=0&&o.i<G.N){const w=G.ships.find(u=>u.kind==='war'&&u.uid===o.u&&u.owner===0);if(w)orderShip(w,o.i|0)}
   else if(['ally','break','gift','host','trib','peace','war'].includes(o.a)){const n=G.nations[o.n|0];if(!n||!n.alive||n.player||n.human)return;if(o.a==='ally'){if(canDeal(n))proposeAlliance(n)}else if(o.a==='break'){const al=allied(0,n.id);if(al&&!al.perm)breakAlliance(n)}else if(o.a==='host'){if(canDeal(n))hostageAlliance(n)}else if(o.a==='trib'){if(canDeal(n))demandTribute(n)}else if(o.a==='peace'){if(canDeal(n))buyPeace(n)}else if(o.a==='war')jointWar(n);else if(G.nations[0].gold>=100&&!n.boss&&!n.lord)giftGold(n)}else if(o.a==='go'){}})}
 function mpClientAct(e,t){
+  if(G.spec){sr('Vous êtes spectateur : vous jouerez la prochaine bataille.');return}
   if(G.power&&POWER[G.power]&&POWER[G.power].role){const k=G.power;mpSend({t:'in',a:'pw',k,i:t});G.pcd[k]=G.time+POWER[k].cd;G.power=null;powerUI();cv.style.cursor='crosshair';return}
   if(G.phase==='play'&&!G.build){const W=G.W,x=t%W+.5,y=(t/W|0)+.5;
     if(G.selShip){mpSend({t:'in',a:'mv',u:G.selShip.uid,i:t});log('Ordre envoyé au drakkar.');G.selShip=null;return}
@@ -5164,7 +5196,7 @@ function mpClientAct(e,t){
   if(G.build&&!(e&&e.shiftKey)&&!ACTN[G.build])setBuild(null);else if(G.build&&ACTN[G.build])setBuild(null);
   if(G.phase==='play'&&!G.build&&G.owner[t]!==0)sfx('attack')}
 // --- instantanés
-function mpFrame(dt){if(NET.role!=='host'||!G||!G.cfg.mp||!NET.conns.length)return;NET.st-=dt;if(NET.st>0)return;NET.st=.12;NET.kf-=.12;const full=NET.kf<=0;if(full)NET.kf=4;const m=mpSnap(full);for(const c of NET.conns)if(NET.pmap[c.pid]!=null)c.send(m)}
+function mpFrame(dt){if(NET.role!=='host'||!G||!G.cfg.mp||!NET.conns.length)return;NET.st-=dt;if(NET.st>0)return;NET.st=.12;NET.kf-=.12;const full=NET.kf<=0;if(full)NET.kf=4;const m=mpSnap(full);for(const c of NET.conns)if(NET.pmap[c.pid]!=null||c.spec)c.send(m)}
 function mpSnap(full){const o=G.owner,L=NET.lo;let of=null,od=null;if(full||!L){of=tb64(o)}else{od=[];for(let i=0;i<o.length;i++)if(o[i]!==L[i])od.push(i,o[i])}NET.lo=o.slice();
   const S=G.scorch,LS=NET.ls,sd=[];if(LS&&!full){for(let i=0;i<S.length;i++)if(S[i]!==LS[i])sd.push(i,Math.round(S[i]))}NET.ls=S.slice();
   return{t:'s',tm:G.time,ph:G.phase,pa:G.paused,sp:G.speed,w:G.winter,ov:!!G.over,of,od,sd,sf:full?tb64(S):null,bl:full?tb64(G.blocked):null,
@@ -5178,11 +5210,11 @@ function mpView(I){juReset();NET.me=I.you;const k=I.you;NET.f=v=>v===0?k:v===k?0
     ratio:G?G.ratio:.3,zone:I.zone,winter:false,nextWinter:50,mods:computeMods(),build:null,sw:0,statT:0,over:null,spawnReal:25,bossState:{},mobAvoid:-9,zoneP:0,hover:-1,logs:[],allies:[],traitor:-99,nextPact:1e12,nextOffer:1e12,offer:null,blocked:unpackV(I.blocked),lairs:[],mobs:[],lairKills:0,mobKills:0,ships:[],caravans:[],meteors:[],sites:[],portals:[],fx:[],scorch:new Float32Array(N),selShip:null,foes:[],mpClient:true,mobKind:I.mobKind,titanT:1e12},T);
   G.cfg.hasM=x=>G.cfg.mod===x||G.cfg.mod2===x;G.K=G.cfg.K||1;G.K2=G.K*G.K;G.curse=I.cu?unpackV(I.cu):null;G.tide=I.td?unpackV(I.td):null;
   I.ns.forEach((o,c)=>{const n=Object.assign({},o,{id:f(c),nb:new Map(),ai:{next:1e12,thresh:.5,ratio:.3,hate:1},player:f(c)===0,human:!!o.human||o.player});G.nations[f(c)]=n});
-  G.nations[0].human=false;G.pcd={};setTimeout(powerBuild,0);
+  G.nations[0].human=false;G.pcd={};G.spec=!!I.spec;setTimeout(powerBuild,0);
   screen('sc-game');hideModal();resize();requestAnimationFrame(resize);setTimeout(resize,50);
   $('#spawnbar').classList.remove('hidden');$('#b-start').disabled=true;$('#b-start').classList.add('hidden');$('#sp-t').textContent='Cliquez sur une terre libre pour choisir votre point de départ. L’hôte lance la bataille.';
   G.kc=-1;G.kbd=false;$('#tip').classList.add('hidden');$('#log').innerHTML='';$('#atk').replaceChildren();$('#ctx').classList.add('hidden');$('#offer').classList.add('hidden');$('#h-pass').innerHTML=Object.entries(run.passives).map(([id,k])=>PBY[id]?`<span style="border-left-color:${RAR[PBY[id].r].col}">${esc(PBY[id].n)}${k>1?' ×'+k:''}</span>`:'').join('');if(G.cfg.boss){const bb=$('#bossbanner');bb.innerHTML=`<h2>${esc(curBoss().n)}</h2><p>${esc(curBoss().d)}</p>`;bb.classList.remove('hidden');bb.style.opacity=1;setTimeout(()=>{bb.style.opacity=0},4000)}
-  setBuild(null);setSpeed(1);if(!G.cfg.boss)$('#bossbanner').classList.add('hidden');log('Partie entre amis : vous êtes '+G.nations[0].name+'.','good');
+  setBuild(null);setSpeed(1);if(!G.cfg.boss)$('#bossbanner').classList.add('hidden');log(G.spec?'Vous regardez la bataille de '+G.nations[0].name+' en spectateur. Vous jouerez la prochaine bataille.':'Partie entre amis : vous êtes '+G.nations[0].name+'.','good');if(G.spec){$('#spawnbar').classList.add('hidden')}
   document.querySelectorAll('#b-pause,[data-sp]').forEach(b=>{b.disabled=true;b.hidden=true});stats()}
 function mpApply(S){const f=NET.f,o=G.owner;
   if(S.of){const a=fb64(S.of,Int16Array);for(let i=0;i<a.length;i++){const v=a[i]<0?-1:f(a[i]);if(o[i]!==v){o[i]=v;G.capT[i]=S.tm}}}
@@ -5210,6 +5242,7 @@ function mpCheck(){if(G.over||G.phase!=='play')return;const al=G.nations.filter(
   setTimeout(()=>mpEndShow(res),1200)}
 function mpEndShow(o){const f=NET.f,win=o.k==='coop'||o.k==='camp'?!!o.w:f(o.w)===0;if(G)G.over={win,why:o.why};
   if(o.k==='camp'){if(NET.role==='client'){sfx(win?'win':'lose');log(o.why,win?'good':'bad');setTimeout(()=>{if(!$('#mcard .choices'))campWait((win?'Victoire ! ':'Défaite : une bannière commune est perdue. ')+'L’hôte poursuit la campagne…')},1500)}return}
+  if(G&&G.spec){showModal('Fin de la bataille',`<p>${esc(o.why)}</p><p class="st">Vous serez de la prochaine partie : l’hôte vous ramène au salon.</p>`,[{l:'Retour au salon',main:1,f:()=>{screen('sc-title');mpLobby()}},{l:'Quitter',f:()=>{netLeave();toTitle()}}]);return}
   const xr=gainXP(win?60:20);const host=NET.role==='host';
   showModal(win?'Victoire !':'Défaite',`<p>${esc(o.why)}${xpTxt(xr)}</p>`,host?[{l:'Retour au salon',main:1,f:()=>{NET.inGame=false;screen('sc-title');mpLobby();mpLobbyPush()}},{l:'Quitter',f:()=>{netLeave();toTitle()}}]:[{l:'Retour au salon',main:1,f:()=>{screen('sc-title');mpLobby()}},{l:'Quitter',f:()=>{netLeave();toTitle()}}])}
 // --- campagne roguelite en coopération
@@ -5220,8 +5253,8 @@ function campStatus(txt){if(NET.role!=='host'||!run||!run.camp)return;mpBroadcas
 function campOffer(w,why){NET.offers={};const keep=run.passives;
   for(const c of NET.conns){const pass=run.mpPass[c.pid]||(run.mpPass[c.pid]={});run.passives=pass;const opts=rollPassives(ascOn(7)?2:3,w).map(p=>p.id);run.passives=keep;NET.offers[c.pid]=opts;c.send({t:'camp',s:'pick',opts,why})}
   run.passives=keep}
-function campOver(win,txt){const hs=NET.players.length;const r=run,ec=ecGain(r,win);mpBroadcast({t:'camp',s:'over',win:win?1:0,txt,ec});NET.inGame=false;const xr=gainXP(win?250:40);PROF.ec=(PROF.ec||0)+ec;saveProf();
-  showModal(win?'Saga achevée ensemble !':'La saga s’achève',`<p>${esc(txt)}${xpTxt(xr)}</p><p style="color:var(--cream2)">+${ec} éclats de runes pour la Grande salle.</p>${chronHtml(r,win)}<dl class="kv"><dt>Joueurs</dt><dd>${hs}</dd><dt>${r.valh?'Vagues gagnées':'Batailles gagnées'}</dt><dd>${r.wins}</dd></dl>`,[{l:'Retour au salon',main:1,f:()=>{run=null;screen('sc-title');mpLobby();mpLobbyPush()}},{l:'Quitter',f:()=>{netLeave();toTitle()}}])}
+function campOver(win,txt){const hs=NET.players.length;const r=run,ec=ecGain(r,win),team=NET.players.map(p=>String(p.name||'').slice(0,18));mpBroadcast({t:'camp',s:'over',win:win?1:0,txt,ec,vw:r.valh?r.wins:-1,team});NET.inGame=false;const xr=gainXP(win?250:40);PROF.ec=(PROF.ec||0)+ec;saveProf();
+  showModal(win?'Saga achevée ensemble !':'La saga s’achève',`<p>${esc(txt)}${xpTxt(xr)}</p><p style="color:var(--cream2)">+${ec} éclats de runes pour la Grande salle.</p>${r.valh?valhCoopTxt(r.wins,team):''}${chronHtml(r,win)}<dl class="kv"><dt>Joueurs</dt><dd>${hs}</dd><dt>${r.valh?'Vagues gagnées':'Batailles gagnées'}</dt><dd>${r.wins}</dd></dl>`,[{l:'Retour au salon',main:1,f:()=>{run=null;screen('sc-title');mpLobby();mpLobbyPush()}},{l:'Quitter',f:()=>{netLeave();toTitle()}}])}
 function campWait(txt){if(G&&G.mpClient&&G.phase==='play'&&!G.over)return;showModal('Campagne en coopération',`<div id="lob"><p class="st">${esc(txt)}</p><p class="st">La prochaine bataille démarrera automatiquement pour vous.</p></div>`,[{l:'Quitter la partie',f:()=>{netLeave();toTitle()}}])}
 function campClient(o){
   if(o.s==='start'){campWait('L’hôte lance une campagne roguelite en coopération à '+o.n+' joueurs.');return}
@@ -5236,7 +5269,7 @@ function campClient(o){
   if(o.s==='pick'){const ch=o.opts.map(id=>PBY[id]).filter(Boolean);
     showModal(o.ti?esc(String(o.ti)):'Victoire !',`<p>${esc(o.why)} Choisissez votre passif pour le reste de la campagne.</p><div class="choices"></div>`,[{l:'Ignorer',f:()=>{if(VOTE.pend){const q=VOTE.pend;VOTE.pend=null;setTimeout(()=>campClientMap(q),0)}}}],c=>{const box=c.querySelector('.choices');
       for(const p of ch){const b=document.createElement('button');b.className='pc';b.dataset.r=p.r;b.style.borderColor=RAR[p.r].col;b.innerHTML=passiveCard(p);b.onclick=()=>{mpSend({t:'pick',id:p.id});if(run)run.passives[p.id]=(run.passives[p.id]||0)+1;sfx('pick');hideModal();campWait('Passif choisi : '+p.n+'. En attente des autres joueurs…');if(VOTE.pend){const q=VOTE.pend;VOTE.pend=null;campClientMap(q)}};box.appendChild(b)}});return}
-  if(o.s==='over'){const xr=gainXP(o.win?250:40),ec=clamp(o.ec|0,0,300);PROF.ec=(PROF.ec||0)+ec;saveProf();showModal(o.win?'Saga achevée ensemble !':'La saga s’achève',`<p>${esc(o.txt)}${xpTxt(xr)}</p><p style="color:var(--cream2)">+${ec} éclats de runes pour la Grande salle.</p>`,[{l:'Retour au salon',main:1,f:()=>{screen('sc-title');mpLobby()}},{l:'Quitter',f:()=>{netLeave();toTitle()}}]);return}}
+  if(o.s==='over'){const xr=gainXP(o.win?250:40),ec=clamp(o.ec|0,0,300);PROF.ec=(PROF.ec||0)+ec;saveProf();showModal(o.win?'Saga achevée ensemble !':'La saga s’achève',`<p>${esc(o.txt)}${xpTxt(xr)}</p><p style="color:var(--cream2)">+${ec} éclats de runes pour la Grande salle.</p>${(o.vw|0)>=0&&o.vw!=null?valhCoopTxt(o.vw|0,(Array.isArray(o.team)?o.team:[]).slice(0,8).map(x=>String(x).slice(0,18))):''}`,[{l:'Retour au salon',main:1,f:()=>{screen('sc-title');mpLobby()}},{l:'Quitter',f:()=>{netLeave();toTitle()}}]);return}}
 function campBattleEnd(res){}
 function campCShop(){const S=NET.cshop;if(!S)return;const done=()=>{NET.cshop=null;if(VOTE.pend){const q=VOTE.pend;VOTE.pend=null;setTimeout(()=>campClientMap(q),0)}else campWait('L’hôte termine ses achats…')};
   showModal('Votre étal',`<p>Le marchand vous réserve ses marchandises. Bourse commune : <b style="color:var(--gold)">${S.glory}</b> gloire.</p><div class="choices"></div>`,[{l:'Quitter le marchand',f:done}],c=>{const box=c.querySelector('.choices');
