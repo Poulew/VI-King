@@ -1138,6 +1138,11 @@ const PASSIVES=[
  {id:'butin',r:'r',n:'Tribut des vaincus',d:"Éliminer une nation rapporte 150 or et 30 % de vos troupes max.",f:m=>m.tribute+=1},
  {id:'diplo',r:'c',n:'Diplomate',d:"Alliances 60 % plus longues et +20 % de chances d'être acceptées.",f:m=>{m.allyDur*=1.6;m.allyBonus+=.2}},
  {id:'freres',r:'r',n:"Frères d'armes",d:'À chaque alliance signée, votre allié vous envoie 15 % de ses troupes.',f:m=>m.allyGift+=.15},
+ {id:'traque',r:'c',n:'Pisteurs',d:'Trophées de chasse +40 %, monstres 20 % moins dangereux.',f:m=>{m.hunt*=1.4;m.monster*=.8}},
+ {id:'chiens',r:'c',n:'Chiens de meute',d:'Monstres 30 % moins dangereux et +5 % de défense.',f:m=>{m.monster*=.7;m.defense*=1.05}},
+ {id:'trophee',r:'r',n:'Mur de trophées',d:'Trophées de chasse +60 % et +6 % de croissance.',f:m=>{m.hunt*=1.6;m.growth*=1.06}},
+ {id:'rames',r:'c',n:'Rameurs aguerris',d:'Bateaux 30 % plus rapides et chargés de 15 % de troupes en plus.',f:m=>{m.boatSpeed*=1.3;m.boatTroops*=1.15}},
+ {id:'flotte',r:'r',n:'Flotte de guerre',d:'+1 flotte et bateaux chargés de 20 % de troupes en plus.',f:m=>{m.boats+=1;m.boatTroops*=1.2}},
  {id:'chasse',r:'c',n:'Chasseurs',d:'Les monstres vous infligent 40 % de dégâts en moins, et leurs trophées rapportent 2× plus.',f:m=>{m.monster*=.6;m.hunt*=2}},
  {id:'marchand',r:'c',n:'Guilde marchande',d:'Caravanes, navires marchands et comptoirs rapportent 50 % d\'or en plus.',f:m=>m.trade*=1.5},
  {id:'thalasso',r:'r',n:'Thalassocratie',d:'Drakkars de guerre +50 % de vie et de dégâts, ports 30 % moins chers.',f:m=>{m.navy*=1.5;m.portCost*=.7}},
@@ -1212,13 +1217,15 @@ const PASSIVES=[
 ];
 const TAGS={mer:[/bateau|navire|port|drakkar|mer|côt|voile|marée/i,'Mer'],or:[/\bor\b|comptoir|commerce|marchand|tribut|pill|trésor/i,'Or'],chasse:[/monstre|tanière|chasse|trophée|meute/i,'Chasse'],defense:[/défense|fort\b|forts|remparts|siège/i,'Défense'],assaut:[/attaque|offensive|conqu|ennemi/i,'Assaut'],diplo:[/allian|allié|pacte|confiance/i,'Diplomatie'],batir:[/ville|bâti|construct|bois|pierre|charpent/i,'Bâtisseur'],croiss:[/croissance|troupes max|terres libres|troupes|chute/i,'Croissance']};
 // tags attribués à la main : les collections se construisent, elles ne tombent plus par hasard
-const PTAG={natal:'croiss',tresor:'or',pion:'croiss',voile:'mer',bast:'defense',logi:'croiss',elan:'assaut',mont:'assaut',levee:'croiss',terre:'croiss',archi:'batir',pelerin:'defense',
+const PTAG={traque:'chasse',chiens:'chasse',trophee:'chasse',rames:'mer',flotte:'mer',natal:'croiss',tresor:'or',pion:'croiss',voile:'mer',bast:'defense',logi:'croiss',elan:'assaut',mont:'assaut',levee:'croiss',terre:'croiss',archi:'batir',pelerin:'defense',
  blitz:'assaut',pill:'or assaut',cita:'batir',armada:'mer assaut',espion:'diplo',chant:'assaut',ecole:'croiss',forge:'defense assaut',butin:'or assaut',diplo:'diplo',freres:'diplo',chasse:'chasse',marchand:'or',thalasso:'mer',
  muspell:'batir',thing:'diplo',veng:'defense',bank:'or',skald:'assaut',jarlu:'',raidx:'mer',souffle:'croiss',hege:'croiss',yggd:'croiss',bers:'assaut',roi:'or',valk:'mer',sang:'assaut',nomade:'croiss',avare:'or',corb:'assaut',
  solit:'defense',ulfh:'chasse assaut',glace:'defense',fanat:'batir',jorm:'mer',colos:'croiss',odin:'assaut or',helm:'defense',skoll:'or',norne:'croiss defense',fafnir:'or defense',buche:'batir',carri:'batir',nains:'batir',saga:'defense',
  toutr:'assaut',hamj:'diplo',mur:'defense',faible:'assaut',fortin:'batir defense',orsang:'or',proph:'diplo defense',flots:'mer',ruee:'croiss',tribal:'diplo',decap:'assaut',eclair:'assaut',sacrif:'croiss',horde:'croiss',ripo:'defense',
  gl_cure:'or assaut',gl_faim:'assaut',bg_remp:'defense',bg_carr:'batir',nv_brume:'mer',nv_strand:'mer assaut',pi_lettre:'or',pi_langue:'diplo',rn_migr:'croiss',rn_piste:'croiss',ch_pres:'batir',ch_nuit:'croiss',ga_meute:'chasse',ga_croc:'assaut',ca_barr:'batir',ca_atel:'batir',ou_hib:'croiss defense',ou_griffe:'defense',co_oeil:'diplo defense',co_ailes:'assaut mer'};
-for(const p of PASSIVES){p.tags=(PTAG[p.id]!=null?PTAG[p.id]:'').split(' ').filter(Boolean)}
+// un seul tag par passif : le plus rare l'emporte (les collections se méritent)
+const TAGPRI=['chasse','mer','batir','or','diplo','defense','assaut','croiss'];
+for(const p of PASSIVES){const tg=(PTAG[p.id]!=null?PTAG[p.id]:'').split(' ').filter(Boolean).sort((a,b)=>TAGPRI.indexOf(a)-TAGPRI.indexOf(b));p.tags=tg.slice(0,1)}
 const PBY=Object.fromEntries(PASSIVES.map(p=>[p.id,p]));
 /* ================= CLANS ================= */
 // chaque clan : un axe de jeu, des bonus, un malus lié au thème et une règle unique. Budgets de puissance alignés par simulation.
@@ -1289,13 +1296,14 @@ const SETS={mer:{n:'Seigneurs des vagues',d:'Chaque débarquement réussi bâtit
 const SET_N=3,SET_N2=5;
 const SET2={mer:{d:'+1 flotte de plus et bateaux chargés de 25 % de troupes.',f:m=>{m.boats+=1;m.boatTroops*=1.25}},or:{d:'+2 or par case ennemie conquise.',f:m=>m.plunder+=2},
  defense:{d:'Zone des forts 30 % plus large.',f:m=>m.fortR*=1.3},assaut:{d:'Cases ennemies 10 % moins chères à prendre.',f:m=>m.enemy*=.9},croiss:{d:'+10 % de troupes maximum.',f:m=>m.maxT*=1.1}};
-const setNeed=t=>SETS[t].need||SET_N;
+const SET_NEED={croiss:4,defense:4,assaut:4,chasse:3},SET_NEED2={croiss:6,defense:6,assaut:6,chasse:5};
+const setNeed=t=>SET_NEED[t]||SETS[t].need||SET_N,setNeed2=t=>SET_NEED2[t]||SET_N2;
 function setCounts(PS){const c={};for(const id of Object.keys(PS||{})){const p=PBY[id];if(p&&p.tags)for(const t of p.tags)c[t]=(c[t]||0)+1}return c}
 function computeMods(pass,clan,art){
   const m={growth:1,gold:1,maxT:1,defense:1,neutral:1,enemy:1,atkSpeed:1,rough:1,boatSpeed:1,boatTroops:1,startT:1,startR:1,build:1,zone:1,plunder:0,freeCity:0,hate:1,refund:0,secondWind:0,winterImmune:false,boats:3,tribute:0,allyDur:1,allyBonus:0,allyGift:0,monster:1,hunt:1,trade:1,navy:1,portCost:1,meteorCost:1,meteorR:1,noAlly:false,woodMul:1,stoneMul:1,startRes:1,frenzy:0,fortCost:1,fortR:1,fortStone:0,raid:0,merc:0,hamlet:1,earlyGrow:0,altarCost:1,winterGrow:0,tame:0,forestFree:false};
   const ck=clan===undefined?(run&&run.clan):clan;if(ck&&CLAN[ck])CLAN[ck].f(m);
   const PS=pass||(run&&run.passives);if(PS){const dbl=PS.jarlu?2:1;for(const[id,k]of Object.entries(PS)){const p=PBY[id];if(p)for(let i=0;i<k*(id==='jarlu'?1:dbl);i++)p.f(m)}
-    const sc=setCounts(PS);for(const t in SETS){if((sc[t]||0)>=setNeed(t))SETS[t].f(m);if(SET2[t]&&(sc[t]||0)>=SET_N2)SET2[t].f(m)}}
+    const sc=setCounts(PS);for(const t in SETS){if((sc[t]||0)>=setNeed(t))SETS[t].f(m);if(SET2[t]&&(sc[t]||0)>=setNeed2(t))SET2[t].f(m)}}
   const AR=art!==undefined?art:(!pass&&run&&run.art);if(AR)for(const k in AR)if(ART[k])ART[k].f(m);
   return m;
 }
@@ -1313,7 +1321,7 @@ function rollPassives(k,w){
   }
   return out;
 }
-function grant(p){sfx('pick');if(p.up){run.bup=run.bup||{};run.bup[p.up]=p.lv;return}const b4=setCounts(run.passives);run.passives[p.id]=(run.passives[p.id]||0)+1;const af=setCounts(run.passives);for(const t in SETS){const nd=setNeed(t);if((b4[t]||0)<nd&&(af[t]||0)>=nd)setTimeout(()=>banner('Collection '+TAGS[t][1]+' : '+SETS[t].n),450);else if(SET2[t]&&(b4[t]||0)<SET_N2&&(af[t]||0)>=SET_N2)setTimeout(()=>banner('Collection '+TAGS[t][1]+' complète',SET2[t].d),450)}}
+function grant(p){sfx('pick');if(p.up){run.bup=run.bup||{};run.bup[p.up]=p.lv;return}const b4=setCounts(run.passives);run.passives[p.id]=(run.passives[p.id]||0)+1;const af=setCounts(run.passives);for(const t in SETS){const nd=setNeed(t);if((b4[t]||0)<nd&&(af[t]||0)>=nd)setTimeout(()=>banner('Collection '+TAGS[t][1]+' : '+SETS[t].n),450);else if(SET2[t]&&(b4[t]||0)<setNeed2(t)&&(af[t]||0)>=setNeed2(t))setTimeout(()=>banner('Collection '+TAGS[t][1]+' complète',SET2[t].d),450)}}
 // cartes d'amélioration de bâtiment
 function rollUps(k){const bup=run.bup||{};const ks=Object.keys(BUP).filter(t=>(bup[t]||1)<3).sort(()=>rng()-.5).slice(0,k);
   return ks.map(t=>{const lv=(bup[t]||1)+1,U=BUP[t][lv-2];return{up:t,lv,r:lv===2?'r':'l',n:U.n,d:U.d,id:'up_'+t}})}
@@ -1693,11 +1701,12 @@ function showHelp(){
 function passiveCard(p,extra){
   if(p.up)return `<span class="med">${svgIcon(p.up==='city'?['city','hall','jarl'][p.lv-1]:p.up)}</span><em style="color:${RAR[p.r].col}">Amélioration · ${esc(BLD[p.up].full||BLD[p.up].n)} niv. ${ROMAN[p.lv-1]}</em><b>${svgIcon(p.up==='city'?['city','hall','jarl'][p.lv-1]:p.up,'bi up')}${esc(p.n)}</b><span>${esc(p.d)}</span>${extra?`<small>${extra}</small>`:''}`;
   const k=run.passives[p.id]||0;
-  return `<span class="med">${svgIcon(PICON[p.id]||'knot')}</span><em style="color:${RAR[p.r].col}">${RAR[p.r].n}${p.k?' · change une règle':''}${p.cl&&CLAN[p.cl]?' · exclusif '+esc(CLAN[p.cl].n):''}${p.tags&&p.tags.length?' · '+p.tags.map(t=>{const c=setCounts(run.passives)[t]||0;const nd=setNeed(t),g=c>=nd&&SET2[t]?SET_N2:nd;return TAGS[t][1]+(c<g&&!run.passives[p.id]?' '+(c+1)+'/'+g:'')}).join(', '):''}${k?` · possédé ×${k}`:''}</em><b>${esc(p.n)}</b><span>${esc(p.d)}</span>${p.x?`<span class="cx">${svgIcon('alert')} ${esc(p.x)}</span>`:''}${extra?`<small>${extra}</small>`:''}`;
+  return `<span class="med">${svgIcon(PICON[p.id]||'knot')}</span><em style="color:${RAR[p.r].col}">${RAR[p.r].n}${p.k?' · change une règle':''}${p.cl&&CLAN[p.cl]?' · exclusif '+esc(CLAN[p.cl].n):''}${p.tags&&p.tags.length?' · '+p.tags.map(t=>{const c=setCounts(run.passives)[t]||0;const nd=setNeed(t),g=c>=nd&&SET2[t]?setNeed2(t):nd;return TAGS[t][1]+(c<g&&!run.passives[p.id]?' '+(c+1)+'/'+g:'')}).join(', '):''}${k?` · possédé ×${k}`:''}</em><b>${esc(p.n)}</b><span>${esc(p.d)}</span>${p.x?`<span class="cx">${svgIcon('alert')} ${esc(p.x)}</span>`:''}${extra?`<small>${extra}</small>`:''}`;
 }
-function offerPassives(w,title,sub,done,n=ascOn(7)?2:3){n=Math.min(5,n);
+function offerPassives(w,title,sub,done,n=ascOn(7)?2:3,rr){n=Math.min(5,n);
   const ch=w.upOnly?rollUps(n):mixUps(rollPassives(n,w),w);if(w.rareG&&!ch.some(p=>p.r!=='c')){const r=rollPassives(1,{c:0,r:1,l:0})[0];if(r&&!ch.includes(r))ch[0]=r}if(w.upG&&!ch.some(p=>p.up)){const u=rollUps(1)[0];if(u)ch[ch.length-1]=u}
-  showModal(title,`<div class="osub">${sub}</div><div class="choices"></div>`,[{l:'Ignorer (+20 gloire)',f:()=>{run.glory+=20;save();done()}}],c=>{
+  const rc=15+10*(run.prr|0),canR=!run.camp&&!w.upOnly&&run.silver!=null;
+  showModal(title,`<div class="osub">${sub}</div><div class="choices"></div>`,[...(canR?[{l:'Relancer les cartes ('+rc+' argent)',dis:(run.silver|0)<rc,f:()=>{run.silver=(run.silver|0)-rc;run.prr=(run.prr|0)+1;save();sfx('ui');offerPassives(w,title,sub,done,n)}}]:[]),{l:'Ignorer (+20 gloire)',f:()=>{run.glory+=20;save();done()}}],c=>{
     const box=c.querySelector('.choices');
     for(const p of ch){const b=document.createElement('button');b.className='pc';b.dataset.r=p.r;b.style.borderColor=RAR[p.r].col;b.innerHTML=passiveCard(p);b.onclick=()=>{if(box.dataset.pk)return;box.dataset.pk=1;grant(p);save();if(p.r==='l')sfx('horn');else if(p.r==='r')sfx('coin');b.classList.add('picked');box.classList.add('picking');setTimeout(()=>{hideModal();done()},RM?60:420)};box.appendChild(b)}
   });
@@ -1712,7 +1721,7 @@ function showMap(){if(run&&run.valh){valhHall();return}
   const ups=Object.entries(run.bup||{}).filter(([t,l])=>l>1&&BUP[t]).map(([t,l])=>`<div class="pi" style="border-color:${RAR[l===2?'r':'l'].col}"><b>${svgIcon(t==='city'?['city','hall','jarl'][l-1]:t,'bi up')}${esc(BUP[t][l-2].n)} (niv. ${ROMAN[l-1]})</b><span>${esc(BUP[t][l-2].d)}</span></div>`).join('');
   const repH=run.rep&&Object.keys(run.rep).length?`<div class="pi"><b>${svgIcon('helm','bi')} Réputation des clans</b><span>${Object.entries(run.rep).filter(([k])=>CLAN[k]).map(([k,v])=>`${esc(CLAN[k].n)} : ${v>0?'+':''}${v}${v<=-2?' (ennemi juré)':v>=2?' (allié fidèle)':''}`).join('<br>')}</span></div>`:'';
   const arts=Object.keys(run.art||{}).filter(k=>ART[k]),artH=arts.map(k=>`<div class="pi" style="border-color:#f0a830"><b>${svgIcon(ART[k].ic,'bi')} ${esc(ART[k].n)}</b><span>${esc(ART[k].d)}</span></div>`).join('');
-  const scn=setCounts(run.passives),setH=Object.keys(SETS).filter(t=>scn[t]).sort((a,b)=>scn[b]-scn[a]).map(t=>{const nd=setNeed(t),on=scn[t]>=nd,on2=SET2[t]&&scn[t]>=SET_N2,goal=on&&SET2[t]?SET_N2:nd;return `<div class="pi set${on?' on':''}" style="border-color:${on2?'#f0a830':on?'#9BD46A':'#5a4630'}"><b>Collection ${esc(TAGS[t][1])} · ${Math.min(scn[t],goal)}/${goal}${on2?' ✓✓':on?' ✓':''}</b><span>${esc(SETS[t].n)} : ${esc(SETS[t].d)}${SET2[t]?' <i>À '+SET_N2+' : '+esc(SET2[t].d)+'</i>':''}</span></div>`}).join('');
+  const scn=setCounts(run.passives),setH=Object.keys(SETS).filter(t=>scn[t]).sort((a,b)=>scn[b]-scn[a]).map(t=>{const nd=setNeed(t),on=scn[t]>=nd,on2=SET2[t]&&scn[t]>=setNeed2(t),goal=on&&SET2[t]?setNeed2(t):nd;return `<div class="pi set${on?' on':''}" style="border-color:${on2?'#f0a830':on?'#9BD46A':'#5a4630'}"><b>Collection ${esc(TAGS[t][1])} · ${Math.min(scn[t],goal)}/${goal}${on2?' ✓✓':on?' ✓':''}</b><span>${esc(SETS[t].n)} : ${esc(SETS[t].d)}${SET2[t]?' <i>À '+setNeed2(t)+' : '+esc(SET2[t].d)+'</i>':''}</span></div>`}).join('');
   $('#plist').innerHTML=artH+setH+repH+(run.curse&&MODS[run.curse]?`<div class="pi" style="border-color:#e2533e"><b>${svgIcon('alert','bi')} Prochaine bataille : ${esc(MODS[run.curse].n)}</b><span>${esc(MODS[run.curse].d)}</span></div>`:'')+ups+(pl.length?pl.map(([id,k])=>{const p=PBY[id];return `<div class="pi" style="border-color:${RAR[p.r].col}"><b>${esc(p.n)}${k>1?' ×'+k:''}</b><span>${esc(p.d)}</span>${p.x?`<span class="cx">${esc(p.x)}</span>`:''}</div>`}).join(''):ups?'':'<span style="color:var(--mut);font-size:13px">Aucun pour l\'instant. Gagnez des batailles !</span>');
   drawMap();campVPaint();
 }
@@ -1790,7 +1799,8 @@ function enterNode(n){
     {l:'Recoudre les bannières (+1 bannière)',main:1,dis:run.banners>=5,f:()=>{run.banners++;completeNode(n)}},
     {l:'Forger (2 passifs communs identiques → 1 rare)',dis:!forgeable().length,f:()=>forgeMenu(n)},
     {l:run.map.boss.alt?'Éclaireurs déjà envoyés':'Envoyer des éclaireurs (choisir le boss, +30 % de troupes contre lui)',dis:!!run.map.boss.alt||run.camp,f:()=>scoutMenu(n)},
-    {l:'Charpenter (amélioration de bâtiment)',dis:!rollUps(1).length,f:()=>offerPassives({upOnly:1,c:0,r:1,l:0},'Les charpentiers à l’œuvre','Choisissez un bâtiment à améliorer pour le reste de la run.',()=>completeNode(n))}]);
+    {l:'Charpenter (amélioration de bâtiment)',dis:!rollUps(1).length,f:()=>offerPassives({upOnly:1,c:0,r:1,l:0},'Les charpentiers à l’œuvre','Choisissez un bâtiment à améliorer pour le reste de la run.',()=>completeNode(n))},
+    ...(run.camp?[]:[{l:'Veiller toute la nuit : +1 bannière et une amélioration (40 argent)',dis:(run.silver|0)<40||run.banners>=5||!rollUps(1).length,f:()=>{run.silver=(run.silver|0)-40;run.banners++;save();offerPassives({upOnly:1,c:0,r:1,l:0},'Veillée des charpentiers','Choisissez un bâtiment à améliorer pour le reste de la run.',()=>completeNode(n))}}])]);
   else if(n.type==='treasure'){if(rng()<.3&&Object.keys(ART).some(k=>!hasArt(k)))artOffer(2,'Trésor enfoui','Au fond du tumulus, un objet des dieux attend un nouveau porteur.',()=>{run.glory+=15;completeNode(n)});
     else offerPassives({c:.15,r:.7,l:.15},'Trésor enfoui','Un tumulus oublié renferme des reliques.',()=>{run.glory+=15;completeNode(n)})}
   else if(n.type==='volva')volvaMenu(n);
@@ -1936,12 +1946,13 @@ function campGift(k,w,ti,why){NET.offers={};const keep=run.passives;
 function showShop(n){
   const roll=()=>[...rollPassives(2,{c:1,r:0,l:0}),...rollPassives(1,{c:0,r:1,l:0}),...rollPassives(1,{c:0,r:0,l:1}),...rollUps(1)];let items=roll(),rr=hallRun(run)&&hl('marchand')?0:10,rmDone=false;const ag=()=>run.silver|0;
   const price=p=>({c:35,r:70,l:130})[p.r];
-  let bannerBought=false;
+  let bannerBought=0;const bPrice=()=>[35,60,90,120][Math.min(3,run.bBuy|0)];let relB=false;
   const render=()=>showModal('Marchand ambulant',`<p>Gloire : <b style="color:var(--gold)">${run.glory}</b> · Argent : <b style="color:#d8dde6">${ag()}</b> · Bannières : <b>${run.banners}</b></p><p style="font-size:13px;opacity:.8">Les passifs se paient en gloire, les services en argent (l’or rapporté de vos batailles).</p><div class="choices"></div>`,[{l:'Quitter le marchand',f:()=>{save();completeNode(n)}}],c=>{
     const box=c.querySelector('.choices');
     for(const p of items){const b=document.createElement('button');b.className='pc';b.dataset.r=p.r;b.style.borderColor=RAR[p.r].col;b.innerHTML=passiveCard(p,price(p)+' gloire');b.disabled=run.glory<price(p);
       b.onclick=()=>{run.glory-=price(p);grant(p);items.splice(items.indexOf(p),1);render()};box.appendChild(b)}
-    if(!bannerBought){const b=document.createElement('button');b.className='pc';b.innerHTML='<em>Service</em><b>Bannière neuve</b><span>+1 bannière (max 5).</span><small>35 argent</small>';b.disabled=ag()<35||run.banners>=5;b.onclick=()=>{run.silver=ag()-35;run.banners++;bannerBought=true;sfx('coin');render()};box.appendChild(b)}
+    if(bannerBought<2){const bp=bPrice(),b=document.createElement('button');b.className='pc';b.innerHTML=`<em>Service</em><b>Bannière neuve</b><span>+1 bannière (max 5). Le prix monte à chaque achat de la run.</span><small>${bp} argent</small>`;b.disabled=ag()<bp||run.banners>=5;b.onclick=()=>{run.silver=ag()-bp;run.banners++;run.bBuy=(run.bBuy|0)+1;bannerBought++;sfx('coin');render()};box.appendChild(b)}
+    if(!relB&&!run.camp&&Object.keys(ART).some(k=>!hasArt(k))){const b=document.createElement('button');b.className='pc';b.dataset.r='l';b.innerHTML='<em>Rareté</em><b>Relique des dieux</b><span>Choisissez une relique parmi deux.</span><small>150 argent</small>';b.disabled=ag()<150;b.onclick=()=>{run.silver=ag()-150;relB=true;sfx('coin');artOffer(2,'Relique du marchand','Sous la bâche, des objets que nul n’ose toucher.',()=>render())};box.appendChild(b)}
     {const b=document.createElement('button');b.className='pc';b.innerHTML=`<em>Service</em><b>Relancer l’étal</b><span>Le marchand déballe d’autres marchandises.</span><small>${rr} argent</small>`;b.disabled=ag()<rr;b.onclick=()=>{run.silver=ag()-rr;rr=rr?rr+5:10;items=roll();sfx('ui');render()};box.appendChild(b)}
     if(!rmDone&&Object.keys(run.passives).length){const b=document.createElement('button');b.className='pc';b.innerHTML='<em>Service</em><b>Oublier un passif</b><span>Retirez un passif de la run (utile pour les pactes à inconvénient).</span><small>25 argent</small>';b.disabled=ag()<25;b.onclick=()=>forgetMenu(()=>{rmDone=true;render()},render);box.appendChild(b)}
   });
@@ -1985,7 +1996,7 @@ const hallRun=r=>!!r&&!r.daily&&!r.week&&!r.story&&!r.camp&&!r.mp;
 const hallBat=()=>!(run&&(run.daily||run.week||run.story));
 function hallStart(r){if(!hallRun(r))return;r.glory+=25*hl('legs');if(hl('argent'))r.silver=(r.silver|0)+15*hl('argent');if(hl('banniere')){r.banners=Math.min(5,r.banners+1);r.hallB=1}
   if(hl('trophee')){const ks=Object.keys(ART).filter(k=>!(r.art&&r.art[k]));if(ks.length){const k=ks[Math.floor(Math.random()*ks.length)];r.art=r.art||{};r.art[k]=1}}}
-function ecGain(r,won){if(!r||r.story)return 0;let e=r.valh?Math.min(60+Math.min(60,2*Math.max(0,r.wins-12)),Math.min(r.wins,12)*3+Math.max(0,r.wins-12)*3):r.wins*2+(r.kills||0)+(r.act-1)*6+(won?15:0)+(r.ragnaW?30:0);if(r.raid)e*=.6;if(hallRun(r)&&hl('eclats'))e*=1.15;return Math.max(1,Math.round(e))}
+function ecGain(r,won){if(!r||r.story)return 0;let e=r.valh?Math.min(60+Math.min(60,2*Math.max(0,r.wins-12)),Math.min(r.wins,12)*3+Math.max(0,r.wins-12)*3):r.wins*2+(r.kills||0)+(r.act-1)*6+(won?15:0)+(r.ragnaW?30:0);if(!r.valh)e+=Math.min(12,Math.floor((r.glory||0)/50));if(r.raid)e*=.6;if(hallRun(r)&&hl('eclats'))e*=1.15;return Math.max(1,Math.round(e))}
 function ecGive(r,won){const e=ecGain(r,won);if(!e)return'';PROF.ec=(PROF.ec||0)+e;saveProf();return `<p style="color:var(--cream2)">+${e} éclats de runes pour la Grande salle (vous en avez ${PROF.ec}).</p>`}
 function chron(x,v){if(!run||run.story||!x)return;run.chron=run.chron||[];run.chron.push(v?{v,x}:{a:run.act,x});if(run.chron.length>30)run.chron.splice(1,1)}
 let LASTCHR=null;
@@ -2318,7 +2329,7 @@ const ICON={
  check:{s:'M3.6 12.6L9 18L20.4 6.2',w:3},
 };
 const NICON={pillage:'axe',mariage:'ring',tresor:'coin',escorte:'route',errant:'land',volva:'eye',combat:'swords',elite:'skull',event:'raven',shop:'scales',camp:'tent',treasure:'post',boss:'crown',mystery:'help',conquete:'swords',zone:'target',survie:'hourglass',titan:'dragon',mp:'swords',course:'flag',regicide:'crown'};
-const PICON={chant:'harp',natal:'hall',tresor:'coin',pion:'flag',voile:'ship',bast:'fort',logi:'post',elan:'axe',mont:'land',levee:'helm',terre:'tree',archi:'hammer',pelerin:'altar',blitz:'axe',pill:'swords',cita:'fort',armada:'ship',espion:'raven',skald:'harp',ecole:'hall',forge:'hammer',butin:'crown',diplo:'algiz',chasse:'wolf',marchand:'scales',thalasso:'port',muspell:'sun',hege:'crown',bers:'skull',roi:'coin',saga:'knot'};Object.assign(PICON,{toutr:'axe',hamj:'tent',mur:'shield',faible:'wolf',fortin:'fort',orsang:'coin',proph:'raven',flots:'ship',ruee:'flag',tribal:'algiz',decap:'crown',eclair:'swords',sacrif:'skull',horde:'helm',ripo:'swords',sang:'swords',nomade:'tent',avare:'coin',corb:'raven',solit:'wolf',ulfh:'wolf',glace:'shield',fanat:'meteor',jorm:'ship',colos:'giant',odin:'raven',helm:'skull',skoll:'wolf',norne:'tree',fafnir:'dragon'});
+const PICON={traque:'wolf',chiens:'wolf',trophee:'crown',rames:'ship',flotte:'ship',chant:'harp',natal:'hall',tresor:'coin',pion:'flag',voile:'ship',bast:'fort',logi:'post',elan:'axe',mont:'land',levee:'helm',terre:'tree',archi:'hammer',pelerin:'altar',blitz:'axe',pill:'swords',cita:'fort',armada:'ship',espion:'raven',skald:'harp',ecole:'hall',forge:'hammer',butin:'crown',diplo:'algiz',chasse:'wolf',marchand:'scales',thalasso:'port',muspell:'sun',hege:'crown',bers:'skull',roi:'coin',saga:'knot'};Object.assign(PICON,{toutr:'axe',hamj:'tent',mur:'shield',faible:'wolf',fortin:'fort',orsang:'coin',proph:'raven',flots:'ship',ruee:'flag',tribal:'algiz',decap:'crown',eclair:'swords',sacrif:'skull',horde:'helm',ripo:'swords',sang:'swords',nomade:'tent',avare:'coin',corb:'raven',solit:'wolf',ulfh:'wolf',glace:'shield',fanat:'meteor',jorm:'ship',colos:'giant',odin:'raven',helm:'skull',skoll:'wolf',norne:'tree',fafnir:'dragon'});
 for(const p of PASSIVES)if(p.cl&&!PICON[p.id])PICON[p.id]=CLAN[p.cl].ic;
 const EMBL=['hammer','axe','ship','raven','wolf','tree','sun','algiz','knot'];
 const P2C=new Map();const p2=d=>{let p=P2C.get(d);if(!p){p=new Path2D(d);P2C.set(d,p)}return p};
@@ -3956,7 +3967,7 @@ function levelEnd(win,why){
     if(run.clan&&cmTier(run.clan)>=1){const b=Math.round(gl*.1);gl+=b;bon.push('maîtrise du clan +'+b+' gloire')}
     if(run.clan&&!run.camp&&(node.type==='elite'||node.type==='boss')){PROF.cm=PROF.cm||{};const t0=cmTier(run.clan);PROF.cm[run.clan]=(PROF.cm[run.clan]||0)+1;saveProf();if(cmTier(run.clan)>t0)bon.push('Maîtrise '+['I','II','III'][cmTier(run.clan)-1]+' du '+CLAN[run.clan].n+' atteinte')}
     if(run.ascSet&&skulls(run)){const b=Math.round(gl*.08*skulls(run));gl+=b;bon.push(skulls(run)+' crânes : +'+b+' gloire')}
-    let sv=5+Math.min(35,Math.floor((G.nations[0].gold||0)/60));run.silver=(run.silver||0)+sv;if(run.camp)bon.push('argent commun +'+sv)
+    let sv=5+Math.round(10*Math.log2(1+(G.nations[0].gold||0)/500));run.silver=(run.silver||0)+sv;if(run.camp)bon.push('argent commun +'+sv)
     if(G.trollK){gl+=6*G.trollK;bon.push(G.trollK+' troll(s) +'+6*G.trollK+' gloire')}if(G.serpK){gl+=10*G.serpK;bon.push('serpent de mer +'+10*G.serpK+' gloire')}
     if(G.cfg.nuit){gl+=5;bon.push('nuit polaire +5 gloire')}if(G.curse){const cg=Math.min(20,Math.floor((G.nations[0].cursed||0)/(10*G.K2)));if(cg){gl+=cg;bon.push('terres maudites +'+cg+' gloire')}}
     if(G.nations.some(n=>n.spouse&&n.alive)){const d=Math.round(gl*.25);gl-=d;bon.push('part de la belle-famille −'+d+' gloire')}
