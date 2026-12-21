@@ -6,7 +6,7 @@
 <title>Bannières de Givre</title>
 <meta name="claude:search" content="Jeu de conquête de territoire en temps réel dans le navigateur, façon io-game de stratégie, transformé en roguelite. On étend ses frontières en envoyant des troupes, on traverse les mers en bateau, on bâtit villes et forts, puis on choisit sa route sur une carte de campagne à embranchements avec élites, événements, marchands et boss. Après chaque victoire on gagne un passif permanent pour la run. Ambiance nordique, fjords de nuit, bannières dorées.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@500;600;700&family=Averia+Serif+Libre:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@500;600;700&family=Averia+Serif+Libre:wght@400;700&family=Pixelify+Sans:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
 /* échelle typographique (G9) */
 :root{--fs-xs:11px;--fs-s:12px;--fs-m:13px;--fs-b:15px;--fs-l:17px;--fs-xl:19px;--fs-2xl:24px;--fs-3xl:30px;--fs-4xl:38px}
@@ -704,12 +704,70 @@ button.on{color:var(--amber)!important;box-shadow:inset 0 0 12px rgba(240,168,48
 #b-ping[hidden]{display:none!important}
 #pingm{position:fixed;right:12px;top:120px;z-index:40;display:flex;flex-direction:column;gap:6px;padding:10px;background:rgba(24,17,12,.96);border:1px solid var(--line);max-width:260px}#pingm[hidden]{display:none}#pingm button{display:flex;gap:8px;align-items:center;border-left:4px solid rgb(var(--pc))}#pingm small{color:var(--mut)}
 #specbar{position:fixed;left:50%;top:86px;transform:translateX(-50%);z-index:30;padding:6px 14px;background:rgba(24,17,12,.92);border:1px solid var(--gold);color:var(--cream2)}#specbar[hidden]{display:none}
+/* ===== HABILLAGE PIXEL ART (cadres en fer et bronze, boutons biseautés, police pixel pour les chiffres) ===== */
+:root{--pxf:'Pixelify Sans','Averia Serif Libre',monospace}
+.stat,#h-obj,.ratio,#board,#atk .ar,#hover,#spawnbar,#ctx,#offer,#tip,.how div,.plaque,#side,.pi,#powers,#builds,#modal .card,#acct-pop{
+  background:linear-gradient(rgba(14,10,7,.78),rgba(10,7,5,.86)),var(--pxwood) 0 0/64px 64px!important;
+  border-image:var(--pxframe) 8 / 16px / 0 stretch!important;image-rendering:pixelated;border-radius:0!important;
+  box-shadow:0 6px 0 rgba(0,0,0,.35),0 10px 24px rgba(0,0,0,.45)!important}
+.plaque .stat{border-image:none!important;background:none!important;box-shadow:none!important}
+.plaque .stat+.stat{box-shadow:inset 2px 0 0 #0a0705,inset 4px 0 0 rgba(201,162,90,.22)!important}
+.res div{border-image:var(--pxframe) 8 / 12px / 0 stretch!important;background:rgba(8,6,4,.7)!important;box-shadow:none!important;border-radius:0!important;image-rendering:pixelated}
+#modal .card{border-image:var(--pxframeA) 8 / 16px / 0 stretch!important}
+.pi{box-shadow:inset 4px 0 0 var(--c),0 6px 0 rgba(0,0,0,.3)!important}
+/* boutons : biseau pixel, fond en bandes nettes */
+button{border-image:var(--pxbtn) 4 / 8px / 0 stretch!important;image-rendering:pixelated;border-radius:0!important;
+  background:linear-gradient(#4a3524 0 22%,#3a2a1c 22% 48%,#30231a 48% 74%,#271c13 74%)!important;box-shadow:0 3px 0 rgba(0,0,0,.45)!important}
+button:hover:not(:disabled){border-image:var(--pxbtnH) 4 / 8px / 0 stretch!important;box-shadow:0 3px 0 rgba(0,0,0,.45),0 0 14px rgba(255,178,58,.28)!important}
+button:active:not(:disabled){border-image:var(--pxbtnP) 4 / 8px / 0 stretch!important;transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.45)!important}
+button.on,button[aria-pressed="true"]:not(.node){border-image:var(--pxbtnO) 4 / 8px / 0 stretch!important;background:linear-gradient(#5a3a16 0 22%,#4a2f12 22% 48%,#3e270e 48% 74%,#33200b 74%)!important}
+button.main,#sc-title #b-story{border-image:var(--pxbtnO) 4 / 8px / 0 stretch!important;background:linear-gradient(#a8661c 0 22%,#8a5214 22% 48%,#6e4010 48% 74%,#58320c 74%)!important;color:#fff0cc!important;text-shadow:0 2px 0 #2a1600!important}
+button:disabled{filter:saturate(.3) brightness(.7)}
+.bb.on{box-shadow:0 0 0 2px #ffe08a,0 0 16px rgba(255,224,138,.45)!important}
+.bb.cd{background-image:linear-gradient(90deg,rgba(214,162,67,.42) var(--p,0%),transparent var(--p,0%)),linear-gradient(#3a2a1c,#271c13)!important}
+#log>div{background:linear-gradient(rgba(14,10,7,.82),rgba(10,7,5,.88))!important;border:0!important;border-radius:0!important;border-image:var(--pxframe) 8 / 12px / 0 stretch!important;image-rendering:pixelated;padding:6px 12px 6px 16px!important;box-shadow:inset 6px 0 0 -2px var(--ice)!important}
+#log>div.good{box-shadow:inset 6px 0 0 -2px var(--gold)!important}#log>div.bad{box-shadow:inset 6px 0 0 -2px var(--red)!important}
+/* chiffres et touches en police pixel */
+.stat b,.res b,#m-ban,#m-glo,#m-win{font-family:var(--pxf)!important;letter-spacing:.02em}
+.stat b,.res b{font-weight:600!important}
+/* menu principal : diorama pixel, couche HD-2D (lueurs, profondeur de champ, rayons) */
+#sc-title{background:#08101a}
+#sc-title canvas#tcv{inset:0!important;width:100%!important;height:100%!important;object-fit:cover;image-rendering:pixelated;filter:none!important}
+#sc-title .veil{background:linear-gradient(180deg,rgba(6,10,18,.15),transparent 30%,transparent 55%,rgba(6,8,12,.72) 82%),radial-gradient(ellipse 60% 45% at 50% 38%,rgba(6,10,18,.35),transparent 70%)!important;
+  -webkit-backdrop-filter:blur(0);pointer-events:none}
+#sc-title .veil::before,#sc-title .veil::after{content:'';position:absolute;left:0;right:0;pointer-events:none;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+#sc-title .veil::before{top:0;height:22%;-webkit-mask-image:linear-gradient(#000,transparent);mask-image:linear-gradient(#000,transparent)}
+#sc-title .veil::after{bottom:0;height:26%;-webkit-mask-image:linear-gradient(transparent,#000);mask-image:linear-gradient(transparent,#000)}
+#sc-title .rays{position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen;opacity:.55;
+  background:linear-gradient(105deg,transparent 30%,rgba(150,220,200,.10) 34%,transparent 39%,transparent 52%,rgba(160,200,255,.08) 56%,transparent 62%),radial-gradient(circle at 80% 17%,rgba(230,240,255,.35),transparent 9%),radial-gradient(ellipse 50% 30% at 50% 20%,rgba(120,230,190,.12),transparent 70%)}
+#sc-title .motes{position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen;background-image:radial-gradient(circle,rgba(255,220,160,.55) 0 1.5px,transparent 3px),radial-gradient(circle,rgba(170,230,255,.45) 0 1px,transparent 2.5px);
+  background-size:230px 190px,170px 260px;background-position:0 0,60px 40px;animation:tmote 26s linear infinite;opacity:.7}
+@keyframes tmote{to{background-position:230px -190px,-110px -220px}}
+@media(prefers-reduced-motion:reduce){#sc-title .motes{animation:none}}
+#sc-title .banner .cloth{image-rendering:pixelated}
+#sc-title .how div{color:var(--cream)}
+/* carte d'acte : terres en pixel art, médaillons de pierre runique */
+#mapbg{position:absolute;left:0;top:0;image-rendering:pixelated;pointer-events:none}
+#mapwrap{background:#0a1620!important}
+#sc-map #edges{opacity:0}
+.node,.node:hover:not(:disabled),.node:active:not(:disabled),.node:disabled{border-image:none!important;transform:none}
+#nodes .node,#nodes .node.av,#nodes .node.boss,#nodes .node.cur,#nodes .node.elite{background:var(--med) center/100% 100% no-repeat!important;image-rendering:pixelated;box-shadow:none!important;border:0!important;border-radius:0!important;filter:drop-shadow(0 3px 0 rgba(0,0,0,.5))}
+.node.av{filter:drop-shadow(0 0 0 transparent) drop-shadow(0 0 10px color-mix(in srgb,var(--t) 70%,transparent))!important;animation:medPulse 1.6s ease-in-out infinite}
+@keyframes medPulse{50%{opacity:.82}}
+@media(prefers-reduced-motion:reduce){.node.av{animation:none}}
+.node.cur{outline:2px dashed var(--frost);outline-offset:4px}
+.node.done{filter:saturate(.25) brightness(.55) drop-shadow(0 3px 0 rgba(0,0,0,.5))!important}
+.node:focus-visible{outline:3px solid #ffd27a;outline-offset:4px}
+.node .nl{background:#120c07!important;box-shadow:0 0 0 2px #0a0705,inset 0 1px 0 rgba(255,214,140,.2)!important;border-radius:0!important;color:#f0e2c4!important;padding:2px 6px!important}
+.node .nlo{border-radius:0!important;box-shadow:0 0 0 2px #0a0705,0 0 0 3px var(--lc,#e0951c)!important}
+.node.done::after{border-radius:0!important}
 </style>
 </head>
 <body>
 
 <section id="sc-title" class="screen show">
   <canvas id="tcv"></canvas>
+  <div class="rays" aria-hidden="true"></div><div class="motes" aria-hidden="true"></div>
   <div class="veil"></div>
   <div class="box">
     <div class="banner">
@@ -1487,20 +1545,20 @@ function drawMap(){
   inn.style.width=W+'px';inn.style.height=H+'px';
   const jk=W<560?.25:1;const pos=n=>n.type==='boss'?[W/2,60]:[((n.c+0.5+n.jx*jk)/m.COLS)*W,H-60-n.r*RH+n.jy*40];
   const av=available();
-  let svg='';
+  let svg='';const SEGS=[];
   for(const row of m.rows)for(const n of row){if(!n)continue;const[a,b]=pos(n);
     const tgts=n.r===m.ROWS-1?[m.boss]:n.next.map(c=>m.rows[n.r+1][c]);
     // chemin parcouru : trait plein ambre ; prochaines étapes : doré pointillé ; le reste : brun discret
     for(const t of tgts){const[c,d]=pos(t);const hot=run.pos&&run.pos.r===n.r&&run.pos.c===n.c&&!t.done,trav=n.done&&t.done;
-      svg+=`<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="${trav?'#F0A830':hot?'#f2c14e':'#5a4630'}" stroke-width="${trav||hot?3:2}" stroke-dasharray="${trav?'':hot?'7 5':'4 6'}" stroke-linecap="round"${trav?' class="trav"':''}/>`}}
-  $('#edges').innerHTML=svg;
+      SEGS.push([a,b,c,d,trav?'trav':hot?'hot':'']);svg+=`<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="${trav?'#F0A830':hot?'#f2c14e':'#5a4630'}" stroke-width="${trav||hot?3:2}" stroke-dasharray="${trav?'':hot?'7 5':'4 6'}" stroke-linecap="round"${trav?' class="trav"':''}/>`}}
+  $('#edges').innerHTML=svg;try{actBg(W,H,SEGS)}catch(e){}
   const nodes=$('#nodes');nodes.innerHTML='';
   const all=[...m.rows.flat().filter(Boolean),m.boss];const reach=new Set(av);{const q=[...av];while(q.length){const n=q.shift();const nx=n.type==='boss'?[]:n.r===m.ROWS-1?[m.boss]:n.next.map(c=>m.rows[n.r+1][c]);for(const x of nx)if(x&&!reach.has(x)){reach.add(x);q.push(x)}}}
   for(const n of all){
     const b=document.createElement('button');const[x,y]=pos(n);
     b.className='node'+(n.type==='elite'?' elite':'')+(n.type==='boss'?' boss':'')+(n.done?' done':'')+(av.includes(n)?' av':'')+(!reach.has(n)&&!n.done?' far':'')+(run.pos&&run.pos.r===n.r&&run.pos.c===n.c&&n.type!=='boss'?' cur':'');
     b.style.left=x+'px';b.style.top=y+'px';b.dataset.k=nKey(n);
-    b.innerHTML=svgIcon(n.type==='combat'?NICON[n.obj]:NICON[n.type]);b.classList.add('t-'+n.type);
+    b.innerHTML=svgIcon(n.type==='combat'?NICON[n.obj]:NICON[n.type]);b.classList.add('t-'+n.type);b.style.setProperty('--med',uxMed(NCOL[n.type]||'#E8DCC4',n.type==='boss',av.includes(n)));
     if(av.includes(n)||n.type==='boss'){const l=document.createElement('span');l.className='nl';l.setAttribute('aria-hidden','true');l.textContent=n.type==='boss'?curBoss().n.split(',')[0]:n.type==='combat'||n.type==='elite'?OBJ[n.obj].n:{event:'Événement',shop:'Marchand',camp:'Campement',treasure:'Trésor',mystery:'Inconnu',volva:'Völva',pillage:'Raid',mariage:'Mariage'}[n.type];b.appendChild(l)}
     if(n.loot&&LOOT[n.loot]&&!n.done&&(n.type==='combat'||n.type==='elite')){const q=document.createElement('span');q.className='nlo '+n.loot;q.setAttribute('aria-hidden','true');q.innerHTML=svgIcon(LOOT[n.loot].ic);b.appendChild(q)}
     b.title=nodeTitle(n);
@@ -5706,18 +5764,120 @@ requestAnimationFrame(frame);
 
 /* ================= ÉCRAN TITRE ================= */
 function paintTitle(){document.querySelectorAll('.lvb').forEach(e=>e.textContent='· niv. '+lvInfo().lv);{const L=lockable();$('.cdxn').textContent='· '+L.filter(isUnl).length+' / '+L.length}
-  const c=$('#tcv'),W=260,H=Math.round(260*innerHeight/Math.max(1,innerWidth));
-  const T=genTerrain(W,H,'continent');c.width=W;c.height=H;const x=c.getContext('2d'),im=x.createImageData(W,H),p=new Uint32Array(im.data.buffer);
-  const own=new Int16Array(W*H).fill(-1);const cols=[[255,212,80],...PAL.slice(0,6)];x.imageSmoothingEnabled=true;
-  cols.forEach((col,k)=>{for(let t=0;t<200;t++){const i=ri(W*H);if(!T.terrain[i])continue;const cx=i%W,cy=i/W|0,r=8+ri(10);
-    for(let yy=cy-r;yy<=cy+r;yy++)for(let xx=cx-r;xx<=cx+r;xx++){if(xx<0||yy<0||xx>=W||yy>=H)continue;const j=yy*W+xx;if(T.terrain[j]&&own[j]<0&&(xx-cx)**2+(yy-cy)**2<=r*r)own[j]=k}break}});
-  for(let i=0;i<W*H;i++){let r=T.TR[i],g=T.TG[i],b=T.TB[i];const o=own[i];
-    if(o>=0){const xx=i%W;const bd=(xx>0&&own[i-1]!==o)||(xx<W-1&&own[i+1]!==o)||own[i-W]!==o||own[i+W]!==o;const cc=cols[o];
-      if(bd){r=cc[0]*.45;g=cc[1]*.45;b=cc[2]*.45}else{r=r*.42+cc[0]*.58;g=g*.42+cc[1]*.58;b=b*.42+cc[2]*.58}}
-    p[i]=(255<<24)|(b<<16)|(g<<8)|r}
-  x.putImageData(im,0,0);
+  tscStart();
 }
-toTitle();icInit();sndUI();
+/* ===== HABILLAGE PIXEL ART DE L'INTERFACE (cadres, boutons, médaillons, menu, carte d'acte) ===== */
+const UIX={};
+function uxCv(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return[c,c.getContext('2d')]}
+function uxPx(x,X,Y,col){if(!col)return;x.fillStyle=col;x.fillRect(X,Y,1,1)}
+// cadre de panneau 24x24, tranche 8 : fer, biseau de bronze, rivets aux coins
+function uxFrame(edge){const S=24,[c,x]=uxCv(S,S);const L=edge||['#0a0705','#e2bd74','#a8803f','#120c07'],D=['#0a0705','#6b4c22','#4a3418','#120c07'];
+  for(let y=0;y<S;y++)for(let X=0;X<S;X++){const d=Math.min(X,y,S-1-X,S-1-y);if(d>3)continue;const lit=(y<=X&&y<=S-1-X)||(X<y&&X<=S-1-y);
+    if((X===0||X===S-1)&&(y===0||y===S-1))continue;uxPx(x,X,y,(lit?L:D)[d])}
+  for(const[cx,cy]of[[1,1],[S-6,1],[1,S-6],[S-6,S-6]]){const st=['','#0a0705','#0a0705','#0a0705',''];
+    for(let j=0;j<5;j++)for(let i=0;i<5;i++){const e=i===0||j===0||i===4||j===4;if(e&&(i===0||i===4)&&(j===0||j===4))continue;
+      uxPx(x,cx+i,cy+j,e?'#0a0705':(i+j<=3?'#ffe6a6':i+j>=5?'#7a5524':'#c9a25a'))}}
+  return c.toDataURL()}
+// biseau de bouton 12x12, tranche 4 (le fond reste en CSS pour la barre de recharge)
+function uxBtn(hi,lo,ol){const S=12,[c,x]=uxCv(S,S);ol=ol||'#0a0705';
+  for(let y=0;y<S;y++)for(let X=0;X<S;X++){const d=Math.min(X,y,S-1-X,S-1-y);if((X===0||X===S-1)&&(y===0||y===S-1))continue;
+    if(d===0){uxPx(x,X,y,ol);continue}
+    if(y===1&&X>0&&X<S-1){uxPx(x,X,y,hi);continue}if(X===1&&y>1&&y<S-2){uxPx(x,X,y,hi+'99');continue}
+    if(y>=S-3&&X>0&&X<S-1){uxPx(x,X,y,y===S-2?lo:lo+'aa');continue}if(X===S-2&&y>1){uxPx(x,X,y,lo+'99')}}
+  return c.toDataURL()}
+// planches de bois sombre 32x32 (fond des panneaux, mis à l'échelle ×2)
+function uxWood(){const S=32,[c,x]=uxCv(S,S);for(let y=0;y<S;y++)for(let X=0;X<S;X++){const pl=Math.floor(y/8),n=hash2(X*3+pl*17,y*7)+hash2(Math.floor(X/5)+pl*9,pl)*.6;
+    let v=18+n*7;if(y%8===0)v=9;if(y%8===1)v+=5;if((X+pl*11)%32===0&&y%8>1)v=11;x.fillStyle=`rgb(${v*1.35|0},${v|0},${v*.72|0})`;x.fillRect(X,y,1,1)}return c.toDataURL()}
+// médaillon octogonal d'étape (pierre runique) teinté par le type
+function uxMed(col,big,av){const key=col+'|'+big+'|'+av;if(UIX[key])return UIX[key];const S=big?44:28,[c,x]=uxCv(S,S),R=S/2-.5;
+  const rgb=pxRGB(col).slice(0,3),mix=(k,b)=>`rgb(${rgb.map((v,i)=>v*k+b[i]*(1-k)|0)})`;
+  for(let y=0;y<S;y++)for(let X=0;X<S;X++){const u=X-R,v=y-R,d=Math.max(Math.abs(u),Math.abs(v),(Math.abs(u)+Math.abs(v))*.74);
+    const r=R+.5-d;if(r<0)continue;const tl=(u+v)<0;let C;
+    if(r<1)C='#0a0705';else if(r<2)C=mix(tl?1:.55,tl?[255,240,200]:[10,7,5]);else if(r<3)C=mix(tl?.8:.45,[20,14,10]);else if(r<4)C='#0d0907';
+    else{const n=hash2(X*5+S,y*3),sh=(u+v)/(S)*-18;const base=av?[46,40,38]:[30,28,30];const t=Math.max(0,Math.min(1,(r-4)/4));
+      C=`rgb(${base.map((b,i)=>clamp(b+sh+n*6+t*4+(av?rgb[i]*.12:0),0,255)|0)})`}
+    x.fillStyle=C;x.fillRect(X,y,1,1)}
+  return UIX[key]='url('+c.toDataURL()+')'}
+function uiSkin(){if(UIX.done)return;UIX.done=1;const r=document.documentElement.style;
+  r.setProperty('--pxframe','url('+uxFrame()+')');
+  r.setProperty('--pxframeA','url('+uxFrame(['#0a0705','#ffe08a','#f0a830','#140d06'])+')');
+  r.setProperty('--pxbtn','url('+uxBtn('#c9a25a','#000000')+')');
+  r.setProperty('--pxbtnH','url('+uxBtn('#ffd27a','#000000','#1a0f05')+')');
+  r.setProperty('--pxbtnP','url('+uxBtn('#000000','#c9a25a')+')');
+  r.setProperty('--pxbtnO','url('+uxBtn('#ffe08a','#7a4a10','#2a1600')+')');
+  r.setProperty('--pxwood','url('+uxWood()+')')}
+
+/* --- scène du menu : fjord de nuit en pixel art, aurore, drakkar, village (couche HD-2D en CSS par-dessus) --- */
+const TSC={W:320,H:180,on:false,t:0,last:0};
+function tscInit(){const W=TSC.W,H=TSC.H,sv=RNGF;RNGF=mb32(0x5a6a);
+  const hz=Math.round(H*.6);TSC.hz=hz;
+  const ridge=(amp,base,f1,f2,off)=>{const a=new Float32Array(W);for(let x=0;x<W;x++)a[x]=base-amp*(.55*Math.abs(Math.sin(x*f1+off))+.3*(1-Math.abs(vnz(x*f2+off,3)*2-1))+.15*vnz(x*.3+off,9))*1;return a};
+  TSC.far=ridge(34,hz+2,.021,.05,1.3);TSC.mid=ridge(22,hz+4,.034,.09,4.1);
+  // ciel, étoiles et montagnes figés dans une image de fond
+  const[c,x]=uxCv(W,H),im=x.createImageData(W,H),p=im.data;const set=(X,Y,r,g,b)=>{const i=(Y*W+X)*4;p[i]=r;p[i+1]=g;p[i+2]=b;p[i+3]=255};
+  for(let y=0;y<hz+6;y++)for(let X=0;X<W;X++){const t=y/hz,d=hash2(X,y)>.5?1:0,band=Math.floor(t*7+d*.5)/7;
+    set(X,y,8+band*22|0,14+band*34|0,30+band*44|0)}
+  for(let k=0;k<160;k++){const X=ri(W),Y=ri(hz-30);set(X,Y,200,214,235)}
+  const mtn=(arr,dark,snow)=>{for(let X=0;X<W;X++){const top=Math.round(arr[X]);for(let y=top;y<hz+6;y++){const rel=(y-top)/Math.max(1,hz+6-top),sl=(arr[Math.min(W-1,X+3)]-arr[Math.max(0,X-3)]);
+      const lit=sl>0?1:0,n=hash2(X*7,y*3);let C;
+      if(y-top<(snow*(1-.4*n))&&top<hz-6)C=lit?[214,226,240]:[128,146,176];else{const b=lit?.85:.55;C=[MROCK[2][0]*b*dark,MROCK[2][1]*b*dark,MROCK[2][2]*b*dark+18*dark]}
+      if(y===top)C=C.map(v=>v*.6);set(X,y,C[0]|0,C[1]|0,C[2]|0)}}};
+  mtn(TSC.far,.55,7);mtn(TSC.mid,.8,5);x.putImageData(im,0,0);TSC.bg=c;
+  // rivage, pins et longères au premier plan
+  const[f,fx]=uxCv(W,H);fx.fillStyle='#0c1410';const sh=[];for(let X=0;X<W;X++){const y=Math.round(H*.86-10*Math.sin(X*.018+.4)-6*vnz(X*.08,2)-(X<90?(90-X)*.25:0));sh.push(y);fx.fillRect(X,y,1,H-y)}
+  for(let k=0;k<46;k++){const X=ri(W),h=12+ri(16),y=sh[clamp(X,0,W-1)]+2;if(X>150&&X<235)continue;for(let j=0;j<h;j++){const w=Math.max(0,Math.round((j/h)*h*.28));fx.fillStyle=j%4===0?'#0a110d':'#0f1a14';fx.fillRect(X-w,y-h+j,w*2+1,1)}}
+  TSC.houses=[];for(const[X,w]of[[164,26],[198,20],[226,16]]){const y=sh[X]+1;fx.fillStyle='#1a120c';fx.fillRect(X,y-8,w,8);for(let j=0;j<7;j++){fx.fillStyle=j===0?'#6a4a2a':'#2a1c12';fx.fillRect(X-2+j,y-9-j,w+4-2*j,1)}
+    fx.fillStyle='#3a2414';fx.fillRect(X+w-6,y-16,2,7);TSC.houses.push([X+3,y-5,X+w-6,y-17]);fx.fillStyle='#ffb84a';fx.fillRect(X+3,y-5,2,2);if(w>18)fx.fillRect(X+w-7,y-5,2,2)}
+  TSC.fg=f;TSC.shore=sh;
+  TSC.snow=[];for(let k=0;k<70;k++)TSC.snow.push([rng()*W,rng()*H,.2+rng()*.6,rng()*6]);
+  RNGF=sv;TSC.ok=1}
+function tscShip(x,X,Y,t){const b=Math.round(Math.sin(t*1.6))*1;Y+=b;
+  x.fillStyle='#0a0705';x.fillRect(X-1,Y-1,30,6);x.fillStyle='#5a3a1e';x.fillRect(X,Y,28,4);x.fillStyle='#7a5228';x.fillRect(X+1,Y,26,1);
+  for(let i=0;i<5;i++){x.fillStyle=i%2?'#d8c48a':'#b8902a';x.fillRect(X+4+i*4,Y+1,2,2)}
+  x.fillStyle='#0a0705';x.fillRect(X+27,Y-6,2,7);x.fillRect(X-1,Y-5,2,6);x.fillStyle='#7a5228';x.fillRect(X+28,Y-6,1,6);x.fillRect(X+28,Y-7,3,2);x.fillRect(X-2,Y-5,2,1);
+  x.fillStyle='#3a2414';x.fillRect(X+13,Y-18,1,18);const wv=Math.round(Math.sin(t*2.3));
+  for(let j=0;j<12;j++){const w=14+(j>3&&j<9?wv:0);x.fillStyle=(j>>1)%2?'#e8dcc4':'#b0302a';x.fillRect(X+14-w/2|0,Y-17+j,w,1)}}
+function tscDraw(dt){const W=TSC.W,H=TSC.H,c=$('#tcv');if(!c)return;if(c.width!==W){c.width=W;c.height=H}const x=c.getContext('2d');TSC.t+=dt;const t=TSC.t,hz=TSC.hz;
+  x.drawImage(TSC.bg,0,0);
+  // aurore : rideaux verticaux en bandes
+  for(let X=0;X<W;X+=2){const a=Math.sin(X*.035+t*.4)*.5+Math.sin(X*.011-t*.25)*.5,y0=26+a*14+Math.sin(X*.09+t)*3,h=26+Math.max(0,a)*26;
+    for(let j=0;j<h;j+=2){const k=(1-j/h)*.32*(.55+.45*Math.sin(X*.05+t*.7));x.fillStyle=`rgba(${j<6?160:70},${220},${170+j*2},${k.toFixed(3)})`;x.fillRect(X,y0+j|0,2,2)}}
+  // lune
+  x.fillStyle='#e8eef6';x.fillRect(250,22,10,10);x.fillRect(249,24,12,6);x.fillStyle='#c6d2e2';x.fillRect(255,25,2,2);x.fillRect(252,29,2,1);
+  // fjord : reflets
+  x.fillStyle='#0b1a26';x.fillRect(0,hz+6,W,H-hz-6);for(let y=hz+6;y<H;y+=2){const k=(y-hz)/(H-hz);for(let X=(y*7)%9;X<W;X+=9+((y*3)%7)){const s=Math.sin(X*.2+t*1.5+y)*.5+.5;if(s>.7){x.fillStyle=s>.9?'#3a6a7a':'#1c3a4a';x.fillRect(X,y,2+(s*3|0),1)}}}
+  for(let y=hz+8;y<H;y+=2){const w=6+Math.sin(y*.7+t*2)*3;x.fillStyle='rgba(220,232,246,.22)';x.fillRect(255-w/2|0,y,w|0,1)}
+  // drakkar qui traverse le fjord
+  const sx=((t*7)%(W+80))-50;tscShip(x,sx|0,hz+22,t);
+  x.drawImage(TSC.fg,0,0);
+  // fumée des longères
+  for(const h of TSC.houses)for(let k=0;k<5;k++){const ph=(t*.5+k*.2)%1,yy=h[3]-ph*26,xx=h[2]+Math.sin(ph*6+k)*3+ph*6;x.fillStyle=`rgba(150,150,160,${(.5*(1-ph)).toFixed(2)})`;const s=1+ph*3|0;x.fillRect(xx|0,yy|0,s,s)}
+  // neige
+  x.fillStyle='#e8f0fa';for(const s of TSC.snow){s[1]+=s[2]*dt*14;s[0]+=Math.sin(t+s[3])*dt*4;if(s[1]>H){s[1]=-2;s[0]=Math.random()*W}x.fillRect(s[0]|0,s[1]|0,1,1)}}
+function tscLoop(ts){if(!TSC.on)return;const dt=Math.min(.05,(ts-(TSC.last||ts))/1000);TSC.last=ts;
+  if(!$('#sc-title').classList.contains('show')){TSC.on=false;return}
+  tscDraw(matchMedia('(prefers-reduced-motion: reduce)').matches?0:dt);requestAnimationFrame(tscLoop)}
+function tscStart(){if(!TSC.ok)tscInit();if(TSC.on)return;TSC.on=true;TSC.last=0;requestAnimationFrame(tscLoop)}
+
+/* --- carte d'acte : fond de terres en pixel art et chemins en points --- */
+const NCOL={combat:'#E8DCC4',elite:'#E2533E',event:'#8FCBD8',mystery:'#8FCBD8',volva:'#8FCBD8',shop:'#F0A830',treasure:'#F0A830',camp:'#9BD46A',pillage:'#e8853e',mariage:'#F0A830',boss:'#ff5a4e'};
+function actBg(W,H,segs){const P=3,w=Math.ceil(W/P),h=Math.ceil(H/P),key=(run&&run.seed||0)+'|'+(run&&run.act)+'|'+w+'|'+h;
+  let cv=$('#mapbg');if(!cv){cv=document.createElement('canvas');cv.id='mapbg';cv.setAttribute('aria-hidden','true');$('#mapin').prepend(cv)}
+  cv.style.width=W+'px';cv.style.height=H+'px';
+  if(UIX.bgk!==key){const sv=RNGF;RNGF=mb32(((run&&run.seed)|0)*31+((run&&run.act)|0)+7);const st=['continent','fjords','archipel'][((run&&run.act)|0)%3]||'continent';
+    let T;try{T=genTerrain(w,h,st)}catch(e){T=genTerrain(w,h,'continent')}RNGF=sv;
+    const[c,x]=uxCv(w,h),im=x.createImageData(w,h),p=im.data;
+    for(let i=0;i<w*h;i++){const X=i%w,Y=i/w|0,land=T.terrain[i];let r,g,b;
+      if(land){r=T.TR[i]*.5;g=T.TG[i]*.5;b=T.TB[i]*.48;const e=X>0&&!T.terrain[i-1]||X<w-1&&!T.terrain[i+1]||Y>0&&!T.terrain[i-w]||Y<h-1&&!T.terrain[i+w];if(e){r=r*.6+60*.4;g=g*.6+54*.4;b=b*.6+40*.4}}
+      else{const n=hash2(X,Y);r=10;g=24+n*4;b=36+n*6;if(((X+(Y>>1)*3)%11===0)&&Y%4===0)b+=18,g+=10}
+      const vx=(X/w-.5)*2,vy=(Y/h-.5)*2,v=1-Math.min(.55,(vx*vx*.6+vy*vy*.15));p[i*4]=r*v;p[i*4+1]=g*v;p[i*4+2]=b*v;p[i*4+3]=255}
+    x.putImageData(im,0,0);UIX.bgc=c;UIX.bgk=key}
+  cv.width=w;cv.height=h;const x=cv.getContext('2d');x.drawImage(UIX.bgc,0,0);
+  for(const s of segs){const[a,b,c2,d,kind]=s,ax=a/P,ay=b/P,bx=c2/P,by=d/P,L=Math.hypot(bx-ax,by-ay),n=Math.ceil(L);
+    const col=kind==='trav'?'#f0a830':kind==='hot'?'#ffd27a':'#7a6040';const gap=kind==='trav'?1:kind==='hot'?3:4;
+    for(let i=4;i<n-4;i++){if(kind!=='trav'&&(i%gap)!==0)continue;const X=Math.round(ax+(bx-ax)*i/n),Y=Math.round(ay+(by-ay)*i/n);x.fillStyle='#0a0705';x.fillRect(X,Y+1,1,1);x.fillStyle=col;x.fillRect(X,Y,1,1)}}}
+
+uiSkin();toTitle();icInit();sndUI();
 
 /* outil de test (non utilisé en jeu) */
 window.__bdg={NET,FA,JU,LQ,CLAN,MODS,BOSSES,PASSIVES,ART,PACTS,SETS,setCounts:p=>setCounts(p),volvaMenu:n=>volvaMenu(n),pactOffer:(n,g)=>pactOffer(n,g),artOffer:(a,b,c,d)=>artOffer(a,b,c,d),relicOffer:d=>relicOffer(d),sendBoat:(a,t,r)=>sendBoat(a,t,r),rCost:(n,k)=>rCost(n,k),isUnl:o=>isUnl(o),PBY,EVENTS,PASSIVES,PROF,lockable:()=>lockable(),xpTxt:r=>xpTxt(r),gainXP:n=>gainXP(n),rollPassives:(k,w)=>rollPassives(k,w),showEvent:n=>showEvent(n),showMap:()=>showMap(),computeMods:p=>computeMods(p),canDeal:n=>canDeal(n),passiveCard:p=>passiveCard(p),showModal:(a,b,c,d)=>showModal(a,b,c,d),hideModal:()=>hideModal(),newRun:()=>newRun(),enterNode:n=>enterNode(n),available:()=>available(),act:(e,t)=>act(e,t),mpCreate:()=>mpCreate(),mpJoin:c=>mpJoin(c),mpStart:()=>mpStart(),mpLobby:()=>mpLobby(),newStory:()=>newStory(),storyPlay:()=>storyPlay(),storyAdvance:()=>storyAdvance(),titanSpawn:k=>titanSpawn(k),castPower:(k,t)=>castPower(k,t),fightTitan:f=>fightTitan(f),titanHit:(f,d,b)=>titanHit(f,d,b),powerBuild:()=>powerBuild(),R3,r3fwd,r3unproj,view:()=>[scale,ox,oy],capture:(t,n)=>capture(t,n),dtl:()=>DTL,opt:()=>OPT,render,evStart,destroyLair,genTerrain,pickStyle,offerPassives,rollUps,SND,SFX,sfx,retreat,atkPanel,spawnWarship,launchMeteor,build,bCost,tradeTick,fightMob,assaultLair,monsterTick,launch,stats,allied,proposeAlliance,breakAlliance,openCtx,acceptChance,get G(){return G},get run(){return run},set run(v){run=v},newRun,startLevel,beginBattle,tick,genActMap,showMap,completeNode,available};
