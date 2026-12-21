@@ -995,7 +995,7 @@ const PASSIVES=[
  {id:'terre',r:'c',n:'Terres ancestrales',d:'Territoire de départ 30 % plus grand.',f:m=>m.startR*=1.3},
  {id:'archi',r:'c',n:'Charpentiers',d:'Villes et forts 20 % moins chers.',f:m=>m.build*=0.8},
  {id:'pelerin',r:'c',n:'Pèlerins',d:'Les tertres sacrés se capturent 40 % plus vite.',f:m=>m.zone*=1.4},
- {id:'blitz',r:'r',n:'Haches affûtées',d:'Prendre une case ennemie coûte 20 % de moins.',f:m=>m.enemy*=0.8},
+ {id:'blitz',r:'r',n:'Haches affûtées',d:'Prendre une case ennemie coûte 30 % de moins.',f:m=>m.enemy*=0.7},
  {id:'pill',r:'r',n:'Pillards',d:'+4 or par case ennemie conquise.',f:m=>m.plunder+=4},
  {id:'cita',r:'r',n:'Citadelle',d:'Commencez chaque bataille avec une ville gratuite.',f:m=>m.freeCity+=1},
  {id:'armada',r:'r',n:'Armada',d:'Vos bateaux débarquent avec +50 % de troupes.',f:m=>m.boatTroops*=1.5},
@@ -1022,11 +1022,11 @@ const PASSIVES=[
  {id:'bers',r:'l',n:'Berserkers',d:'Attaques 60 % plus rapides et 25 % moins chères, mais −10 % de défense.',f:m=>{m.atkSpeed*=1.6;m.enemy*=0.75;m.defense*=0.9}},
  {id:'roi',r:'l',n:'Roi-marchand',d:"Or ×2 et +5 or par case ennemie conquise.",f:m=>{m.gold*=2;m.plunder+=5}},
  {id:'valk',r:'l',u:1,n:'Valkyries',d:'Bateaux 2× plus rapides, +100 % de troupes au débarquement, 5 bateaux à la fois.',f:m=>{m.boatSpeed*=2;m.boatTroops*=2;m.boats=5}},
- {id:'sang',r:'r',w:1,n:'Serment de sang',d:'Attaques 35 % plus rapides et 15 % moins chères.',x:'−15 % de croissance des troupes.',f:m=>{m.atkSpeed*=1.35;m.enemy*=.85;m.growth*=.85}},
+ {id:'sang',r:'r',w:1,n:'Serment de sang',d:'Attaques 40 % plus rapides et 25 % moins chères.',x:'−10 % de croissance des troupes.',f:m=>{m.atkSpeed*=1.4;m.enemy*=.75;m.growth*=.9}},
  {id:'nomade',r:'c',lv:2,n:'Nomades des steppes',d:'Terres libres 40 % moins chères, forêts et montagnes 30 % moins chères.',x:'Bâtiments 30 % plus chers.',f:m=>{m.neutral*=.6;m.rough*=.7;m.build*=1.3}},
  {id:'avare',r:'r',lv:3,n:'Or maudit d’Andvari',d:'Or ×2,2.',x:'Les clans vous prennent pour cible 50 % plus souvent.',f:m=>{m.gold*=2.2;m.hate*=1.5}},
  {id:'corb',r:'c',ach:'blitz',n:'Corbeaux de Huginn',d:'Attaques 25 % plus rapides, ciblé 20 % moins souvent.',x:'−10 % de troupes maximum.',f:m=>{m.atkSpeed*=1.25;m.hate*=.8;m.maxT*=.9}},
- {id:'solit',r:'r',lv:5,n:'Loup solitaire',d:'+30 % de défense et +25 % de croissance.',x:'Aucune alliance possible.',f:m=>{m.defense*=1.3;m.growth*=1.25;m.noAlly=true}},
+ {id:'solit',r:'r',lv:5,n:'Loup solitaire',d:'+20 % de défense et +12 % de croissance.',x:'Aucune alliance possible.',f:m=>{m.defense*=1.2;m.growth*=1.12;m.noAlly=true}},
  {id:'ulfh',r:'l',ach:'hunter',n:'Úlfhéðnar',d:'Les monstres vous infligent 70 % de dégâts en moins, trophées ×3, attaques +20 % plus rapides.',x:'Terres libres 30 % plus chères.',f:m=>{m.monster*=.3;m.hunt*=3;m.atkSpeed*=1.2;m.neutral*=1.3}},
  {id:'glace',r:'r',ach:'titan',n:'Cœur de givre',d:'Immunisé à l’hiver, +25 % de troupes max.',x:'Bateaux 40 % plus lents.',f:m=>{m.winterImmune=true;m.maxT*=1.25;m.boatSpeed*=.6}},
  {id:'fanat',r:'r',ach:'ragna',n:'Fanatiques de Surt',d:'Météores et Ragnarök 50 % moins chers.',x:'−20 % d’or.',f:m=>{m.meteorCost*=.5;m.gold*=.8}},
@@ -1035,7 +1035,7 @@ const PASSIVES=[
  {id:'odin',r:'l',lv:8,n:'Œil d’Odin',d:'Chaque case conquise rembourse 30 % de son coût, +3 or par case ennemie.',x:'Départ avec 40 % de troupes et 20 % de territoire en moins.',f:m=>{m.refund+=.3;m.plunder+=3;m.startT*=.6;m.startR*=.8}},
  {id:'helm',r:'l',ach:'gods',u:1,n:'Marque de Hel',d:'Deux fois par bataille, au bord de la chute, récupérez 70 % de vos troupes max.',x:'−15 % de croissance.',f:m=>{m.secondWind+=2;m.growth*=.85}},
  {id:'skoll',r:'r',ach:'conteur',n:'Faim de Sköll',d:'+6 or par case ennemie conquise, Tribut des vaincus.',x:'−20 % de défense.',f:m=>{m.plunder+=6;m.tribute+=1;m.defense*=.8}},
- {id:'norne',r:'l',ach:'elites',n:'Fil des Nornes',d:'+35 % de croissance, de troupes max et de défense.',x:'Départ avec 50 % de troupes en moins.',f:m=>{m.growth*=1.35;m.maxT*=1.35;m.defense*=1.35;m.startT*=.5}},
+ {id:'norne',r:'l',ach:'elites',n:'Fil des Nornes',d:'+22 % de croissance, de troupes max et de défense.',x:'Départ avec 50 % de troupes en moins.',f:m=>{m.growth*=1.22;m.maxT*=1.22;m.defense*=1.22;m.startT*=.5}},
  {id:'fafnir',r:'r',ach:'riche',n:'Avarice de Fáfnir',d:'Or ×1,5 et +20 % de défense.',x:'−10 % de croissance.',f:m=>{m.gold*=1.5;m.defense*=1.2;m.growth*=.9}},
  {id:'buche',r:'c',n:'Bûcherons du Nord',d:'+60 % de bois, et 50 % de bois et de pierre en plus au départ.',f:m=>{m.woodMul*=1.6;m.startRes*=1.5}},
  {id:'carri',r:'c',n:'Tailleurs de pierre',d:'+60 % de pierre.',f:m=>m.stoneMul*=1.6},
@@ -1183,7 +1183,7 @@ const BOSSES={
  kraken:{n:'Le Kraken des Abysses',style:'littoral',d:"Ses tentacules surgissent le long de vos côtes et les broient tant qu’elles vivent. Frappez-les d’un clic ou avec vos drakkars. Gardez vos bâtiments loin du rivage.",col:[70,35,100]},
  loki:{n:'Loki le Trompeur',style:'rune',d:"Par ses ruses, il retourne des terres autour de vos bâtiments. Affaibli, il se dédouble en illusions.",col:[30,160,140]},
  hydra:{n:'Níðhögg, le Roi-Serpent',style:'ygg',d:"Coupez-lui la moitié de son royaume et il se scindera en trois têtes. L'hiver ne le quitte jamais.",col:[60,120,40]},
- surtr:{n:'Surtr, Géant de Muspell',style:'continent',d:"Ses autels font pleuvoir le feu sur votre capitale toutes les 30 s. Pierres de garde conseillées. Affaibli, il déchaîne le Ragnarök.",col:[205,75,20]},
+ surtr:{n:'Surtr, Géant de Muspell',style:'continent',d:"Ses autels font pleuvoir le feu sur votre capitale toutes les 40 s. Pierres de garde conseillées. Affaibli, il déchaîne le Ragnarök.",col:[205,75,20]},
  ymir:{n:'Ymir, Père des Géants',style:'continent',d:"Ymir n'a pas de royaume : ses géants déferlent par des portails de Jötunheim, de plus en plus près de vous. Prenez la case d'un portail pour le refermer : chacun brisé l'affaiblit.",col:[175,215,240]},
  jorm:{n:'Jörmungandr, le Serpent-Monde',style:'serpent',d:"Le dernier ennemi du Ragnarök. Ses anneaux surgissent le long de vos côtes et les broient, ses rejetons rôdent en mer, et affaibli il fait pleuvoir le venin sur votre capitale. Frappez ses anneaux d’un clic ou avec vos drakkars.",col:[40,120,95]},
  hel:{n:'Hel, Reine des Morts',style:'fleuve',d:"Un hiver sans fin. Ses draugr sortent de son royaume pour ravager vos terres, sans jamais la toucher.",col:[115,125,145]},
@@ -1195,7 +1195,7 @@ function curBoss(){return BOSSES[bossId()]}
 /* ================= ASCENSIONS ================= */
 const ASC=[
  {n:'Saga',d:'La difficulté de base : les clans se liguent contre vous si vous dominez trop.'},
- {n:'Rivaux aguerris',d:'Rivaux : +15 % de croissance et de troupes max.'},
+ {n:'Rivaux aguerris',d:'Rivaux : +6 % de croissance et de troupes max, puis +3 % à chaque palier suivant.'},
  {n:'Bannières usées',d:'Vous commencez avec 2 bannières.'},
  {n:'Élites redoutables',d:'Plus d’élites, et chacune porte deux modificateurs.'},
  {n:'Bâtisseurs',d:'Les rivaux bâtissent 2× plus vite, avec des bâtiments de niveau II.'},
@@ -1577,7 +1577,7 @@ function nodeTitle(n){
 const LOOT={gl:{n:'gloire ×2',ic:'star',d:'La gloire de cette victoire est doublée.'},ch:{n:'+1 choix',ic:'knot',d:'Un passif de plus à choisir après la victoire.'},up:{n:'amélioration garantie',ic:'hall',d:'L’un des choix sera une amélioration de bâtiment.'}};
 const OBONUS={tresor:'+12 gloire',escorte:'+6 gloire, et +1 choix si le convoi arrive avec plus de la moitié de sa solidité',errant:'+15 gloire',survie:'+15 gloire, et des passifs rares plus fréquents',course:'+1 choix si vous gagnez en moins de 2:30',regicide:'Une amélioration de bâtiment garantie parmi les choix',zone:'+10 gloire',conquete:'+3 gloire par clan que vous éliminez',titan:'+20 gloire si vous terrassez le titan'};
 const cGoal=()=>run&&run.act>=2&&!(G&&G.cfg&&G.cfg.mp)?.4:.35;
-function diffOf(n){return (run.act-1)*1.3+n.r*0.22+(n.type==='elite'?0.9:0)+(n.type==='boss'?1.0:0)}
+function diffOf(n){return (run.act-1)*1.25+n.r*0.16+(n.type==='elite'?0.9:0)+(n.type==='boss'?1.0:0)}
 function nodeDetail(n){
   const vote=run&&run.camp&&NET.role,go=()=>vote?campVoteFor(n):enterNode(n);
   if(n.type==='combat'||n.type==='elite'||n.type==='boss'||n.type==='pillage'){
@@ -2034,14 +2034,14 @@ function makeCfg(node){
   cfg.mod2=node.mod2||null;const hasM=k=>cfg.mod===k||cfg.mod2===k;cfg.hasM=hasM;
   if(hasM('hiver'))cfg.winter=true;if(hasM('brume'))cfg.boatMul=.6;
   if(hasM('horde')){cfg.nAI+=2;cfg.aiMax*=.95}
-  if(hasM('rancune'))cfg.hate*=2.5;
+  if(hasM('rancune'))cfg.hate*=1.8;
   cfg.nuit=hasM('nuit');cfg.maree=hasM('maree');cfg.peste=hasM('peste');cfg.fest=hasM('festin');cfg.maudit=hasM('maudit');if(cfg.fest)cfg.hate*=1.3;
   cfg.seasons=!boss&&!(run&&run.story);cfg.s0=ri(4);
   if(node.pact==='givre')cfg.winter=true;
   // difficulté : puissance de la run et ascension
   const A=asc(),pw=Object.entries(run.passives).reduce((a,[k,v])=>{const p=PBY[k];return a+v*Math.max(.5,(p?{c:1,r:1.5,l:2.5}[p.r]||1:1)-(p&&p.x?.5:0))},0)+Object.values(run.bup||{}).reduce((a,b)=>a+(b-1)*1.5,0);
-  const sc=1+pw*(ascOn(5)?.028:.02)+(ascOn(1)?.15:0)+(ascOn(10)?.2:0);cfg.aiGrowth*=sc;cfg.aiMax*=sc;cfg.power=pw;
-  if(run.act===2&&!run.valh){cfg.aiGrowth*=.965;cfg.aiMax*=.965}if(elite)cfg.aiMax*=.9;
+  const sc=1+Math.min(.22,pw*(ascOn(5)?.018:.012))+(ascOn(1)?.06+.03*Math.max(0,A-1):0)+(ascOn(10)?.2:0);cfg.aiGrowth*=sc;cfg.aiMax*=sc;cfg.power=pw;
+  if(run.act===1&&!run.valh&&!run.story)cfg.aiGrowth*=1.04;if(boss&&run.act===2&&!run.valh){cfg.aiGrowth*=1.08;cfg.aiMax*=1.08}if(run.act===2&&!run.valh){cfg.aiGrowth*=.965;cfg.aiMax*=.965}if(elite)cfg.aiMax*=.9;
   cfg.aiGold=1+.12*d+(ascOn(4)?.2:0);
   if(ascOn(4)){cfg.aiBuildT=.5;cfg.aiBl=2}if(ascOn(10))cfg.aiBl=3;
   if(ascOn(5))cfg.truce=Math.round(cfg.truce*.6);
@@ -2208,7 +2208,7 @@ function startLevel(node){juReset();if(run&&run.seed!=null&&node&&!run.mp)seedRn
       lord.ports=k;for(let j=0;j<(bid==='kraken'?4:3);j++)spawnWarship(lord,true)}
     if(bid==='hydra'||bid==='surtr'){let k=0;for(let tr=0;tr<800&&k<(bid==='surtr'?2:1);tr++){const i=ri(N);if(G.owner[i]===lord.id&&canBuild(lord,i,'altar')){addBld(i,'altar');k++}}lord.metCd=90}
     if(bid==='valk'){lord.m.atkSpeed=1.7;lord.m.defense=.85}
-    if(bid==='valk'||bid==='kraken'||bid==='fenrir'){lord.troops*=.8;lord.m.growth*=.9;lord.m.maxT*=.9}
+    if(bid==='valk'||bid==='kraken'||bid==='fenrir'||bid==='surtr'||bid==='ran'){lord.troops*=.8;lord.m.growth*=.9;lord.m.maxT*=.9}
     if(bid==='loki'){lord.m.defense=1.05}
     if(bid==='fenrir'||bid==='hel'){G.mobAvoid=lord.id}
     if(bid==='ymir'){lord.troops*=.8;G.ymirFirst=best}
@@ -3189,7 +3189,7 @@ function bossTick(dt){
     break;
   case'surtr':
     if(weak){S.phase=2;B.ai.hate=2;banner('Muspell s’embrase !','Surtr appelle le Ragnarök.')}
-    if(fire){S.cd=S.phase===1?30:18;const k=S.phase===2&&rng()<.45?'ragna':'meteor';
+    if(fire){S.cd=S.phase===1?40:22;const k=S.phase===2&&rng()<.45?'ragna':'meteor';
       B.gold+=metCost(B,k);B.metCd=0;
       if(launchMeteor(B,P.ly*G.W+P.lx,k)&&!S.hint){S.hint=1;log('Astuce : une Pierre de garde peut dévier les météores.','good')}}
     break;
@@ -3719,8 +3719,8 @@ function levelEnd(win,why){
     }else if(node.type==='boss'){
       showModal('Défaite',`<p>${esc(why)} Vous perdez une bannière (reste ${run.banners}). Le boss vous attend toujours.${xpTxt(xr)}</p>${defeatRecap()}`,[{l:'Réessayer',main:1,f:()=>run.camp?enterNode(node):startLevel(node)},{l:'Carte',f:showMap}]);
     }else{
-      run.curse=run.curse||'rancune';save();
-      showModal('Défaite',`<p>${esc(why)} Vous perdez une bannière (reste ${run.banners}), mais la saga continue. Les clans ont vu votre recul : la prochaine bataille portera le modificateur <b>${esc(MODS[run.curse].n)}</b>.${xpTxt(xr)}</p>${defeatRecap()}`,[{l:'Continuer',main:1,f:()=>completeNode(node)}]);
+      if(!run.curse&&run.banners>1){const soft=['hiver','brume','peste','maree'].filter(k=>MODS[k]);if(soft.length)run.curse=soft[Math.floor(rng()*soft.length)]}save();
+      showModal('Défaite',`<p>${esc(why)} Vous perdez une bannière (reste ${run.banners}), mais la saga continue.${run.curse&&MODS[run.curse]?` Les clans ont vu votre recul : la prochaine bataille portera le modificateur <b>${esc(MODS[run.curse].n)}</b>.`:''}${xpTxt(xr)}</p>${defeatRecap()}`,[{l:'Continuer',main:1,f:()=>completeNode(node)}]);
     }
   }
 }
