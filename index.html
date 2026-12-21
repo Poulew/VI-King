@@ -1000,7 +1000,7 @@ const PASSIVES=[
  {id:'cita',r:'r',n:'Citadelle',d:'Commencez chaque bataille avec une ville gratuite.',f:m=>m.freeCity+=1},
  {id:'armada',r:'r',n:'Armada',d:'Vos bateaux débarquent avec +50 % de troupes.',f:m=>m.boatTroops*=1.5},
  {id:'espion',r:'r',n:'Espions',d:'Les ennemis vous prennent pour cible 40 % moins souvent.',f:m=>m.hate*=0.6},
- {id:'skald',r:'r',n:'Chants de skalde',d:'Chaque case conquise rembourse 20 % de son coût.',f:m=>m.refund+=0.2},
+ {id:'chant',r:'r',n:'Chants de skalde',d:'Chaque case conquise rembourse 20 % de son coût.',f:m=>m.refund+=0.2},
  {id:'ecole',r:'r',n:'Maisons longues',d:'+15 % de croissance et +15 % de troupes max.',f:m=>{m.growth*=1.15;m.maxT*=1.15}},
  {id:'forge',r:'r',n:'Forges runiques',d:'+20 % de défense et attaques 10 % moins chères.',f:m=>{m.defense*=1.2;m.enemy*=0.9}},
  {id:'butin',r:'r',n:'Tribut des vaincus',d:"Éliminer une nation rapporte 150 or et 30 % de vos troupes max.",f:m=>m.tribute+=1},
@@ -2114,7 +2114,7 @@ const ICON={
  check:{s:'M3.6 12.6L9 18L20.4 6.2',w:3},
 };
 const NICON={pillage:'axe',mariage:'ring',tresor:'coin',escorte:'route',errant:'land',volva:'eye',combat:'swords',elite:'skull',event:'raven',shop:'scales',camp:'tent',treasure:'post',boss:'crown',mystery:'help',conquete:'swords',zone:'target',survie:'hourglass',titan:'dragon',mp:'swords',course:'flag',regicide:'crown'};
-const PICON={natal:'hall',tresor:'coin',pion:'flag',voile:'ship',bast:'fort',logi:'post',elan:'axe',mont:'land',levee:'helm',terre:'tree',archi:'hammer',pelerin:'altar',blitz:'axe',pill:'swords',cita:'fort',armada:'ship',espion:'raven',skald:'harp',ecole:'hall',forge:'hammer',butin:'crown',diplo:'algiz',chasse:'wolf',marchand:'scales',thalasso:'port',muspell:'sun',hege:'crown',bers:'skull',roi:'coin',saga:'knot'};Object.assign(PICON,{sang:'swords',nomade:'tent',avare:'coin',corb:'raven',solit:'wolf',ulfh:'wolf',glace:'shield',fanat:'meteor',jorm:'ship',colos:'giant',odin:'raven',helm:'skull',skoll:'wolf',norne:'tree',fafnir:'dragon'});
+const PICON={chant:'harp',natal:'hall',tresor:'coin',pion:'flag',voile:'ship',bast:'fort',logi:'post',elan:'axe',mont:'land',levee:'helm',terre:'tree',archi:'hammer',pelerin:'altar',blitz:'axe',pill:'swords',cita:'fort',armada:'ship',espion:'raven',skald:'harp',ecole:'hall',forge:'hammer',butin:'crown',diplo:'algiz',chasse:'wolf',marchand:'scales',thalasso:'port',muspell:'sun',hege:'crown',bers:'skull',roi:'coin',saga:'knot'};Object.assign(PICON,{sang:'swords',nomade:'tent',avare:'coin',corb:'raven',solit:'wolf',ulfh:'wolf',glace:'shield',fanat:'meteor',jorm:'ship',colos:'giant',odin:'raven',helm:'skull',skoll:'wolf',norne:'tree',fafnir:'dragon'});
 const EMBL=['hammer','axe','ship','raven','wolf','tree','sun','algiz','knot'];
 const P2C=new Map();const p2=d=>{let p=P2C.get(d);if(!p){p=new Path2D(d);P2C.set(d,p)}return p};
 function drawIcon(c,k,x,y,sz,col){const I=ICON[k];if(!I)return;c.save();c.translate(x-sz/2,y-sz/2);c.scale(sz/24,sz/24);
@@ -3961,7 +3961,7 @@ function paintPixels(){
       {const l=(.299*r+.587*g+.114*b)/255,m=.55+.6*l,k=(n.micro?.3:o===0?.6:.62)+(win&&!n.micro?.08:0);r=r*(1-k)+n.col[0]*m*k;g=g*(1-k)+n.col[1]*m*k;b=b*(1-k)+n.col[2]*m*k}
       const fl=now-capT[i];if(fl<.9&&play){const[a,cr,cg,cb]=capTint(i,o,fl);r=r*(1-a)+cr*a;g=g*(1-a)+cg*a;b=b*(1-a)+cb*a}
       }
-    px[q]=(255<<24)|((b|0)<<16)|((g|0)<<8)|(r|0)}}
+    px[q]=(255<<24)|((b<0?0:b>255?255:b|0)<<16)|((g<0?0:g>255?255:g|0)<<8)|(r<0?0:r>255?255:r|0)}}
 }
 /* ---------- RENDU DÉTAILLÉ AU ZOOM ---------- */
 // Au zoom, la zone visible est recalculée à haute résolution : côtes lissées, écume, textures par terrain, frontières fines.
