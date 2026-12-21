@@ -3717,7 +3717,7 @@ let DECO=null;
 function genDeco(dist){const{W,H,terrain}=G,d=[],far=(x,y,r)=>d.every(o=>o.k!=='rune'&&o.k!=='cairn'&&o.k!=='ruin'||(o.x-x)**2+(o.y-y)**2>r*r);
   for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const i=y*W+x,t=terrain[i],h=hash2(x*7+3,y*13+1),h2=hash2(x+91,y+17);
     if(t===2&&h<.34)d.push({k:'tree',x:x+.2+h2*.6,y:y+.3+hash2(x,y)*.5,s:.75+h2*.5});
-    else if(t===3&&h<.16&&(terrain[i-W]===3))d.push({k:'peak',x:x+.5,y:y+.6,s:.9+h2*.9,snow:G.TR[i]>190});
+    else if(t===3&&h<.16&&(terrain[i-W]===3)&&!G.mtn)d.push({k:'peak',x:x+.5,y:y+.6,s:.9+h2*.9,snow:G.TR[i]>190});
     else if(t===1&&h<.012)d.push({k:'rock',x:x+.5,y:y+.5,s:.6+h2*.5});
     else if(t===1&&h<.03&&pxOn())d.push({k:'bush',x:x+.3+h2*.4,y:y+.5,s:.6+h2*.5});
     else if(t===1&&h>.996&&far(x,y,14))d.push({k:h2<.5?'rune':h2<.8?'cairn':'ruin',x:x+.5,y:y+.5,s:1});
@@ -3828,8 +3828,41 @@ function drawDeco(){const S=scale,W=G.W,H=G.H,win=(G.winA||0)>.5,k=[G.W,S,dpr,wi
     ctx.strokeStyle='rgba(230,245,255,.6)';ctx.lineWidth=1;ctx.beginPath();ctx.ellipse(x,y+1,z*1.7,z*.3,0,0,7);ctx.stroke();
     if(c>.6&&c<1.6){const sp=(c-.6);ctx.fillStyle=`rgba(235,248,255,${.8*(1-sp)})`;for(let k=0;k<6;k++){const a=-Math.PI/2+(k-2.5)*.25;ctx.beginPath();ctx.arc(x-w.dir*z*.6+Math.cos(a)*sp*z*1.6,y-z*.4+Math.sin(a)*sp*z*2.2,Math.max(1,z*.15),0,7);ctx.fill()}}
     ctx.restore()}}
+
+/* ---------- RELIEF DES MONTAGNES : massifs peints dans le terrain (crêtes, versants éclairés du nord-ouest, neige) ---------- */
+function mtnBuild(){const{W,H,terrain}=G,N=W*H,d=new Float32Array(N),q=[];const M=new Uint8Array(N);
+  for(let i=0;i<N;i++){if(terrain[i]!==3)continue;const x=i%W;let edge=false;for(const j of[x>0?i-1:-1,x<W-1?i+1:-1,i-W,i+W])if(j<0||j>=N||terrain[j]!==3){edge=true;break}if(edge){M[i]=1;q.push(i)}}
+  for(let h=0;h<q.length;h++){const c=q[h],x=c%W;for(const j of[x>0?c-1:-1,x<W-1?c+1:-1,c-W,c+W]){if(j<0||j>=N||terrain[j]!==3||M[j])continue;M[j]=M[c]+1;q.push(j)}}
+  for(let i=0;i<N;i++)d[i]=M[i]?1-Math.exp(-M[i]*.5):0;G.mtn=d;return d}
+function mtnM(wx,wy){const{W,H}=G,m=G.mtn;let gx=wx-.5,gy=wy-.5;gx=clamp(gx,0,W-1.001);gy=clamp(gy,0,H-1.001);const x0=gx|0,y0=gy|0,fx=gx-x0,fy=gy-y0,u=fx*fx*(3-2*fx),v=fy*fy*(3-2*fy),i=y0*W+x0;
+  const a=m[i],b=m[i+1]||0,c=m[i+W]||0,e=m[i+W+1]||0;return a+(b-a)*u+(c-a)*v+(a-b-c+e)*u*v}
+const MROCK=[[54,47,42],[84,75,66],[118,108,95],[156,146,129],[196,188,170]],MSNOW=[[112,128,150],[158,178,200],[196,212,228],[226,236,246],[250,252,255]];
+// texture du relief précalculée (12 pixels par case) : couleur + part de mélange
+const MTR=12;
+function mtnTex(){const{W,H}=G,N=W*H,m=G.mtn,idx=new Int32Array(N).fill(-1);let n=0;
+  for(let i=0;i<N;i++){const x=i%W,y=i/W|0;let on=false;for(let dy=-1;dy<=1&&!on;dy++)for(let dx=-1;dx<=1;dx++){const xx=x+dx,yy=y+dy;if(xx>=0&&yy>=0&&xx<W&&yy<H&&m[yy*W+xx]>0){on=true;break}}if(on&&G.terrain[i])idx[i]=n++}
+  const data=new Uint8Array(n*MTR*MTR*4);
+  for(let i=0;i<N;i++){const o=idx[i];if(o<0)continue;const x=i%W,y=i/W|0;for(let sy=0;sy<MTR;sy++)for(let sx=0;sx<MTR;sx++){const wx=x+(sx+.5)/MTR,wy=y+(sy+.5)/MTR,gx=x*MTR+sx,gy=y*MTR+sy;
+    const c=mtnCalc(wx,wy,hash2(gx*3+1,gy*7+2)),q=(o*MTR*MTR+sy*MTR+sx)*4;if(!c){data[q+3]=0;continue}data[q]=clamp(c[0],0,255);data[q+1]=clamp(c[1],0,255);data[q+2]=clamp(c[2],0,255);data[q+3]=clamp(c[3]*255,0,255)}}
+  G.mtx={idx,data}}
+function mtnCol(r,g,b,wx,wy){const T=G.mtx;if(!T)return null;const x=Math.floor(wx),y=Math.floor(wy);if(x<0||y<0||x>=G.W||y>=G.H)return null;const o=T.idx[y*G.W+x];if(o<0)return null;
+  const sx=Math.min(MTR-1,(wx-x)*MTR|0),sy=Math.min(MTR-1,(wy-y)*MTR|0),q=(o*MTR*MTR+sy*MTR+sx)*4,d=T.data,k=d[q+3]/255;if(!k)return null;
+  return[r*(1-k)+d[q]*k,g*(1-k)+d[q+1]*k,b*(1-k)+d[q+2]*k]}
+// couleur du relief en un point : [r,g,b,mélange] ou null
+// relief peint : crêtes de bruit, lumière venant du nord-ouest, neige au cœur des massifs
+function mtnRid(x,y){const r1=1-Math.abs(vnz(x*.9,y*.9)*2-1),r2=1-Math.abs(vnz(x*2.3+7,y*2.3+3)*2-1),r3=1-Math.abs(vnz(x*5.1+2,y*5.1+11)*2-1);return r1*.55+r2*.3+r3*.15}
+function mtnHt(x,y){const m=mtnM(x,y);return m<=0?0:m*(.25+.75*mtnRid(x,y))+m*m*.25}
+function mtnCalc(wx,wy,dith){if(!G.mtn)return null;const m=mtnM(wx,wy);if(m<.02)return null;
+  const e=.18,h=mtnHt(wx,wy),dx=mtnHt(wx+e,wy)-mtnHt(wx-e,wy),dy=mtnHt(wx,wy+e)-mtnHt(wx,wy-e);
+  let lit=.55+(-dx*.75-dy*.9)*2.1;lit=clamp(lit,0,1);const band=clamp(Math.round(lit*4+(dith-.5)*.9),0,4);
+  const snowL=(G.winter?.42:.6)+(vnz(wx*1.7+40,wy*1.7)-.5)*.18,sn=h>snowL;let C=(sn?MSNOW:MROCK)[band];
+  // ravines : creux des crêtes plus sombres
+  const rid=mtnRid(wx,wy);if(rid<.32&&m>.35&&!sn){const k=(.32-rid)/.32*.5;C=[C[0]*(1-k),C[1]*(1-k),C[2]*(1-k)]}
+  // contreforts : l'herbe et la forêt restent en bas des pentes
+  const t=clamp((h-.05)/.3,0,1),t2=t*t*(3-2*t),scrub=vnz(wx*3.1+9,wy*3.1)>.62&&h<.45?.45:0;
+  return[C[0],C[1],C[2],t2*(1-scrub)]}
 function buildBase(){
-  const{W,H,terrain,TR,TG,TB}=G,R=SUB,SW=W*R,SH=H*R;sampleTables();
+  const{W,H,terrain,TR,TG,TB}=G,R=SUB,SW=W*R,SH=H*R;sampleTables();mtnBuild();mtnTex();
   const dist=new Uint8Array(W*H).fill(255);{const q=[];for(let i=0;i<W*H;i++)if(terrain[i]){dist[i]=0;q.push(i)}
     for(let h=0;h<q.length;h++){const c=q[h],x=c%W,d=dist[c];if(d>=12)continue;for(const j of[x>0?c-1:-1,x<W-1?c+1:-1,c-W,c+W]){if(j<0||j>=W*H||dist[j]<=d+1)continue;dist[j]=d+1;q.push(j)}}}const C3=new Float32Array(SW*SH*3);const land=new Uint8Array(SW*SH);
   for(let qy=0;qy<SH;qy++){const y0=SY0[qy],ty=STY[qy];for(let qx=0;qx<SW;qx++){const x0=SX0[qx],tx=STX[qx],q=qy*SW+qx;
@@ -3838,7 +3871,9 @@ function buildBase(){
     // couleur : mélange des cases de même nature
     let r=0,g=0,b=0,ws=0;for(const[k,w]of[[i00,w00],[i10,w10],[i01,w01],[i11,w11]]){if((terrain[k]?1:0)!==L)continue;r+=TR[k]*w;g+=TG[k]*w;b+=TB[k]*w;ws+=w}
     if(ws>0){r/=ws;g/=ws;b/=ws}
-    const nz=(hash2(qx,qy)-.5)*(L?14:5)+(hash2(qx>>2,qy>>2)-.5)*(L?10:4);C3[q*3]=r+nz;C3[q*3+1]=g+nz;C3[q*3+2]=b+nz}}
+    const nz=(hash2(qx,qy)-.5)*(L?14:5)+(hash2(qx>>2,qy>>2)-.5)*(L?10:4);
+    if(L){const mc=mtnCol(r+nz,g+nz,b+nz,(qx+.5)/R,(qy+.5)/R);if(mc){C3[q*3]=mc[0];C3[q*3+1]=mc[1];C3[q*3+2]=mc[2];C3[q*3+0]+=0;continue}}
+    C3[q*3]=r+nz;C3[q*3+1]=g+nz;C3[q*3+2]=b+nz}}
   const N=SW*SH;const out=new Uint32Array(N);
   {const L=new Float32Array(N);for(let q=0;q<N;q++)L[q]=land[q]?(C3[q*3]+C3[q*3+1]+C3[q*3+2])/3:0;
    for(let q=N-1;q>=SW+1;q--){if(!land[q])continue;const d=(L[q]-L[q-SW-1])*.5+(land[q-SW-1]?0:14);C3[q*3]+=d;C3[q*3+1]+=d;C3[q*3+2]+=d*.9}}
@@ -3907,12 +3942,13 @@ function dtlBaseRow(T,ty){const{W,H,terrain,TR,TG,TB}=G,dist=G.wdist,D=T.D,PW=T.
       if(L){const n1=vnz(wx*1.7,wy*1.7),n2=vnz(wx*5.3+31,wy*5.3+7),n3=hash2(px+T.x0*D,py+T.y0*D);
         let d=(n1-.5)*16+(n2-.5)*10+(n3-.5)*7;
         if(tt===2){const c4=vnz(wx*3.6+5,wy*3.6+9),c5=vnz(wx*3.6+5-.25,wy*3.6+9-.25);d+=(c4-.5)*34+(c5-c4)*60}
-        else if(tt===3){const rg=1-Math.abs(vnz(wx*2.6+3,wy*2.6)*2-1),rg2=1-Math.abs(vnz(wx*2.6+3-.2,wy*2.6-.2)*2-1);d+=(rg-.5)*14+(rg2-rg)*-38}
+        else if(tt===3&&!G.mtn){const rg=1-Math.abs(vnz(wx*2.6+3,wy*2.6)*2-1),rg2=1-Math.abs(vnz(wx*2.6+3-.2,wy*2.6-.2)*2-1);d+=(rg-.5)*14+(rg2-rg)*-38}
         else if(tt===1&&n2>.8)d-=10*(n2-.8)/.2*2;
         // biseau côtier (lumière nord-ouest)
         const gxl=(l10-l00)*(1-fy)+(l11-l01)*fy,gyl=(l01-l00)*(1-fx)+(l11-l10)*fx;d+=(gxl+gyl)*9;
         if(f<.58){const k=1-(f-.5)/.08;r=r*(1-.3*k)+150*.3*k;g=g*(1-.3*k)+140*.3*k;b=b*(1-.3*k)+100*.3*k;d-=k*6}
-        r+=d;g+=d;b+=d*.9}
+        r+=d;g+=d;b+=d*.9;
+        if(G.mtn){const mc=mtnCol(r,g,b,wx,wy);if(mc){const sd=(n3-.5)*6;r=mc[0]+sd;g=mc[1]+sd;b=mc[2]+sd}}}
       else{const dr=dist?(dist[j00]*v00+dist[j10]*v10+dist[j01]*v01+dist[j11]*v11):6,dd=Math.min(12,dr+(vnz(wx*.33+5,wy*.33)-.5)*3.5),ds=Math.max(0,dd)/12,dk=1-.42*ds*ds*(3-2*ds);r*=dk;g*=dk;b*=dk*1.02;
         const wv=vnz(wx*1.2+G.W,wy*4.5)-.5;r+=wv*5;g+=wv*6;b+=wv*7;
         if(f>.32){const k=(f-.32)/.18,fo=vnz(wx*9+3,wy*9+11);const s=k*k*(.55+fo*.7);r+=52*s;g+=62*s;b+=58*s}
