@@ -3739,14 +3739,23 @@ function drawBill(c){const L=R3.bb;if(!L)return;const win=(G.winA||0)>.5,u0=Math
   const busy=new Set(),W=G.W,mark=(x,y,r)=>{for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++)busy.add((y+dy)*W+x+dx)};
   for(const b of G.bld)mark(b.t%W,b.t/W|0,1);for(const l of G.lairs)if(l.alive)mark(l.x,l.y,2);for(const n of G.nations)if(n.alive&&n.tiles>=4)mark(Math.round(n.lx),Math.round(n.ly),2);
   for(const b of L){if(busy.has(b.ty*W+b.tx))continue;const sp=bSprite(b.k,win),f=(b.k==='tree'||b.k==='rock'?u0*b.s:u0)*b.ps*1.3/24;c.drawImage(sp,b.x-48*f,b.y-72*f,96*f,96*f)}}
-function drawDeco(){const S=scale,W=G.W,H=G.H,win=(G.winA||0)>.5,k=[G.W,S,ox,oy,dpr,win,R3.on].join();
-  if(!DECO||DECO.k!==k||DECO.G!==G){const c=document.createElement('canvas');c.width=Math.ceil(W*S*dpr);c.height=Math.ceil(H*S*dpr);const g=c.getContext('2d');g.scale(dpr,dpr);
-    const u=Math.max(2.2,S);
-    for(const o of G.deco){const x=o.x*S,y=o.y*S,z=u*o.s;
+// calque du décor : seule la zone visible (plus une marge) est dessinée, à l'échelle courante.
+// Pendant un zoom en cours, l'ancien calque est étiré ; il est redessiné net dès que le zoom s'arrête.
+function drawDeco(){const S=scale,W=G.W,H=G.H,win=(G.winA||0)>.5,k=[G.W,S,dpr,win,R3.on].join(),now=performance.now();
+  const vx0=Math.max(0,Math.floor(-ox/S)),vy0=Math.max(0,Math.floor(-oy/S)),vx1=Math.min(W,Math.ceil((innerWidth-ox)/S)),vy1=Math.min(H,Math.ceil((innerHeight-oy)/S));
+  const covers=D=>D&&D.G===G&&vx0>=D.X0&&vy0>=D.Y0&&vx1<=D.X1&&vy1<=D.Y1;
+  if(DECO&&DECO.G===G&&DECO.S!==S)DECO.zt=now;
+  const zooming=DECO&&DECO.G===G&&DECO.k!==k&&now-(DECO.zt||0)<160&&DECO.CS/S>.5&&DECO.CS/S<2;
+  if(!zooming&&(!DECO||DECO.k!==k||!covers(DECO))){
+    const mx=Math.ceil((vx1-vx0)*.3)+2,my=Math.ceil((vy1-vy0)*.3)+2,X0=Math.max(0,vx0-mx),Y0=Math.max(0,vy0-my),X1=Math.min(W,vx1+mx),Y1=Math.min(H,vy1+my);
+    const zt=DECO&&DECO.zt,c=DECO&&DECO.G===G&&DECO.c||document.createElement('canvas'),cw=Math.ceil((X1-X0)*S*dpr),ch=Math.ceil((Y1-Y0)*S*dpr);
+    if(c.width!==cw||c.height!==ch){c.width=cw;c.height=ch}const g=c.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,cw,ch);
+    const u=Math.max(2.2,S),ax=X0*S,ay=Y0*S;
+    for(const o of G.deco){if(o.x<X0-2||o.x>X1+2||o.y<Y0-2||o.y>Y1+2)continue;const x=o.x*S-ax,y=o.y*S-ay,z=u*o.s;
       if(R3.on&&o.k!=='wave'){if(o.k==='tree'||o.k==='rock'){g.fillStyle='rgba(0,0,0,.3)';g.beginPath();g.ellipse(x+z*.3,y+z*.12,z*.6,z*.22,0,0,7);g.fill()}continue}
       decoItem(g,o,x,y,z,u,win)}
-    DECO={k,G,c}}
-  ctx.drawImage(DECO.c,ox,oy,W*S,H*S);
+    DECO={k,G,c,S,CS:S,X0,Y0,X1,Y1,zt}}
+  {const D=DECO;D.S=S;ctx.drawImage(D.c,ox+D.X0*S,oy+D.Y0*S,(D.X1-D.X0)*S,(D.Y1-D.Y0)*S)}
   // baleines
   const t=performance.now()/1000;for(const w of G.whales||[]){const c=(t+w.ph)%9;if(c>2.6)continue;const f=Math.sin(c/2.6*Math.PI),x=ox+(w.x+c*.4*w.dir)*S,y=oy+w.y*S,z=Math.max(3,S*1.3);
     ctx.save();ctx.globalAlpha=f*.9;ctx.fillStyle='#24323c';ctx.beginPath();ctx.ellipse(x,y,z*1.4,z*.45*f+.5,0,Math.PI,0);ctx.fill();
@@ -4168,7 +4177,7 @@ function plate(c,x,y,r,sh,fill,ring){c.beginPath();
   else if(sh==='stone'){c.moveTo(x-r*.95,y+r*1.05);c.lineTo(x-r*1.02,y-r*.2);c.quadraticCurveTo(x-r*.95,y-r*1.25,x,y-r*1.3);c.quadraticCurveTo(x+r*.95,y-r*1.25,x+r*1.02,y-r*.2);c.lineTo(x+r*.95,y+r*1.05);c.closePath()}
   else c.arc(x,y,r,0,7);
   c.fillStyle=fill;c.fill();if(ring){c.strokeStyle=ring;c.lineWidth=1.6;c.stroke()}}
-function stoneFrame(c,x0,y0,w,h){const B=9,k=[x0,y0,w,h,dpr].join();
+function stoneFrame(c,x0,y0,w,h){const B=9,k=[w,h,dpr].join();
   if(!FRAME||FRAME.k!==k){const cv2=document.createElement('canvas'),W2=w+B*2+20,H2=h+B*2+20;cv2.width=W2*dpr;cv2.height=H2*dpr;const g=cv2.getContext('2d');g.scale(dpr,dpr);const X=10,Y=10,IW=w+B*2,IH=h+B*2;
     // bande de bois fumé
     const gr=g.createLinearGradient(0,Y,0,Y+IH);gr.addColorStop(0,'#211a14');gr.addColorStop(1,'#0e0b08');g.fillStyle=gr;g.beginPath();g.rect(X,Y,IW,IH);g.rect(X+B,Y+B,w,h);g.fill('evenodd');
@@ -4186,7 +4195,8 @@ function stoneFrame(c,x0,y0,w,h){const B=9,k=[x0,y0,w,h,dpr].join();
       g.restore();rv(cx+sx*8,cy+sy*8,3)}
     // losange central en haut et en bas
     for(const yy of[Y+B/2,Y+IH-B/2]){g.save();g.translate(X+IW/2,yy);g.rotate(Math.PI/4);g.fillStyle='#0b0806';g.fillRect(-7,-7,14,14);g.fillStyle='#f0a830';g.fillRect(-5,-5,10,10);g.fillStyle='#4a2c06';g.fillRect(-1.8,-1.8,3.6,3.6);g.restore()}
-    FRAME={k,cv:cv2,dx:x0-B-10,dy:y0-B-10,W2,H2}}
+    FRAME={k,cv:cv2,W2,H2}}
+  FRAME.dx=x0-B-10;FRAME.dy=y0-B-10;
   {const F=FRAME,E=B+12,d=dpr,W2=F.W2,H2=F.H2,C=F.cv;
    c.drawImage(C,0,0,W2*d,E*d,F.dx,F.dy,W2,E);c.drawImage(C,0,(H2-E)*d,W2*d,E*d,F.dx,F.dy+H2-E,W2,E);
    c.drawImage(C,0,E*d,E*d,(H2-2*E)*d,F.dx,F.dy+E,E,H2-2*E);c.drawImage(C,(W2-E)*d,E*d,E*d,(H2-2*E)*d,F.dx+W2-E,F.dy+E,E,H2-2*E)}}
@@ -4211,7 +4221,9 @@ function render(){
    if(!LQ.on){const vk=Math.round(w)+'x'+Math.round(h);if(!VIG||VIG.k!==vk){const c2=document.createElement('canvas'),q=Math.min(1,256/Math.max(w,h));c2.width=Math.max(8,Math.round(w*q));c2.height=Math.max(8,Math.round(h*q));const g=c2.getContext('2d'),W2=c2.width,H2=c2.height;
      const vg=g.createRadialGradient(W2/2,H2/2,Math.min(W2,H2)*.35,W2/2,H2/2,Math.max(W2,H2)*.72);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(6,12,15,.38)');g.fillStyle=vg;g.fillRect(0,0,W2,H2);VIG={k:vk,cv:c2}}
      ctx.imageSmoothingEnabled=true;ctx.drawImage(VIG.cv,x0,y0,w,h)}
-   stoneFrame(ctx,x0,y0,w,h);ctx.restore()}
+   // carte zoomée : le cadre ouvragé deviendrait une image géante redessinée à chaque déplacement ; un simple filet suffit
+   if(VZ.z>1.01){ctx.strokeStyle='#0b0806';ctx.lineWidth=4;ctx.strokeRect(x0-2,y0-2,w+4,h+4);ctx.strokeStyle='#8a6a3a';ctx.lineWidth=1.5;ctx.strokeRect(x0-4.5,y0-4.5,w+9,h+9)}
+   else stoneFrame(ctx,x0,y0,w,h);ctx.restore()}
   drawRoutes();drawMyFront();drawFront();drawResHint();
   const S=scale,tx=x=>ox+(x+.5)*S,ty=y=>oy+(y+.5)*S;
   // tertre
