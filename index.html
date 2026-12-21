@@ -2687,7 +2687,7 @@ function impact(m){
     if((bx-m.tx)**2+(by-m.ty)**2>m.r*m.r)return true;dead.set(b.owner,(dead.get(b.owner)||0)+b.troops);return false});
   for(const[o,d]of dead)if(d>=1)G.fx.push({x:G.nations[o].lx+.5,y:G.nations[o].ly+.5,r:0,t:G.time,col:'255,90,60',txt:'−'+fmt(d)});
   G.fx.push({x:m.tx,y:m.ty,r:m.r,t:G.time,col:'255,140,40'});sfx('boom');
-  {const R=m.kind==='ragna';shake(R?1:.6);flashScr(R?.5:.28);ring(m.tx,m.ty,m.r*1.5,'255,180,90',R?1.1:.8,R?6:4);ring(m.tx,m.ty,m.r*.9,'255,240,200',.45,3);
+  {const R=m.kind==='ragna';spellFx(R?'ragna':'meteor',m.tx,m.ty,m.r*.8);shake(R?1:.6);flashScr(R?.5:.28);ring(m.tx,m.ty,m.r*1.5,'255,180,90',R?1.1:.8,R?6:4);ring(m.tx,m.ty,m.r*.9,'255,240,200',.45,3);
    burst(m.tx,m.ty,R?170:90,FIRE,{sp:m.r*3.2,life:R?1.6:1.1,size:R?1.6:1.2,jit:m.r*.4});burst(m.tx,m.ty,R?60:30,ASH,{sp:m.r*1.2,life:R?2.4:1.8,size:2,up:2,drag:1.2,sq:1,jit:m.r*.6})}
   const hit=[...dead.keys()].filter(o=>o!==m.owner&&dead.get(o)>=1).sort((a,b)=>dead.get(b)-dead.get(a)).map(o=>G.nations[o].name+' −'+fmt(dead.get(o))+' troupes');
   if(m.owner===0&&hit.length)log('Impact ! '+hit.slice(0,3).join(', ')+'.','good');
@@ -3257,12 +3257,12 @@ Object.assign(POWER,{
  rforge:{n:'Mur de boucliers',ic:'hammer',key:'X',cd:80,r:6,col:'215,215,225',role:'forge',d:'Pendant 20 s, les terres de l’équipe dans la zone coûtent 80 % plus cher à prendre ; vos drakkars proches sont réparés.'}});
 const roleTeam=N0=>G.nations.filter(n=>n.alive&&(n.player||n.human)&&(n===N0||allied(N0.id,n.id)));
 function roleFx(k,N0,team,t,mul){const W=G.W,x=t%W+.5,y=(t/W|0)+.5;
-  if(k==='rjarl'){for(const n of team){n.troops=Math.min(n.max*1.3,n.troops+n.max*.12*mul);ring(n.lx+.5,n.ly+.5,8,'255,190,90',.9,5)}sfx('horn');return 'Appel aux armes : l’équipe reçoit des renforts (+'+Math.round(12*mul)+' % des troupes maximum).'}
-  if(k==='rskald'){for(const n of team){n.chargeT=Math.max(n.chargeT||0,G.time+10*mul);ring(n.lx+.5,n.ly+.5,10,'150,200,255',.9,5)}sfx('horn');return 'Chant de guerre : les offensives de l’équipe chargent pendant '+Math.round(10*mul)+' s !'}
+  if(k==='rjarl'){for(const n of team){n.troops=Math.min(n.max*1.3,n.troops+n.max*.12*mul);ring(n.lx+.5,n.ly+.5,8,'255,190,90',.9,5);spellFx('rjarl',n.lx+.5,n.ly+.5,3)}sfx('horn');return 'Appel aux armes : l’équipe reçoit des renforts (+'+Math.round(12*mul)+' % des troupes maximum).'}
+  if(k==='rskald'){for(const n of team){n.chargeT=Math.max(n.chargeT||0,G.time+10*mul);ring(n.lx+.5,n.ly+.5,10,'150,200,255',.9,5);spellFx('rskald',n.lx+.5,n.ly+.5,3)}sfx('horn');return 'Chant de guerre : les offensives de l’équipe chargent pendant '+Math.round(10*mul)+' s !'}
   if(k==='rforge'){const o=G.owner[t];if(!(o>=0&&team.includes(G.nations[o]))){log('Mur de boucliers : ciblez vos terres ou celles d’un allié.','bad');return false}
     const r=POWER.rforge.r*Math.max(1,G.K);G.walls=G.walls||[];G.walls.push({x,y,r,until:G.time+20*mul,team:team.slice()});
     for(const u of G.ships)if(u.kind==='war'&&team.some(n=>n.id===u.owner)&&(u.x-x)**2+(u.y-y)**2<(r+6)**2)u.hp=u.max;
-    ring(x,y,r,'215,215,225',1,6);sfx('ward');return 'Mur de boucliers : les terres de l’équipe tiennent bon pendant '+Math.round(20*mul)+' s.'}
+    ring(x,y,r,'215,215,225',1,6);spellFx('rforge',x,y,r);sfx('ward');return 'Mur de boucliers : les terres de l’équipe tiennent bon pendant '+Math.round(20*mul)+' s.'}
   return false}
 function wallAt(t,D){if(D.wallAll>G.time)return true;if(!G.walls||!G.walls.length)return false;const x=t%G.W+.5,y=(t/G.W|0)+.5;for(const w of G.walls)if(w.until>G.time&&w.team.includes(D)&&(w.x-x)**2+(w.y-y)**2<=w.r*w.r)return true;return false}
 function roleCombo(N0,k,team,t){const role=POWER[k].role,now=G.time;G.rcast=(G.rcast||[]).filter(c=>now-c.t<=5);
@@ -3291,21 +3291,21 @@ function castPower(k,t){const P=G.nations[0],W=G.W,p=POWER[k],x=t%W+.5,y=(t/W|0)
   if(p.role){if(P.role!==p.role)return false;P.pcd=P.pcd||{};if(G.time<(P.pcd[k]||0))return false;const team=roleTeam(P),m=roleFx(k,P,team,t,1);if(m===false)return false;
     P.pcd[k]=G.time+p.cd;if(G.logTo==null)G.pcd[k]=P.pcd[k];G.power=null;powerUI();log(m,'good');sr(m);roleCombo(P,k,team,t);return true}
   if(G.time<(G.pcd[k]||0))return false;let ok=true,msg='';
-  if(k==='horn'){const P0=G.nations[0];G.hornT=G.time+10;shake(.25);flashScr(.12,'255,214,120');ring(P0.lx+.5,P0.ly+.5,Math.max(G.W,G.H)*.6,'255,214,120',1.2,6);sfx('horn');msg='Le Gjallarhorn sonne : vos offensives chargent pendant 10 s !'}
+  if(k==='horn'){const P0=G.nations[0];G.hornT=G.time+10;shake(.25);flashScr(.12,'255,214,120');ring(P0.lx+.5,P0.ly+.5,Math.max(G.W,G.H)*.6,'255,214,120',1.2,6);spellFx('horn',P0.lx+.5,P0.ly+.5,4,p.col);sfx('horn');msg='Le Gjallarhorn sonne : vos offensives chargent pendant 10 s !'}
   else if(k==='fire'){const hit=new Map();discTiles(t,p.r,j=>{if(!G.terrain[j])return;G.scorch[j]=Math.max(G.scorch[j],G.time+25);const o=G.owner[j];if(o>0&&hostile(0,o)&&G.nations[o].tiles>8){neutralize(j);hit.set(o,(hit.get(o)||0)+1)}});
     for(const o of hit.keys())G.nations[o].troops*=.9;
     G.ships=G.ships.filter(u=>!(hostile(u.owner,0)&&(u.x-x)**2+(u.y-y)**2<p.r*p.r));for(const m of G.mobs)if((m.x-x)**2+(m.y-y)**2<=p.r*p.r)m.dead=true;G.mobs=G.mobs.filter(m=>!m.dead);
-    const n=[...hit.values()].reduce((a,b)=>a+b,0);G.fx.push({x,y,r:p.r,t:G.time,col:p.col});shake(.5);flashScr(.2,'255,140,60');ring(x,y,p.r+2,'255,170,80',.9,6);burst(x,y,110,['#fff1b8','#ffb23a','#e2533e','#3a1a0a'],{sp:13,life:1.2,up:4,size:1.5});sfx('boom');sfx('whoosh');
+    const n=[...hit.values()].reduce((a,b)=>a+b,0);G.fx.push({x,y,r:p.r,t:G.time,col:p.col});shake(.5);flashScr(.2,'255,140,60');ring(x,y,p.r+2,'255,170,80',.9,6);spellFx('fire',x,y,p.r,p.col);burst(x,y,110,['#fff1b8','#ffb23a','#e2533e','#3a1a0a'],{sp:13,life:1.2,up:4,size:1.5});sfx('boom');sfx('whoosh');
     msg='Le Souffle de Fáfnir embrase '+n+' case'+(n>1?'s':'')+' ennemie'+(n>1?'s':'')+'.'}
   else if(k==='heads'){let n=0;discTiles(t,p.r,j=>{const o=G.owner[j];if(G.coast[j]&&o>0&&hostile(0,o)&&!G.blocked[j]){capture(j,0);n++}});
     let s=0;for(const u of G.ships)if(hostile(u.owner,0)&&(u.x-x)**2+(u.y-y)**2<64){u.dead=true;s++}G.ships=G.ships.filter(u=>!u.dead);
     for(const bt of G.boats)if(hostile(bt.owner,0)){const[bx,by]=uxy(bt);if((bx-x)**2+(by-y)**2<64){bt.dead=true;s++}}
     if(!n&&!s){log('Aucune côte ni navire ennemi ici : visez un littoral ennemi.','bad');return false}
-    G.fx.push({x,y,r:p.r,t:G.time,col:p.col});shake(.45);ring(x,y,p.r+2,'90,230,190',.9,6);burst(x,y,90,['#dff6ff','#5fe0c0','#1f6f5a','#ffffff'],{sp:11,life:1.1,up:3,g:6,size:1.4});sfx('splash');sfx('growl');
+    G.fx.push({x,y,r:p.r,t:G.time,col:p.col});shake(.45);ring(x,y,p.r+2,'90,230,190',.9,6);spellFx('heads',x,y,p.r,p.col);burst(x,y,90,['#dff6ff','#5fe0c0','#1f6f5a','#ffffff'],{sp:11,life:1.1,up:3,g:6,size:1.4});sfx('splash');sfx('growl');
     msg='Les têtes de l’Hydre arrachent '+n+' case'+(n>1?'s':'')+' côtière'+(n>1?'s':'')+(s?' et engloutissent '+s+' navire'+(s>1?'s':''):'')+'.'}
   else if(k==='frost'){const o=G.owner[t];if(!(o>0)||!hostile(0,o)){log('Cœur de givre : ciblez les terres d’un clan ennemi.','bad');return false}
     const D=G.nations[o];D.frozen=G.time+15;for(const a of G.attacks)if(a.att===o&&!a.dead){a.dead=true;D.troops+=a.troops*.5}
-    shake(.35);flashScr(.18,'200,235,255');ring(D.lx+.5,D.ly+.5,12,'200,240,255',1,6);burst(D.lx+.5,D.ly+.5,90,['#ffffff','#dff6ff','#9ed2df'],{sp:10,life:1.3,size:1.3});sfx('wind');sfx('ward');
+    shake(.35);flashScr(.18,'200,235,255');ring(D.lx+.5,D.ly+.5,12,'200,240,255',1,6);spellFx('frost',D.lx+.5,D.ly+.5,4,p.col);burst(D.lx+.5,D.ly+.5,90,['#ffffff','#dff6ff','#9ed2df'],{sp:10,life:1.3,size:1.3});sfx('wind');sfx('ward');
     msg=D.name+' est pris dans le givre pendant 15 s.'}
   G.pcd[k]=G.time+p.cd;G.power=null;powerUI();stats();log(msg,'good');sr(msg);return ok}
 function titanVictim(f){if(f.aggro>G.time&&G.nations[0].alive)return G.nations[0];const L=G.nations.filter(n=>n.alive&&n.tiles>15);if(!L.length)return null;
@@ -4112,6 +4112,54 @@ function hdPost(c,dt){if(!hd2On())return;const W=innerWidth,H=innerHeight,q=RM?0
   c.globalCompositeOperation='soft-light';const g2=c.createLinearGradient(0,0,0,H);g2.addColorStop(0,win?'rgba(170,200,255,.35)':'rgba(255,200,130,.32)');g2.addColorStop(1,'rgba(60,90,150,.3)');c.fillStyle=g2;c.fillRect(0,0,W,H);
   c.globalCompositeOperation='source-over';const g3=c.createRadialGradient(W/2,H/2,Math.min(W,H)*.42,W/2,H/2,Math.hypot(W,H)*.6);g3.addColorStop(0,'rgba(8,6,12,0)');g3.addColorStop(1,'rgba(8,6,12,.42)');c.fillStyle=g3;c.fillRect(0,0,W,H);
   c.restore()}
+
+/* ---------- SORTS EN HD-2D : cercles runiques au sol, colonnes de lumière, éléments en pixels ---------- */
+const SPX_D={fire:1.9,heads:1.9,frost:2.1,horn:2.2,rjarl:1.7,rskald:1.9,rforge:1.8,meteor:1.5,ragna:2.2};
+function spellFx(k,x,y,r,col){if(RM||!hd2On())return;JU.spx=JU.spx||[];if(JU.spx.length>24)JU.spx.shift();JU.spx.push({k,x,y,r:r||3,col:col||'255,220,150',t:0,d:SPX_D[k]||1.8,sd:Math.random()*99})}
+// cercle runique aplati (perspective du sol)
+function pxRune(c,x,y,R,P,rot,col,a){if(a<=.02||R<4)return;c.save();c.globalAlpha=a;const C=`rgb(${col})`,Cl=`rgb(${col.split(',').map(v=>Math.min(255,+v+90)).join()})`;
+  hdGlow(c,x,y,R*1.2,col,.25*a);
+  pxRing(c,x,y,R,R*.5,P,C);pxRing(c,x,y,R*.8,R*.4,P,Cl);
+  const n=18;for(let i=0;i<n;i++){const an=i/n*6.283+rot,rx=x+Math.cos(an)*R*.9,ry=y+Math.sin(an)*R*.45;pxSq(c,rx,ry,P,i%3?C:Cl);if(i%2)pxSq(c,rx,ry-P,P,Cl);if(i%3===0)pxSq(c,rx+P,ry,P,C)}
+  const pts=[];for(let i=0;i<6;i++){const an=i/6*6.283-rot*1.4;pts.push([x+Math.cos(an)*R*.74,y+Math.sin(an)*R*.37])}
+  for(let i=0;i<6;i++){const p0=pts[i],p1=pts[(i+2)%6];pxLine(c,p0[0],p0[1],p1[0],p1[1],P,C)}
+  c.restore()}
+function hdColumn(c,x,y,w,col,a){if(a<=.01)return;const o=c.globalCompositeOperation;c.globalCompositeOperation='lighter';const top=Math.min(y-40,-10);
+  const g=c.createLinearGradient(0,y,0,top);g.addColorStop(0,`rgba(${col},${a})`);g.addColorStop(.5,`rgba(${col},${a*.35})`);g.addColorStop(1,`rgba(${col},0)`);c.fillStyle=g;c.fillRect(x-w/2,top,w,y-top);
+  const g2=c.createLinearGradient(0,y,0,top);g2.addColorStop(0,`rgba(255,255,255,${a*.9})`);g2.addColorStop(.4,`rgba(255,255,255,0)`);c.fillStyle=g2;c.fillRect(x-w/6,top,w/3,y-top);c.globalCompositeOperation=o}
+function pxFlame(c,x,y,P,h,ph){for(let i=0;i<h;i++){const u=i/h,w=Math.max(0,Math.round((1-u)*2.4+Math.sin(ph*9+i*1.7)*.7));for(let j=-w;j<=w;j++){const e=w?Math.abs(j)/w:0;pxSq(c,x+j*P+Math.sin(ph*7+i)*P*.6,y-i*P,P,u>.75||e>.8?'#b0381c':u>.45||e>.45?'#f08a24':'#ffd860')}}}
+function pxSpout(c,x,y,P,h,ph){for(let i=0;i<h;i++){const w=i>h-3?2:1;for(let j=-w;j<=w;j++)pxSq(c,x+j*P+Math.sin(ph*6+i*.8)*P*.5,y-i*P,P,j===-w?'#86d6b6':j===w?'#25666a':'#3fa08f')}
+  for(let k=0;k<5;k++){const a=ph*5+k*1.3;pxSq(c,x+Math.cos(a)*P*3,y-h*P-Math.abs(Math.sin(a))*P*3,P,k%2?'#eefaff':'#86d6b6')}}
+function pxShard(c,x,y,P,len,an){const ca=Math.cos(an),sa=Math.sin(an);for(let i=0;i<len;i++){const w=i<len*.5?1:0;for(let j=-w;j<=w;j++)pxSq(c,x+ca*i*P-sa*j*P,y+sa*i*P+ca*j*P,P,j<0||i===len-1?'#eefaff':j>0?'#5f86a8':'#a9cfe6')}}
+function pxNote(c,x,y,P,col){pxSq(c,x,y,P,col,2);for(let i=1;i<=4;i++)pxSq(c,x+P*2,y+P-i*P,P,col);pxSq(c,x+P*3,y-P*3,P,col)}
+function drawSpx(c,dt,S){const L=JU.spx;if(!L||!L.length)return;const P=fxP(S);c.save();
+  for(const e of L){e.t+=dt;const f=e.t/e.d;if(f>=1)continue;const x=ox+e.x*S,y=oy+e.y*S,R=Math.max(26,e.r*S*1.05),q=e.t,inA=Math.min(1,f*5),outA=f>.75?(1-f)/.25:1,A=inA*outA,rot=q*1.6;
+    const Rr=R*(.6+.4*Math.min(1,f*3));
+    if(e.k==='fire'||e.k==='meteor'||e.k==='ragna'){const big=e.k==='ragna';pxRune(c,x,y,Rr,P,rot,big?'255,70,40':'255,150,60',A);
+      hdColumn(c,x,y,R*(big?1.1:.7)*(1-f*.5),big?'255,90,40':'255,160,70',.55*A*(f<.3?f/.3:1));
+      const n=big?22:14;for(let i=0;i<n;i++){const an=i/n*6.283+e.sd,d=R*(.3+.6*((i*.37+e.sd)%1));const fx2=x+Math.cos(an)*d,fy=y+Math.sin(an)*d*.5,h=Math.round((3+((i*7)%5))*Math.min(1,f*3)*outA);if(h>0)pxFlame(c,fx2,fy,P,h,q+i)}
+      for(let i=0;i<10;i++){const u=((q*.7+i*.1)%1),an=i*2.4+e.sd;pxSq(c,x+Math.cos(an)*R*.5*u,y-u*R*1.6,P,i%2?'#ffd860':'#f08a24')}
+      hdGlow(c,x,y,R*1.6,'255,120,40',.4*A)}
+    else if(e.k==='heads'){pxRune(c,x,y,Rr,P,-rot,'90,230,190',A);hdColumn(c,x,y,R*.6,'90,230,200',.35*A);
+      for(let i=0;i<5;i++){const an=i/5*6.283+e.sd,d=R*.6,h=Math.round(Math.sin(Math.min(1,f*1.6)*Math.PI)*(9+i%3*2));if(h>0)pxSpout(c,x+Math.cos(an)*d,y+Math.sin(an)*d*.5,P,h,q+i)}
+      hdGlow(c,x,y,R*1.4,'80,220,200',.35*A)}
+    else if(e.k==='frost'){pxRune(c,x,y,Rr,P,rot,'170,220,255',A);hdColumn(c,x,y,R*.7,'180,225,255',.5*A*(f<.25?f/.25:1));
+      const grow=Math.min(1,f*2.5);for(let i=0;i<12;i++){const an=i/12*6.283+e.sd,d=R*(.35+.45*(i%2)),len=Math.round((4+(i%3)*2)*grow*(f>.85?(1-f)/.15:1));if(len>0)pxShard(c,x+Math.cos(an)*d,y+Math.sin(an)*d*.5,P,len,-Math.PI/2+Math.cos(an)*.6)}
+      for(let i=0;i<14;i++){const u=((q*.5+i*.071)%1),an=i*2.1+e.sd;c.globalAlpha=A*(1-u);pxSq(c,x+Math.cos(an+q)*R*(.3+u*.7),y-u*R*1.2+Math.sin(an)*R*.3,P,'#eefaff')}c.globalAlpha=1;
+      hdGlow(c,x,y,R*1.7,'170,220,255',.45*A)}
+    else if(e.k==='horn'||e.k==='rjarl'){const col=e.k==='horn'?'255,214,120':'255,190,90';pxRune(c,x,y,Rr*.8,P,rot,col,A);hdColumn(c,x,y,R*.5,col,.5*A);
+      for(let k=0;k<3;k++){const u=((f*1.6-k*.22)%1+1)%1,rr=R*.4+u*R*(e.k==='horn'?3.2:1.6);c.globalAlpha=A*(1-u);pxRing(c,x,y,rr,rr*.5,P,`rgb(${col})`)}c.globalAlpha=1;
+      // rayons radiaux
+      const o=c.globalCompositeOperation;c.globalCompositeOperation='lighter';for(let i=0;i<8;i++){const an=i/8*6.283+q*.6,L2=R*2.4;const g=c.createLinearGradient(x,y,x+Math.cos(an)*L2,y+Math.sin(an)*L2*.6);g.addColorStop(0,`rgba(${col},${.3*A})`);g.addColorStop(1,`rgba(${col},0)`);c.fillStyle=g;c.beginPath();c.moveTo(x,y);c.lineTo(x+Math.cos(an-.09)*L2,y+Math.sin(an-.09)*L2*.6);c.lineTo(x+Math.cos(an+.09)*L2,y+Math.sin(an+.09)*L2*.6);c.closePath();c.fill()}c.globalCompositeOperation=o;
+      for(let i=0;i<12;i++){const u=((q*.6+i*.083)%1),an=i*2.4+e.sd;c.globalAlpha=A*(1-u);pxSq(c,x+Math.cos(an)*R*.6,y-u*R*1.4,P,'#ffe9a8')}c.globalAlpha=1}
+    else if(e.k==='rskald'){pxRune(c,x,y,Rr*.8,P,-rot,'150,200,255',A);hdColumn(c,x,y,R*.45,'150,200,255',.45*A);
+      for(let i=0;i<7;i++){const u=((q*.45+i*.143)%1),an=i*2.2+e.sd;c.globalAlpha=A*(1-u);pxNote(c,x+Math.cos(an)*R*.7+Math.sin(q*3+i)*P*2,y-u*R*1.8,P,i%2?'#cfe4ff':'#ffffff')}c.globalAlpha=1;hdGlow(c,x,y,R*1.3,'150,200,255',.35*A)}
+    else if(e.k==='rforge'){pxRune(c,x,y,Rr,P,rot*.5,'215,215,225',A);const u=Math.min(1,f*2.2);c.globalAlpha=A;
+      for(let i=0;i<6;i++){const a0=i/6*6.283+.52,a1=(i+1)/6*6.283+.52,rr=R*1.05;pxLine(c,x+Math.cos(a0)*rr,y+Math.sin(a0)*rr*.5-R*.9*u,x+Math.cos(a1)*rr,y+Math.sin(a1)*rr*.5-R*.9*u,P,'#e6edf2');pxLine(c,x+Math.cos(a0)*rr,y+Math.sin(a0)*rr*.5,x+Math.cos(a0)*rr,y+Math.sin(a0)*rr*.5-R*.9*u,P,'#9aa3ad')}
+      c.globalAlpha=1;hdGlow(c,x,y-R*.45,R*1.4,'225,230,240',.35*A);for(let i=0;i<8;i++)if(((q*8+i)|0)%5===0)pxSq(c,x+Math.cos(i*.8)*R,y-R*.9*u+Math.sin(i)*R*.3,P,'#ffffff',2)}}
+  c.restore();JU.spx=L.filter(e=>e.t<e.d);
+  // murs de boucliers actifs : dôme qui scintille
+  if(G.walls)for(const w of G.walls){if(w.until<=G.time)continue;const x=ox+w.x*S,y=oy+w.y*S,R=w.r*S,a=.35+.15*Math.sin(performance.now()/300);c.save();c.globalAlpha=a;pxRing(c,x,y,R,R*.5,P,'#dfe6ee',true);c.restore();hdGlow(c,x,y,R*.9,'215,220,235',.08)}}
 /* ---------- EFFETS EN PIXEL ART : bouffées, anneaux, tornades, failles, foudre ---------- */
 const PXT={smoke:['#7d7974','#b9b3a9','#e6e1d6'],dark:['#2a2624','#47423e','#6b645d'],dust:['#5e4630','#8c6c4a','#b8996e'],steam:['#8ea3b5','#cbd9e4','#f4f9ff'],fire:['#b0381c','#f08a24','#ffd860'],ice:['#5f86a8','#a9cfe6','#eefaff']};
 function fxP(S){return Math.max(2,Math.round(S*.24))}
@@ -4292,7 +4340,7 @@ function ring(x,y,r,col,dur,w){if(RM)return;JU.rings.push({x,y,r,col,d:dur||.7,t
 // éclair de lumière HD-2D (coordonnées en cases) : halo additif qui s'éteint
 function hdLight(x,y,r,col,a,d){if(RM||!hd2On()||JU.lights.length>60)return;JU.lights.push({x,y,r,col,a,d:d||.5,t:0})}
 function juiceDraw(c,dt){
-  const S=scale;if(JU.G!==G){JU.G=G;JU.parts=[];JU.rings=[];JU.tr=0;JU.flash=0}
+  const S=scale;if(JU.G!==G){JU.G=G;JU.parts=[];JU.rings=[];JU.tr=0;JU.flash=0;JU.spx=[];JU.lights=[]}
   for(const p of JU.parts){p.l-=dt;const k=Math.exp(-p.dr*dt);p.vx*=k;p.vy=p.vy*k+p.g*dt;p.x+=p.vx*dt;p.y+=p.vy*dt}
   JU.parts=JU.parts.filter(p=>p.l>0);
   c.save();
@@ -4306,6 +4354,7 @@ function juiceDraw(c,dt){
     if(PXF){const rr=Math.max(1,R.r*S*e);pxRing(c,ox+R.x*S,oy+R.y*S,rr,rr,FP,`rgb(${R.col})`);if(R.w>2&&f<.5)pxRing(c,ox+R.x*S,oy+R.y*S,rr-FP,rr-FP,FP,`rgb(${R.col})`)}
     else{c.beginPath();c.arc(ox+R.x*S,oy+R.y*S,Math.max(1,R.r*S*e),0,7);c.stroke()}}
   JU.rings=JU.rings.filter(R=>R.t<R.d);
+  if(hd2On())drawSpx(c,dt,S);
   if(JU.lights.length){c.globalAlpha=1;for(const L of JU.lights){L.t+=dt;const f=L.t/L.d;if(f>=1)continue;const k=f<.15?f/.15:(1-f)/.85;hdGlow(c,ox+L.x*S,oy+L.y*S,Math.max(24,L.r*S*1.7)*(.8+f*.4),L.col,L.a*k*k)}JU.lights=JU.lights.filter(L=>L.t<L.d)}
   c.restore();
   if(JU.flash>.01){c.save();c.fillStyle=`rgba(${JU.flashC},${JU.flash})`;c.fillRect(0,0,innerWidth,innerHeight);c.restore();JU.flash*=Math.exp(-dt*5)}
@@ -4463,6 +4512,7 @@ function render(){
   // météores
   for(const m of G.meteors){const f=Math.min(1,m.t/m.dur),x=ox+(m.sx+(m.tx-m.sx)*f)*S,y=oy+(m.sy+(m.ty-m.sy)*f)*S-Math.sin(f*Math.PI)*80;
     ctx.save();ctx.setLineDash([5,4]);ctx.strokeStyle='rgba(255,90,40,.85)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(ox+m.tx*S,oy+m.ty*S,m.r*S,0,7);ctx.stroke();ctx.restore();
+    if(hd2On()){pxRune(ctx,ox+m.tx*S,oy+m.ty*S,m.r*S*.8,fxP(S),(RM?0:performance.now()/700),m.kind==='ragna'?'255,60,40':'255,140,60',.35+.5*f);hdGlow(ctx,x,y,m.kind==='ragna'?70:44,'255,160,60',.6)}
     if(!RM&&G.phase==='play'&&!G.paused){const tx0=(x-ox)/S,ty0=(y-oy)/S;JU.parts.push({x:tx0,y:ty0,vx:(Math.random()-.5)*1.5,vy:(Math.random()-.5)*1.5,g:0,dr:1.5,l:.55,L:.55,c:FIRE[Math.random()*4|0],s:m.kind==='ragna'?2.2:1.5,sq:0,add:1});
       if(Math.random()<.5)JU.parts.push({x:tx0,y:ty0,vx:0,vy:-1,g:0,dr:1,l:.9,L:.9,c:'#5a463a',s:1.6,sq:0})}
     const g=ctx.createRadialGradient(x,y,0,x,y,m.kind==='ragna'?22:14);g.addColorStop(0,'#fff6c0');g.addColorStop(.4,'#ff9a2a');g.addColorStop(1,'rgba(255,60,0,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,m.kind==='ragna'?22:14,0,7);ctx.fill()}
