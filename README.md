@@ -1,5 +1,7 @@
 # Bannières de Givre — roguelite navigateur style OpenFront
 
+**▶ Jouer : https://poulew.github.io/roguelite-navigateur-style-openfront/**
+
 Jeu de conquête de territoire en temps réel, dans le navigateur, transformé en roguelite :
 étendez vos terres en envoyant une part de vos troupes, bâtissez villes, forts, comptoirs et ports,
 négociez des alliances, chassez les monstres, puis choisissez votre route sur une carte de campagne
