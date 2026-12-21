@@ -1023,9 +1023,9 @@ const CLANS=[
   u:['Bois sacré','Les forêts se prennent aussi facilement que la plaine.'],
   f:m=>{m.woodMul*=1.5;m.stoneMul*=1.5;m.build*=.9;m.forestFree=true;m.startT*=.8}},
  {k:'ours',n:'Clan de l’Ours',ic:'helm',col:[120,64,32],ax:'Rage',lvl:'Moyen',t:'Ils dorment l’hiver et se réveillent en colère.',
-  b:['+15 % de troupes max','+10 % de défense'],x:['Bateaux 20 % plus lents'],
+  b:['+10 % de troupes max','+10 % de défense'],x:['Bateaux 20 % plus lents'],
   u:['Rage de l’ours','Chaque case perdue nourrit la rage : vos attaques coûtent jusqu’à 35 % de moins. La rage retombe en 15 secondes si l’on vous laisse en paix.'],
-  f:m=>{m.maxT*=1.15;m.defense*=1.1;m.boatSpeed*=.8;m.rage=1}},
+  f:m=>{m.maxT*=1.1;m.defense*=1.1;m.boatSpeed*=.8;m.rage=1}},
  {k:'corbeau',n:'Clan du Corbeau',ic:'raven',col:[70,84,130],ax:'Renseignement',lvl:'Difficile',t:'Les yeux d’Odin voient tout, et ce qu’ils voient se paie.',
   b:['Huginn : toutes les 25 s, le rival le plus menaçant est démasqué ; vos terres lui résistent 25 % mieux pendant 20 s','Nuit polaire sans effet sur vous, corbeaux d’Odin gratuits et 50 % plus généreux'],x:['−10 % de troupes max'],
   u:['Muninn','Le rival démasqué par Huginn perd aussitôt 8 % de ses troupes : les corbeaux sèment la peur dans ses rangs.'],
@@ -1092,7 +1092,7 @@ const OBJ={
  mp:{n:'Partie entre amis',i:'⚔',d:'Soyez le dernier clan debout, ou tenez 60 % des terres.'},
  titan:{n:'Chasse au titan',i:'☠',d:'Un titan ravage l’île : portez-lui vous-même le coup fatal pour gagner son pouvoir.'},
  survie:{n:'Siège',i:'⧗',d:'Survivez 120 secondes. Tous les clans vous haïssent.'},
- course:{n:'Course aux terres',i:'⚑',d:'Contrôlez 35 % des terres avant tout rival (4 minutes max).'},
+ course:{n:'Course aux terres',i:'⚑',d:'Contrôlez 35 % des terres avant tout rival (40 % dès l’acte II, 4 minutes max).'},
  regicide:{n:'Régicide',i:'♛',d:'Abattez le Seigneur de guerre, plus fort que les autres.'},
  tresor:{n:'Trésor de guerre',i:'¤',d:'Gagnez la somme d’or fixée avant tout rival (5 minutes au plus). L’or dépensé compte quand même.'},
  escorte:{n:'Escorte',i:'⛟',d:'Un convoi rejoint votre capitale. Ouvrez-lui la route : il s’abîme en terre ennemie et se répare sur vos terres.'},
@@ -1104,9 +1104,9 @@ const zGoal=()=>G&&G.cfg&&G.cfg.obj==='errant'?30:35;
 const NTYPE={pillage:'⚔',mariage:'⚭',combat:'',elite:'☠',event:'?',shop:'⚖',camp:'▲',treasure:'✦',boss:'♜'};
 const MODS={
  hiver:{n:'Hiver rigoureux',d:"Toutes les 55 s, un hiver de 20 s divise la croissance."},
- horde:{n:'Horde',d:'Deux clans supplémentaires.'},
+ horde:{n:'Horde',d:'Deux clans supplémentaires, un peu moins nombreux en guerriers.'},
  rancune:{n:'Rancune',d:'Tous les clans vous ciblent en priorité.'},
- forts:{n:'Forteresses',d:'Chaque clan commence avec un fort et une ville.'},
+ forts:{n:'Forteresses',d:'Chaque clan commence avec un fort.'},
  brume:{n:'Mers agitées',d:'Bateaux 40 % plus lents pour tous.'},
  nuit:{n:'Nuit polaire',d:'Vous ne voyez qu’à 6 cases de vos frontières, et les troupes des clans hors de vue sont cachées. Croissance −15 % pour tous. Victoire : +5 gloire.'},
  maree:{n:'Marée haute',d:'Toutes les 40 s, la mer monte pendant 12 s : les côtes coûtent trois fois plus cher à prendre. Bateaux 50 % plus rapides.'},
@@ -1518,6 +1518,7 @@ function nodeTitle(n){
 }
 const LOOT={gl:{n:'gloire ×2',ic:'star',d:'La gloire de cette victoire est doublée.'},ch:{n:'+1 choix',ic:'knot',d:'Un passif de plus à choisir après la victoire.'},up:{n:'amélioration garantie',ic:'hall',d:'L’un des choix sera une amélioration de bâtiment.'}};
 const OBONUS={tresor:'+12 gloire',escorte:'+6 gloire, et +1 choix si le convoi arrive avec plus de la moitié de sa solidité',errant:'+15 gloire',survie:'+15 gloire, et des passifs rares plus fréquents',course:'+1 choix si vous gagnez en moins de 2:30',regicide:'Une amélioration de bâtiment garantie parmi les choix',zone:'+10 gloire',conquete:'+3 gloire par clan que vous éliminez',titan:'+20 gloire si vous terrassez le titan'};
+const cGoal=()=>run&&run.act>=2&&!(G&&G.cfg&&G.cfg.mp)?.4:.35;
 function diffOf(n){return (run.act-1)*1.3+n.r*0.22+(n.type==='elite'?0.9:0)+(n.type==='boss'?1.0:0)}
 function nodeDetail(n){
   const vote=run&&run.camp&&NET.role,go=()=>vote?campVoteFor(n):enterNode(n);
@@ -1974,14 +1975,15 @@ function makeCfg(node){
   cfg.K=node.K||(node.W?1:boss?1.25:1.5);if(node.W){cfg.W=node.W;cfg.H=node.H}else{cfg.W=Math.round(cfg.W*cfg.K);cfg.H=Math.round(cfg.H*cfg.K)}if(node.nAI!=null)cfg.nAI=node.nAI;else if(node.mpN>1)cfg.nAI=Math.min(10,cfg.nAI+node.mpN-1);if(node.mp){cfg.mp=node.mp;if(node.obj==='mp')cfg.truce=node.truce||30}
   cfg.mod2=node.mod2||null;const hasM=k=>cfg.mod===k||cfg.mod2===k;cfg.hasM=hasM;
   if(hasM('hiver'))cfg.winter=true;if(hasM('brume'))cfg.boatMul=.6;
-  if(hasM('horde'))cfg.nAI+=2;
-  if(hasM('rancune'))cfg.hate*=3;
+  if(hasM('horde')){cfg.nAI+=2;cfg.aiMax*=.95}
+  if(hasM('rancune'))cfg.hate*=2.5;
   cfg.nuit=hasM('nuit');cfg.maree=hasM('maree');cfg.peste=hasM('peste');cfg.fest=hasM('festin');cfg.maudit=hasM('maudit');if(cfg.fest)cfg.hate*=1.3;
   cfg.seasons=!boss&&!(run&&run.story);cfg.s0=ri(4);
   if(node.pact==='givre')cfg.winter=true;
   // difficulté : puissance de la run et ascension
   const A=asc(),pw=Object.entries(run.passives).reduce((a,[k,v])=>{const p=PBY[k];return a+v*Math.max(.5,(p?{c:1,r:1.5,l:2.5}[p.r]||1:1)-(p&&p.x?.5:0))},0)+Object.values(run.bup||{}).reduce((a,b)=>a+(b-1)*1.5,0);
   const sc=1+pw*(ascOn(5)?.028:.02)+(ascOn(1)?.15:0)+(ascOn(10)?.2:0);cfg.aiGrowth*=sc;cfg.aiMax*=sc;cfg.power=pw;
+  if(run.act===2&&!run.valh){cfg.aiGrowth*=.965;cfg.aiMax*=.965}if(elite)cfg.aiMax*=.9;
   cfg.aiGold=1+.12*d+(ascOn(4)?.2:0);
   if(ascOn(4)){cfg.aiBuildT=.5;cfg.aiBl=2}if(ascOn(10))cfg.aiBl=3;
   if(ascOn(5))cfg.truce=Math.round(cfg.truce*.6);
@@ -2118,7 +2120,7 @@ function startLevel(node){juReset();if(run&&run.seed!=null&&node&&!run.mp)seedRn
   const randLand=()=>{for(let k=0;k<5000;k++){const i=ri(N);if(G.terrain[i]&&okIsl[G.island[i]])return i}return -1};
   // tertre
   if(cfg.obj==='zone'||cfg.obj==='errant'){G.zone=placeZone(null);G.zoneMv=60}
-  if(cfg.obj==='tresor')G.tres={goal:3000+800*((run&&run.act||1)-1),me:0,best:0};
+  if(cfg.obj==='tresor')G.tres={goal:Math.round((3000+800*((run&&run.act||1)-1))*((run&&run.act||1)>=2?1.15:1)),me:0,best:0};
   const bc=cfg.boss?curBoss().col:null,pc=myBL().col,far=c=>(!bc||Math.hypot(c[0]-bc[0],c[1]-bc[1],c[2]-bc[2])>90)&&Math.hypot(c[0]-pc[0],c[1]-pc[1],c[2]-pc[2])>150;
   const cols=[...PAL.slice(0,6).filter(far).sort(()=>rng()-.5),...PAL.slice(6).filter(far),...PAL.filter(c=>!far(c))],names=[...NAMES].sort(()=>rng()-.5);
   const centers=[];
@@ -2165,7 +2167,7 @@ function startLevel(node){juReset();if(run&&run.seed!=null&&node&&!run.mp)seedRn
     const n=addNation({name:names[k],col:cols[k%cols.length]});
     n.m.growth=cfg.aiGrowth*(.9+rng()*.2);n.m.maxT=cfg.aiMax;n.m.gold=cfg.aiGold;giveClan(n,CLANS[(k+ri(CLANS.length))%CLANS.length].k);
     place(n,Math.round((cfg.aiR+ri(2))*G.K*(n.mods?n.mods.startR:1)));n.troops=650*(1+.18*cfg.d)*(n.mods?n.mods.startT:1);
-    if(n.cap!=null&&cfg.hasM('forts')){addBld(n.cap,'city');const t=n.cap+3;if(G.owner[t]===n.id)addBld(t,'fort')}
+    if(n.cap!=null&&cfg.hasM('forts')){const t=n.cap+3;if(G.owner[t]===n.id)addBld(t,'fort');else addBld(n.cap,'fort')}
     // combats de boss : les autres clans démarrent plus doucement (le boss reste la vraie menace)
     if(cfg.boss){n.m.growth*=.8;n.m.maxT*=.85;n.troops*=.7;n.ai.thresh=Math.min(.75,cfg.aiThresh+.12);n.ai.ratio=cfg.aiRatio*.8;n.ai.hate=cfg.hate*.5;n.calm=cfg.truce+60}
     if(!n.tiles)n.alive=false;
@@ -3580,8 +3582,8 @@ function checkObjective(dt){
       if(c.arr){finish(true,'Le convoi est arrivé à bon port.');break}if(c.hp<=0)finish(false,'Le convoi a été pillé en chemin.');break}
     case'pillage':if(G.time>=75||!foes.length)finish(true,'Le raid est terminé : les drakkars repartent chargés de butin.');break
     case'survie':if(G.time>=120||!foes.length)finish(true,'Le siège est brisé. Vous tenez bon.');break;
-    case'course':{if(share>=.35||!foes.length){finish(true,'Vous avez remporté la course aux terres.');break}
-      const r=foes.find(n=>n.tiles/G.land>=.35);if(r){finish(false,r.name+' a gagné la course.');break}
+    case'course':{const cg=cGoal();if(share>=cg||!foes.length){finish(true,'Vous avez remporté la course aux terres.');break}
+      const r=foes.find(n=>n.tiles/G.land>=cg);if(r){finish(false,r.name+' a gagné la course.');break}
       if(G.time>=240)finish(false,'Le temps est écoulé.');break}
     case'regicide':{const L=G.nations.find(n=>n.lord);if(!L.alive||!foes.length)finish(true,'Le Seigneur de Vargheim est tombé.');break}
     case'titan':if(G.titanSlain)finish(true,'Le titan est terrassé : son pouvoir est vôtre.');break;
@@ -4528,7 +4530,7 @@ function hud(){{const bp=$('#b-ping'),on=!!(G.cfg&&G.cfg.mp);if(bp&&bp.hidden===
     case'escorte':{const c=G.convoy;t=c&&G.time<G.cfg.truce?`Le convoi part à la fin de la trêve · ${Math.round(c.d0)} cases jusqu’à votre capitale`:c?`Convoi : solidité ${Math.max(0,Math.round(c.hp))} % · encore ${Math.round(Math.hypot(c.tx-c.x,c.ty-c.y))} cases jusqu’à votre capitale`:'Le convoi se prépare à partir…';bar=c?1-Math.hypot(c.tx-c.x,c.ty-c.y)/c.d0:0;break}
     case'pillage':t=`Raid : ${fmt(Math.floor(G.loot||0))} cases pillées · rembarquement dans ${mmss(75-G.time)}`;bar=G.time/75;break;
     case'survie':t=`Tenez encore ${mmss(120-G.time)}`;bar=G.time/120;break;
-    case'course':{const best=Math.max(0,...foes.map(n=>n.tiles))/G.land;t=`Vous ${(P.tiles/G.land*100).toFixed(0)} % · meilleur rival ${(best*100).toFixed(0)} % · objectif 35 % · ${mmss(240-G.time)}`;bar=P.tiles/G.land/.35;break}
+    case'course':{const best=Math.max(0,...foes.map(n=>n.tiles))/G.land;t=`Vous ${(P.tiles/G.land*100).toFixed(0)} % · meilleur rival ${(best*100).toFixed(0)} % · objectif ${Math.round(cGoal()*100)} % · ${mmss(240-G.time)}`;bar=P.tiles/G.land/cGoal();break}
     case'regicide':{const L=G.nations.find(n=>n.lord);t=`Seigneur : ${L.alive?fmt(L.tiles)+' cases, '+fmt(L.troops)+' troupes':'abattu'}`;break}
     case'mp':{const hs=G.nations.filter(n=>(n.player||n.human)&&n.alive);t=(cfg.mp==='coop'?'Alliés contre les clans · ':'Chacun pour soi · ')+hs.length+' joueur'+(hs.length>1?'s':'')+' en vie · objectif 60 % des terres';bar=P.tiles/G.land/.6;break}
     case'titan':{const f=G.titan;t=f?`${TITAN[f.k].s} : ${fmt(f.hp)} / ${fmt(f.max)} PV · portez vous-même le coup fatal`:G.titanSlain?'Titan terrassé':`Un titan approche… ${mmss((G.titanT||0)-G.time)}`;bar=f?1-f.hp/f.max:0;break}

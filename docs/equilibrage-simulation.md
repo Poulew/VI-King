@@ -94,10 +94,32 @@ Clans (acte II, conquête) :
 5. **Clans** : l'Ours ressort nettement (+20 points au-dessus de la moyenne), grâce à des bonus bruts qui ne demandent aucun effort. Le Castor et Garm ressortent en bas, mais leurs bonus sont justement ceux que le bot exploite mal.
 6. **L'Ascension 5 met tout à zéro dès l'acte II.** C'est voulu pour un palier élevé, mais l'écart entre A0 et A5 se fait d'un bloc.
 
-## Réglages proposés (non appliqués, à valider)
+## Réglages appliqués
 
-- Adoucir l'acte II d'environ 10 % : puissance des bots, ou un passif de plus en fin d'acte I.
-- Élite : réduire un peu son bonus (par exemple −10 % de troupes pour les bots d'élite), pour qu'elle reste sous le boss.
-- Trésor et course : objectif 10 à 15 % plus long en actes II et III.
-- Rancune, Horde et Forteresses : réduire leur effet d'environ un quart.
+- Acte II (hors Valhalla) : croissance et plafond de troupes des bots ×0,965.
+- Élite : plafond de troupes des bots ×0,9.
+- Trésor : objectif ×1,15 dès l'acte II. Course : 40 % du territoire dès l'acte II en solo (35 % avant, et en multijoueur).
+- Horde : plafond des bots ×0,95 (deux clans en plus, inchangé). Rancune : haine ×2,5 au lieu de ×3. Forteresses : un fort par clan, plus de cité.
 - Ours : troupes maximum à +10 % au lieu de +15 %.
+
+Un premier passage plus fort (acte II ×0,93, Horde ×0,88) faisait gagner 15 à 25 points sur tout l'acte II, au-delà de la cible. Les valeurs ci-dessus sont la version adoucie.
+
+## Acte II avant et après (30 batailles par case, ±9 points)
+
+| | Avant | Après |
+|---|---|---|
+| Boss | 57 % | 57 % |
+| Conquête | 50 % | 53 % |
+| Course | 77 % | 70 % |
+| Escorte | 27 % | 43 % |
+| Régicide | 33 % | 30 % |
+| Survie | 37 % | 70 % |
+| Trésor | 87 % | 87 % |
+| Zone | 67 % | 80 % |
+| Élite | 17 % | 23 % |
+| Rancune | 17 % | 30 % |
+| Horde | 20 % | 63 % |
+| Forteresses | 23 % | 43 % |
+| Ours | 70 % | 57 % |
+
+Les trois modificateurs les plus punitifs rejoignent le peloton, l'Ours n'est plus au-dessus des autres clans, et l'élite reste sous le boss. Survie et Zone ont gagné plus que prévu : à surveiller avec de vrais joueurs.
