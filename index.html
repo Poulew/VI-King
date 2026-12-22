@@ -4518,7 +4518,7 @@ function ebBDraw(c,S,air){const E=G.ebB;if(!E)return;const q=performance.now()/1
       c.fillStyle='#7a7068';c.beginPath();c.arc(dir*U*2,-U*3.6,U*1.1,0,7);c.fill();c.stroke();c.strokeStyle='#4a4440';c.beginPath();c.arc(dir*U*2,-U*3.6,U*.6,0,7);c.stroke();
       c.fillStyle='#6a6460';c.strokeStyle='#1e1a16';c.lineWidth=1.5;c.fillRect(-dir*U*2.4-U*.35,-U*5+st*U*.2,U*.7,U*2.4);c.strokeRect(-dir*U*2.4-U*.35,-U*5+st*U*.2,U*.7,U*2.4);
       c.restore();c.globalAlpha=1;
-      if(!fall){c.font='700 '+Math.round(16*UIS)+'px "Grenze Gotisch",serif';c.textAlign='center';c.lineWidth=4;c.strokeStyle='rgba(0,0,0,.85)';c.strokeText('Hrungnir',x,y-U*8);c.fillStyle='#d8d0c4';c.fillText('Hrungnir',x,y-U*8)}}}
+      }}
   c.restore()}
 /* ===== /EA:bosses ===== */
 function bossSetup(B,bid){G.foes=[];ebSetup(B,bid);B.def0=B.m.defense;FOE.tent=bid==='jorm'?'Anneau de Jörmungandr':'Tentacule du Kraken';
@@ -7119,7 +7119,7 @@ function posture(n){if(n.micro||!n.alive||G.phase!=='play'||G.over)return null;
 function drawNames(ctx,P,S){const ns=G.nations;{const I=G.impN,now=performance.now();if(I&&I.length&&now-I[I.length-1].t>1500)G.impN=null;for(const n of ns)n._fd=!!(G.impN&&!n.micro&&G.impN.some(m=>now-m.t<1500&&(n.lx+.5-m.x)**2+(n.ly+.5-m.y)**2<m.r*m.r))}
   ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';lblLayout(ctx,P,S);
   for(const n of ns){if(!n.alive||n.tiles<4)continue;
-    const fs=lblFs(n,S);let[x,y]=P(n.lx,n.ly);if(n._ly!=null)y=n._ly;
+    const fs=lblFs(n,S);let[x,y]=P(n.lx,n.ly);if(n._ly!=null)y=n._ly;if(G.ebB&&G.ebB.B===n.id&&(G.ebB.k==='hrung'||G.ebB.k==='logi'))y+=Math.max(7,S*1.4)*(G.ebB.k==='hrung'?3.2:2.4)+fs*.6;
     if(n.micro&&(S<3.2||n._lm)){const hb=hbOf(n);ctx.beginPath();ctx.arc(x,y,7*UIS,0,7);ctx.fillStyle='rgba(20,14,9,.85)';ctx.fill();ctx.lineWidth=1;ctx.strokeStyle='#c9a25a';ctx.stroke();drawIcon(ctx,hb.ic,x,y,10*UIS,'#f3c868');continue}
     const bnU=performance.now()<(banner.until||0)-400&&!n.player&&!n.micro;if(n._lm||n._fd||bnU){ctx.save();ctx.globalAlpha=n._fd?.2:bnU?.25:.55}
     const NF=n.micro?`italic 600 ${fs}px 'Averia Serif Libre',Georgia,serif`:`${n.boss||n.lord?'600':'700'} ${fs*(n.boss||n.lord?1.12:1.08)}px 'Averia Serif Libre',Georgia,serif`;ctx.font=NF;ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.75)';
