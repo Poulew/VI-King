@@ -841,7 +841,7 @@ body.celebrate #hud-top,body.celebrate #hud-bot,body.celebrate #board,body.celeb
  #hud-top{flex-wrap:nowrap!important;align-items:stretch}
  #hud-top .plaque{flex:0 0 auto!important;width:auto!important;padding:2px 6px!important}
  #hud-top .plaque .stat{min-width:0!important;padding:1px 6px!important}
- #hud-top .army .gauge,#h-trm,#hud-top .lbl{display:none!important}
+ #hud-top .army .gauge,#h-trm{display:none!important}#hud-top .lbl{display:inline-flex!important;font-size:0!important;margin:0 4px 0 0!important}#hud-top .lbl .bi{width:15px!important;height:15px!important;margin:0!important}#hud-top .lbl em{display:none!important}#hud-top .stat{display:flex!important;align-items:center}
  #hud-top .army .num b,#hud-top .stat>b{font-size:calc(var(--fs-m)*var(--uis))!important}
  #h-obj{flex:1 1 0!important;min-width:0!important;padding:3px 8px!important}
  #h-obj .oh{font-size:calc(var(--fs-s)*var(--uis))!important}#h-obj .ot{font-size:max(12px,calc(var(--fs-xs)*var(--uis)))!important}#h-obj .bar{display:none!important}
@@ -944,6 +944,31 @@ body.bossf #tip{margin-top:64px}body.bossf #inalert{margin-top:62px}body.bossf #
 @keyframes stIn{from{transform:scale(.2) rotate(-30deg);opacity:0}to{transform:none;opacity:1}}
 @media(prefers-reduced-motion:reduce){#stc .stars b.on{animation:none}}
 #stc .stg{list-style:none;padding:0;margin:0 0 10px;display:grid;gap:3px}#stc .stg li{color:var(--mut)}#stc .stg li.on{color:var(--cream)}#stc .stgoal{color:var(--cream2);font-size:14px;margin-top:8px}#stc .stgoal{letter-spacing:.2px}
+
+/* lot 16 : tablette et mobile */
+@media (pointer:coarse) and (min-width:561px){
+ .ratio .rq button,#atk .ar button{min-width:44px!important;min-height:44px!important}
+ #zoomc button{width:44px!important;height:44px!important}
+ #ratio{height:28px}
+ #board{top:calc(var(--ht,90px) + 56px)!important;max-height:calc(100vh - var(--ht,90px) - 260px);overflow:hidden}
+ body.bossf #board li:nth-child(n+5),body.bossf #board .row:nth-child(n+5){display:none}
+}
+body.bossf #h-mrank,body.ia #h-mrank,body.bnr #h-mrank{display:none!important}
+#stl li{display:grid!important;grid-template-columns:20px 1fr auto auto;align-items:center;gap:8px;min-height:44px}
+#stl li .sts{margin:0!important;white-space:nowrap}
+#stl li .strp{min-height:40px!important;white-space:nowrap}
+#stl li .stm{grid-column:2/-1;font-size:12px;color:var(--cream2);margin-top:-6px}
+@media(max-width:400px){#stl li{grid-template-columns:20px 1fr auto}#stl li .sts{grid-column:2;grid-row:2}#stl li .strp{grid-column:3;grid-row:1/3}#stl li .stm{grid-row:3}}
+#inalert .go,#inalert button{white-space:normal;max-width:130px;line-height:1.2}
+.ctabs{flex-wrap:wrap}.ctabs .ctab{flex:1 1 30%}
+@media(max-height:500px) and (orientation:landscape){
+ #mcard #mtitle{font-size:20px!important;margin:0 0 4px!important}
+ #mcard>.row{padding:6px 12px!important}
+ #side .res{display:flex!important;flex-wrap:nowrap;gap:4px}#side .res div{flex:1 1 0;min-width:0;padding:2px 4px!important}#side .res b{font-size:calc(var(--fs-m)*var(--uis))!important}
+ #side{padding:6px 10px!important;gap:4px!important}#side h2{font-size:calc(var(--fs-l)*var(--uis))!important;margin:0!important}
+ #side .res div{display:flex!important;flex-direction:row!important;align-items:center;justify-content:center;gap:6px;min-height:0!important}#side .res div .bi{width:16px!important;height:16px!important;margin:0!important}#side .res small,#side .res span:not(.bi){font-size:max(11px,calc(var(--fs-xs)*var(--uis)))!important}#side .shd p,#side .shd .sub,#side #side-s{display:none!important}
+ #tip{-webkit-line-clamp:3;display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden}
+}
 </style>
 </head>
 <body>
@@ -5409,13 +5434,13 @@ function hud(){{const bp=$('#b-ping'),on=!!(G.cfg&&G.cfg.mp);if(bp&&bp.hidden===
 function inAlert(){const el=$('#inalert'),P=G.nations[0];
   const L=P.alive&&G.phase==='play'&&!G.over?G.attacks.filter(a=>!a.dead&&a.tgt===0&&a.troops>=1):[],B=P.alive&&G.phase==='play'&&!G.over?G.boats.filter(b=>b.tgt===0&&b.owner!==0):[];
   const push=v=>{for(const id of['tip','loot']){const e=document.getElementById(id);if(!e)continue;if(v==='')e.style.marginTop='';else{const cur=parseFloat(e.style.marginTop)||0,nat=e.offsetTop-cur;e.style.marginTop=Math.max(0,el.offsetTop+el.offsetHeight+8-nat)+'px'}}};
-  if(!L.length&&!B.length){el.classList.add('hidden');G._iaK='';push('');return}
+  if(!L.length&&!B.length){el.classList.add('hidden');document.body.classList.remove('ia');G._iaK='';push('');return}document.body.classList.add('ia');
   const by=new Map();for(const a of L)by.set(a.att,(by.get(a.att)||0)+a.troops);for(const b of B)by.set(b.owner,(by.get(b.owner)||0)+b.troops);
   const tot=[...by.values()].reduce((x,y)=>x+y,0),top=[...by].sort((a,b)=>b[1]-a[1]),nm=o=>o<0?'?':G.nations[o].name;
   el.querySelector('b').innerHTML=(by.size>1?by.size+' clans vous attaquent : ':esc(nm(top[0][0]))+' vous attaque : ')+'<i>'+fmt(tot)+'</i> soldats';
   el.querySelector('small').textContent=(by.size>1?top.slice(0,3).map(([o,n])=>nm(o)+' '+fmt(n)).join(' · ')+' · ':'')+(B.length?(L.length?'dont ':'')+B.length+' flotte'+(B.length>1?'s':'')+' en approche · ':'')+'Vous avez '+fmt(P.troops)+' troupes';
   if(!el.querySelector('.ia-ic').firstChild)el.querySelector('.ia-ic').innerHTML=svgIcon('swords');
-  const bt=el.querySelector('button');bt.hidden=false;bt.dataset.m=L.length?'atk':'sea';{const lb=L.length?'Contre-attaquer (X)':'Voir la côte menacée';if(bt.textContent!==lb)bt.textContent=lb}G._iaB=B.length?B.reduce((a,b)=>b.troops>a.troops?b:a,B[0]):null;
+  const bt=el.querySelector('button');bt.hidden=false;bt.dataset.m=L.length?'atk':'sea';{const lb=L.length?(COARSE?'Riposter':'Contre-attaquer (X)'):'Voir la côte menacée';if(bt.textContent!==lb)bt.textContent=lb}G._iaB=B.length?B.reduce((a,b)=>b.troops>a.troops?b:a,B[0]):null;
   el.classList.remove('hidden');push(1);
   const k=[...by.keys()].sort().join(',');if(k!==G._iaK){if(G._iaK!=null&&k.split(',').some(x=>!(G._iaK||'').split(',').includes(x)))sr('Attaque : '+el.querySelector('b').textContent);G._iaK=k}}
 $('#inalert').addEventListener('click',e=>{const x=e.target.closest('button');if(!x)return;if(x.dataset.m==='sea'){const bo=G&&G._iaB;if(bo&&bo.land!=null&&VZ.b){VZ.z=Math.max(VZ.z,2);VZ.cx=bo.land%G.W+.5;VZ.cy=(bo.land/G.W|0)+.5;applyView();log('Flotte ennemie en approche : un fort sur la côte la repoussera.','warn')}return}const b=$('#atk button.go:not([hidden])');if(b)b.click()});
@@ -6266,6 +6291,7 @@ const STORY_END=['Les trois titans sont tombés. Le Nord respire.','On raconte q
 // trois étoiles par chapitre : la victoire, du premier coup, et une épreuve propre à l'objectif
 const STPAR={conquete:300,zone:240,course:210,regicide:240,titan:330};
 function stKind(c){const i=STORY.indexOf(c);return c.obj==='survie'?'surv':c.obj==='titan'?(i%2?'land':'time'):['time','land','kills'][i%3]}
+function stMiss(i){const m=(PROF.ssm||[])[i]|0,c=STORY[i];if(!m||m===7)return'';const L=[];if(!(m&2))L.push('du premier coup');if(!(m&4))L.push(stGoal(c));return L.length?'<span class="stm">Il manque : '+L.join(' ; ')+'</span>':''}
 function stGoal(c){const k=stKind(c);return k==='surv'?'tenir au moins 25 % des terres à la fin':k==='land'?'finir avec au moins 40 % des terres':k==='kills'?'éliminer au moins 2 clans':'gagner en moins de '+Math.floor(STPAR[c.obj]/60)+':'+String(STPAR[c.obj]%60).padStart(2,'0')}
 function stStars(t){const c=STORY[run.ch];if(!c)return null;const P=G.nations[0],k=stKind(c),third=k==='surv'?P.tiles/G.land>=.25:k==='land'?P.tiles/G.land>=.4:k==='kills'?(G.kills|0)>=2:t<=(STPAR[c.obj]||300);return[1,((run.sfail||{})[run.ch]|0)===0?1:0,third?1:0]}
 function stTotal(){return (PROF.sst||[]).reduce((a,v)=>a+(v|0),0)}
@@ -6283,7 +6309,7 @@ function stReplay(i){const cur=load();const gift={};for(let k=0;k<i;k++){const p
   run={clan:cur&&cur.story&&CLAN[cur.clan]?cur.clan:'',asc:0,act:STORY[i].a,map:null,pos:null,passives:gift,bup:{},banners:3,glory:0,wins:0,kills:0,levels:0,story:true,replay:1,ch:i,titans:{}};storyIntro()}
 function stBack(){run=null;const cur=load();if(cur)run=cur;toTitle();storyMenu()}
 function storyMenu(){const ch=PROF.story||0,cur=load(),inStory=cur&&cur.story;
-  const SS=PROF.sst||[],L=STORY.map((c,i)=>`<li class="${i<ch?'ok':i===ch?'cur':''}">${svgIcon(c.titan?TITAN[c.titan].pw&&POWER[TITAN[c.titan].pw].ic:i<ch?'check':'dot')}<span>Acte ${ROMAN[c.a-1]} · ${i+1}. ${esc(c.t)}</span>${i<ch?`<span class="sts" aria-label="${SS[i]|0} étoile(s) sur 3">${stStr(SS[i]|0)}</span><button class="strp" data-i="${i}" aria-label="Rejouer le chapitre ${i+1}, ${esc(c.t)}">Rejouer</button>`:''}</li>`).join('');
+  const SS=PROF.sst||[],L=STORY.map((c,i)=>`<li class="${i<ch?'ok':i===ch?'cur':''}">${svgIcon(c.titan?TITAN[c.titan].pw&&POWER[TITAN[c.titan].pw].ic:i<ch?'check':'dot')}<span>Acte ${ROMAN[c.a-1]} · ${i+1}. ${esc(c.t)}</span>${i<ch?`<span class="sts" role="img" aria-label="${SS[i]|0} étoile${(SS[i]|0)>1?'s':''} sur 3">${stStr(SS[i]|0)}</span><button class="strp" data-i="${i}" aria-label="Rejouer le chapitre ${i+1}, ${esc(c.t)}">Rejouer</button>${stMiss(i)}`:''}</li>`).join('');
   const btns=[];if(inStory)btns.push({l:'Reprendre au chapitre '+(cur.ch+1),main:1,f:()=>{run=cur;storyIntro()}});
   btns.push({l:inStory?'Recommencer la saga':'Commencer la saga',main:!inStory,f:()=>{if(cur&&!cur.story)showModal('Commencer la saga ?','<p>Votre campagne en cours sera perdue.</p>',[{l:'Oui',main:1,f:()=>pickClan(newStory)},{l:'Annuler'}]);else pickClan(newStory)}});
   btns.push({l:'Retour'});
