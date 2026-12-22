@@ -3054,6 +3054,31 @@ function steer(u,tx,ty,dt){
   for(const da of [0,.5,-.5,1,-1,1.6,-1.6,2.3,-2.3]){const a=a0+da,nx=u.x+Math.cos(a)*st,ny=u.y+Math.sin(a)*st;
     if(nx<0||ny<0||nx>=W||ny>=H)continue;if(G.terrain[Math.floor(ny)*W+Math.floor(nx)])continue;u.x=nx;u.y=ny;return}
 }
+// navigation des drakkars : chemin en mer (8 directions, sans couper les caps), suivi par visée du point le plus lointain encore visible
+function seaLOS(x0,y0,x1,y1){const W=G.W,d=Math.hypot(x1-x0,y1-y0),n=Math.ceil(d/.3);for(let i=1;i<=n;i++){const f=i/n,x=x0+(x1-x0)*f,y=y0+(y1-y0)*f,j=Math.floor(y)*W+Math.floor(x);if(x<0||y<0||x>=W||y>=G.H||G.terrain[j])return false}return true}
+function seaNear(x,y,r){const W=G.W,H=G.H,cx=clamp(Math.floor(x),0,W-1),cy=clamp(Math.floor(y),0,H-1);let b=-1,bd=1e9;
+  for(let yy=cy-r;yy<=cy+r;yy++)for(let xx=cx-r;xx<=cx+r;xx++){if(xx<0||yy<0||xx>=W||yy>=H)continue;const j=yy*W+xx;if(G.terrain[j])continue;const d=(xx+.5-x)**2+(yy+.5-y)**2;if(d<bd){bd=d;b=j}}return b}
+function seaRoute(a,g){const N=G.N,W=G.W,T=G.terrain,prev=new Int32Array(N).fill(-2),q=new Int32Array(N);let qh=0,qt=0;prev[a]=-1;q[qt++]=a;
+  while(qh<qt){const c=q[qh++];if(c===g){const p=[];for(let x=c;x!==-1;x=prev[x])p.push(x);return p.reverse()}
+    const x=c%W,l=x>0,r=x<W-1,u=c>=W,d=c<N-W;
+    const tryJ=j=>{if(prev[j]===-2&&!T[j]){prev[j]=c;q[qt++]=j}};
+    if(l)tryJ(c-1);if(r)tryJ(c+1);if(u)tryJ(c-W);if(d)tryJ(c+W);
+    if(u&&l&&!T[c-1]&&!T[c-W])tryJ(c-W-1);if(u&&r&&!T[c+1]&&!T[c-W])tryJ(c-W+1);if(d&&l&&!T[c-1]&&!T[c+W])tryJ(c+W-1);if(d&&r&&!T[c+1]&&!T[c+W])tryJ(c+W+1)}
+  return null}
+function navTo(u,tx,ty,dt){const W=G.W;
+  if(seaLOS(u.x,u.y,tx,ty)){u.nv=null;steer(u,tx,ty,dt);return}
+  let nv=u.nv;const now=G.time;
+  // repère de blocage : moins d'une demi-case parcourue en 1,5 s
+  if(!u.sk||now-u.sk.t>1.5){const mv=u.sk?Math.hypot(u.x-u.sk.x,u.y-u.sk.y):1;u.sk={x:u.x,y:u.y,t:now,st:mv<.5};}
+  const g=seaNear(tx,ty,4);if(g<0){steer(u,tx,ty,dt);return}
+  const moved=nv&&nv.g!==g&&(Math.hypot((nv.g%W)-(g%W),((nv.g/W|0))-(g/W|0))>2.5);
+  if(!nv||moved||(u.sk.st&&now-nv.t>1)){if(nv&&now-nv.t<.6&&!u.sk.st){}else{const a=seaNear(u.x,u.y,2);const p=a>=0?seaRoute(a,g):null;nv=u.nv={g,t:now,p:p||null,k:0};u.sk.st=false}}
+  if(!nv.p){steer(u,tx,ty,dt);return}
+  const p=nv.p;
+  // avance l'index jusqu'au point du chemin le plus proche
+  let bk=nv.k,bd=1e9;for(let i=nv.k;i<Math.min(p.length,nv.k+12);i++){const d=(p[i]%W+.5-u.x)**2+((p[i]/W|0)+.5-u.y)**2;if(d<bd){bd=d;bk=i}}nv.k=bk;
+  let wi=Math.min(p.length-1,bk+1);for(let i=Math.min(p.length-1,bk+14);i>bk;i--){if(seaLOS(u.x,u.y,p[i]%W+.5,(p[i]/W|0)+.5)){wi=i;break}}
+  nv.wi=wi;const wx=p[wi]%W+.5,wy=(p[wi]/W|0)+.5;steer(u,wx,wy,dt);if(wi>=p.length-1&&Math.hypot(wx-u.x,wy-u.y)<.6)steer(u,tx,ty,dt)}
 function hostile(a,b){return a!==b&&!allied(a,b)}
 /* ---------- effets des drakkars de guerre : blocus, pillage, appui, escorte ---------- */
 const NAVR=()=>3*Math.max(1,G.K);
@@ -3080,8 +3105,12 @@ function navCalc(eco){const{W,H,N,terrain,owner}=G;if(!G.navS||G.navS.length!==N
     log('Blocus : '+(by?by.name:'un drakkar ennemi')+' bloque '+(P.pBlk>1?P.pBlk+' de vos ports':'votre port')+' (−'+fmt(P.pBlk*bv(P,'port','portGold'))+' or/s, plus de navires marchands). Envoyez un drakkar le chasser.','bad')}
   for(const b of G.bld)if(b.type==='port'&&b.blk===0&&!b.blkL){b.blkL=1;qEv('blk');const o=owner[b.t];if(o>0)log('Votre drakkar bloque un port de '+G.nations[o].name+' : plus d’or ni de navires marchands pour ce port.','good')}else if(b.type==='port'&&b.blk!==0)b.blkL=0}
 function orderShip(w,t){const W=G.W;let tt=t;
-  if(G.terrain[t]){let bd=1e9;tt=-1;const tx=t%W,ty=t/W|0;for(let y=ty-5;y<=ty+5;y++)for(let x=tx-5;x<=tx+5;x++){if(x<0||y<0||x>=W||y>=G.H)continue;const j=y*W+x,d=(x-tx)**2+(y-ty)**2;if(!G.terrain[j]&&d<bd){bd=d;tt=j}}
-    if(tt<0){log('Trop loin de la mer : cliquez sur une côte.','bad');return false}}
+  if(G.terrain[t]){tt=-1;const tx=t%W,ty=t/W|0,cs=[];for(let y=ty-6;y<=ty+6;y++)for(let x=tx-6;x<=tx+6;x++){if(x<0||y<0||x>=W||y>=G.H)continue;const j=y*W+x;if(!G.terrain[j])cs.push([(x-tx)**2+(y-ty)**2,j])}
+    if(!cs.length){log('Trop loin de la mer : cliquez sur une côte.','bad');return false}cs.sort((a,b)=>a[0]-b[0]);
+    // le point de mer le plus proche que le drakkar peut atteindre (pas un lac ni une autre mer)
+    const a0=seaNear(w.x,w.y,2);let lastB=-1;for(const[,j]of cs.slice(0,40)){if(lastB>=0&&Math.abs(j%W-lastB%W)+Math.abs((j/W|0)-(lastB/W|0))<2)continue;lastB=j;if(a0<0||seaRoute(a0,j)){tt=j;break}}
+    if(tt<0){log('Ce drakkar ne peut pas atteindre cette côte par la mer.','bad');return false}}
+  else if(seaNear(w.x,w.y,2)>=0&&!seaRoute(seaNear(w.x,w.y,2),t)){log('Ce drakkar ne peut pas atteindre ces eaux : elles ne communiquent pas avec sa mer.','bad');return false}
   w.px=tt%W+.5;w.py=(tt/W|0)+.5;const o=G.terrain[t]?G.owner[t]:-1;
   log(o>=0&&hostile(w.owner,o)?'Le drakkar met le cap sur la côte de '+G.nations[o].name+' : blocus, pillage et appui à vos attaques.':'Le drakkar fait route vers sa nouvelle zone.');return true}
 function tradeTick(dt){
@@ -3113,7 +3142,7 @@ function tradeTick(dt){
     let tgt=null,bd=(w.job==='repair'?4:110)*G.K2;
     for(const u of G.ships)if(u!==w&&hostile(w.owner,u.owner)){const d=(u.x-w.x)**2+(u.y-w.y)**2;if(d<bd){bd=d;tgt=u}}
     for(const bt of G.boats)if(hostile(w.owner,bt.owner)){const[x,y]=uxy(bt);const d=(x-w.x)**2+(y-w.y)**2;if(d<bd){bd=d;tgt=bt;bt.x=x;bt.y=y}}
-    if(tgt){steer(w,tgt.x,tgt.y,dt);
+    if(tgt){navTo(w,tgt.x,tgt.y,dt);
       if((tgt.x-w.x)**2+(tgt.y-w.y)**2<3.2*G.K2){
         if(tgt.kind==='trade'){tgt.dead=true;const g=25*MO(G.nations[w.owner]).trade;G.nations[w.owner].gold+=g;
           if(w.owner===0||tgt.owner===0)sfx('splash');if(w.owner===0)log('Votre drakkar coule un navire marchand de '+G.nations[tgt.owner].name+' (+'+g+' or).','good');
@@ -3122,7 +3151,7 @@ function tradeTick(dt){
           if(tgt.owner===0||w.owner===0)sfx('splash');if(tgt.owner===0)log('Un de vos drakkars de guerre a sombré.','bad');else if(w.owner===0)log('Vous coulez un drakkar de '+G.nations[tgt.owner].name+' !','good')}}
         else{tgt.troops-=w.dmg*6*dt;if(tgt.troops<=5){tgt.dead=true;
           if(tgt.owner===0||w.owner===0)sfx('splash');if(tgt.owner===0)log('Votre flotte de débarquement a été coulée !','bad');else if(w.owner===0)log('Vous coulez une flotte d\'invasion de '+G.nations[tgt.owner].name+' !','good')}}}}
-    else{const d=Math.hypot(w.px-w.x,w.py-w.y);if(d>3)steer(w,w.px,w.py,dt);else{w.wa+=(rng()-.5)*.6;steer(w,w.x+Math.cos(w.wa)*3,w.y+Math.sin(w.wa)*3,dt*.4)}}}
+    else{const d=Math.hypot(w.px-w.x,w.py-w.y);if(d>1.5)navTo(w,w.px,w.py,dt);else{w.nv=null;w.wa+=(rng()-.5)*.6;steer(w,w.x+Math.cos(w.wa)*3,w.y+Math.sin(w.wa)*3,dt*.4)}}}
   G.ships=G.ships.filter(u=>!u.dead);G.caravans=G.caravans.filter(u=>!u.dead);
   // météores
   for(const m of G.meteors){m.t+=dt;
