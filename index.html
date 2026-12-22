@@ -1005,6 +1005,11 @@ body.nov1 #b-routes,body.nov1 [data-sp="3"],body.nov1 #h-mrank{display:none!impo
 #clans .ct.lk{opacity:.62;border-style:dashed;cursor:help;filter:grayscale(.9)}#clans .ct.lk .em{background:#2a241c}#clans .ct.lk small{font-style:italic}
 #clans .ct.lk.shake{animation:lkShake .35s}@keyframes lkShake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
 #mcard .nunl2{border-left-color:#9ed2df;background:rgba(120,200,230,.1)}#mcard .nunl2>b{color:#9ed2df}#mcard .nunl2 span svg{width:16px;height:16px;vertical-align:-3px;fill:#f2c14e}#mcard .nunl2 small{color:var(--mut)}
+
+/* lot 24 : royaumes, héritier */
+#mcard .choices.rlm .pc{border-color:var(--rc,var(--line))}#mcard .choices.rlm .pc.lk{opacity:.55;filter:grayscale(.85);border-style:dashed;cursor:not-allowed}#mcard .choices.rlm .pc small{display:block;margin-top:6px;color:var(--mut);font-size:.82em}
+#mcard .heir{margin:12px 0;padding:10px 12px;border:1px solid rgba(242,193,78,.35);border-radius:10px;background:rgba(242,193,78,.06)}#mcard .heir>b{display:block;color:var(--gold)}#mcard .heir>small{display:block;color:var(--cream2);margin-bottom:8px}
+#mcard .heir .hrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}#mcard .heir .hpk{padding:8px;min-height:0;text-align:left}#mcard .heir .hpk span:not(.med){font-size:.82em;color:var(--cream2)}#mcard .heir .hpk[aria-pressed=true]{outline:2px solid var(--gold);background:rgba(242,193,78,.14)}
 </style>
 </head>
 <body>
@@ -1123,7 +1128,7 @@ const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const fmtA=n=>{n=Math.max(0,n);return n>=1e6?(n/1e6).toFixed(2).replace('.',',')+' M':Math.floor(n).toLocaleString('fr-FR')};
 const fmt=n=>{n=Math.max(0,n);return n>=100000?Math.round(n/1000)+'k':n>=10000?(n/1000).toFixed(1)+'k':String(Math.floor(n))};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const ROMAN=['I','II','III','IV'];
+const ROMAN=['I','II','III','IV','V','VI'];
 const ACTS=['Les Terres du Nord',"L'Archipel des Brumes",'Le Crépuscule de Fer','Le Ragnarök'];
 
 class Heap{constructor(){this.p=[];this.v=[]}
@@ -1482,6 +1487,7 @@ const BOSSES={
  surtr:{n:'Surtr, Géant de Muspell',style:'continent',d:"Ses autels font pleuvoir le feu sur votre capitale toutes les 40 s. Pierres de garde conseillées. Affaibli, il déchaîne le Ragnarök.",col:[205,75,20]},
  ymir:{n:'Ymir, Père des Géants',style:'continent',d:"Ymir n'a pas de royaume : ses géants déferlent par des portails de Jötunheim, de plus en plus près de vous. Prenez la case d'un portail pour le refermer : chacun brisé l'affaiblit.",col:[175,215,240]},
  jorm:{n:'Jörmungandr, le Serpent-Monde',style:'serpent',d:"Le dernier ennemi du Ragnarök. Ses anneaux surgissent le long de vos côtes et les broient, ses rejetons rôdent en mer, et affaibli il fait pleuvoir le venin sur votre capitale. Frappez ses anneaux d’un clic ou avec vos drakkars.",col:[40,120,95]},
+ odin:{n:'Odin Borgne, le Père-de-Tout',style:'bifrost',d:"Le maître d’Ásgard. Ses Valkyries fondent sur vos bâtiments ; affaibli, il retourne vos terres par les ruses qu’il a prises à Loki.",col:[214,186,110]},
  hel:{n:'Hel, Reine des Morts',style:'fleuve',d:"Un hiver sans fin. Ses draugr sortent de son royaume pour ravager vos terres, sans jamais la toucher.",col:[115,125,145]},
 };
 const BPOOL=[['jarl','fenrir','valk'],['ran','kraken','loki','ymir'],['hydra','surtr','hel','ymir']];
@@ -1524,7 +1530,8 @@ const ACH={
  pacte:{n:'Pacte de sang',d:'Gagner une bataille en portant au moins 2 passifs à inconvénient.'},
  riche:{n:'Trésor de dragon',d:'Finir une bataille avec 1 500 or ou plus.'},
  ragnarok:{n:'Survivant du Ragnarök',d:'Terrasser Jörmungandr dans l’acte secret.'},
- valh10:{n:'Élu du Valhalla',d:'Gagner 10 vagues du Valhalla.'}};
+ valh10:{n:'Élu du Valhalla',d:'Gagner 10 vagues du Valhalla.'},
+ asgard:{n:'Jarl des Neuf Mondes',d:'Vaincre Odin Borgne au sommet d’Ásgard.'}};
 let NEWACH=[];function unlockAch(k){if(PROF.ach[k])return false;PROF.ach[k]=Date.now();saveProf();NEWACH.push(k);const a=ACH[k];if(typeof G!=='undefined'&&G&&!G.over){log('Succès débloqué : '+a.n+' — de nouveaux cosmétiques vous attendent.','good');sfx('victory')}return true}
 function gainXP(n){if(run&&run.raid)n*=.6;if(run&&run.ascSet)n*=1+.08*skulls(run);const a=lvInfo().lv;PROF.xp+=Math.round(n);saveProf();const b=lvInfo().lv;return{n:Math.round(n),up:b>a,lv:b}}
 const xpTxt=r=>{const na=NEWACH.splice(0),nu=newUnlocks(),ul=unlCheck();return' <b style="color:#9ed2df">+'+r.n+' XP de clan</b>'+(r.up?' · <b style="color:var(--gold)">Niveau '+r.lv+' atteint !</b>':'.')+(na.length?' <b style="color:var(--gold)">Succès : '+na.map(k=>esc(ACH[k].n)).join(', ')+'.</b>':'')+(ul.length?'<span class="nunl nunl2"><b>Nouveau ! Débloqué</b>'+ul.map(u=>'<span>'+svgIcon(u.ic)+' <b>'+esc(u.n)+'</b> <small>'+esc(u.d)+'</small></span>').join('')+'</span>':'')+(nu.length?'<span class="nunl"><b>Nouveau dans vos chroniques</b>'+nu.map(o=>'<span>'+(o.ev?'Événement':'Passif')+' : '+esc(o.ev?o.t:o.n)+'</span>').join('')+'</span>':'')};
@@ -1553,11 +1560,36 @@ const UNL=[
  {k:'u_chute',ic:'skull',d:'Tomber à l’acte III',n:'Boss de l’acte III : Hel',bo:['hel'],t:()=>!!PROF.l3},
  {k:'u_hel',ic:'wolf',d:'Vaincre Hel',n:'Clan de Garm',cl:['garm'],t:()=>!!PROF.bk.hel},
  {k:'u_maitre',ic:'raven',d:'Atteindre la Maîtrise I d’un clan',n:'Clan du Corbeau',cl:['corbeau'],t:()=>CLANS.some(c=>cmTier(c.k)>=1)}];
+const REALMS={
+ midgard:{n:'Midgard',t:'Le Crépuscule de Fer',ic:'sun',col:'#c9a96e',d:'Le monde des hommes, là où la saga a commencé. Au Thing, une quatrième loi est mise au vote.',r:'Fin : « Le Héros »',st:{continent:1.4,fjords:1.2,couronne:1.4,hnefatafl:1.4,mixte:.6,fleuve:.8,lacs:.6},bi:{toundra:1.5,automne:1.2,sable:.6},bo:['hydra','surtr','hel']},
+ niflheim:{n:'Niflheim',t:'Les Brumes Glacées',ic:'star',col:'#9ed2df',d:'Le froid gagne : toutes les batailles se livrent en hiver, mais un feu de camp de plus vous attend sur la route.',r:'Fin : « Le Cœur de Glace »',st:{niflheim:2,vallees:1.4,bifrost:1.2,lacs:.8},bi:{glacier:1},bo:['ymir'],un:{k:'r_nifl',ic:'star',d:'Gagner 3 batailles en hiver et atteindre l’acte III',t:()=>(PROF.hw|0)>=3&&(PROF.ma|0)>=3}},
+ muspelheim:{n:'Muspelheim',t:'La Forge du Monde',ic:'dragon',col:'#ff8a3d',d:'Le feu de Surtr trempe les armes : chaque élite rapporte une amélioration de bâtiment et un trésor de plus.',r:'Fin : « La Braise de Muspell »',st:{chaudron:2.2,maelstrom:1.4,continent:.6},bi:{cendres:1},bo:['surtr'],un:{k:'r_musp',ic:'dragon',d:'Terrasser un titan',t:()=>!!PROF.ach.titan}},
+ helheim:{n:'Helheim',t:'Le Royaume des Morts',ic:'skull',col:'#9aa6b8',d:'Au pont de Gjallarbrú, chaque campement permet d’échanger une bannière contre un passif légendaire.',r:'Fin : « Le Pont de Gjallarbrú »',st:{fleuve:1.6,littoral:1.4,serpent:1},bi:{marais:1},bo:['hel'],un:{k:'r_hel',ic:'skull',d:'Tomber à l’acte III',t:()=>!!PROF.l3}},
+ jotunheim:{n:'Jötunheim',t:'Le Pays des Géants',ic:'helm',col:'#b9d6e8',d:'Des terres plus vastes, et un titan se lève à chaque bataille. Qui l’abat prend son pouvoir.',r:'Fin : « Le Tueur de Géants »',st:{vallees:1.4,continent:1.2,rune:1.4},bi:{glacier:1,toundra:1},bo:['ymir','loki'],un:{k:'r_jotun',ic:'helm',d:'Vaincre Ymir et terrasser un titan',t:()=>!!PROF.bk.ymir&&!!PROF.ach.titan}}};
+for(const[k,R]of Object.entries(REALMS))if(R.un)UNL.push(Object.assign({rl:k,n:'Royaume de '+R.n+' (acte III)'},R.un));
+UNL.push({k:'e_asg',rl:'asgard',ic:'sun',n:'Acte secret : Ásgard',d:'Terrasser Jörmungandr et achever 3 royaumes différents',t:()=>!!PROF.ach.ragnarok&&realmEnds()>=3});
+const realmEnds=()=>Object.keys(PROF.end||{}).filter(k=>REALMS[k]).length;
+const realmOk=k=>k==='midgard'||!!PROF.un[REALMS[k].un.k];
+const RLM=()=>run&&run.act===3&&run.realm&&REALMS[run.realm]?REALMS[run.realm]:null;
+const ACT5='Ásgard, le Crépuscule renversé';
+const actName=(a=run.act)=>a===5?ACT5:a===3&&run&&run.realm&&run.realm!=='midgard'&&REALMS[run.realm]?REALMS[run.realm].n+' — '+REALMS[run.realm].t:ACTS[clamp(a-1,0,3)];
+function realmOffer(go){const ks=Object.keys(REALMS),nu=unlCheck().filter(u=>u.rl).map(u=>u.rl);sfx('horn');
+  showModal('Le carrefour d’Yggdrasil',`<p>Le boss est tombé. Au pied du Frêne du monde, les racines s’ouvrent sur plusieurs royaumes. Lequel portera l’acte III ? Chacun a ses terres, son boss et sa fin.</p><div class="choices rlm"></div>`,[],c=>{const box=c.querySelector('.choices');
+    for(const k of ks){const R=REALMS[k],ok=realmOk(k),b=document.createElement('button');b.className='pc'+(ok?'':' lk');b.dataset.r=ok?'r':'c';b.style.setProperty('--rc',R.col);
+      b.innerHTML=ok?`<span class="med">${svgIcon(R.ic)}</span><em style="color:${R.col}">${nu.includes(k)?'Nouveau ! ':''}${esc(R.t)}</em><b>${esc(R.n)}</b><span>${esc(R.d)}</span><small>Boss : ${R.bo.map(x=>esc(BOSSES[x].n.split(',')[0])).join(' ou ')} · ${esc(R.r)}${PROF.end&&PROF.end[k]?' · déjà achevé':''}</small>`:`<span class="med">${svgIcon('help')}</span><em>Royaume scellé</em><b>???</b><small>${esc(R.un.d)}</small>`;
+      if(ok)b.onclick=()=>{hideModal();run.realm=k;chron('Au carrefour d’Yggdrasil, le clan prend la route de '+R.n+'.');go()};else b.disabled=true;box.appendChild(b)}})}
+function asgOffer(){sfx('horn');
+  showModal('Le Bifröst s’illumine',`<p>Jörmungandr est tombé. Les royaumes que vous avez traversés résonnent ensemble, et le pont arc-en-ciel s’ouvre vers <b>Ásgard</b>. Là-haut, Odin Borgne attend celui qui a survécu à la fin du monde.</p><p>Trois étapes, puis le Père-de-Tout. Ou rentrez dès maintenant : votre saga est déjà gagnée.</p>`,[
+   {l:'Monter vers Ásgard',main:1,f:()=>{run.asg=1;run.act=5;run.map=genActMap(5);run.pos=null;drawMap.scrolled=0;chron('Le clan gravit le Bifröst vers Ásgard.');save();showModal('Acte V — '+ACT5,'<p>Chaque bataille porte un modificateur. Au sommet, <b>Odin Borgne</b> : ses Valkyries fondent sur vos bâtiments et, affaibli, il retourne vos terres par ses ruses.</p>',[{l:'En route',main:1,f:showMap}])}},
+   {l:'Rentrer en héros',f:()=>{run.asgNo=1;victory()}}])}
+function heirHtml(r){if(r.daily||r.week||r.camp||r.story||r.valh)return'';const ps=Object.keys(r.passives||{}).map(k=>PBY[k]).filter(p=>p&&(p.r==='c'||p.r==='r')&&!p.x&&!p.k&&!p.cl).sort(()=>Math.random()-.5).slice(0,3);if(!ps.length)return'';
+  return `<div class="heir"><b>L’héritier</b><small>Votre enfant reprendra la bannière. Choisissez le don qu’il emporte : ce passif lui sera acquis dès sa prochaine campagne.</small><div class="hrow">${ps.map(p=>`<button class="pc hpk" data-id="${p.id}" data-r="${p.r}"><span class="med">${svgIcon(PICON[p.id]||'knot')}</span><b>${esc(p.n)}</b><span>${esc(p.d)}</span></button>`).join('')}</div></div>`}
+function heirWire(c,r){c.querySelectorAll('.hpk').forEach(b=>b.onclick=()=>{PROF.heir={id:b.dataset.id,c:r.clan||''};saveProf();sfx('pick');c.querySelectorAll('.hpk').forEach(x=>x.setAttribute('aria-pressed',x===b))})}
 const UNLBY=Object.fromEntries(UNL.map(u=>[u.k,u]));
 // les profils déjà joués gardent tout le contenu actuel ; seuls les royaumes et Ásgard restent à gagner
-(function unlMigrate(){PROF.un=PROF.un||{};if(PROF.unv)return;PROF.unv=1;if((PROF.xp|0)>0||totWins()>0){for(const u of UNL)PROF.un[u.k]=1;PROF.unSeen=Object.assign({},PROF.un)}try{saveProf()}catch(e){}})();
+(function unlMigrate(){PROF.un=PROF.un||{};if(PROF.unv)return;PROF.unv=1;if((PROF.xp|0)>0||totWins()>0){for(const u of UNL)if(!u.rl)PROF.un[u.k]=1;PROF.unSeen=Object.assign({},PROF.un)}try{saveProf()}catch(e){}})();
 const lockOn=()=>!!(run&&!run.daily&&!run.week&&!run.mp&&!run.camp&&!run.story&&!(typeof NET!=='undefined'&&NET.role));
-const unlHas=(f,k)=>START[f==='st'?'styles':f==='cl'?'clans':'boss'].includes(k)||UNL.some(u=>PROF.un[u.k]&&(u[f]||[]).includes(k));
+const unlHas=(f,k)=>START[f==='st'?'styles':f==='cl'?'clans':'boss'].includes(k)||(f==='st'&&RLM()&&RLM().st[k])||(f==='bo'&&RLM()&&RLM().bo.includes(k))||UNL.some(u=>PROF.un[u.k]&&(u[f]||[]).includes(k));
 const styleOk=k=>!lockOn()||unlHas('st',k),bossOk=k=>!lockOn()||unlHas('bo',k),clanOk=k=>unlHas('cl',k);
 const clanHint=k=>{const u=UNL.find(u=>(u.cl||[]).includes(k));return u?u.d:''};
 function unlCheck(){const nu=[];for(const u of UNL)if(!PROF.un[u.k]&&u.t()){PROF.un[u.k]=1;nu.push(u)}if(nu.length)saveProf();return nu}
@@ -1703,7 +1735,7 @@ function acctGo(kind,name,p){CL.st='';acctBusy(kind==='up'?'Création du compte�
 setTimeout(()=>{CL.boot=false;if(AUTH&&cloudOn())cloudSync().catch(e=>{CL.st=e.net?'Hors ligne : progression locale conservée.':CL.st||'Synchronisation impossible.';cloudChip()})},300);
 
 function genActMap(act){if(run&&run.seed!=null)seedRng(run.seed+act*7919);
-  const ROWS=act===4?3:run&&run.raid?5:6,COLS=5,grid=[...Array(ROWS)].map(()=>Array(COLS).fill(null));
+  const ROWS=act>=4?3:run&&run.raid?5:6,COLS=5,grid=[...Array(ROWS)].map(()=>Array(COLS).fill(null));
   const starts=[];
   for(let p=0;p<4;p++){
     let c=ri(COLS);if(p<2)while(starts.includes(c))c=ri(COLS);starts.push(c);
@@ -1733,7 +1765,7 @@ function genActMap(act){if(run&&run.seed!=null)seedRng(run.seed+act*7919);
     if(n.type==='combat'||n.type==='elite'){n.obj=(act===1&&r===0)?pick(['conquete','course','zone']):pick(objs);n.loot=pick(['gl','ch','ch','up'])}
     if(n.type==='pillage')n.obj='pillage';
     if(n.type==='elite'){n.mod=pick(Object.keys(MODS));if(ascOn(3))n.mod2=pick(Object.keys(MODS).filter(k=>k!==n.mod))}
-    else if(n.type==='combat'&&act===4)n.mod=pick(Object.keys(MODS));
+    else if(n.type==='combat'&&act>=4)n.mod=pick(Object.keys(MODS));
     else if(n.type==='combat'&&act>=2&&rng()<0.3)n.mod='hiver';
   }
   // au moins deux chemins proposent une élite (rangs 2 à l'avant-dernier)
@@ -1741,10 +1773,14 @@ function genActMap(act){if(run&&run.seed!=null)seedRng(run.seed+act*7919);
     for(const n of mid.filter(n=>n.type==='combat').sort(()=>rng()-.5)){if(cols.size>=2)break;if(cols.has(n.c))continue;n.type='elite';n.mod=pick(Object.keys(MODS));if(ascOn(3))n.mod2=pick(Object.keys(MODS).filter(k=>k!==n.mod));cols.add(n.c)}}
   if(grid[3]){const r3=grid[3].filter(Boolean);if(r3.length&&!r3.some(n=>n.type==='shop')){const n=pick(r3.filter(n=>n.type!=='elite').length?r3.filter(n=>n.type!=='elite'):r3);n.type='shop';delete n.obj;delete n.mod;delete n.mod2;delete n.loot}}
   {const last=grid[ROWS-1].filter(Boolean).sort(()=>rng()-.5),x2=rng()<.5?'shop':'treasure',mix=['camp','camp',x2,x2==='shop'?'treasure':'shop'];last.forEach((n,i)=>n.type=last.length<=2?'camp':(mix[i]||'camp'))}
-  return{rows:grid,boss:{r:ROWS,c:2,type:'boss',next:[],b:act===4?'jorm':pick((()=>{const P=BPOOL[run&&run.raid?1:clamp(act-1,0,2)],f=P.filter(bossOk);return f.length?f:P})())},ROWS,COLS};
+  if(act===3&&run&&run.realm){const all=grid.flat().filter(Boolean),R=run.realm;
+    if(R==='niflheim'){for(const n of all)if(n.type==='combat'&&!n.mod)n.mod='hiver';const c=all.filter(n=>n.type==='combat'&&n.r>=2&&n.r<ROWS-1);if(c.length){const n=pick(c);n.type='camp';delete n.obj;delete n.mod;delete n.loot}}
+    if(R==='muspelheim'){for(const n of all)if(n.type==='elite')n.loot='up';const c=all.filter(n=>n.type==='combat'&&n.r>=1&&n.r<ROWS-1);if(c.length){const n=pick(c);n.type='treasure';delete n.obj;delete n.mod;delete n.loot}}
+    if(R==='jotunheim')for(const n of all)if(n.type==='combat'||n.type==='elite')n.jot=1}
+  return{rows:grid,boss:{r:ROWS,c:2,type:'boss',next:[],b:act===4?'jorm':act===5?'odin':act===3&&run&&REALMS[run.realm]&&run.realm!=='midgard'?pick(REALMS[run.realm].bo):pick((()=>{const P=BPOOL[run&&run.raid?1:clamp(act-1,0,2)],f=P.filter(bossOk);return f.length?f:P})())},ROWS,COLS};
 }
 function newRun(a,clan,o){a=a|0;o=o||{};
-  run={clan:CLAN[clan]?clan:'',asc:a,act:1,map:null,pos:null,passives:{},bup:{},banners:o.raid?2:a>=2?2:3,ascSet:o.ascSet||undefined,glory:0,wins:0,kills:0,levels:0,seed:o.seed!=null?o.seed:(Math.random()*2**31)|0,t0:Date.now()};if(o.raid)run.raid=1;if(o.daily)run.daily=o.daily;if(o.week){run.week=o.week;if(wkR('verre'))run.banners=1;if(wkR('tresor'))run.glory+=120}if(o.valh){run.valh=1;run.wave=0;run.banners=2;delete run.raid}{const t=run.clan?cmTier(run.clan):0;if(t>=2)run.banners=Math.min(4,run.banners+1);if(t>=3){const u=rollUps(1)[0];if(u){run.bup[u.up]=u.lv}}}hallStart(run);run.g0=run.glory;
+  run={clan:CLAN[clan]?clan:'',asc:a,act:1,map:null,pos:null,passives:{},bup:{},banners:o.raid?2:a>=2?2:3,ascSet:o.ascSet||undefined,glory:0,wins:0,kills:0,levels:0,seed:o.seed!=null?o.seed:(Math.random()*2**31)|0,t0:Date.now()};if(PROF.heir&&PBY[PROF.heir.id]&&!o.daily&&!o.week&&!o.valh&&!o.raid&&!o.camp&&!o.mp){run.passives[PROF.heir.id]=1;run.heir=PROF.heir.id;delete PROF.heir;saveProf()}if(o.raid)run.raid=1;if(o.daily)run.daily=o.daily;if(o.week){run.week=o.week;if(wkR('verre'))run.banners=1;if(wkR('tresor'))run.glory+=120}if(o.valh){run.valh=1;run.wave=0;run.banners=2;delete run.raid}{const t=run.clan?cmTier(run.clan):0;if(t>=2)run.banners=Math.min(4,run.banners+1);if(t>=3){const u=rollUps(1)[0];if(u){run.bup[u.up]=u.lv}}}hallStart(run);run.g0=run.glory;
   if(run.valh&&PROF.einh){run.einh=PROF.einh|0;PROF.einh=0;saveProf()}
   if(run.valh){save();valhNext();return}run.map=genActMap(1);
   drawMap.scrolled=0;save();showMap();
@@ -1787,7 +1823,7 @@ function holmgang(D){if(!G||G.over||!D.alive)return;const P=G.nations[0],wasP=G.
      else{if(run.banners>1){run.banners--;run.lostB=(run.lostB||0)+1;einhFall('en holmgang');}chron('Holmgang perdu contre '+D.name+'.');sfx('lose');banner('Holmgang perdu',run.banners>=1?'Votre champion tombe : une bannière est perdue.':'Votre champion tombe.')}save()}},
    {l:'Refuser (la bataille continue)',f:()=>{G.paused=wasP;log('Vous refusez le holmgang. '+D.name+' vous traite de lâche.','bad')}}])}
 function thingOffer(go){if(!run||run.story||run.valh||run.raid||run.act>3||(run.camp&&NET.role!=='host')){go();return}
-  const fr=repBest(2),ks=Object.keys(LAWS).sort(()=>rng()-.5).slice(0,fr?4:3);
+  const fr=repBest(2),ks=Object.keys(LAWS).sort(()=>rng()-.5).slice(0,(fr?4:3)+(run.act===3&&run.realm==='midgard'?1:0));
   showModal('Le Thing',`<p>À la pierre de loi, les jarls se réunissent avant l’acte ${ROMAN[run.act-1]}. Le diseur de lois récite trois coutumes : laquelle vaudra pour l’acte qui vient ?</p>${fr?`<p class="evn">Le ${esc(CLAN[fr].n)}, qui vous estime, appuie votre voix : une quatrième loi est mise au vote.</p>`:''}${run.camp?'<p class="st">La loi vaudra pour toute l’équipe.</p>':''}<div class="choices"></div>`,[{l:'Garder les vieilles coutumes',f:()=>{delete run.law;save();go()}}],c=>{const box=c.querySelector('.choices');
     for(const k of ks){const L=LAWS[k],b=document.createElement('button');b.className='pc';b.dataset.r='r';b.innerHTML=`<span class="med">${svgIcon(L.ic)}</span><em style="color:#8FCBD8">Loi · acte ${ROMAN[run.act-1]}</em><b>${esc(L.n)}</b><span>${esc(L.d)}</span>`;
       b.onclick=()=>{run.law=k;run.lawA=run.act;lawApply();chron('Au Thing, la '+L.n.toLowerCase()+' est votée.');if(run.camp)campStatus('Au Thing, la loi votée est : '+L.n+'. '+L.d);save();sfx('ui');hideModal();go()};box.appendChild(b)}})}
@@ -1796,12 +1832,14 @@ function completeNode(node){if(run&&run.story){storyAdvance();return}
   if(run&&run.valh){node.done=true;if(!node.sh&&node.vw&&node.vw%3===0){node.sh=1;save();if(run.camp&&NET.role==='host')campShopOffer();showShop(node);return}valhNext();return}
   node.done=true;run.pos={r:node.r,c:node.c};
   if(node.type==='boss'){
+    if(run.act===3&&run.realm&&lockOn()){PROF.end=PROF.end||{};PROF.end[run.realm]=1;saveProf()}
     run.act++;delete run.scout;delete run.bossW;
     if(run.act===4&&!run.raid&&!run.ragna&&ragnaOk()){ragnaOffer();return}
     if(run.act>3||run.raid){victory();return}
-    run.map=genActMap(run.act);run.pos=null;drawMap.scrolled=0;run.banners=Math.min(4,run.banners+1);
+    const cont=()=>{run.map=genActMap(run.act);run.pos=null;drawMap.scrolled=0;run.banners=Math.min(4,run.banners+1);
     save();
-    showModal(`Acte ${ROMAN[run.act-1]} — ${ACTS[run.act-1]}`,`<p>Le boss est tombé. Vous gagnez une bannière et la saga se poursuit vers de nouvelles terres, plus rudes.</p>${run.act===3&&!run.raid?'<p class="evn">Le Ragnarök dort sous l’acte III. Pour l’éveiller, terminez l’acte en ayant perdu '+(run.hallB?3:2)+' bannières au plus sur toute la campagne (vous en avez perdu '+(run.lostB||0)+').</p>':''}`,[{l:'En route',main:1,f:()=>thingOffer(showMap)}]);
+    showModal(`Acte ${ROMAN[run.act-1]} — ${actName()}`,`<p>Le boss est tombé. Vous gagnez une bannière et la saga se poursuit vers de nouvelles terres, plus rudes.</p>${run.act===3&&!run.raid?'<p class="evn">Le Ragnarök dort sous l’acte III. Pour l’éveiller, terminez l’acte en ayant perdu '+(run.hallB?3:2)+' bannières au plus sur toute la campagne (vous en avez perdu '+(run.lostB||0)+').</p>':''}`,[{l:'En route',main:1,f:()=>thingOffer(showMap)}]);};
+    if(run.act===3&&!run.realm&&lockOn())realmOffer(cont);else cont();
     return;
   }
   save();showMap();
@@ -1901,7 +1939,7 @@ function offerPassives(w,title,sub,done,n=ascOn(7)?2:3,rr){n=Math.min(5,n);if(ru
 function showMap(){if(run&&run.valh){valhHall();return}
   screen('sc-map');{const vb=$('#vbar');if(vb)vb.hidden=!(run&&run.camp&&NET.role)}if(run&&run.camp&&NET.role==='host')campVMap();
   $('#m-act').textContent=(run.ascSet?skulls(run)+' crânes · ':'')+(run.daily?'Saga du jour · ':run.week?'Défi de la semaine · ':run.raid?'Raid express · ':'')+'Acte '+ROMAN[run.act-1]+(run.asc&&!run.ascSet?' · Ascension '+run.asc:'');
-  $('#m-actn').textContent=ACTS[run.act-1];{const b=$('#m-code'),cd=runCode(run);if(b){b.hidden=!cd;b.textContent='Code de la run';b.onclick=()=>{(navigator.clipboard?navigator.clipboard.writeText(cd):Promise.reject()).then(()=>{b.textContent='Copié : '+cd}).catch(()=>{b.textContent=cd})}}}
+  $('#m-actn').textContent=actName();{const b=$('#m-code'),cd=runCode(run);if(b){b.hidden=!cd;b.textContent='Code de la run';b.onclick=()=>{(navigator.clipboard?navigator.clipboard.writeText(cd):Promise.reject()).then(()=>{b.textContent='Copié : '+cd}).catch(()=>{b.textContent=cd})}}}
   $('#m-ban').textContent=run.banners;$('#m-glo').textContent=run.glory;$('#m-win').textContent=run.silver|0;
   const pl=Object.entries(run.passives);
   const ups=Object.entries(run.bup||{}).filter(([t,l])=>l>1&&BUP[t]).map(([t,l])=>`<div class="pi" style="border-color:${RAR[l===2?'r':'l'].col}"><b>${svgIcon(t==='city'?['city','hall','jarl'][l-1]:t,'bi up')}${esc(BUP[t][l-2].n)} (niv. ${ROMAN[l-1]})</b><span>${esc(BUP[t][l-2].d)}</span></div>`).join('');
@@ -1999,8 +2037,9 @@ function enterNode(n){
   else if(n.type==='shop')showShop(n);
   else if(n.type==='camp'){if(lawOn('hosp')&&run.rep&&!n.hosp){n.hosp=1;for(const k of Object.keys(run.rep))repAdd(k,1);setTimeout(()=>banner('Loi de l’hospitalité','Les rancunes s’apaisent : +1 réputation avec chaque clan connu.'),200)}
     const fh=(run.fallen||[])[0];showModal('Campement','<p>Les guerriers se reposent autour du feu. Que faites-vous de la nuit ?</p>'+(fh?'<p class="evn">Un drakkar attend sur la grève : '+esc(fh.n)+', tombé '+esc(fh.w)+', n’a pas reçu de funérailles.</p>':''),[
-    {l:'Recoudre les bannières (+1 bannière)',main:1,dis:run.banners>=5,f:()=>{run.banners++;completeNode(n)}},
+    {l:'Recoudre les bannières (+1 bannière)',main:1,dis:run.banners>=4,f:()=>{run.banners++;completeNode(n)}},
     {l:'Forger (2 passifs communs identiques → 1 rare)',dis:!forgeable().length,f:()=>forgeMenu(n)},
+    ...(RLM()&&run.realm==='helheim'?[{l:'Gjallarbrú : laisser une bannière aux morts (−1 bannière, un passif légendaire)',dis:run.banners<2,f:()=>{run.banners--;chron('Une bannière reste sur le pont de Gjallarbrú.');save();offerPassives({c:0,r:0,l:1},'Le pont de Gjallarbrú','Modgud, la gardienne du pont, accepte la bannière. En échange, un don des morts :',()=>completeNode(n),3,1)}}]:[]),
     {l:run.map.boss.alt?'Éclaireurs déjà envoyés':'Envoyer des éclaireurs (choisir le boss, +30 % de troupes contre lui)',dis:!!run.map.boss.alt||run.camp,f:()=>scoutMenu(n)},
     {l:'Charpenter (amélioration de bâtiment)',dis:!rollUps(1).length,f:()=>offerPassives({upOnly:1,c:0,r:1,l:0},'Les charpentiers à l’œuvre','Choisissez un bâtiment à améliorer pour le reste de la run.',()=>completeNode(n))},
     ...(run.camp?[]:[{l:'Veiller toute la nuit : +1 bannière et une amélioration (40 argent)',dis:(run.silver|0)<40||run.banners>=5||!rollUps(1).length,f:()=>{run.silver=(run.silver|0)-40;run.banners++;save();offerPassives({upOnly:1,c:0,r:1,l:0},'Veillée des charpentiers','Choisissez un bâtiment à améliorer pour le reste de la run.',()=>completeNode(n))}}]),
@@ -2387,12 +2426,14 @@ function chooseMode(){if(!PROF.xp&&!totWins()){chooseAsc();return}const W=weekly
   <button class="pc" data-m="daily" data-r="c"><em>Défi du jour</em><b>Saga du jour</b><span>Même carte pour tout le monde aujourd’hui. Clan imposé : <i class="hl">${esc(CLAN[D.clan].n)}</i>. Chaque bataille ordinaire porte <i class="hl">${esc(MODS[D.mod].n)}</i>.${best!=null?' Votre record : '+fmt(best)+' pts.':''}</span></button></div>`,[{l:'Classements',f:()=>lbPick(chooseMode)},{l:'Rejouer un code',f:()=>codeMenu(chooseMode)},{l:'Annuler'}],c=>{
   c.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{hideModal();const m=b.dataset.m;if(m==='saga')chooseAsc();else if(m==='valh')pickClan(k=>newRun(0,k,{valh:1}),{cancel:chooseMode});else if(m==='week')newRun(0,W.clan,{raid:1,week:{p:W.p,mod:W.mod,r:W.r},seed:W.seed});else if(m==='raid')pickClan(k=>newRun(0,k,{raid:1}),{cancel:chooseMode});else newRun(0,D.clan,{raid:1,daily:{d:D.d,mod:D.mod},seed:D.seed})})})}
 function victory(){if(run&&run.ragna){run.ragnaW=1;unlockAch('ragnarok')}
+  if(run&&run.asg&&run.act>5){run.asgW=1;unlockAch('asgard')}
+  if(run&&run.ragnaW&&!run.asg&&!run.asgNo&&!run.camp&&lockOn()){if(run.realm){PROF.end=PROF.end||{};PROF.end[run.realm]=1}unlCheck();if(PROF.un.e_asg){asgOffer();return}}
   if(run&&run.camp){campOver(true,run.ragnaW?'Jörmungandr est tombé : vous avez survécu au Ragnarök ensemble. Les skaldes chanteront vos noms jusqu’à la fin des temps.':'Les trois actes sont conquis ensemble. Les skaldes chanteront vos noms.');return}
   if(run&&run.raid){const r=run;run=null;save();const xr=gainXP(80);const dt=runEndTxt(r,true);
     showModal(r.daily?'Saga du jour accomplie !':'Raid réussi !',`<p>Le boss est tombé. Le raid rentre chargé de butin.${xpTxt(xr)}</p>${dt}<dl class="kv"><dt>Batailles gagnées</dt><dd>${r.wins}</dd><dt>Clans éliminés</dt><dd>${r.kills}</dd><dt>Passifs</dt><dd>${Object.keys(r.passives).map(k=>esc(PBY[k].n)).join(', ')||'—'}</dd></dl>`,[{l:'Nouvelle campagne',main:1,f:chooseMode},{l:'Menu',f:toTitle}]);return}
-  const r=run;run=null;save();const a=r.asc||0;let un='';if(r.ascSet){const sk=skulls(r);if(sk>(PROF.skb||0)){PROF.skb=sk;un=`<p><b style="color:var(--gold)">Nouveau record : ${sk} crânes.</b></p>`}}else PROF.wins[a]=(PROF.wins[a]||0)+1;if(!r.ascSet&&a>=PROF.asc&&a<ASC.length-1){PROF.asc=a+1;un=`<p><b style="color:var(--gold)">Ascension ${a+1} débloquée : ${esc(ASC[a+1].n)}.</b> ${esc(ASC[a+1].d)}</p>`}saveProf();
+  const r=run;run=null;save();if(r.realm&&!r.daily&&!r.week){PROF.end=PROF.end||{};PROF.end[r.realm]=1}if(r.asgW){PROF.end=PROF.end||{};PROF.end.asgard=1}const a=r.asc||0;let un='';if(r.ascSet){const sk=skulls(r);if(sk>(PROF.skb||0)){PROF.skb=sk;un=`<p><b style="color:var(--gold)">Nouveau record : ${sk} crânes.</b></p>`}}else PROF.wins[a]=(PROF.wins[a]||0)+1;if(!r.ascSet&&a>=PROF.asc&&a<ASC.length-1){PROF.asc=a+1;un=`<p><b style="color:var(--gold)">Ascension ${a+1} débloquée : ${esc(ASC[a+1].n)}.</b> ${esc(ASC[a+1].d)}</p>`}saveProf();
   NEWACH=[];const nw=[unlockAch('saga')&&'saga',a>=5&&unlockAch('asc5')&&'asc5'].filter(Boolean);NEWACH=[];const xr=gainXP(150+40*a);un+=`<p>${xpTxt(xr)}</p>`+ecGive(r,true)+chronHtml(r,true)+(r.ragnaW?'<p><b style="color:var(--gold)">Vous avez survécu au Ragnarök et terrassé Jörmungandr.</b></p>':(r.lostB||0)>(r.hallB?3:2)?'<p><small style="color:var(--mut)">On murmure qu’une saga achevée en perdant '+(r.hallB?3:2)+' bannières au plus réveille le Ragnarök…</small></p>':'')+(nw.length?`<p>Succès débloqué : <b>${nw.map(k=>esc(ACH[k].n)).join(', ')}</b>.</p>`:'')+([...BCOL,...BEMB,...BSHP,...BSTY].some(o=>o.asc===a)?`<p style="color:var(--cream2)">Les cosmétiques d’Ascension ${a} sont débloqués dans « Blason &amp; bâtiments ».</p>`:'');
-  showModal(r.ragnaW?'Le Ragnarök est vaincu !':'Saga achevée !',`<p>Les ${r.ragnaW?'quatre':'trois'} actes sont conquis${a?' en Ascension '+a:''}. Les skaldes chanteront votre nom.</p>${un}<dl class="kv"><dt>Batailles gagnées</dt><dd>${r.wins}</dd><dt>Clans éliminés</dt><dd>${r.kills}</dd><dt>Passifs</dt><dd>${Object.keys(r.passives).map(k=>esc(PBY[k].n)).join(', ')||'—'}</dd></dl>`,[{l:'Nouvelle campagne',main:1,f:newRun},{l:'Menu',f:toTitle}]);
+  const rl=r.realm&&REALMS[r.realm];showModal(r.asgW?'Le Nouveau Monde !':r.ragnaW?'Le Ragnarök est vaincu !':'Saga achevée !',`<p>Les ${r.asgW?'cinq':r.ragnaW?'quatre':'trois'} actes sont conquis${a?' en Ascension '+a:''}. Les skaldes chanteront votre nom.</p>${r.asgW?'<p><b style="color:var(--gold)">Odin Borgne s’incline : vous voilà Jarl des Neuf Mondes.</b></p>':''}${rl?`<p class="evn">${esc(rl.r)} · royaume de ${esc(rl.n)} achevé (${realmEnds()} sur 5).</p>`:''}${heirHtml(r)}${un}<dl class="kv"><dt>Batailles gagnées</dt><dd>${r.wins}</dd><dt>Clans éliminés</dt><dd>${r.kills}</dd><dt>Passifs</dt><dd>${Object.keys(r.passives).map(k=>esc(PBY[k].n)).join(', ')||'—'}</dd></dl>`,[{l:'Nouvelle campagne',main:1,f:newRun},{l:'Menu',f:toTitle}],c=>heirWire(c,r));
 }
 function titleFirst(){const f=!PROF.xp&&!totWins()&&!load();const st=$('#b-story'),nw=$('#b-new');st.classList.toggle('first',f);st.classList.toggle('main',f);nw.classList.toggle('main',!f);const c=$('#b-cont');if(!c.classList.contains('hidden')){c.classList.add('main');nw.classList.remove('main')}else c.classList.remove('main')}
 function toTitle(){victoryHide();screen('sc-title');$('#b-cont').classList.toggle('hidden',!load());paintTitle();titleFirst()}
@@ -2405,10 +2446,12 @@ function noise2(sc,W,H){
 }
 const STYLES={continent:'Continent',mixte:'Terres morcelées',archipel:'Archipel',iles:'Îles jumelles',fjords:'Fjords',couronne:'Mer intérieure',lacs:'Pays des lacs',serpent:'Jörmungandr',rune:'Terre runique',ygg:'Yggdrasil',fleuve:'Le Grand Fleuve',bifrost:'Bifröst',vallees:'Vallées gelées',littoral:'Côte des Brumes',chaudron:'Chaudron de Surtr',niflheim:'Mur de Niflheim',hnefatafl:'Tablier de Hnefatafl',maelstrom:'Maelström d’Ægir'};
 const STYLE_D={chaudron:'Une couronne de montagnes percée de trois cols entoure un bassin fertile : qui tient le chaudron tient la bataille.',niflheim:'Au nord, le glacier ; au sud, les terres douces. Un mur de glace ne laisse passer que par deux cols.',hnefatafl:'Le plateau du jeu des rois : neuf îles carrées reliées par d’étroites chaussées, le trône au centre.',maelstrom:'Trois bras de terre s’enroulent autour du tourbillon du dieu de la mer : les flottes prennent les fronts à revers.',continent:'Une grande terre d’un seul tenant.',mixte:'Quelques îles autour d’une terre principale.',archipel:'Une myriade d’îles : sans bateaux ni drakkars, point de salut.',iles:'Deux à quatre grandes îles séparées par des détroits.',fjords:'Une côte déchiquetée de bras de mer : les flottes contournent les lignes de front.',couronne:'Un anneau d’îles autour d’une mer intérieure.',lacs:'Un continent criblé de lacs qui coupent les fronts.',serpent:'Le Serpent-Monde s’étire d’un bout à l’autre de la mer : une terre longue et étroite où chaque clan n’a que deux voisins.',rune:'Une terre en forme de rune géante : ses branches sont autant de fronts étroits qui se croisent en carrefours disputés.',ygg:'L’Arbre-Monde : racines, tronc et ramures. Tenir le tronc, c’est couper l’arbre en deux.',fleuve:'Un grand fleuve coupe la terre en deux rives. Quelques gués seulement permettent de traverser sans bateau.',bifrost:'Deux terres face à face, reliées par de fins ponts de terre : les batailles se jouent sur les passages.',vallees:'Des chaînes de montagnes en longues barrières, percées de rares cols. Chaque vallée est un royaume.',littoral:'Une longue côte face au large et un chapelet d’îles : la terre d’un côté, la mer de l’autre.'};
-function pickStyle(act){const k=pickStyle0(act);if(styleOk(k))return k;for(let i=0;i<12;i++){const j=pickStyle0(act);if(styleOk(j))return j}return pick(START.styles)}
+function pickStyle(act){if(act>=3&&(RLM()||run&&run.asg))return pickStyle0(act);const k=pickStyle0(act);if(styleOk(k))return k;for(let i=0;i<12;i++){const j=pickStyle0(act);if(styleOk(j))return j}return pick(START.styles)}
 function pickStyle0(act){const last=run&&run.lastStyle,recent=(run&&run.lastStyles)||[];
   const w=act===1?{continent:1,lacs:1,fjords:1,mixte:.8,iles:.8,archipel:.3,serpent:2,fleuve:2.2,vallees:2,littoral:1.8,rune:1.4,bifrost:1.4,ygg:1.2}:act===2?{archipel:1.4,iles:1,fjords:1,couronne:1.2,mixte:.5,lacs:.5,serpent:1.8,fleuve:1.6,vallees:1.5,littoral:2,rune:2,bifrost:2,ygg:1.8}:{archipel:1,iles:1,fjords:1,couronne:1.2,continent:.6,lacs:.6,mixte:.4,serpent:1.6,fleuve:1.5,vallees:1.6,littoral:1.6,rune:2,bifrost:2,ygg:2};
   Object.assign(w,act===1?{chaudron:2,niflheim:2.2,hnefatafl:1.6,maelstrom:1.2}:{chaudron:2.4,niflheim:2,hnefatafl:2.2,maelstrom:2.2});
+  if(act===5)return pick(['bifrost','ygg','bifrost','rune'].filter(k=>k!==last));
+  if(act===3&&RLM()){for(const k in w)delete w[k];Object.assign(w,RLM().st)}
   for(const k of recent)if(w[k])w[k]*=.25;if(last&&w[last])w[last]*=.15;let t=rng()*Object.values(w).reduce((a,b)=>a+b,0);for(const[k,v]of Object.entries(w)){t-=v;if(t<0)return k}return'continent'}
 /* ---------- biomes : la palette de chaque bataille ---------- */
 const BIOMES={
@@ -2421,8 +2464,8 @@ const BIOMES={
 const BIOME_R={automne:'Moisson : +12 % d’or pour tous.',sable:'Grève noire : ports 25 % moins chers, bateaux 10 % plus rapides.',cendres:'Pluie de cendres (dès l’acte II) : des cercles gris annoncés rendent des terres plus dures à prendre.'};
 const MAP_R={niflheim:'Événement : le glacier avance vers le sud.',serpent:'Événement : le Serpent se réveille.',rune:'Événement : un carrefour de la rune s’éveille.',ygg:'Événement : la sève monte dans le tronc.',bifrost:'Événement : le Cor de Heimdall bénit un pont.',vallees:'Événement : avalanche.',littoral:'Événement : la flotte fantôme.',continent:'Événement : la harde de rennes.',mixte:'Événement : un îlot au trésor.',archipel:'Le vent tourne toutes les 40 s : flottes plus rapides vent arrière.',iles:'Événement : les grands courants.',fjords:'Événement : le brouillard des fjords.',couronne:'Événement : le Kraken de la mer intérieure (prime de 150 or).',lacs:'En hiver, les lacs gèlent : leurs rives se prennent moins cher.',fleuve:'Événement : la Crue.',maelstrom:'Les flottes filent 60 % plus vite au cœur du tourbillon, sauf quand Ægir inspire.',chaudron:'Événement : le Chaudron déborde.',hnefatafl:'Tenez le cœur de l’île centrale 25 s pour être couronné : +20 % de croissance.'};
 const STYLE_BIOME={chaudron:'cendres',niflheim:'toundra'};
-function pickBiome(n){if(n.biome)return n.biome;if(n.type==='boss'){const b=bossId();return n.biome=b==='surtr'?'cendres':b==='hel'?'marais':b==='ymir'||b==='frost'?'glacier':'toundra'}
-  const f=STYLE_BIOME[n.style];if(f)return n.biome=f;const a=run?run.act:1,w=a===1?{toundra:2.2,automne:1.3,sable:1,glacier:.6,marais:.5}:a===2?{toundra:1,automne:1,marais:1,sable:1,glacier:1,cendres:.5}:{cendres:1.3,glacier:1,marais:1,toundra:.7,automne:.7,sable:.7};
+function pickBiome(n){if(n.biome)return n.biome;if(n.type==='boss'){const b=bossId();return n.biome=b==='odin'?'automne':b==='surtr'?'cendres':b==='hel'?'marais':b==='ymir'||b==='frost'?'glacier':'toundra'}
+  const f=STYLE_BIOME[n.style];if(f)return n.biome=f;if(RLM())return n.biome=(()=>{const w=RLM().bi;let t=rng()*Object.values(w).reduce((x,y)=>x+y,0);for(const[k,v]of Object.entries(w)){t-=v;if(t<0)return k}return'toundra'})();if(run&&run.act===5)return n.biome=pick(['automne','glacier']);const a=run?run.act:1,w=a===1?{toundra:2.2,automne:1.3,sable:1,glacier:.6,marais:.5}:a===2?{toundra:1,automne:1,marais:1,sable:1,glacier:1,cendres:.5}:{cendres:1.3,glacier:1,marais:1,toundra:.7,automne:.7,sable:.7};
   let t=rng()*Object.values(w).reduce((x,y)=>x+y,0);for(const[k,v]of Object.entries(w)){t-=v;if(t<0)return n.biome=k}return n.biome='toundra'}
 // proportions par forme : les cartes ne sont plus toutes au même cadre
 const SRAT={serpent:2,fleuve:1.9,bifrost:1.9,littoral:1.7,chaudron:1.3,hnefatafl:1.25,maelstrom:1.35,niflheim:1.65,ygg:1.4,rune:1.45,couronne:1.4,archipel:1.75,iles:1.8};
@@ -2545,7 +2588,7 @@ const TCOST=[0,1,1.6,2.6];
 function makeCfg(node){
   const d=diffOf(node),elite=node.type==='elite',boss=node.type==='boss';
   const style=boss?curBoss().style:(node.style||(node.style=pickStyle(run.act)));if(!boss){run.lastStyle=style;run.lastStyles=[style,...(run.lastStyles||[]).filter(x=>x!==style)].slice(0,3)}
-  const ar=(SRAT[style]||1.62)*(SRAT[style]?1:.9+rng()*.25),A0=elite?205*126:185*114,bW=Math.round(Math.sqrt(A0*ar)),bH=Math.round(A0/bW);
+  const ar=(SRAT[style]||1.62)*(SRAT[style]?1:.9+rng()*.25),A0=(elite?205*126:185*114)*(node&&node.jot?1.2:1),bW=Math.round(Math.sqrt(A0*ar)),bH=Math.round(A0/bW);
   const cfg={obj:boss?'boss':node.obj,d,elite,boss,style,biome:pickBiome(node),W:boss?290:bW,H:boss?180:bH,
     nAI:boss?clamp(3+Math.floor(d*.7),3,6):clamp(4+Math.floor(d*.7),4,7),aiGrowth:.74+.12*d,aiMax:.9+.1*d,aiR:4+Math.round(d*.8),aiThresh:clamp(.55-.04*d,.3,.6),aiRatio:.3+.04*d,
     hate:1+.12*d,truce:boss?45:node.obj==='survie'?15:30,mod:node.mod||null,winter:node.mod==='hiver'||(boss&&(bossId()==='hydra'||bossId()==='hel')),boatMul:node.mod==='brume'?.6:1};
@@ -2841,7 +2884,7 @@ function beginBattle(){
   if(run&&!G.cfg.mp&&(run.vas||run.rally)){const v=run.vas|0,ra=run.rally;if(ra)P.gold+=100;delete run.vas;delete run.rally;save();setTimeout(()=>{if(v)log('Vos '+v+' vassa'+(v>1?'ux':'l')+' envoie'+(v>1?'nt':'')+' leurs guerriers : +'+5*v+' % de troupes.','good');if(ra)log('Les survivants se regroupent autour de vous : +15 % de troupes et +100 or.','good')},450)}
   if(run&&run.boon){const bn=run.boon;delete run.boon;save();if(bn==='ally'){const c=G.nations.filter(n=>!n.player&&!n.human&&n.alive&&!n.micro&&!n.boss&&!n.lord).sort((a,b)=>b.tiles-a.tiles)[0];if(c){G.allies.push({a:0,b:c.id,until:1e12,perm:1});setTimeout(()=>log(c.name+' tient son serment : allié pour toute la bataille.','good'),400)}}else setTimeout(()=>log(bn==='gold'?'Le tribut promis arrive : +300 or.':'Les guerriers promis rejoignent vos rangs : +40 % de troupes.','good'),400)}P.wood=RSTART.w*(G.mods.startRes||1);P.stone=RSTART.s*(G.mods.startRes||1);if(G.cfg.mp)mpBegin();
   G.phase='play';$('#spawnbar').classList.add('hidden');if((COARSE||innerWidth<700)&&P.tiles&&VZ.z<1.5){VZ.z=1.8;VZ.cx=P.lx+.5;VZ.cy=P.ly+.5;applyView()}
-  cxBattle();G.pcd=G.pcd||{};G.power=null;G.titanT=G.cfg.obj==='titan'?20:(!G.cfg.boss&&!(run&&run.story)&&novBase(G.cfg.boss)>=2&&rng()<(G.cfg.elite?1:.6))?100+rng()*60:1e9;powerBuild();
+  cxBattle();G.pcd=G.pcd||{};G.power=null;G.titanT=G.cfg.obj==='titan'?20:(!G.cfg.boss&&!(run&&run.story)&&(novBase(G.cfg.boss)>=2||G.node&&G.node.jot)&&rng()<(G.cfg.elite||G.node&&G.node.jot?1:.6))?(G.node&&G.node.jot?70:100)+rng()*60:1e9;powerBuild();
   const bb=$('#bossbanner');bb.style.opacity=0;setTimeout(()=>{if(performance.now()>=(banner.until||0))bb.classList.add('hidden')},1000);
   stats();
 }
@@ -3762,8 +3805,8 @@ function bossTick(dt){
   const P=G.nations[0],weak=S.phase===1&&B.tiles<S.peak*.55;
   if(G.time<G.cfg.truce)return;
   S.cd-=dt;const fire=S.cd<=0&&P.alive;
-  if(S.phase===2&&B.tiles<S.peak*.3&&!S.p3){S.p3=1;S.phase=3;B.ai.thresh=.3;B.ai.ratio=.45;
-    banner('Dernier rempart !',B.name.split(',')[0]+' ouvre des portails de renfort.');
+  if(S.phase===2&&B.tiles<S.peak*.3&&!S.p3){S.p3=1;S.phase=3;B.ai.thresh=.3;B.ai.ratio=.45;for(const n of G.nations)if(n.boss&&n.alive){n.m.defense*=1.3;n.m.growth*=1.2;n.troops=Math.max(n.troops,n.max*.5)}
+    banner('Dernier rempart !',B.name.split(',')[0]+' ouvre des portails de renfort : défense +30 %, croissance +20 %.');
     for(let k=0;k<2;k++){const i=portalSpot(B,6,22);if(i>=0)openPortal(B,i,4,B.max*.25)}}
   switch(kind){
   case'ymir':
@@ -3796,6 +3839,10 @@ function bossTick(dt){
   case'kraken':
     if(weak){S.phase=2;banner('Le Kraken enrage !','Ses tentacules frappent sans relâche.')}
     if(fire){S.cd=S.phase===1?28:18;if(G.foes.filter(f=>f.k==='tent').length<(S.phase===1?3:4)&&foeSpawn(B,'tent')){log('Une tentacule du Kraken surgit près de vos côtes !','bad');if(!S.th){S.th=1;banner('Les tentacules du Kraken','Elles broient vos côtes tant qu’elles restent en vie. Frappez-les !')}}}
+    break;
+  case'odin':
+    if(weak){S.phase=2;B.ai.hate=2;B.m.growth*=1.2;banner('Le Père-de-Tout se dresse !','Huginn et Muninn lui soufflent vos faiblesses : ruses et chevauchées se succèdent.','boss')}
+    if(fire){S.cd=S.phase===1?26:20;let k=0;for(let j=0;j<(S.phase===1?2:3);j++)if(foeSpawn(B,'rider'))k++;if(k)log('Les Valkyries d’Odin ! '+k+' cavalières fondent sur vos bâtiments.','bad');if(S.phase>=2)lokiTrick(B)}
     break;
   case'loki':
     if(weak){S.phase=2;splitBoss(B,'Illusion de Loki',[[60,190,170]],"Loki se dédouble !","Laquelle est la vraie ? Abattez les deux.")}
@@ -4289,8 +4336,7 @@ function checkObjective(dt){
       break}
     case'boss':{if(!G.nations.some(n=>n.boss&&n.alive)){finish(true,curBoss().n+' est vaincu !');break}
       // repli : quand vous tenez 75 % des terres, le pouvoir du boss s'effondre
-      {const S=G.bossState||{},BB0=G.nations.filter(n=>n.boss&&n.alive),tot=BB0.reduce((a,n)=>a+n.tiles,0);if(!S.p3&&S.peak&&(S.phase|0)>=2&&tot<S.peak*.3&&G.phase==='play'){S.p3=1;for(const n of BB0){n.m.defense*=1.3;n.m.growth*=1.2;n.troops=Math.max(n.troops,n.max*.5)}banner('Dernier sursaut !',curBoss().n+' rassemble ses dernières forces : défense +30 %, croissance +20 %.','boss')}}
-      if(share>=((G.bossState&&G.bossState.phase|0)>=2?.75:.85)&&G.phase==='play'){const BB=G.nations.filter(n=>n.boss&&n.alive),B=BB[0];if(B){if(!G.bossFall){G.bossFall=G.time;banner(curBoss().n+' vacille !','Vos terres l’encerclent : son pouvoir s’effondre.','boon');log('Le boss est encerclé : sa défense et sa croissance s’effondrent.','good')}
+            if(share>=((G.bossState&&G.bossState.phase|0)>=2?.75:.85)&&G.phase==='play'){const BB=G.nations.filter(n=>n.boss&&n.alive),B=BB[0];if(B){if(!G.bossFall){G.bossFall=G.time;banner(curBoss().n+' vacille !','Vos terres l’encerclent : son pouvoir s’effondre.','boon');log('Le boss est encerclé : sa défense et sa croissance s’effondrent.','good')}
         for(const B of BB){B.m.defense=Math.max(.3,B.m.defense*(1-.06*dt));B.m.growth=Math.max(.2,B.m.growth*(1-.06*dt))}if(share>=.92||G.time-G.bossFall>90)finish(true,curBoss().n+' ploie le genou devant votre empire !')}}
       break}
   }
@@ -6706,7 +6752,7 @@ function cdxMore(tab){const X=PROF.cx||{},cd=(u,ic,em,n,d,col)=>`<div class="cde
     ...Object.entries(TITAN).map(([k,t])=>cd(PROF.tk&&PROF.tk[k],'dragon','Titan',t.n,t.d+' Son pouvoir : '+POWER[t.pw].n+'.','#ffb23a')),
     ...MOB.map((m,i)=>cd(X['mob:'+i],'skull','Monstres',m.n,'Sortent de leur repaire ('+m.lair.toLowerCase()+') pour piller les terres. Rasez le repaire pour les arrêter.','#7a6a58')),
     ...Object.entries(MONST).map(([k,m])=>cd(X['x:'+k],k==='rav'?'raven':'eye','Créature',m.n,m.d,'#5fc8b0'))]}
-function unlCards(){const all=[...UNL,...(typeof REALMS!=='undefined'?Object.values(REALMS).filter(r=>r.u):[])];const got=all.filter(u=>PROF.un[u.k]).length;
+function unlCards(){const all=UNL;const got=all.filter(u=>PROF.un[u.k]).length;
   return [`<p class="cdp" style="grid-column:1/-1"><b>${got} / ${all.length}</b> exploits accomplis : ${Math.round(got/all.length*100)}\u202f% de la saga connue.</p>`,...all.map(u=>{const ok=!!PROF.un[u.k];return `<div class="cde${ok?'':' lock'}" style="--rc:${ok?'#f2c14e':'#6a5a44'}"><span class="med">${svgIcon(ok?u.ic:'help')}</span><div><em>${ok?'Débloqué':'Exploit à accomplir'}</em><b>${ok?esc(u.n):'???'}</b><small>${esc(u.d)}</small></div></div>`})]}
 function openCodex(tab){tab=tab||'p';const L=lvInfo(),all=lockable(),un=all.filter(isUnl).length;
   const next=all.filter(o=>!isUnl(o)&&o.lv).sort((a,b)=>a.lv-b.lv)[0];
