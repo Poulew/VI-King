@@ -5574,6 +5574,155 @@ function hd2On(){return pxOn()&&OPT.hd2!==false&&!LQ.on}
 function spellOn(){return pxOn()&&OPT.hd2!==false&&!OPT.low}
 function hdGlow(c,x,y,r,col,a){if(!hd2On()||LQ.lv>=2||a<=.01||r<1)return;const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,`rgba(${col},${Math.min(1,a)})`);g.addColorStop(.3,`rgba(${col},${a*.42})`);g.addColorStop(1,`rgba(${col},0)`);
   const o=c.globalCompositeOperation;c.globalCompositeOperation='lighter';c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2);c.globalCompositeOperation=o}
+/* ===== EA:bourgs ===== */
+/* Bourgs : plusieurs bâtiments proches d'un même clan changent le sol en hameau, village, bourg ou ville
+   (terre battue, chemins, enclos, potagers, rues, place, puits, étals, maisons, palissade, rempart, tours, porte, bannière).
+   Purement visuel. Grappes revues au plus une fois par seconde ; une toile hors écran par grappe, en pixels d'art (1 px d'art = fxP(S)) ;
+   repeinte seulement si la grappe, ses terres, la saison ou le zoom changent ; rien hors écran ; de loin, teinte de sol et silhouette du rempart. */
+const BG={G:null,t:0,nb:-1,sig:'',cl:[],sS:0,sT:0,ms:0,n:0};
+// r : rayon autour d'un bâtiment, c : demi-largeur du corps de la grappe le long des liens, sw : demi-largeur des rues (en cases, ×K pour r et c)
+const BGT=[null,{n:'hameau',r:2.7,c:1.7,sw:.18},{n:'village',r:3.2,c:2.4,sw:.27},{n:'bourg',r:3.4,c:2.9,sw:.33},{n:'ville',r:4.3,c:3.8,sw:.36}];
+// planche dessinée dans Pixelwright (« Bourgs EA ») : maisons, puits, étal, tours, portes, bannière, enclos, potagers, bandes de palissade et de rempart, bûches
+PXS.brg={cw:12,cells:['h1','h2','h3','h4','h1W','h2W','h3W','h4W','well','stall','towW','towS','gateW','gateS','ban','pen','gard','penW','gardW','towWW','towSW','palis','remp','logs'],rows:"................................a...............................................a............................................a...........a........a......a....a......a...a...............................................................a...........a........................................../............................aa.aEa..........................................aa.aEa..........................................aha.........aha......aha....aha..aha....aha.akaaaa..........................................................aLa.........aLa........................................./...........................aAAaaDa.......aa................................aLLaaDa.......aa.........aaaa...................ahhga.......ahhga.....agfa..agfa..agfa..agfa.ayhhhga........................................................aLKLa.......aLKLa......................................../....aaaa..................aABBAaDa......ahha........aaaa..................aLKKLaDa......aLLa.......azBBza.....aaaaaaaa....ahhggfa.....ahhggfa...ayBAyaayBAyaaFEFDaaFEFDaayhggfa.......................................................aLKgKLa.....aLKgKLa......................................./...aIJJIaa....aaaaaaaa...aABBBBADa.....ahhhgaa.....aLLLLaa....aaaaaaaa...aLKBBKLDa.....aLKKLaa....azBBBBza...ahohohohoa..ahhgggffa...ahhgggffa..aBAAyaaBAAyaaFEEDaaFEEDaayggfa.......aaaaaaaaaa...aaaaaaaa...aaaaaaaaaa...aaaaaaaa...aLKgggKLa...aLKgggKLa....................................../..aIJJJJIHa..aIJJJJJJHa.aABBAAAAAza...ahhhgggfa...aLKKKKLLa..aLLLLLLLLa.aLKBAAAKALa...aLKhgKLLa....ayaaya...ahohohohohoa.ayBBAAzya...aCFFEEDCa..aBAyyyyBAAyaaFEDDDDFEEDaaygfa.......aBzBzBzBzBza.aAAAAAAAAa.aBzBzBzBzBza.aAAAAAAAAa..aKBBAAzKa...aCFFEEDCa....................................../.aIJJIIIIHGaaIJJIIIIHHGa.a4444443a...ahhggggffa..aLKJIIIKKLaaLKKKKKKKKLa.a4444443a...aLKggggKKa....ayaaya....ayaaaaaaya...aBAAAya.....aFEEEDa...aBAyCCyBAAyaaFEDCCDFEEDaayaa........aAttutttttAaaAtutututuzaaALLKLLLLLAaaALLLLLLLLza..aBAAAya.....aFEEEDa..............................aaaaaa.../aIIIHHHHHHGaaHHHHHHHGGGa.a4O4yy43a..ahgggggffffaaLKIHHHHHHKaaKHHHHHHGGKa.a4O4yy43a..aLKggggfffLa..aFEEEEDa...ayjOtjuOya...aByyAya.....aFCCEDa...aBAyCCyBAAyaaFEDCCDFEEDaaya.........aztttttuttzaaAGHGHGHGHzaazLLLLLKLLzaaAGHGHGHGHza..aByyAya.....aFCCEDa.............................am3mm3ma../.aABAAAAzza.aABAOAAOAzza.a444yy43a...aEFEEEEDDa..aABAAAAzza.aABAOAAOAzza.a444yy43a...aEFEEEEDDa...aEwxwwDa..aABAAAAAAAza..aByyAya.....aFCCEDa...aBAyCCyBAAyaaFEDCCDFEEDaaya.........aAtuttttttAaaAututututzaaALKLLLLLLAaaALLLLLLLLza..aByyAya.....aFCCEDa...BzBBzBBzBBzBCCCCCCCCCCCC.a3B33B33ma./.aAyyAOAzza.aAAyyAAAAzza.a444yy43a...aEODCCEODa..aAyyAOAzza.aAAyyAAAAzza.a444yy43a...aEODCCEODa...aDEEEDCa...azaaaaaaza...aBAAAya.....aFEEEDa...aBAyCCyBAAyaaFEDCCDFEEDaaya.........azttttutttzaaAGHGHGHGHzaazLLLLKLLLzaaAGHGHGHGHza..aBAAAya.....aFEEEDa...AAyAAyAAyAAyFEFDFEFDFEFDamBAmBAmBAma/.aAyyAAAzza.aAzyyAAAzzza.a3333333a...aEEDCCEDDa..aAyyAAAzza.aAzyyAAAzzza.a3333333a...aEEDCCEDDa...aCDDDCCa...aza....aza..ayzzzzzya...aCDDDDDCa..ayzyyyyyzzyaaDDDDDDDDDDaaya.........aBzBzBzBzBza.azzzzzzzza.aBzBzBzBzBza.azzzzzzzza..ayzzzzzya...aCDDDDDCa..AyAAyAAyAAyAEEDEEEDEEEDEamAzmAzmAzma/..aaaaaaaa...aaaaaaaaaa...aaaaaaa.....aaaaaaaa....aaaaaaaa...aaaaaaaaaa...aaaaaaa.....aaaaaaaa.....aaaaaa.....a......a....aaaaaaa.....aaaaaaa....aaaaaaaaaa..aaaaaaaaaa..a...........aaaaaaaaaa...aaaaaaaa...aaaaaaaaaa...aaaaaaaa....aaaaaaa.....aaaaaaa...yyyyyyyyyyyyDDDCDDDCDDDC.aaaaaaaaaa."};
+function bgOn(){return!!G&&!!G.bld&&OPT.amb!==false}
+function bgCol(h){if(typeof h!=='string')return h;const n=parseInt(h.slice(1),16);return[n>>16&255,n>>8&255,n&255]}
+function bgMix(a,b,t){a=bgCol(a);b=bgCol(b);return[a[0]+(b[0]-a[0])*t|0,a[1]+(b[1]-a[1])*t|0,a[2]+(b[2]-a[2])*t|0]}
+function bgHex(c){return'#'+((1<<24)|(c[0]<<16)|(c[1]<<8)|c[2]).toString(16).slice(1)}
+function bgU(c,a){return((a==null?255:a)<<24|c[2]<<16|c[1]<<8|c[0])>>>0}
+function bgH(x,y){let h=(x*374761393+y*668265263)|0;h=(h^(h>>>13))*1274126177|0;return((h^(h>>>16))>>>0)/4294967296}
+const BGB=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
+// teintes (palette du jeu) du sol, des rues et des planches selon le biome et la saison
+function bgVar(o){const bi=G.cfg.biome||'toundra',win=!!G.winter||bi==='glacier',ash=bi==='cendres'||G.cfg.style==='hekla',bog=bi==='marais',sand=bi==='sable',col=(G.nations[o]&&G.nations[o].col)||[150,130,100],X=PXP;
+  const V={win,ash,bog,col,k:(win?'w':'')+(ash?'a':'')+(bog?'b':'')+col.join('.')};
+  V.gr=win?[X.K,X.L,X.e,X.L]:ash?[X.n,'#3b3128',X.l,X.z]:bog?[X.X,X.Y,X.Q,X.Y]:sand?[X.H,X.I,'#9a8a72',X.I]:[X.z,X.m,'#6a5a4a',X.A];
+  V.path=win?[X.L,X.e,X.K]:ash?['#6a5a4a',X.C,X.z]:bog?[X.Z,'#6a5a4a',X.Y]:sand?['#cfc2a6',X.J,'#9a8a72']:['#9a8a72',X.B,X.H];
+  V.st=win?[X.e,X.L,X.F,X.d]:ash?[X.D,X.E,X.b,X.a]:[X.E,X.F,X.D,X.C];
+  V.pl=ash?[X.z,X.A,X.a]:[X.A,X.B,X.y];return V}
+// planche teintée aux couleurs du clan ; dans les cendres, bois et chaume noircis (les fenêtres restent allumées)
+function bgSh(V){const key='brg~bg'+V.k,C=PXS.cache;if(C[key])return C[key];const b=pxSheet('brg',V.col);let cv=b;
+  if(V.ash){cv=document.createElement('canvas');cv.width=b.width;cv.height=b.height;const g=cv.getContext('2d');g.drawImage(b,0,0);const im=g.getImageData(0,0,cv.width,cv.height),d=im.data;
+    for(let i=0;i<d.length;i+=4){if(!d[i+3]||d[i]===255&&d[i+1]===216)continue;d[i]=d[i]*.62|0;d[i+1]=d[i+1]*.58|0;d[i+2]=d[i+2]*.6|0}g.putImageData(im,0,0)}
+  return C[key]=cv}
+// emprise de chaque case de la planche (pixels peints), et bandes de mur lues dans la planche
+const BGF={};function bgFp(k){if(BGF[k])return BGF[k];const R=PXS.brg.rows.split('/'),i=PXS.brg.cells.indexOf(k),Z=12;let x0=Z,y0=Z,x1=-1,y1=-1;
+  for(let y=0;y<Z;y++)for(let x=0;x<Z;x++)if(R[y][i*Z+x]!=='.'){x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y)}
+  const c=R[0][i*Z+x0+(x1-x0>>1)];return BGF[k]={sx:i*Z+x0,sy:y0,w:x1-x0+1,h:y1-y0+1,ci:k[0]==='h'?BGF.ch(R,i,x0,y0,x1):-1}}
+BGF.ch=(R,i,x0,y0,x1)=>{for(let y=y0;y<y0+3;y++)for(let x=x0;x<=x1;x++)if(R[y][i*12+x]==='D'||R[y][i*12+x]==='E')return x-x0;return-1};
+function bgStrip(k,V){const key=k+V.k;if(BGF[key])return BGF[key];const R=PXS.brg.rows.split('/'),i=PXS.brg.cells.indexOf(k),out=[];
+  for(let y=8;y<12;y++){const r=[];for(let x=0;x<12;x++){let c=bgCol(PXP[R[y][i*12+x]]||PXP.a);if(V.ash)c=[c[0]*.62|0,c[1]*.58|0,c[2]*.6|0];r.push(bgU(c))}out.push(r)}return BGF[key]=out}
+// grappes : bâtiments d'un même clan à moins de 6,5 cases (×K) l'un de l'autre, de proche en proche
+function bgScan(){const W=G.W,own=G.owner,B=G.bld.filter(b=>own[b.t]>=0&&G.terrain[b.t]),n=B.length,D2=(6.5*G.K)**2,p=B.map((_,i)=>i),f=i=>p[i]===i?i:(p[i]=f(p[i]));
+  const sig=B.map(b=>b.t+b.type[0]+own[b.t]).join()+'|'+(G.winter?1:0);
+  if(sig!==BG.sig){BG.sig=sig;
+    for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){const a=B[i].t,b=B[j].t;if(own[a]!==own[b])continue;const dx=a%W-b%W,dy=(a/W|0)-(b/W|0);if(dx*dx+dy*dy<=D2)p[f(i)]=f(j)}
+    const gs=new Map();for(let i=0;i<n;i++){const r=f(i);if(!gs.has(r))gs.set(r,[]);gs.get(r).push(B[i])}
+    const old=new Map(BG.cl.map(c=>[c.key,c])),cl=[];
+    for(const g of gs.values()){if(g.length<2)continue;g.sort((a,b)=>a.t-b.t);const o=own[g[0].t],city=g.some(b=>b.type==='city'),m=g.length,tier=m>=8||(m>=5&&city)?4:m>=5?3:m>=3?2:1;
+      const key=o+':'+tier+':'+g.map(b=>b.t+b.type[0]).join('.')+(G.winter?'w':'');if(old.has(key)){cl.push(old.get(key));continue}
+      const pts=g.map(b=>[b.t%W+.5,(b.t/W|0)+.5]),T=BGT[tier],K=G.K,R=T.r*K,C=T.c*K;
+      // arbre couvrant minimal : les rues relient les bâtiments
+      const E=[],inT=[0],rest=pts.map((_,i)=>i).slice(1);while(rest.length){let bd=1e9,bi=-1,bj=-1;for(const i of inT)for(const j of rest){const d=(pts[i][0]-pts[j][0])**2+(pts[i][1]-pts[j][1])**2;if(d<bd){bd=d;bi=i;bj=j}}E.push([pts[bi],pts[bj]]);inT.push(bj);rest.splice(rest.indexOf(bj),1)}
+      let cx=0,cy=0;for(const q of pts){cx+=q[0];cy+=q[1]}cx/=m;cy/=m;const M=Math.max(R,C)+1;
+      let x0=W,y0=G.H,x1=0,y1=0;for(const q of pts){x0=Math.min(x0,q[0]-M);y0=Math.min(y0,q[1]-M);x1=Math.max(x1,q[0]+M);y1=Math.max(y1,q[1]+M)}
+      x0=Math.max(0,Math.floor(x0));y0=Math.max(0,Math.floor(y0));x1=Math.min(W,Math.ceil(x1));y1=Math.min(G.H,Math.ceil(y1));
+      const c={key,o,tier,city,m,pts,E,cx,cy,R,C,x0,y0,bw:x1-x0,bh:y1-y0,cv:null,S:0,hs:-1,dirty:1,hz:[]};
+      // place : la case libre la plus proche du centre, loin des bâtiments
+      let sq=null,bd=1e9;for(let y=Math.floor(cy-3*K);y<=cy+3*K;y++)for(let x=Math.floor(cx-3*K);x<=cx+3*K;x++){const i=y*W+x;if(x<0||y<0||x>=W||y>=G.H||own[i]!==o||G.terrain[i]!==1&&G.terrain[i]!==2)continue;
+        const tx=x+.5,ty=y+.5;if(pts.some(q=>(q[0]-tx)**2+(q[1]-ty)**2<(2.3*Math.max(1,K*.8))**2))continue;const d=(tx-cx)**2+(ty-cy)**2;if(d<bd){bd=d;sq=[tx,ty]}}
+      c.sq=tier>=3?sq:null;cl.push(c)}
+    BG.cl=cl}
+  // terres de la grappe : empreinte des cases du clan dans l'emprise ; si elle change, on repeint
+  // (seules les cases sous la grappe comptent ; un changement de frontière ne repeint qu'au plus toutes les 3 s)
+  for(const c of BG.cl){if(!c.tl){c.tl=[];for(let y=c.y0;y<c.y0+c.bh;y++)for(let x=c.x0;x<c.x0+c.bw;x++)if(bgDn(c,x+.5,y+.5)<1.15)c.tl.push(y*W+x)}
+    let h=0;for(const i of c.tl)if(own[i]===c.o)h=(h*31+i)|0;if(h!==c.hs){if(c.hs!==-1&&!c.dirty)c.dirty=2;else c.dirty=1;c.hs=h}}}
+function bgDn(c,tx,ty){let d=1e9;for(const q of c.pts){const v=Math.hypot(tx-q[0],ty-q[1])/c.R;if(v<d)d=v}
+  for(const[a,b]of c.E){const ex=b[0]-a[0],ey=b[1]-a[1],L=ex*ex+ey*ey||1,u=clamp(((tx-a[0])*ex+(ty-a[1])*ey)/L,0,1),v=Math.hypot(tx-a[0]-ex*u,ty-a[1]-ey*u)/c.C;if(v<d)d=v}return d}
+function bgSeg(c,tx,ty){let d=1e9;for(const[a,b]of c.E){const ex=b[0]-a[0],ey=b[1]-a[1],L=ex*ex+ey*ey||1,u=clamp(((tx-a[0])*ex+(ty-a[1])*ey)/L,0,1),v=Math.hypot(tx-a[0]-ex*u,ty-a[1]-ey*u);if(v<d)d=v}return d}
+// peinture d'une grappe dans sa toile, à la résolution du zoom courant
+function bgPaint(c,S){const W=G.W,own=G.owner,ter=G.terrain,P=fxP(S),A=S/P,cw=Math.max(1,Math.ceil(c.bw*A)),ch=Math.max(1,Math.ceil(c.bh*A)),N=cw*ch,tier=c.tier,o=c.o,V=bgVar(o),
+    far=S<5||!pxOn()||LQ.on,low=LQ.lv>=2,T=BGT[tier],X=PXP;
+  c.S=S;c.P=P;c.A=A;c.cw=cw;c.ch=ch;c.dirty=0;c.far=far;c.hz=[];
+  if(c.dnA!==A){c.dnA=A;c.dn=new Float32Array(N);c.sd=new Float32Array(N);for(let ay=0;ay<ch;ay++)for(let ax=0;ax<cw;ax++){const tx=c.x0+(ax+.5)/A,ty=c.y0+(ay+.5)/A,j=ay*cw+ax;c.dn[j]=bgDn(c,tx,ty);c.sd[j]=bgSeg(c,tx,ty)}}
+  const dn=c.dn,sd=c.sd,M=new Uint8Array(N),L=new Uint8Array(N),wd=new Uint8Array(N),busy=new Uint8Array(N),gx=x=>c.x0+(x+.5)/A,gy=y=>c.y0+(y+.5)/A;
+  const okT=new Uint8Array(c.bw*c.bh);for(let y=0;y<c.bh;y++)for(let x=0;x<c.bw;x++){const i=(c.y0+y)*W+c.x0+x;okT[y*c.bw+x]=own[i]===o&&(ter[i]===1||ter[i]===2)?1:0}
+  const ok=j=>okT[Math.min(c.bh-1,(j/cw|0)/A|0)*c.bw+Math.min(c.bw-1,(j%cw)/A|0)];
+  // masque des terres de la grappe (cases du clan, ni mer ni montagne), puis épaisseur depuis le bord (pour les murs)
+  for(let j=0;j<N;j++)if(dn[j]<1&&ok(j))M[j]=1;
+  for(let pass=1;pass<=4;pass++)for(let j=0;j<N;j++){if(!M[j]||wd[j])continue;const x=j%cw,y=j/cw|0;let e=x===0||y===0||x===cw-1||y===ch-1;
+    if(!e)for(const k of[j-1,j+1,j-cw,j+cw])if(!M[k]||(wd[k]&&wd[k]<pass)){e=true;break}if(e)wd[j]=pass}
+  for(let j=0;j<N;j++)if(M[j]&&!wd[j])wd[j]=9;
+  const buf=new Uint32Array(N),wall=tier>=3,stone=tier===4&&c.city,WS=bgStrip(stone?'remp':'palis',V),wth=tier===4?3:2;
+  const sqr=c.sq?(tier===4?1.55:1.1)*Math.max(1,G.K*.8):0,ax0=Math.round(c.x0*A),ay0=Math.round(c.y0*A);
+  for(let j=0;j<N;j++){if(!M[j])continue;const x=j%cw,y=j/cw|0,tx=gx(x),ty=gy(y),wx=ax0+x,wy=ay0+y,h=bgH(wx,wy),b=BGB[(wy&3)*4+(wx&3)]/16,d=dn[j];
+    // bord tramé (sans mur) : la terre battue se fond dans le pays
+    if(!wall&&d>.72&&(d-.72)/.28>b*.9+.05)continue;
+    if(far){if(wall&&wd[j]===1){buf[j]=WS[0][wx%12];L[j]=9}else{buf[j]=bgU(bgCol(V.gr[1]),tier>=3?150:tier===2?120:95);L[j]=1}continue}
+    let cc=V.gr[h<.25?0:h<.62?1:h<.88?2:3];L[j]=1;
+    // rues : sentiers, chemins de terre, planches ou pavés ; quadrillage en ville
+    const s=sd[j],sw=T.sw*(tier>=3?Math.max(1,G.K*.8):1),grid=tier===4&&c.sq&&d<.82&&(Math.abs(((tx-c.sq[0])%3.6+3.6)%3.6-1.8)>1.8-.16||Math.abs(((ty-c.sq[1])%3.2+3.2)%3.2-1.6)>1.6-.16);
+    if(s<sw||grid){if(tier===1){if(h<.72||s<sw*.5){cc=V.path[h<.4?0:h<.85?1:2];L[j]=2}}
+      else if(tier===2){cc=V.path[h<.45?0:h<.9?1:2];L[j]=2}
+      else if(V.bog||(tier===3&&!V.win)){cc=(wx+(wy>>1)*3)%5===0?V.pl[2]:V.pl[(wy>>1)&1];L[j]=2}
+      else{const m=(wy%2===0)||((wx+((wy>>1)&1)*2)%4===0);cc=m?V.st[3]:V.st[h<.5?0:h<.85?1:2];L[j]=2}}
+    // place pavée
+    if(c.sq&&Math.hypot(tx-c.sq[0],ty-c.sq[1])<sqr){const m=(wy%3===0)||((wx+((wy/3|0)&1)*2)%4===0);cc=V.bog?((wx+(wy>>1)*3)%5===0?V.pl[2]:V.pl[(wy>>1)&1]):m?V.st[2]:V.st[h<.6?1:0];L[j]=3}
+    // palissade du bourg, rempart de la ville (bandes de la planche), palissade basse et partielle du village
+    if(wall&&wd[j]<=wth){buf[j]=WS[Math.min(3,wd[j]-1+(wth===2&&wd[j]===2?1:0))][wx%12];L[j]=9;continue}
+    else if(tier===2&&wd[j]===1&&d>.88&&Math.sin(Math.atan2(ty-c.cy,tx-c.cx)*3+c.m)>.2&&(wx&1)){buf[j]=bgU(bgCol(wy&1?X.A:X.y));L[j]=9;continue}
+    buf[j]=bgU(bgCol(cc))}
+  // portes : une trouée dans l'enceinte au sud (et au nord pour la ville)
+  const gates=[];if(wall&&!far){for(const dir of tier===4?[1,-1]:[1]){let bj=-1,bv=-1e9;for(let j=0;j<N;j++){if(L[j]!==9||wd[j]!==1)continue;const x=j%cw,y=j/cw|0,v=y*dir-Math.abs(x-(c.cx-c.x0)*A)*.6;if(v>bv){bv=v;bj=j}}
+      if(bj>=0){const gx0=bj%cw,gy0=bj/cw|0;gates.push([gx0,gy0,dir]);for(let y=gy0-4;y<=gy0+4;y++)for(let x=gx0-2;x<=gx0+2;x++){const k=y*cw+x;if(x<0||y<0||x>=cw||y>=ch||L[k]!==9)continue;L[k]=2;buf[k]=bgU(bgCol(V.path[0]))}}}}
+  const clr=(x,y,w,h)=>{for(let yy=y;yy<y+h;yy++)for(let xx=x;xx<x+w;xx++){if(xx<0||yy<0||xx>=cw||yy>=ch)return false;const k=yy*cw+xx;if(!M[k]||L[k]!==1||busy[k])return false}return true};
+  const mark=(x,y,w,h,v)=>{for(let yy=Math.max(0,y);yy<Math.min(ch,y+h);yy++)for(let xx=Math.max(0,x);xx<Math.min(cw,x+w);xx++)busy[yy*cw+xx]=v||1};
+  // emprise des bâtiments de jeu : rien ne se pose dessous
+  {const s=bSz(o,S)/S;for(const q of c.pts){const x=Math.round((q[0]-c.x0-1.05*s)*A),y=Math.round((q[1]-c.y0-1.8*s)*A);mark(x,y,Math.round(2.1*s*A),Math.round(2.5*s*A))}}
+  for(let j=0;j<N;j++)if(L[j]===9||L[j]===3||(wall&&wd[j]<=wth+1))busy[j]=busy[j]||2;
+  const cv=c.cv&&c.cv.width===cw&&c.cv.height===ch?c.cv:lmCv(cw,ch),g=cv.getContext('2d');g.clearRect(0,0,cw,ch);
+  const im=g.createImageData(cw,ch);new Uint32Array(im.data.buffer).set(buf);g.putImageData(im,0,0);c.cv=cv;
+  if(far)return;
+  const sh=bgSh(V),wn=V.win?'W':'',spr=[],put=(k,x,y,z)=>{const f=bgFp(k);spr.push([f,x,y,z==null?y+f.h:z,V.bog&&k[0]==='h'])};
+  // enclos, potagers, tas de bûches : sur la terre libre, loin du centre (villages surtout)
+  {const ne=tier===2?4:tier===3?2:tier===1?1:0;let k=0;
+    for(let tr=0;tr<500&&k<ne;tr++){const x=Math.floor(bgH(tr,c.x0*7+tier)*cw),y=Math.floor(bgH(c.y0*5,tr+3)*ch),j=y*cw+x;if(!M[j]||dn[j]<.2||dn[j]>.86)continue;
+      const kk=tier===1?'logs':['pen','gard','logs','gard'][(tr+k)&3],f=bgFp(kk+(kk==='logs'?'':wn));if(!clr(x-1,y-1,f.w+2,f.h+2))continue;mark(x-1,y-1,f.w+2,f.h+2);put(kk+(kk==='logs'?'':wn),x,y);k++}}
+  // maisons de remplissage : dans les cases libres du clan, serrées en ville, plus éparses au bourg, quelques-unes au village
+  {const stx=tier===4?3:4,sty=tier===4?3:4,cap=(tier===4?40:tier===3?14:tier===2?3:0)>>(low?1:0),ks=['h1','h2','h3','h4'];let nh=0;
+    const cand=[];if(cap)for(let y=0;y<ch-4;y+=sty)for(let x=0;x<cw-4;x+=stx){const jx=x+Math.floor(bgH(x,y+c.x0)*4)-1,jy=y+Math.floor(bgH(y,x+c.y0)*3),j=jy*cw+jx;if(jx<0||jy<0||jx>=cw||jy>=ch||!M[j])continue;cand.push([jx,jy,dn[j]+bgH(jx,jy)*(tier===4?.25:.5)])}
+    cand.sort((a,b)=>a[2]-b[2]);c.nh=0;c.nc=cand.length;
+    for(const[x,y]of cand){if(nh>=cap)break;const kk=ks[tier===2?nh&1:Math.floor(bgH(x*3,y*7)*4)]+wn,f=bgFp(kk),hh=f.h+(V.bog?1:0);
+      // l'intérieur ne touche ni rue, ni place, ni mur, ni bâtiment
+      let fit=true;for(let yy=y+1;yy<y+hh-1&&fit;yy++)for(let xx=x+1;xx<x+f.w-1;xx++){if(xx>=cw||yy>=ch){fit=false;break}const k=yy*cw+xx;if(!M[k]||L[k]!==1||busy[k]){fit=false;break}}
+      if(!fit)continue;mark(x,y,f.w,hh);put(kk,x,y);nh++;c.nh=nh;if(f.ci>=0&&(nh&1||tier<4))c.hz.push([c.x0+(x+f.ci+.5)/A,c.y0+(y+.5)/A])}}
+  // place : puits au bourg ; puits et étals à la ville
+  if(c.sq){const sx=Math.round((c.sq[0]-c.x0)*A),sy=Math.round((c.sq[1]-c.y0)*A),rr=sqr*A,fw=bgFp('well');put('well',sx-(fw.w>>1),sy-(fw.h>>1));
+    if(tier===4){const fs=bgFp('stall');for(let k=0;k<(low?2:4);k++){const a=k*1.5708+.6;put('stall',Math.round(sx+Math.cos(a)*rr*.66-fs.w/2),Math.round(sy+Math.sin(a)*rr*.6-fs.h/2))}}}
+  // tours aux angles, portes, bannières du clan
+  if(tier===4){const ws=[];for(let j=0;j<N;j++)if(L[j]===9&&wd[j]===1)ws.push(j);const tw=[],tk=(stone?'towS':'towW')+wn,ft=bgFp(tk);
+    for(let k=0;k<8;k++){const a=k*.7854+.3927,dx=Math.cos(a),dy=Math.sin(a);let bj=-1,bv=-1e9;for(const j of ws){const v=(j%cw)*dx+(j/cw|0)*dy;if(v>bv){bv=v;bj=j}}
+      if(bj<0)continue;const x=bj%cw,y=bj/cw|0;if(tw.some(t=>Math.abs(t[0]-x)+Math.abs(t[1]-y)<14)||gates.some(t=>Math.abs(t[0]-x)+Math.abs(t[1]-y)<12))continue;tw.push([x,y])}
+    for(const[x,y]of tw)put(tk,x-(ft.w>>1),y-ft.h+3,y+3);
+    const fg=bgFp(stone?'gateS':'gateW'),fb=bgFp('ban');for(const[x,y]of gates){put(stone?'gateS':'gateW',x-(fg.w>>1),y-fg.h+3,y+3);put('ban',x+(fg.w>>1)-1,y-fg.h-fb.h+5,y+3.5)}
+    if(c.sq)put('ban',Math.round((c.sq[0]-c.x0)*A)+3,Math.round((c.sq[1]-c.y0)*A)-fb.h+1,1e5)}
+  else if(tier===3){const fb=bgFp('ban');for(const[x,y]of gates){put('ban',x-3,y-fb.h+2,y+2);put('ban',x+3,y-fb.h+2,y+2)}}
+  // dans les marais, les maisons montent sur pilotis
+  spr.sort((a,b)=>a[3]-b[3]);for(const[f,x,y,,st]of spr){if(st){g.fillStyle=X.y;for(const px of[1,f.w>>1,f.w-2])g.fillRect(x+px,y+f.h-1,1,2);g.drawImage(sh,f.sx,f.sy,f.w,f.h,x,y-1,f.w,f.h)}else g.drawImage(sh,f.sx,f.sy,f.w,f.h,x,y,f.w,f.h)}}
+// rendu : au-dessus du sol, sous les bâtiments
+function bgDraw(c,dt){if(!bgOn())return;const t0=performance.now();if(BG.G!==G){BG.G=G;BG.cl=[];BG.sig='';BG.t=0;BG.nb=-1}
+  if(t0-BG.t>1000||G.bld.length!==BG.nb){BG.t=t0;BG.nb=G.bld.length;bgScan()}
+  if(!BG.cl.length)return;const S=scale;if(S!==BG.sS){BG.sS=S;BG.sT=t0}const calm=t0-BG.sT>140,Wd=innerWidth,Hd=innerHeight;
+  c.save();c.imageSmoothingEnabled=false;
+  for(const k of BG.cl){const x=ox+k.x0*S,y=oy+k.y0*S,w=k.bw*S,h=k.bh*S;if(x>Wd||y>Hd||x+w<0||y+h<0)continue;
+    if(!k.cv||(k.dirty===1||k.dirty===2&&t0-(k.pt||0)>3000||(k.S!==S&&calm)||k.far!==(S<5||!pxOn()||LQ.on))&&performance.now()-t0<2){bgPaint(k,S);k.pt=t0}if(!k.cv)continue;
+    c.drawImage(k.cv,Math.round(x),Math.round(y),k.cw/k.A*S,k.ch/k.A*S)}
+  c.restore();
+  // fumée des cheminées (dans la fumée commune)
+  if(dt&&!RM&&S>=5&&LQ.lv<2&&!LQ.on&&AMB.G===G&&AMB.smoke.length<150)for(const k of BG.cl){if(k.far||!k.hz.length)continue;const x=ox+k.x0*S,y=oy+k.y0*S;if(x>Wd||y>Hd||x+k.bw*S<0||y+k.bh*S<0)continue;
+    for(const z of k.hz)if(Math.random()<dt*(G.winter?.3:.18))AMB.smoke.push({x:z[0],y:z[1]-.15,l:0,L:1.4+Math.random(),r:.12+Math.random()*.06})}
+  BG.ms=BG.ms*.98+(performance.now()-t0)*.02;BG.n++}
+function bgAll(){return BG}
+function bgStat(){return{n:BG.cl.length,ms:+BG.ms.toFixed(3),v:[scale,ox,oy],cl:BG.cl.map(c=>({o:c.o,tier:BGT[c.tier].n,m:c.m,city:c.city,x:c.cx,y:c.cy,houses:c.nh||0,cand:c.nc}))}}
+/* ===== /EA:bourgs ===== */
 /* ===== EA:life ===== */
 /* Vie de la carte : villageois, bûcherons, mineurs, linge, bannières, barques, mouettes, baleines, phoques, poissons, bêtes sauvages, moutons,
    feux de camp, lanternes, corbeaux des champs de bataille, braises, débris, traces dans la neige, patineurs, variantes de biome.
@@ -6989,6 +7138,7 @@ function render(){
   if(G.ravens){const R=G.ravens,x=ox+R.x*S,y=oy+R.y*S,q=performance.now()/1000,z=Math.max(10,S*2.4);ctx.save();ctx.strokeStyle=`rgba(242,193,78,${.45+.35*Math.sin(q*5)})`;ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,z*1.6,0,7);ctx.stroke();
     for(const[dx,dy,ph]of[[0,0,0],[-z*.9,z*.5,1.3],[z*.7,z*.7,2.4]]){const w=Math.sin(q*9+ph);ctx.strokeStyle='#120d0a';ctx.lineWidth=2.6;ctx.beginPath();ctx.moveTo(x+dx-z*.6,y+dy-w*z*.35);ctx.quadraticCurveTo(x+dx-z*.25,y+dy-z*.3-w*z*.25,x+dx,y+dy);ctx.quadraticCurveTo(x+dx+z*.25,y+dy-z*.3-w*z*.25,x+dx+z*.6,y+dy-w*z*.35);ctx.stroke()}ctx.restore()}
   drawRoads(ctx,ox,oy,S);
+  bgDraw(ctx,adt);
   lifeDraw(ctx,adt,0);
   // zones des forts
   for(const b of G.bld){if(b.type!=='fort')continue;const o=owner[b.t];if(o<0)continue;const n=ns[o],R=bv(n,'fort','fortR')*S,x=tx(b.t%W),y=ty(b.t/W|0);
