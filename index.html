@@ -937,6 +937,13 @@ body.bossf #tip{margin-top:64px}
 .srr button{min-height:44px}
 .srr button.on{background:#d6a243;color:#1a1206;border-color:#ffe3a0}
 @media(max-width:560px){.srr{grid-template-columns:1fr 1fr}.srr .sn{grid-column:1/-1}}
+#stl li .sts{margin-left:auto;color:var(--gold);letter-spacing:1px;font-size:15px}#stl li .strp{min-height:32px;padding:2px 10px;font-size:13px}
+#stc .stars{display:flex;gap:10px;justify-content:center;margin:2px 0 10px}#stc .stars b{font-size:42px;line-height:1;color:#4a3a28;text-shadow:0 2px 0 #000}
+#stc .stars b.on{color:var(--gold);text-shadow:0 0 14px rgba(255,200,80,.55),0 2px 0 #000;animation:stIn .45s cubic-bezier(.2,1.6,.4,1) both}
+#stc .stars b.on:nth-child(2){animation-delay:.25s}#stc .stars b.on:nth-child(3){animation-delay:.5s}
+@keyframes stIn{from{transform:scale(.2) rotate(-30deg);opacity:0}to{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){#stc .stars b.on{animation:none}}
+#stc .stg{list-style:none;padding:0;margin:0 0 10px;display:grid;gap:3px}#stc .stg li{color:var(--mut)}#stc .stg li.on{color:var(--cream)}#stc .stgoal{color:var(--cream2);font-size:14px;margin-top:8px}#stc .stgoal{letter-spacing:.2px}
 </style>
 </head>
 <body>
@@ -990,8 +997,8 @@ body.bossf #tip{margin-top:64px}
       <div><i data-ic="swords"></i>Conquête</div><div><i data-ic="target"></i>Tertre sacré</div>
       <div><i data-ic="hourglass"></i>Siège</div><div><i data-ic="flag"></i>Course</div>
       <div><i data-ic="crown"></i>Régicide</div><div><i data-ic="skull"></i>Élite</div>
-      <div><i data-ic="raven"></i>Événement</div><div><i data-ic="scales"></i>Marchand</div>
-      <div><i data-ic="tent"></i>Campement</div><div><i data-ic="post"></i>Trésor</div><div><i data-ic="help"></i>Inconnu</div><div><i data-ic="eye"></i>Völva</div><div><i data-ic="star"></i>Butin : gloire ×2</div><div><i data-ic="knot"></i>Butin : +1 choix</div><div><i data-ic="hall"></i>Butin : amélioration</div><div><i data-ic="coin"></i>Course à l’or</div><div><i data-ic="route"></i>Escorte</div><div><i data-ic="land"></i>Tertre errant</div><div><i data-ic="axe"></i>Raid</div><div><i data-ic="ring"></i>Mariage</div>
+      <div><i data-ic="raven"></i>Rencontre</div><div><i data-ic="scales"></i>Marchand</div>
+      <div><i data-ic="tent"></i>Campement</div><div><i data-ic="post"></i>Trésor</div><div><i data-ic="eye"></i>Völva</div><div><i data-ic="star"></i>Butin : gloire ×2</div><div><i data-ic="knot"></i>Butin : +1 choix</div><div><i data-ic="hall"></i>Butin : amélioration</div><div><i data-ic="coin"></i>Course à l’or</div><div><i data-ic="route"></i>Escorte</div><div><i data-ic="land"></i>Tertre errant</div><div><i data-ic="axe"></i>Raid</div>
     </div>
     <div class="row" style="display:flex;gap:6px;flex-wrap:wrap"><button class="b-snd" style="flex:1">Son</button><button class="b-mus" style="flex:1">Musique</button></div>
     <div class="row" style="display:flex;gap:6px"><button class="b-opt" style="flex:1">Options</button><button class="b-help" style="flex:1">Aide</button></div>
@@ -1450,6 +1457,7 @@ const ACH={
  gods:{n:'Chasseur de dieux',d:'Vaincre 5 boss différents.'},
  asc5:{n:'Ascendant',d:'Achever une campagne en Ascension 5 ou plus.'},
  story:{n:'Libérateur du Nord',d:'Achever la Saga des Titans (mode histoire).'},
+ etoiles:{n:'Skalde d’Eyra',d:'Obtenir les 33 étoiles de la Saga des Titans.'},
  conteur:{n:'Conteur',d:'Vivre 6 événements (sur l’ensemble de vos parties).'},
  elites:{n:'Briseur d’élites',d:'Vaincre 8 batailles d’élite (sur l’ensemble de vos parties).'},
  pacte:{n:'Pacte de sang',d:'Gagner une bataille en portant au moins 2 passifs à inconvénient.'},
@@ -1520,7 +1528,7 @@ function customAsc(){const sel=new Set(PROF.ascSel||[]);const ks=[];for(let k=3;
 /* ================= RUN ================= */
 let run=null;
 const SAVE='bdg_run_v1';
-function save(){if(run&&run.mp)return;try{const v=run?JSON.stringify(run):null;if(v===localStorage.getItem(SAVE))return;v?localStorage.setItem(SAVE,v):localStorage.removeItem(SAVE)}catch(e){}cloudDirty()}
+function save(){if(run&&(run.mp||run.replay))return;try{const v=run?JSON.stringify(run):null;if(v===localStorage.getItem(SAVE))return;v?localStorage.setItem(SAVE,v):localStorage.removeItem(SAVE)}catch(e){}cloudDirty()}
 function load(){try{const s=localStorage.getItem(SAVE);return s?JSON.parse(s):null}catch(e){return null}}
 /* ================= COMPTES ET SAUVEGARDE EN LIGNE (Supabase) ================= */
 // URL du projet Supabase et sa clé publique « anon » (faite pour être dans le code du jeu ; jamais la clé service_role)
@@ -1625,7 +1633,7 @@ function genActMap(act){if(run&&run.seed!=null)seedRng(run.seed+act*7919);
     if(r===0)n.type='combat';
     else if(r===ROWS-1)n.type='camp';
     else{
-      const w=[['combat',50],['elite',r>=2?(ascOn(3)?30:18):0],['event',15],['shop',r>=1?9:0],['treasure',7],['camp',r>=2?6:0],['mystery',r>=1?8:0],['volva',r>=1?5:0],['pillage',r>=1?6:0],['mariage',r>=1&&!(run&&run.spouse&&run.spouse.act===act)?3:0]];
+      const w=[['combat',50],['elite',r>=2?(ascOn(3)?30:18):0],['event',r>=1?26:15],['shop',r>=1?9:0],['treasure',7],['camp',r>=2?6:0],['volva',r>=1?5:0],['pillage',r>=1?6:0]];
       let t=rng()*w.reduce((s,x)=>s+x[1],0);for(const[k,v]of w){t-=v;if(t<0){n.type=k;break}}
       if(!n.type)n.type='combat';
     }
@@ -1635,7 +1643,9 @@ function genActMap(act){if(run&&run.seed!=null)seedRng(run.seed+act*7919);
     else if(n.type==='combat'&&act===4)n.mod=pick(Object.keys(MODS));
     else if(n.type==='combat'&&act>=2&&rng()<0.3)n.mod='hiver';
   }
-  {let seen=0;for(let r=0;r<ROWS;r++)for(const n of grid[r])if(n&&n.type==='mariage'){if(seen++)n.type='event'}}
+  // au moins deux chemins proposent une élite (rangs 2 à l'avant-dernier)
+  if(act<4){const mid=[];for(let r=2;r<ROWS-1;r++)for(const n of grid[r])if(n)mid.push(n);const cols=new Set(mid.filter(n=>n.type==='elite').map(n=>n.c));
+    for(const n of mid.filter(n=>n.type==='combat').sort(()=>rng()-.5)){if(cols.size>=2)break;if(cols.has(n.c))continue;n.type='elite';n.mod=pick(Object.keys(MODS));if(ascOn(3))n.mod2=pick(Object.keys(MODS).filter(k=>k!==n.mod));cols.add(n.c)}}
   if(grid[3]){const r3=grid[3].filter(Boolean);if(r3.length&&!r3.some(n=>n.type==='shop')){const n=pick(r3.filter(n=>n.type!=='elite').length?r3.filter(n=>n.type!=='elite'):r3);n.type='shop';delete n.obj;delete n.mod;delete n.mod2;delete n.loot}}
   {const last=grid[ROWS-1].filter(Boolean).sort(()=>rng()-.5),x2=rng()<.5?'shop':'treasure',mix=['camp','camp',x2,x2==='shop'?'treasure':'shop'];last.forEach((n,i)=>n.type=last.length<=2?'camp':(mix[i]||'camp'))}
   return{rows:grid,boss:{r:ROWS,c:2,type:'boss',next:[],b:act===4?'jorm':pick(BPOOL[run&&run.raid?1:clamp(act-1,0,2)])},ROWS,COLS};
@@ -1660,11 +1670,11 @@ function completeNode(node){if(run&&run.story){storyAdvance();return}
   node.done=true;run.pos={r:node.r,c:node.c};
   if(node.type==='boss'){
     run.act++;delete run.scout;delete run.bossW;
-    if(run.act===4&&!run.raid&&!run.ragna&&(run.lostB||0)<=(run.hallB?2:1)){ragnaOffer();return}
+    if(run.act===4&&!run.raid&&!run.ragna&&ragnaOk()){ragnaOffer();return}
     if(run.act>3||run.raid){victory();return}
     run.map=genActMap(run.act);run.pos=null;drawMap.scrolled=0;run.banners=Math.min(5,run.banners+1);
     save();
-    showModal(`Acte ${ROMAN[run.act-1]} — ${ACTS[run.act-1]}`,`<p>Le boss est tombé. Vous gagnez une bannière et la saga se poursuit vers de nouvelles terres, plus rudes.</p>`,[{l:'En route',main:1,f:showMap}]);
+    showModal(`Acte ${ROMAN[run.act-1]} — ${ACTS[run.act-1]}`,`<p>Le boss est tombé. Vous gagnez une bannière et la saga se poursuit vers de nouvelles terres, plus rudes.</p>${run.act===3&&!run.raid?'<p class="evn">Le Ragnarök dort sous l’acte III. Pour l’éveiller, terminez l’acte en ayant perdu '+(run.hallB?3:2)+' bannières au plus sur toute la run (vous en avez perdu '+(run.lostB||0)+').</p>':''}`,[{l:'En route',main:1,f:showMap}]);
     return;
   }
   save();showMap();
@@ -1792,7 +1802,7 @@ function drawMap(){
     b.className='node'+(n.type==='elite'?' elite':'')+(n.type==='boss'?' boss':'')+(n.done?' done':'')+(av.includes(n)?' av':'')+(!reach.has(n)&&!n.done?' far':'')+(run.pos&&run.pos.r===n.r&&run.pos.c===n.c&&n.type!=='boss'?' cur':'');
     b.style.left=x+'px';b.style.top=y+'px';b.dataset.k=nKey(n);
     b.innerHTML=svgIcon(n.type==='combat'?NICON[n.obj]:NICON[n.type]);b.classList.add('t-'+n.type);b.style.setProperty('--med',uxMed(NCOL[n.type]||'#E8DCC4',n.type==='boss',av.includes(n)));
-    if(av.includes(n)||n.type==='boss'){const l=document.createElement('span');l.className='nl';l.setAttribute('aria-hidden','true');l.textContent=n.type==='boss'?curBoss().n.split(',')[0]:n.type==='combat'||n.type==='elite'?OBJ[n.obj].n:{event:'Événement',shop:'Marchand',camp:'Campement',treasure:'Trésor',mystery:'Inconnu',volva:'Völva',pillage:'Raid',mariage:'Mariage'}[n.type];b.appendChild(l)}
+    if(av.includes(n)||n.type==='boss'){const l=document.createElement('span');l.className='nl';l.setAttribute('aria-hidden','true');l.textContent=n.type==='boss'?curBoss().n.split(',')[0]:n.type==='combat'||n.type==='elite'?OBJ[n.obj].n:{event:'Rencontre',shop:'Marchand',camp:'Campement',treasure:'Trésor',mystery:'Rencontre',volva:'Völva',pillage:'Raid',mariage:'Mariage'}[n.type];b.appendChild(l)}
     if(n.loot&&LOOT[n.loot]&&!n.done&&(n.type==='combat'||n.type==='elite')){const q=document.createElement('span');q.className='nlo '+n.loot;q.setAttribute('aria-hidden','true');q.innerHTML=svgIcon(LOOT[n.loot].ic);b.appendChild(q)}
     b.title=nodeTitle(n);
     {const st=n.done?'terminé':av.includes(n)?'disponible':run.pos&&run.pos.r===n.r&&run.pos.c===n.c?'position actuelle':'pas encore accessible';
@@ -1805,7 +1815,7 @@ function drawMap(){
   if(!drawMap.scrolled){const cur=run.pos?nodeAt(run.pos.r,run.pos.c):null;wrap.scrollTop=cur?pos(cur)[1]-wrap.clientHeight*.6:H;drawMap.scrolled=1}
 }
 function nodeTitle(n){
-  return ({combat:'Bataille — '+(n.obj&&OBJ[n.obj].n),elite:'Élite — '+(n.obj&&OBJ[n.obj].n),event:'Événement',shop:'Marchand',camp:'Campement',treasure:'Trésor',mystery:'Inconnu',volva:'Sanctuaire de la völva',pillage:'Raid de pillage',mariage:'Alliance par mariage',boss:'Boss — '+curBoss().n}[n.type])+(n.loot&&LOOT[n.loot]&&!n.done?' · butin : '+LOOT[n.loot].n:'');
+  return ({combat:'Bataille — '+(n.obj&&OBJ[n.obj].n),elite:'Élite — '+(n.obj&&OBJ[n.obj].n),event:'Rencontre (événement, mariage, marchand ou embuscade)',shop:'Marchand',camp:'Campement',treasure:'Trésor',mystery:'Rencontre',volva:'Sanctuaire de la völva',pillage:'Raid de pillage',mariage:'Alliance par mariage',boss:'Boss — '+curBoss().n}[n.type])+(n.loot&&LOOT[n.loot]&&!n.done?' · butin : '+LOOT[n.loot].n:'');
 }
 const LOOT={gl:{n:'gloire ×2',ic:'star',d:'La gloire de cette victoire est doublée.'},ch:{n:'+1 choix',ic:'knot',d:'Un passif de plus à choisir après la victoire.'},up:{n:'amélioration garantie',ic:'hall',d:'L’un des choix sera une amélioration de bâtiment.'}};
 const OBONUS={tresor:'+12 gloire',escorte:'+6 gloire, et +1 choix si le convoi arrive avec plus de la moitié de sa solidité',errant:'+15 gloire',survie:'+15 gloire, et des passifs rares plus fréquents',course:'+1 choix si vous gagnez en moins de 2:30',regicide:'Une amélioration de bâtiment garantie parmi les choix',zone:'+10 gloire',conquete:'+3 gloire par clan que vous éliminez',titan:'+20 gloire si vous terrassez le titan'};
@@ -1830,6 +1840,8 @@ function nodeDetail(n){
   }else go();
 }
 function enterNode(n){
+  if(n.type==='event'&&!n.enc&&run&&!run.story&&!run.valh&&n.r>=1){n.enc=1;const x=rng(),wed=!run.camp&&!(run.spouse&&run.spouse.act===run.act)&&!run.wedA?.[run.act];
+    if(wed&&x<.14){run.wedA=Object.assign(run.wedA||{},{[run.act]:1});n.type='mariage';n.myst=1}else if(x<.24){n.type='shop';n.myst=1}else if(x<.32&&!run.camp){n.type='mystery'}}
   if(n.type==='mystery'){const x=rng();n.myst=1;if(x<.6)n.type='event';else if(x<.8)n.type='shop';else{n.type='combat';n.obj=pick(objPick());n.loot='ch';n.amb=1}save();
     if(n.amb&&!(run&&run.camp)){showModal('Embuscade !','<p>Le brouillard se lève sur des boucliers ennemis. Il faut se battre.</p>',[{l:'Aux armes',main:1,f:()=>enterNode(n)}]);return}}
   if(run&&run.daily&&n.type==='combat'&&!n.mod&&MODS[run.daily.mod])n.mod=run.daily.mod;
@@ -1856,7 +1868,7 @@ function artCard(k){const a=ART[k];return `<span class="med">${svgIcon(a.ic)}</s
 function artOffer(n,title,sub,done){if(COX.pid){offerPassives({c:0,r:0,l:1},title,sub,done);return}const ks=Object.keys(ART).filter(k=>!hasArt(k)).sort(()=>rng()-.5).slice(0,n);if(!ks.length){done();return}
   showModal(title,`<p>${sub}</p><div class="choices"></div>`,[{l:'Laisser les reliques (+15 gloire)',f:()=>{run.glory+=15;save();done()}}],c=>{const box=c.querySelector('.choices');
   for(const k of ks){const b=document.createElement('button');b.className='pc';b.dataset.r='l';b.innerHTML=artCard(k);b.onclick=()=>{if(box.dataset.pk)return;box.dataset.pk=1;run.art=run.art||{};run.art[k]=1;save();sfx('horn');b.classList.add('picked');box.classList.add('picking');setTimeout(()=>{hideModal();done()},RM?60:420)};box.appendChild(b)}})}
-function rollType(n,r,act){const w=[['combat',50],['elite',r>=2?18:0],['event',15],['shop',9],['treasure',7],['camp',r>=2?6:0],['mystery',8],['volva',r>=1?5:0],['pillage',r>=1?6:0],['mariage',r>=1&&!(run.spouse&&run.spouse.act===act)&&!run.map.rows.flat().some(x=>x&&x.type==='mariage'&&!x.done)?3:0]];
+function rollType(n,r,act){const w=[['combat',50],['elite',r>=2?18:0],['event',23],['shop',9],['treasure',7],['camp',r>=2?6:0],['volva',r>=1?5:0],['pillage',r>=1?6:0],['mariage',r>=1&&!(run.spouse&&run.spouse.act===act)&&!run.map.rows.flat().some(x=>x&&x.type==='mariage'&&!x.done)?3:0]];
   delete n.obj;delete n.mod;delete n.mod2;delete n.loot;delete n.style;let t=rng()*w.reduce((a,x)=>a+x[1],0);n.type='combat';for(const[k,v]of w){t-=v;if(t<0){n.type=k;break}}
   if(n.type==='combat'||n.type==='elite'){n.obj=pick(objPick());n.loot=pick(['gl','ch','ch','up'])}if(n.type==='elite')n.mod=pick(Object.keys(MODS));if(n.type==='pillage')n.obj='pillage'}
 function volvaMenu(n){const R=run.map.rows,ahead=[R[n.r+1],R[n.r+2]].filter(Boolean).flat().filter(x=>x&&!x.done),last=run.map.ROWS-1,nm=ahead.filter(x=>x.mod||x.mod2).length;
@@ -2163,11 +2175,13 @@ function valhHall(){if(!run.vnode){valhNext();return}if(run.camp&&NET.role!=='ho
         b.onclick=()=>{run.vnode=o;run.vopts=null;save();hideModal();enterNode(o)};box.appendChild(b)}
       (dl||c.firstChild).before(box)})}
 /* ---------- Ragnarök : acte secret ---------- */
+// Ragnarök : 2 bannières perdues au plus sur la run (3 avec la Grande salle)
+function ragnaOk(){return (run.lostB||0)<=(run.hallB?3:2)}
 function ragnaOffer(){if(run.camp&&NET.role!=='host')return;
   const go=()=>{chron('Le Ragnarök s’éveille : le clan défie la fin du monde.');run.ragna=1;run.map=genActMap(4);run.pos=null;drawMap.scrolled=0;save();if(run.camp)campStatus('Le Ragnarök commence : un acte secret, court et impitoyable.');
     showModal('Acte IV — Le Ragnarök',`<p>Le ciel se déchire. Trois étapes vous séparent de <b>Jörmungandr, le Serpent-Monde</b>. Chaque bataille porte un modificateur, et les clans n’ont jamais été aussi forts.</p>`,[{l:'Affronter la fin du monde',main:1,f:showMap}])};
   if(run.camp)campStatus('Le Ragnarök s’éveille ! L’hôte choisit : l’affronter ou rentrer en héros.');sfx('horn');
-  showModal('Le Ragnarök s’éveille',`<p>Vous avez traversé les trois actes sans perdre une seule bannière. Le cor de Heimdall résonne : le Serpent-Monde sort des flots.</p><p>Affrontez l’acte secret pour une gloire éternelle (éclats de runes, succès), ou rentrez en héros dès maintenant : votre saga est déjà gagnée.</p>`,
+  showModal('Le Ragnarök s’éveille',`<p>Vous avez traversé les trois actes avec vos bannières presque intactes. Le cor de Heimdall résonne : le Serpent-Monde sort des flots.</p><p>Affrontez l’acte secret pour une gloire éternelle (éclats de runes, succès), ou rentrez en héros dès maintenant : votre saga est déjà gagnée.</p>`,
     [{l:'Affronter le Ragnarök',main:1,f:go},{l:'Rentrer en héros',f:()=>{run.act=3;victory()}}])}
 /* ---------- défi de la semaine et classements en ligne ---------- */
 const WRULES={
@@ -2933,6 +2947,17 @@ const wn=t=>{const W=G.W,x=t%W;return [x>0?t-1:-1,x<W-1?t+1:-1,t-W,t+W].filter(j
 function seaPath(a,b){const goal=new Set(wn(b));if(!goal.size)return null;return bfs(wn(a),j=>!G.terrain[j],c=>goal.has(c))}
 function landPath(a,b){return bfs([a],j=>G.terrain[j]&&!G.blocked[j],c=>c===b)}
 function tradeGold(o,len,other){const n=G.nations[o];let g=(12+len/G.K*.7)*(other!==o&&allied(o,other)?1.5:1)*(other===o?.5:1);g*=MO(n).trade;g*=bv(n,'post','postTrade');return g}
+// routes marchandes : chaque passage creuse un chemin de terre (ou un sillage en mer) qui s'efface s'il n'est plus emprunté
+function roadWear(a,b,path,sea){const R=G.rwear||(G.rwear=new Map()),k=Math.min(a,b)+'>'+Math.max(a,b);let r=R.get(k);
+  if(!r){if(R.size>=48){let o=null;for(const[x,v]of R)if(!o||v.w<o[1].w)o=[x,v];if(o)R.delete(o[0])}r={p:path.filter((_,i)=>i%2===0||i===path.length-1),sea,w:0,t:G.time};R.set(k,r)}
+  r.w=Math.min(1,r.w+(r.w<.3?.45:.2));r.t=G.time}
+function drawRoads(ctx,ox,oy,S){const R=G.rwear;if(!R||!R.size||LQ.lv>=3)return;const W=G.W;ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
+  for(const[k,r]of R){const w=r.w*Math.max(0,1-(G.time-r.t)/150);if(w<.05){if(G.time-r.t>150)R.delete(k);continue}
+    ctx.beginPath();r.p.forEach((t,i)=>{const x=ox+(t%W+.5)*S,y=oy+((t/W|0)+.5)*S;i?ctx.lineTo(x,y):ctx.moveTo(x,y)});
+    if(r.sea){ctx.setLineDash([Math.max(2,S*.7),Math.max(3,S*1.3)]);ctx.strokeStyle=`rgba(225,238,246,${(.1+.16*w).toFixed(3)})`;ctx.lineWidth=Math.max(1,S*.22);ctx.stroke();ctx.setLineDash([])}
+    else{ctx.strokeStyle=`rgba(52,36,22,${(.16+.2*w).toFixed(3)})`;ctx.lineWidth=Math.max(1.4,S*(.35+.2*w));ctx.stroke();
+      if(S>=3){ctx.strokeStyle=`rgba(176,146,98,${(.1+.18*w).toFixed(3)})`;ctx.lineWidth=Math.max(.8,S*(.14+.08*w));ctx.stroke()}}}
+  ctx.restore()}
 function uxy(u){const k=Math.min(u.path.length-1,u.k),i0=Math.floor(k),i1=Math.min(u.path.length-1,i0+1),f=k-i0,W=G.W;
   return[(u.path[i0]%W)*(1-f)+(u.path[i1]%W)*f+.5,((u.path[i0]/W|0))*(1-f)+((u.path[i1]/W|0))*f+.5]}
 function spawnWarship(n,free){
@@ -2988,12 +3013,12 @@ function tradeTick(dt){
       let ds=G.bld.filter(d=>d.type==='port'&&G.owner[d.t]>=0&&G.owner[d.t]!==o&&!G.nations[G.owner[d.t]].boss);
       if(!ds.length)ds=G.bld.filter(d=>d.type==='port'&&G.owner[d.t]===o&&d!==b);
       if(!ds.length)continue;const d=pick(ds);const path=seaPath(b.t,d.t);if(!path||path.length<6)continue;
-      G.ships.push({kind:'trade',owner:o,from:b.t,to:d.t,dest:G.owner[d.t],path,k:0,sp:7*G.K});
+      G.ships.push({kind:'trade',owner:o,from:b.t,to:d.t,dest:G.owner[d.t],path,k:0,sp:7*G.K});roadWear(b.t,d.t,path,1);
     }else{b.cd=11+rng()*8;if(G.caravans.filter(u=>u.from===b.t).length>=2)continue;
       let ds=G.bld.filter(d=>(d.type==='post'||d.type==='city'||d.type==='port')&&G.owner[d.t]>=0&&G.owner[d.t]!==o&&G.island[d.t]===G.island[b.t]&&!G.nations[G.owner[d.t]].boss);
       if(!ds.length)ds=G.bld.filter(d=>(d.type==='city'||d.type==='port')&&G.owner[d.t]===o&&G.island[d.t]===G.island[b.t]&&Math.abs(d.t%W-b.t%W)+Math.abs((d.t/W|0)-(b.t/W|0))>12*G.K);
       if(!ds.length)continue;const d=pick(ds);const path=landPath(b.t,d.t);if(!path||path.length<6)continue;
-      G.caravans.push({kind:'caravan',owner:o,from:b.t,to:d.t,dest:G.owner[d.t],path,k:0,sp:4*G.K});
+      G.caravans.push({kind:'caravan',owner:o,from:b.t,to:d.t,dest:G.owner[d.t],path,k:0,sp:4*G.K});roadWear(b.t,d.t,path,0);
     }}
   // déplacement marchand
   for(const u of [...G.caravans,...G.ships]){if(u.kind==='war')continue;
@@ -4067,7 +4092,7 @@ function levelEnd(win,why){
   const node=G.node;const t=Math.floor(G.time);
   run.levels++;run.bt=(run.bt||0)+t;
   if(win){
-    run.wins++;delete run.lb;
+    run.wins++;delete run.lb;if(run.story&&!run.camp)run.lastSt=stStars(t);
     {const mm=Math.floor(t/60)+':'+String(t%60).padStart(2,'0');chron(node.type==='boss'?'Terrasse '+curBoss().n+'.':node.type==='elite'?'Remporte une bataille d’élite'+(G.cfg.mod?' sous '+MODS[G.cfg.mod].n.toLowerCase():'')+'.':t<150&&G.cfg.obj!=='survie'?'Victoire éclair en '+mm+'.':G.kills>=2?'Élimine '+G.kills+' clans en une seule bataille.':null,run.valh?run.wave:0);
      if(!G.cfg.mp||NET.role==='host'){qEv('win');if(node.type==='elite')qEv('elite');if(node.type==='boss')qEv('boss');if(G.kills)qEv('kill',G.kills);if(t<180)qEv('fast');if(run.valh)qEv('valh')}}
     if(node.type==='pillage'){if(run.camp)campOffer({c:.6,r:.4,l:0},why);const cap=14+run.act*3,gp=Math.min(cap,6+Math.floor((G.loot||0)/30));run.glory+=gp;run.gEarn=(run.gEarn||0)+gp;save();const xr=gainXP(15+5*run.act);
@@ -4096,7 +4121,7 @@ function levelEnd(win,why){
     const vgo=()=>offerPassives(w,'Victoire !',`<span class="vwhy">${esc(why)}</span><dl class="kv vrec"><dt>Durée</dt><dd>${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}</dd><dt>Gloire</dt><dd><b style="color:var(--gold)">+${gl}</b>${G.lairKills||G.mobKills?'<small>chasse : '+G.lairKills+' tanière(s), '+G.mobKills+' monstre(s)</small>':''}${G.hamlets?'<small>'+G.hamlets+' hameau(x) soumis</small>':''}${bon.length?'<small>'+esc(bon.join(' · '))+'</small>':''}</dd>${sv?'<dt>Argent</dt><dd><b style="color:#d8dde6">+'+sv+'</b><small>l’or rapporté de la bataille ('+fmt(G.nations[0].gold||0)+' or), à dépenser chez le marchand</small></dd>':''}<dt>Clan</dt><dd>${xpTxt(xr)}</dd></dl>${G.lairKills?'<span>Vos trophées de chasse ajoutent '+Math.min(2,G.lairKills)+' choix. </span>':''}Choisissez un passif pour le reste de la run.`,()=>node.type==='boss'?relicOffer(()=>completeNode(node)):node.type==='elite'&&rng()<.4&&Object.keys(ART).some(k=>!hasArt(k))?artOffer(2,'Butin de l’élite','Le champion vaincu portait un objet des dieux.',()=>completeNode(node)):completeNode(node),(ascOn(7)?2:3)+Math.min(2,G.lairKills)+Math.min(2,xch)+(node.type==='elite'&&hallRun(run)&&hl('quatre')?1:0));
     {const sv=surrSet();if(sv.length)surrender(sv,vgo);else vgo()}
   }else if(run.story){const xr=gainXP(10+5*run.act);run.sfail=run.sfail||{};run.sfail[run.ch]=(run.sfail[run.ch]|0)+1;save();const sf=run.sfail[run.ch];
-    showModal('Défaite',`<p>${esc(why)} Le peuple d’Eyra se replie pour panser ses plaies, mais la saga n’est pas finie : retentez le chapitre.${xpTxt(xr)}</p><p style="color:var(--mut)">Les skaldes chantent votre ténacité : au prochain essai, les rivaux croîtront ${Math.round(Math.min(.2,.06*sf)*100)} % moins vite.</p>${defeatRecap()}`,[{l:'Réessayer le chapitre',main:1,f:()=>storyPlay()},{l:'Menu',f:toTitle}]);
+    showModal('Défaite',`<p>${esc(why)} Le peuple d’Eyra se replie pour panser ses plaies, mais la saga n’est pas finie : retentez le chapitre.${xpTxt(xr)}</p><p style="color:var(--mut)">Les skaldes chantent votre ténacité : au prochain essai, les rivaux croîtront ${Math.round(Math.min(.2,.06*sf)*100)} % moins vite.</p>${defeatRecap()}`,[{l:'Réessayer le chapitre',main:1,f:()=>storyPlay()},{l:'Menu',f:run.replay?stBack:toTitle}]);
   }else{
     chron('Défaite : '+why+(run.banners>1?' Une bannière tombe.':''),run.valh?run.wave:0);run.banners--;run.lb=1;run.lostB=(run.lostB||0)+1;save();const xr=gainXP((10+5*run.act+(G.titanSlain?30:0))*(1+.1*(run.asc||0)));
     if(run.banners<=0&&run.camp){campOver(false,why+' La dernière bannière commune est tombée.');return}
@@ -4965,6 +4990,7 @@ function render(){
   // corbeaux d'Odin
   if(G.ravens){const R=G.ravens,x=ox+R.x*S,y=oy+R.y*S,q=performance.now()/1000,z=Math.max(10,S*2.4);ctx.save();ctx.strokeStyle=`rgba(242,193,78,${.45+.35*Math.sin(q*5)})`;ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,z*1.6,0,7);ctx.stroke();
     for(const[dx,dy,ph]of[[0,0,0],[-z*.9,z*.5,1.3],[z*.7,z*.7,2.4]]){const w=Math.sin(q*9+ph);ctx.strokeStyle='#120d0a';ctx.lineWidth=2.6;ctx.beginPath();ctx.moveTo(x+dx-z*.6,y+dy-w*z*.35);ctx.quadraticCurveTo(x+dx-z*.25,y+dy-z*.3-w*z*.25,x+dx,y+dy);ctx.quadraticCurveTo(x+dx+z*.25,y+dy-z*.3-w*z*.25,x+dx+z*.6,y+dy-w*z*.35);ctx.stroke()}ctx.restore()}
+  drawRoads(ctx,ox,oy,S);
   // zones des forts
   for(const b of G.bld){if(b.type!=='fort')continue;const o=owner[b.t];if(o<0)continue;const n=ns[o],R=bv(n,'fort','fortR')*S,x=tx(b.t%W),y=ty(b.t/W|0);
     const mine=o===0,fr=!mine&&!allied(0,o);ctx.save();ctx.fillStyle=mine?'rgba(255,224,138,.07)':fr?'rgba(255,90,70,.06)':'rgba(160,240,170,.05)';ctx.beginPath();ctx.arc(x,y,R,0,7);ctx.fill();
@@ -5118,7 +5144,8 @@ function drawRoutes(){
     r.owner=u.owner;r.last=G.time}
   const hasB=t=>G.bld.some(b=>b.t===t);
   for(const[k,r]of R){if(G.owner[r.from]!==r.owner||!hasB(r.from)||!hasB(r.to)||G.owner[r.to]<0){R.delete(k);continue}
-    const mine=r.owner===0||G.owner[r.to]===0;if(!mine&&!show)continue;
+    // hors construction, la route est dessinée dans le décor (drawRoads) : le tracé d'interface ne sert qu'en mode construction
+    const mine=r.owner===0||G.owner[r.to]===0;if(!show)continue;
     const pts=[];for(let j=0;j<r.path.length;j+=2)pts.push(r.path[j]);pts.push(r.path[r.path.length-1]);
     const line=()=>{ctx.beginPath();pts.forEach((t,j)=>{const x=X(t%W+.5),y=Y((t/W|0)+.5);j?ctx.lineTo(x,y):ctx.moveTo(x,y)})};
     if(r.kind==='caravan'){ctx.setLineDash([]);line();ctx.strokeStyle=mine?'rgba(38,24,10,.7)':'rgba(38,24,10,.35)';ctx.lineWidth=Math.max(3.5,S*.62);ctx.stroke();
@@ -6200,23 +6227,43 @@ const STORY=[
   who:'« Pour Eyra. Pour le Nord. » — Eyvor',
   out:'Fáfnir s’écrase dans un dernier rugissement. Son or est rendu aux peuples, et son feu brûle désormais pour vous.'}];
 const STORY_END=['Les trois titans sont tombés. Le Nord respire.','On raconte que le petit peuple d’Eyra, celui des trois barques, siège désormais au conseil des jarls, et que les skaldes chantent le nom d’Eyvor de fjord en fjord.','<b>La Saga des Titans est achevée.</b>'];
+// trois étoiles par chapitre : la victoire, du premier coup, et une épreuve propre à l'objectif
+const STPAR={conquete:300,zone:240,course:210,regicide:240,titan:330};
+function stGoal(c){return c.obj==='survie'?'tenir au moins 25 % des terres à la fin':'gagner en moins de '+Math.floor(STPAR[c.obj]/60)+':'+String(STPAR[c.obj]%60).padStart(2,'0')}
+function stStars(t){const c=STORY[run.ch];if(!c)return null;const P=G.nations[0],third=c.obj==='survie'?P.tiles/G.land>=.25:t<=(STPAR[c.obj]||300);return[1,((run.sfail||{})[run.ch]|0)===0?1:0,third?1:0]}
+function stTotal(){return (PROF.sst||[]).reduce((a,v)=>a+(v|0),0)}
+function stStr(n){return '★'.repeat(n)+'☆'.repeat(3-n)}
+const STREW=[[11,25],[22,50],[33,100]];
+// enregistre les étoiles du chapitre ; renvoie le texte du bilan
+function stRecord(){const st=run.lastSt;delete run.lastSt;if(!st)return'';const i=run.ch,got=st.filter(Boolean).length;PROF.sst=PROF.sst||[];const old=PROF.sst[i]|0,b4=stTotal();
+  // une étoile acquise le reste : on garde le meilleur de chaque étoile
+  const mask=(PROF.ssm||[])[i]|0,nm=mask|(st[0]?1:0)|(st[1]?2:0)|(st[2]?4:0);PROF.ssm=PROF.ssm||[];PROF.ssm[i]=nm;PROF.sst[i]=(nm&1)+(nm>>1&1)+(nm>>2&1);
+  const nw=PROF.sst[i]-old,af=stTotal();let ec=3*nw,ms=[];for(const[th,e]of STREW)if(b4<th&&af>=th){ec+=e;ms.push(th)}
+  if(ec)PROF.ec=(PROF.ec||0)+ec;saveProf();let ach='';if(af>=33){NEWACH=[];if(unlockAch('etoiles'))ach=`<p>Succès débloqué : <b>${esc(ACH.etoiles.n)}</b>.</p>`;NEWACH=[]}
+  const c=STORY[i],L=['Victoire','Du premier coup',stGoal(c).replace(/^./,x=>x.toUpperCase())];
+  return `<div class="stars" aria-label="${got} étoile${got>1?'s':''} sur 3">${st.map(v=>`<b class="${v?'on':''}">★</b>`).join('')}</div><ul class="stg">${L.map((l,j)=>`<li class="${st[j]?'on':''}">${st[j]?'★':'☆'} ${esc(l)}</li>`).join('')}</ul>${nw?`<p>+${nw} étoile${nw>1?'s':''} nouvelle${nw>1?'s':''} : +${3*nw} éclats de runes.</p>`:''}${ms.map(th=>`<p class="evn">Palier de ${th} étoiles atteint : +${STREW.find(x=>x[0]===th)[1]} éclats de runes.</p>`).join('')}${ach}<p style="color:var(--mut)">Total : ${af} étoiles sur ${STORY.length*3}.</p>`}
+function stReplay(i){const cur=load();const gift={};for(let k=0;k<i;k++){const p=rollPassives(1,{c:.6,r:.4,l:0})[0];if(p)gift[p.id]=(gift[p.id]||0)+1}
+  run={clan:cur&&cur.story&&CLAN[cur.clan]?cur.clan:'',asc:0,act:STORY[i].a,map:null,pos:null,passives:gift,bup:{},banners:3,glory:0,wins:0,kills:0,levels:0,story:true,replay:1,ch:i,titans:{}};storyIntro()}
+function stBack(){run=null;const cur=load();if(cur)run=cur;toTitle();storyMenu()}
 function storyMenu(){const ch=PROF.story||0,cur=load(),inStory=cur&&cur.story;
-  const L=STORY.map((c,i)=>`<li class="${i<ch?'ok':i===ch?'cur':''}">${svgIcon(c.titan?TITAN[c.titan].pw&&POWER[TITAN[c.titan].pw].ic:i<ch?'check':'dot')}<span>Acte ${ROMAN[c.a-1]} · ${i+1}. ${esc(c.t)}</span></li>`).join('');
+  const SS=PROF.sst||[],L=STORY.map((c,i)=>`<li class="${i<ch?'ok':i===ch?'cur':''}">${svgIcon(c.titan?TITAN[c.titan].pw&&POWER[TITAN[c.titan].pw].ic:i<ch?'check':'dot')}<span>Acte ${ROMAN[c.a-1]} · ${i+1}. ${esc(c.t)}</span>${i<ch?`<span class="sts" aria-label="${SS[i]|0} étoile(s) sur 3">${stStr(SS[i]|0)}</span><button class="strp" data-i="${i}" aria-label="Rejouer le chapitre ${i+1}, ${esc(c.t)}">Rejouer</button>`:''}</li>`).join('');
   const btns=[];if(inStory)btns.push({l:'Reprendre au chapitre '+(cur.ch+1),main:1,f:()=>{run=cur;storyIntro()}});
   btns.push({l:inStory?'Recommencer la saga':'Commencer la saga',main:!inStory,f:()=>{if(cur&&!cur.story)showModal('Commencer la saga ?','<p>Votre campagne en cours sera perdue.</p>',[{l:'Oui',main:1,f:()=>pickClan(newStory)},{l:'Annuler'}]);else pickClan(newStory)}});
   btns.push({l:'Retour'});
-  showModal('La Saga des Titans',`<div id="stc"><p>Un mode histoire en ${STORY.length} chapitres et trois actes. Suivez le petit peuple d’Eyra dans sa conquête des terres du Nord, et faites tomber les trois titans qui y règnent en tyrans.</p><p class="who">Les passifs gagnés vous suivent tout au long de la saga. Une défaite ne met pas fin à l’histoire : vous retentez simplement le chapitre.</p><ul id="stl">${L}</ul></div>`,btns)}
+  showModal('La Saga des Titans',`<div id="stc"><p>Un mode histoire en ${STORY.length} chapitres et trois actes. Suivez le petit peuple d’Eyra dans sa conquête des terres du Nord, et faites tomber les trois titans qui y règnent en tyrans.</p><p class="who">Les passifs gagnés vous suivent tout au long de la saga. Une défaite ne met pas fin à l’histoire : vous retentez simplement le chapitre.</p>${ch?`<p class="sttot">Étoiles : <b>${stTotal()}</b> sur ${STORY.length*3}. Chaque chapitre en donne trois : la victoire, du premier coup, et une épreuve. Les paliers de 11, 22 et 33 étoiles rapportent des éclats de runes. Rejouer un chapitre ne touche pas à votre saga en cours.</p>`:''}<ul id="stl">${L}</ul></div>`,btns,c=>{c.querySelectorAll('.strp').forEach(b=>b.onclick=()=>{hideModal();stReplay(+b.dataset.i)})})}
 function newStory(clan){run={clan:CLAN[clan]?clan:'',asc:0,act:1,map:null,pos:null,passives:{},bup:{},banners:3,glory:0,wins:0,kills:0,levels:0,story:true,ch:0,titans:{}};save();storyIntro()}
 function storyNode(){const c=STORY[run.ch];return{type:c.type,obj:c.obj,r:Math.min(5,1+(run.ch%4)*1.4),c:0,next:[],style:c.style,mod:c.mod||null,titan:c.titan,tyr:c.tyr,story:run.ch}}
 function storyIntro(){const c=STORY[run.ch];run.act=c.a;save();
-  const ob=OBJ[c.obj];showModal(`${esc(c.t)}`,`<div id="stc"><div class="chap">Acte ${ROMAN[c.a-1]} · Chapitre ${run.ch+1} sur ${STORY.length}</div>${c.txt.map(t=>`<p>${t}</p>`).join('')}${c.who?`<p class="who">${esc(c.who)}</p>`:''}<div class="obj"><b>${c.titan?'Abattez le titan':esc(ob.n)}</b> — ${esc(c.titan?TITAN[c.titan].d+' Vous seul pouvez lui porter le coup fatal.':ob.d)}${c.mod?' <br><small>'+esc(MODS[c.mod].n+' : '+MODS[c.mod].d)+'</small>':''}</div></div>`,[{l:c.boss?'Affronter le tyran':'Prendre la mer',main:1,f:storyPlay},{l:'Menu',f:toTitle}])}
+  const ob=OBJ[c.obj];showModal(`${esc(c.t)}`,`<div id="stc"><div class="chap">Acte ${ROMAN[c.a-1]} · Chapitre ${run.ch+1} sur ${STORY.length}</div>${c.txt.map(t=>`<p>${t}</p>`).join('')}${c.who?`<p class="who">${esc(c.who)}</p>`:''}<div class="obj"><b>${c.titan?'Abattez le titan':esc(ob.n)}</b> — ${esc(c.titan?TITAN[c.titan].d+' Vous seul pouvez lui porter le coup fatal.':ob.d)}${c.mod?' <br><small>'+esc(MODS[c.mod].n+' : '+MODS[c.mod].d)+'</small>':''}</div><p class="stgoal">${stStr((PROF.sst||[])[run.ch]|0)} Étoiles : la victoire, du premier coup, ${esc(stGoal(c))}.${run.replay?' <b>Chapitre rejoué</b> : '+Object.keys(run.passives).length+' passif(s) tiré(s) au hasard pour l’occasion.':''}</p></div>`,[{l:c.boss?'Affronter le tyran':'Prendre la mer',main:1,f:storyPlay},{l:'Menu',f:run.replay?stBack:toTitle}])}
 function storyPlay(){startLevel(storyNode())}
 // chapitre à partir duquel chaque bâtiment apparaît dans la barre (index de chapitre)
 const STORY_UNL={city:0,fort:0,post:0,lumber:1,mine:1,ward:2,altar:3,meteor:3,port:4,ship:4,ragna:8};
 function storyLocked(k){return !!(run&&run.story&&!run.camp&&STORY_UNL[k]!=null&&run.ch<STORY_UNL[k])}
 function storyBuildsSync(){const nu=[];document.querySelectorAll('#builds .bb').forEach(b=>{const k=b.dataset.b,l=storyLocked(k);b.classList.toggle('slock',l);if(run&&run.story&&STORY_UNL[k]===run.ch&&run.ch>0)nu.push(BLD[k]?BLD[k].full||BLD[k].n:ACTN[k].n)});
   if(nu.length&&G&&!G._unlLog){G._unlLog=1;setTimeout(()=>log('Nouveau dans votre barre de construction : '+nu.join(', ')+'.','good'),1200)}}
-function storyAdvance(){const c=STORY[run.ch];run.ch++;PROF.story=Math.max(PROF.story||0,run.ch);saveProf();save();
+function storyAdvance(){const sh=stRecord();if(run.replay){showModal('Chapitre rejoué',`<div id="stc">${sh}</div>`,[{l:'Retour à la saga',main:1,f:stBack}]);return}
+  if(sh){const go=()=>storyAdvance2();showModal('Chapitre '+(run.ch+1)+' réussi',`<div id="stc">${sh}</div>`,[{l:'Continuer',main:1,f:go}]);return}storyAdvance2()}
+function storyAdvance2(){const c=STORY[run.ch];run.ch++;PROF.story=Math.max(PROF.story||0,run.ch);saveProf();save();
   const next=()=>{if(run.ch>=STORY.length){storyEnd();return}storyIntro()};
   if(c.out)showModal('Un titan est tombé',`<div id="stc"><p>${esc(c.out)}</p></div>`,[{l:'Poursuivre la saga',main:1,f:next}]);else next()}
 function storyEnd(){const r=run;run=null;save();NEWACH=[];unlockAch('story');NEWACH=[];const xr=gainXP(400);
