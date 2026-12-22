@@ -969,6 +969,17 @@ body.bossf #h-mrank,body.ia #h-mrank,body.bnr #h-mrank{display:none!important}
  #side .res div{display:flex!important;flex-direction:row!important;align-items:center;justify-content:center;gap:6px;min-height:0!important}#side .res div .bi{width:16px!important;height:16px!important;margin:0!important}#side .res small,#side .res span:not(.bi){font-size:max(11px,calc(var(--fs-xs)*var(--uis)))!important}#side .shd p,#side .shd .sub,#side #side-s{display:none!important}
  #tip{-webkit-line-clamp:3;display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden}
 }
+/* Premier hiver : guide des premières batailles */
+#coach{position:fixed;left:118px;top:128px;z-index:46;width:min(340px,calc(100vw - 140px));background:linear-gradient(#2a2117,#1d1711);border:2px solid #f2c14e;border-radius:6px;padding:12px 14px 10px;color:#f3e6cc;box-shadow:0 6px 24px rgba(0,0,0,.55);font-size:calc(var(--fs-m)*var(--uis));line-height:1.4}
+#coach .cs{display:flex;gap:4px;margin-bottom:6px}#coach .cs i{flex:1;height:4px;border-radius:2px;background:#4a3d2c}#coach .cs i.on{background:#f2c14e}
+#coach h4{margin:0 0 4px;color:#f2c14e;font-size:1.05em}#coach p{margin:0}#coach .tb{display:flex;gap:8px;justify-content:space-between;align-items:center;margin-top:8px}
+#coach .tb button{font-size:.85em}#coach .tb .sk{background:none!important;border:0!important;box-shadow:none!important;color:#b9a888;text-decoration:underline;cursor:pointer;padding:2px;font-family:inherit;text-transform:none;letter-spacing:0}
+body.nov0.spawning #spawnbar>div{visibility:hidden}
+.coachhl{outline:3px solid #f2c14e!important;outline-offset:2px;animation:coachP 1.1s ease-in-out infinite}
+@keyframes coachP{50%{outline-color:rgba(242,193,78,.25)}}
+@media (prefers-reduced-motion:reduce){.coachhl{animation:none}}
+body.nov0 #b-routes,body.nov0 [data-sp="2"],body.nov0 [data-sp="3"],body.nov0 #h-pass,body.nov0 #h-mrank{display:none!important}
+@media (max-width:760px),(pointer:coarse){#coach{left:8px;right:8px;width:auto;top:auto;bottom:calc(var(--botH,150px) + 10px);padding:8px 10px 4px;font-size:13px;line-height:1.3}#coach h4{font-size:14px}#coach .tb{margin-top:2px}}
 </style>
 </head>
 <body>
@@ -1055,7 +1066,7 @@ body.bossf #h-mrank,body.ia #h-mrank,body.bnr #h-mrank{display:none!important}
   <div id="selbar" hidden role="status"><b>Drakkar sélectionné</b> · cliquez sur une côte ennemie ou sur la mer <button type="button" id="selbar-x">Annuler (Échap)</button></div>
   <div id="atk" role="region" aria-label="Combats en cours"></div>
   <div id="log" role="log" aria-live="polite" aria-label="Journal des événements" title="Cliquez (ou touche L) pour l’historique complet"></div>
-  <div id="tip" class="hidden" role="status"></div>
+  <div id="tip" class="hidden" role="status"></div><div id="coach" class="hidden" role="status" aria-live="polite"></div>
   <div id="hover" class="hidden"></div>
   <div id="ctx" class="hidden" role="dialog" aria-label="Diplomatie"></div>
   <div id="offer" class="hidden" role="status" aria-live="assertive"></div>
@@ -1771,11 +1782,11 @@ function showOptions(){
     <fieldset><legend>Confort visuel</legend>${cb('tconf','Toucher deux fois pour attaquer','Sur écran tactile : un premier toucher montre la cible et le nombre de soldats, un second confirme.')}${cb('thick','Frontières épaisses','Rend les limites entre peuples plus visibles.')}${cb('cb','Mode daltonien','Couleurs des clans rivaux bien distinctes (palette Okabe-Ito) et hachures différentes pour chacun.')}${cb('rm','Réduire les animations','Arrête les pulsations et défilements. Activé d’office si votre système le demande.')}${cb('low','Rendu allégé','Résolution réduite et effets simplifiés pour les petits appareils. Il s’active tout seul si la partie rame.')}${cb('amb','Vie sur la carte','Soldats en marche, oiseaux, nuages, fumée des villes, reflets sur la mer.')}${cb('hd','Terrain détaillé au zoom','Côtes et textures redessinées en haute définition quand vous zoomez.')}${cb('px','Bâtiments et décor en pixel art','Sprites dessinés à la main pour les bâtiments, arbres, sommets et ruines. Décochez pour revenir aux icônes.')}${cb('hd2','Lumières et profondeur façon HD-2D','Halos des feux, rayons de soleil, poussières, flou de profondeur au zoom et vignette. Désactivé automatiquement si le jeu ralentit.')}</fieldset>
     <fieldset><legend>Clan</legend>${cb('merc','Mercenaires automatiques (clan de la Pie)','Sous 40 % de troupes, la moitié de votre or engage des renforts. Décochez pour garder votre or : la solde ne se déclenchera plus.')}</fieldset>
     <fieldset><legend>Rythme</legend>${cb('auto','Départ automatique après 25 s','Décochez pour prendre le temps de choisir votre point de départ.')}<p style="margin:4px 0 0">La vitesse ×½ et la pause (Espace) sont toujours disponibles en bataille.</p></fieldset>
-    <fieldset><legend>Aide</legend>${cb('tips','Afficher les astuces pendant les batailles')}<button type="button" id="o-reset" style="margin-top:6px">Revoir toutes les astuces</button></fieldset>
+    <fieldset><legend>Aide</legend>${cb('tips','Afficher les astuces pendant les batailles')}<button type="button" id="o-reset" style="margin-top:6px">Revoir les astuces et le guide de la première bataille</button></fieldset>
   </div>`,[{l:'Fermer',main:1}],c=>{
     c.querySelectorAll('input[name=uis]').forEach(x=>x.onchange=()=>{OPT.uis=+x.value;optSave();applyOpt()});
     c.querySelectorAll('input[data-o]').forEach(x=>x.onchange=()=>{OPT[x.dataset.o]=x.checked;optSave();applyOpt()});
-    c.querySelector('#o-reset').onclick=e=>{OPT.seen={};OPT.tips=true;optSave();e.target.textContent='Astuces réactivées';c.querySelector('[data-o=tips]').checked=true}});
+    c.querySelector('#o-reset').onclick=e=>{OPT.seen={};OPT.tips=true;optSave();PROF.tut=0;saveProf();e.target.textContent='Astuces réactivées';c.querySelector('[data-o=tips]').checked=true}});
 }
 function showHelp(){
   const k=(a,b)=>`<span>${a}</span><span>${b}</span>`;
@@ -2452,6 +2463,8 @@ function makeCfg(node){
   if(boss){cfg.nAI=clamp(cfg.nAI+2,5,8);cfg.aiR+=3;if(bossId()==='surtr')cfg.nAI=Math.max(5,cfg.nAI-1)}
   if(run.valh){const ex=Math.max(0,(run.wave||0)-12)*.06;cfg.aiGrowth*=1+ex;cfg.aiMax*=1+ex}
   if(wkR('horde')&&!boss)cfg.nAI+=1;if(wkR('tresor')){cfg.aiMax*=1.15;cfg.aiGrowth*=1.08}
+  // Premier hiver : les trois premières batailles vont moins vite
+  {const L=novBase(boss);if(L===0){cfg.truce=Math.max(cfg.truce,60);cfg.aiGrowth*=.8;cfg.aiMax*=.9;cfg.nAI=Math.min(cfg.nAI,3)}else if(L===1){cfg.truce+=25;cfg.aiGrowth*=.9}else if(L===2)cfg.truce+=10}
   return cfg;
 }
 // ---- icônes & blasons (boîte 24×24 : f = remplissage evenodd, s = trait) ----
@@ -2687,7 +2700,10 @@ function spawnWhy(i){
   if(G.zone&&(i%G.W-G.zone.x)**2+((i/G.W|0)-G.zone.y)**2<(G.zone.r+4*G.K)**2)return'Trop près du tertre sacré.';
   if(!farFromOwners(i,Math.round(5*G.K),0))return'Trop près d\'un autre peuple.';return''}
 function placePlayer(i){
-  const P=G.nations[0];const why=spawnWhy(i);if(why){log(why,'bad');sr(why);return}
+  const P=G.nations[0];let why=spawnWhy(i);
+  if(why&&i>=0){const W=G.W,x0=i%W,y0=i/W|0,R=Math.round(9*G.K);let b=-1,bd=1e9;for(let y=y0-R;y<=y0+R;y++)for(let x=x0-R;x<=x0+R;x++){if(x<0||y<0||x>=W||y>=G.H)continue;const d=(x-x0)**2+(y-y0)**2;if(d>=bd||d>R*R)continue;const j=y*W+x;if(!spawnWhy(j)){bd=d;b=j}}
+    if(b>=0){i=b;why='';log('Placé au plus près : '+(COARSE?'touchez':'cliquez')+' ailleurs pour changer.')}}
+  if(why){log(why,'bad');sr(why);return}
   // retirer ancien placement
   for(let k=0;k<G.N;k++)if(G.owner[k]===0)G.owner[k]=-1;
   P.tiles=0;for(const b of [...G.bld])if(b.player0){G.bld.splice(G.bld.indexOf(b),1);G.bAt.delete(b.t)}
@@ -4073,7 +4089,7 @@ function tick(){
   for(const b of G.boats)stepBoat(b,dt);
   if(G.mods.mjol&&G.phase==='play'){G.mjT=(G.mjT||0)-dt;if(G.mjT<=0){G.mjT=4;for(const a of G.attacks){if(a.dead||a.tgt!==0||a.lt==null||!fortNear(a.lt,0))continue;if((a.mjn=(a.mjn||0)+1)>3)continue;const l=a.troops*.08;a.troops-=l;const x=a.lt%G.W,y=a.lt/G.W|0;ring(x+.5,y+.5,4,'170,210,255',.5,3);G.fx.push({x:x+.5,y:y-.5,r:0,t:G.time,col:'170,210,255',txt:'⚡ −'+fmt(l)});if(!G.mjSnd){G.mjSnd=1;sfx('horn')}}G.mjSnd=0}}
   G.boats=G.boats.filter(b=>!b.dead);
-  for(const n of G.nations)if(n.alive&&!n.player&&!n.human&&G.time>=n.ai.next&&!(n.frozen>G.time))aiThink(n);
+  for(const n of G.nations)if(n.alive&&!n.player&&!n.human&&G.time>=n.ai.next&&!(n.frozen>G.time)){if(G.tutHold&&!n.micro&&rng()<.7){n.ai.next=G.time+.8;continue}aiThink(n)}
   if(G.auto&&G.nations[0].alive&&G.time>=G.nations[0].ai.next)aiThink(G.nations[0]);
   diploTick(dt);
   G.annexT=(G.annexT||0)-dt;if(G.annexT<=0){annexPass();G.annexT=1}
@@ -4194,7 +4210,7 @@ function surrender(ns,done){const ch={};const crushG=n=>8+Math.round(Math.min(12
     [{l:'Exiger la soumission de tous',main:1,f:()=>{for(const n of ns)ch[n.id]='v';apply()}},{l:'Confirmer mes choix',f:apply}],
     c=>{c.querySelectorAll('.srr button').forEach(b=>b.onclick=()=>{const r=b.closest('.srr'),id=+r.dataset.id;ch[id]=ch[id]===b.dataset.c?null:b.dataset.c;r.querySelectorAll('button').forEach(x=>{x.classList.toggle('on',ch[id]===x.dataset.c);x.setAttribute('aria-pressed',ch[id]===x.dataset.c?'true':'false')});sfx('ui')});
       c.querySelectorAll('.srr button').forEach(x=>x.setAttribute('aria-pressed','false'))})}
-function levelEnd(win,why){
+function levelEnd(win,why){if(G&&G.nov!=null&&G.nov<3&&!(G.cfg&&G.cfg.mp)){PROF.tut=Math.min(3,(PROF.tut|0)+1);saveProf()}if(G)G.coach=null,G.tutHold=0;document.body.classList.remove('nov0','nov1');{const c=$('#coach');if(c)c.classList.add('hidden')}
   if(G.auto&&G.onEnd){G.onEnd(win);return}bannerClear();victoryHide();
   for(const x of G.allies)if(x.a===0||x.b===0){const n=G.nations[x.a===0?x.b:x.a];if(n&&n.alive&&!n.human&&n.clan)repAdd(n.clan,1)}
   const node=G.node;const t=Math.floor(G.time);
@@ -5085,7 +5101,7 @@ function render(){
    // carte zoomée : le cadre ouvragé deviendrait une image géante redessinée à chaque déplacement ; un simple filet suffit
    if(VZ.z>1.01){ctx.strokeStyle='#0b0806';ctx.lineWidth=4;ctx.strokeRect(x0-2,y0-2,w+4,h+4);ctx.strokeStyle='#8a6a3a';ctx.lineWidth=1.5;ctx.strokeRect(x0-4.5,y0-4.5,w+9,h+9)}
    else stoneFrame(ctx,x0,y0,w,h);ctx.restore()}
-  drawRoutes();drawAtkArrows();drawMyFront();drawFront();drawResHint();
+  drawRoutes();drawAtkArrows();drawMyFront();drawFront();drawResHint();drawCoach();
   const S=scale,tx=x=>ox+(x+.5)*S,ty=y=>oy+(y+.5)*S;
   // tertre
   if(G.zone){const z=G.zone;ctx.save();ctx.setLineDash([6,5]);ctx.lineWidth=2;ctx.strokeStyle='#f2c14e';ctx.beginPath();ctx.arc(tx(z.x),ty(z.y),z.r*S,0,7);ctx.stroke();ctx.setLineDash([]);
@@ -5403,7 +5419,47 @@ function alertTip(html,btns){const el=$('#tip');if(!$('#modal').classList.contai
   el.querySelectorAll('[data-i]').forEach(x=>x.onclick=()=>{el.classList.add('hidden');btns[+x.dataset.i].f();cv.focus({preventScroll:true})});
   el.querySelector('[data-x]').onclick=()=>{el.classList.add('hidden');cv.focus({preventScroll:true})};
   el.style.top=(($('#hud-top').getBoundingClientRect().height||62)+12)+'px';el.classList.remove('hidden');clearTimeout(showTip.t);showTip.t=setTimeout(()=>el.classList.add('hidden'),12000)}
-function tipCheck(){if(!OPT.tips||G.phase!=='play'||G.over||G.auto)return;const P=G.nations[0];
+// ---------- Premier hiver : un guide pas à pas pour la toute première bataille
+function novBase(boss){if(OPT.expert||!run||run.valh||run.raid||run.mp||run.camp||boss||NET.role)return 3;return Math.min(3,PROF.tut|0)}
+const COACH=[
+ {h:'Où naît votre clan ?',t:()=>(COARSE?'Touchez':'Cliquez')+' une plaine libre, loin des autres peuples. L’anneau doré montre un bon endroit.'},
+ {h:'Prêts à partir',t:()=>'Appuyez sur « Lancer la bataille ». Les rivaux resteront tranquilles le temps que vous appreniez.',hl:'#b-start'},
+ {h:'Prenez des terres',t:()=>(COARSE?'Touchez':'Cliquez')+' la terre libre marquée, à côté de vous : vos guerriers partent la prendre. Plus vous avez de terres, plus votre armée grandit.'},
+ {h:'Encore !',t:()=>'Continuez jusqu’à 4 % des terres (compteur « Terres » en haut). Le curseur « Envoyer », en bas, règle la part de l’armée qui part à chaque ordre.',hl:'#hud-bot .ratio'},
+ {h:'Bâtissez une Ville',t:()=>'Appuyez sur « Ville » en bas, puis '+(COARSE?'touchez':'cliquez')+' une de vos terres. Une ville augmente le maximum de votre armée. Il faut 300 or : il monte tout seul.',hl:'#builds [data-b="city"]'},
+ {h:'Ralliez un hameau',t:()=>'Les petits villages neutres se prennent par la force et rapportent de l’or. '+(COARSE?'Touchez':'Cliquez')+' celui qui est marqué.'},
+ {h:'Vous êtes prêt',t:()=>'La barre « Armée » se remplit seule. Gardez-en environ la moitié pour vous défendre : à la fin de la trêve, les rivaux pourront attaquer. Pour gagner, suivez l’objectif en haut de l’écran.',btn:'À l’attaque !'}];
+function coachEnd(skip){if(skip){PROF.tut=3;saveProf();G.nov=3;document.body.classList.remove('nov0','nov1')}G.coach=null;G.tutHold=0;$('#coach').classList.add('hidden');document.querySelectorAll('.coachhl').forEach(e=>e.classList.remove('coachhl'))}
+function coachTgt(){const C=G.coach,P=G.nations[0],W=G.W;C.t=-1;
+  if(C.k===0){if(C.sp==null){let b=-1,bd=1e9;const cx=W/2,cy=G.H/2;for(let k=0;k<1500;k++){const j=Math.floor(rng()*G.N);if(spawnWhy(j))continue;const d=(j%W-cx)**2+((j/W|0)-cy)**2;if(d<bd){bd=d;b=j}}C.sp=b}C.t=C.sp}
+  if(C.k===2||C.k===3){const x0=P.lx,y0=P.ly;let b=-1,bd=1e9;for(let r=0;r<400;r++){const a=rng()*6.283,d=(6+rng()*8)*G.K,x=Math.round(x0+Math.cos(a)*d),y=Math.round(y0+Math.sin(a)*d);if(x<0||y<0||x>=W||y>=G.H)continue;const j=y*W+x;if(!G.terrain[j]||G.owner[j]>=0||G.island[j]!==G.island[y0*W+x0])continue;const dd=Math.abs(d-8*G.K);if(dd<bd){bd=dd;b=j}}C.t=b}
+  if(C.k===5){let b=null,bd=1e9;for(const n of G.nations)if(n.micro&&n.alive&&n.tiles>0){const d=(n.lx-P.lx)**2+(n.ly-P.ly)**2;if(d<bd&&G.island[n.ly*W+n.lx]===G.island[P.ly*W+P.lx]){bd=d;b=n}}C.mn=b;C.t=b?b.ly*W+b.lx:-1}}
+function coachTick(){const el=$('#coach');if(!el||!G)return;
+  if(G.nov==null){G.nov=novBase(G.cfg&&G.cfg.boss);document.body.classList.toggle('nov0',G.nov===0);document.body.classList.toggle('nov1',G.nov===1);if(G.nov===0&&!G.mpClient)G.coach={k:0,t:-1,at:0}}
+  const C=G.coach;if(!C||G.over){if(!el.classList.contains('hidden'))el.classList.add('hidden');return}
+  const P=G.nations[0];if(!G.landN){let c=0;for(let i=0;i<G.N;i++)if(G.terrain[i])c++;G.landN=c}
+  const sh=P.tiles/G.landN,ctyN=G.bld.filter(b=>b.type==='city'&&G.owner[b.t]===0).length;
+  let k=C.k;
+  if(k===0&&P.tiles>0)k=1;if(k===1&&P.tiles===0)k=0;
+  if(k===1&&G.phase==='play'){k=2;C.t0=P.tiles}
+  if(k===2&&P.tiles>=Math.max(C.t0*1.5,C.t0+40))k=3;
+  if(k===3&&sh>=.04){k=4;C.c0=ctyN}
+  if(k===4&&ctyN>(C.c0|0))k=5;
+  if(k===5&&(C.mn&&!C.mn.alive||(C.mn===null&&C.k===5)||G.time-(C.at||0)>70))k=6;
+  if(k!==C.k||C.dirty==null){C.k=k;C.at=G.time;coachTgt();C.dirty=0;
+    const S=COACH[k];document.querySelectorAll('.coachhl').forEach(e=>e.classList.remove('coachhl'));if(S.hl){const h=document.querySelector(S.hl);if(h)h.classList.add('coachhl')}
+    el.innerHTML=`<div class="cs" aria-hidden="true">${COACH.map((_,i)=>`<i class="${i<=k?'on':''}"></i>`).join('')}</div><h4>${S.h}</h4><p>${S.t()}</p><div class="tb"><button type="button" class="sk">Je connais déjà ce genre de jeu</button>${S.btn?`<button type="button" class="main go">${S.btn}</button>`:''}</div>`;
+    el.querySelector('.sk').onclick=()=>{coachEnd(1);log('Guide masqué. Vous pouvez revoir les astuces dans les options.')};const go=el.querySelector('.go');if(go)go.onclick=()=>coachEnd(0);
+    el.classList.remove('hidden');if(k>=2)sfx('ui')}
+  if(k===5&&C.t>=0&&C.mn&&C.mn.alive)C.t=C.mn.ly*G.W+C.mn.lx;
+  if((k===2||k===3)&&C.t>=0&&G.owner[C.t]===0)coachTgt();
+  // rivaux en retrait tant que le guide parle ; la trêve dure 25 s après la dernière étape
+  G.tutHold=G.phase==='play'&&k>=2&&k<6?1:0;if(G.tutHold&&G.cfg)G.cfg.truce=Math.max(G.cfg.truce,G.time+25)}
+function drawCoach(){const C=G.coach;if(!C||C.t<0||G.over)return;const S=scale,x=ox+(C.t%G.W+.5)*S,y=oy+((C.t/G.W|0)+.5)*S,ph=performance.now()/1000,r=10+3*Math.sin(ph*4);
+  ctx.save();ctx.lineWidth=3;ctx.strokeStyle='rgba(242,193,78,.95)';ctx.shadowColor='rgba(0,0,0,.7)';ctx.shadowBlur=4;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.stroke();
+  ctx.lineWidth=1.5;ctx.strokeStyle='rgba(242,193,78,.5)';ctx.beginPath();ctx.arc(x,y,r+7+3*Math.sin(ph*4+1),0,7);ctx.stroke();
+  const by=y-r-10-5*Math.abs(Math.sin(ph*3));ctx.fillStyle='#f2c14e';ctx.beginPath();ctx.moveTo(x,by);ctx.lineTo(x-8,by-12);ctx.lineTo(x-3,by-12);ctx.lineTo(x-3,by-22);ctx.lineTo(x+3,by-22);ctx.lineTo(x+3,by-12);ctx.lineTo(x+8,by-12);ctx.closePath();ctx.fill();ctx.restore()}
+function tipCheck(){if(!OPT.tips||G.phase!=='play'||G.over||G.auto||G.coach)return;const P=G.nations[0];
   if(G.attacks.some(a=>a.tgt===0&&!G.nations[a.att].micro)&&showTip('counter'))return;
   if(G.mobs.some(m=>m.phase==='raid'&&m.tgt===0)&&showTip('mob'))return;
   if(G.time>1&&showTip('expand'))return;
@@ -5485,7 +5541,7 @@ function hud(){{const bp=$('#b-ping'),on=!!(G.cfg&&G.cfg.mp);if(bp&&bp.hidden===
    const mh=P0.alive&&me>=0?`<b>${me+1}${me?'ᵉ':'ᵉʳ'}</b> sur ${al.length}`+(bt?`<br>${me?'En tête':'Suivant'} : ${esc(bt.name)} ${(bt.tiles/G.land*100).toFixed(0)} %`:''):'';const mr=$('#h-mrank');if(mr&&mr.dataset.h!==mh){mr.dataset.h=mh;mr.innerHTML=mh}}
   const bd=$('#board');if(bd.dataset.h!==bh){bd.dataset.h=bh;bd.innerHTML=bh;const tp=$('#clantip'),hv=bd.querySelector('[data-clan]:hover');if(tp&&hv)clanTip(hv)}}
 
-  document.body.classList.toggle('spawning',G.phase==='spawn');
+  document.body.classList.toggle('spawning',G.phase==='spawn');coachTick();
   {const tp=$('#tip');if(tp&&!tp.classList.contains('hidden')&&tp.dataset.k==='expand'&&G.phase==='play'&&G.nations[0].tiles>(G.tip0||(G.tip0=Math.max(30,G.nations[0].tiles)))*2)tp.classList.add('hidden')}
   if(G.phase==='spawn'&&!G.mpClient&&!(G.cfg&&G.cfg.mp)){const V=COARSE?'Touchez':'Cliquez';$('#sp-t').textContent=(G.nations[0].tiles?V+' ailleurs pour changer, ou lancez la bataille.':V+' une terre libre.')+(autoOn()?` Départ automatique dans ${Math.ceil(G.spawnReal)} s.`:G.kbd?' Au clavier : flèches puis Entrée.':'')}
   const hm=G.hover>=0&&G.phase==='play'?mobAt(G.hover):null,hl=G.hover>=0?lairAt(G.hover):null;
@@ -5655,6 +5711,7 @@ function atkAction(k,u){const P=G.nations[0];
 }
 function log(text,cls){
   if(!G)return;if(G.logTo!=null){mpSendTo(G.logTo,{t:'log',x:text,c:cls});return}
+  if((G.nov|0)<2&&G.nov!=null&&!cls&&!/\b(vous|vos|votre|Vous|Vos|Votre)\b|^(Placé|Drakkar)/.test(text))return;
   {const lb=$('#log'),pv=lb&&[...lb.children].find(c=>c.dataset.tx===text&&c.style.opacity!=='0');if(pv){const n=(+pv.dataset.n||1)+1;pv.dataset.n=n;let q=pv.querySelector('.lx');if(!q){q=document.createElement('b');q.className='lx';pv.appendChild(q)}q.textContent=' ×'+n;clearTimeout(pv._t);pv._t=setTimeout(()=>{pv.style.opacity=0;setTimeout(()=>pv.remove(),700)},cls==='bad'?12000:6000);return}}
   G.dlog=G.dlog||[];G.dlog.push({x:text,c:cls,t:G.time||0});if(G.dlog.length>400)G.dlog.shift();const el=document.createElement('div');el.innerHTML=svgIcon(cls==='good'?'check':cls==='bad'?'alert':'info');el.appendChild(document.createTextNode(text));el.dataset.tx=text;if(cls)el.className=cls;
   const box=$('#log');const SEV={bad:3,warn:2,good:1};el.dataset.sv=SEV[cls]||0;
