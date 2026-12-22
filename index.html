@@ -1489,8 +1489,12 @@ const BOSSES={
  jorm:{n:'Jörmungandr, le Serpent-Monde',style:'serpent',d:"Le dernier ennemi du Ragnarök. Ses anneaux surgissent le long de vos côtes et les broient, ses rejetons rôdent en mer, et affaibli il fait pleuvoir le venin sur votre capitale. Frappez ses anneaux d’un clic ou avec vos drakkars.",col:[40,120,95]},
  odin:{n:'Odin Borgne, le Père-de-Tout',style:'bifrost',d:"Le maître d’Ásgard. Ses Valkyries fondent sur vos bâtiments ; affaibli, il retourne vos terres par les ruses qu’il a prises à Loki.",col:[214,186,110]},
  hel:{n:'Hel, Reine des Morts',style:'fleuve',d:"Un hiver sans fin. Ses draugr sortent de son royaume pour ravager vos terres, sans jamais la toucher.",col:[115,125,145]},
+ graf:{n:'Grafvitnir, le Ronge-Racines',style:'littoral',d:"Le dragon creuse sous vos terres vers vos bâtiments, et derrière lui le sol s’effondre en gouffres. Sous terre, il est intouchable et ses racines protègent son royaume. Posez des forts sur sa route : ils le freinent et le détournent. S’il heurte une côte, il reste échoué : frappez-le alors d’un clic, ou tenez des terres tout près. Trois blessures le tuent.",col:[150,100,55]},
+ logi:{n:'Logi, le Feu Dévorant',style:'continent',d:"Un mur de flammes entoure son royaume et s’avance sur le monde en brûlant tout. Personne ne le traverse. Prenez les cases de cendres froides (pierres bleues) devant le mur : chacune y ouvre une brèche pour un temps. Passez-y et prenez la case de son épée flamboyante. Trois coups, et Logi s’éteint.",col:[235,110,30]},
+ nornes:{n:'Les Nornes, Tisseuses du Destin',style:'lacs',d:"Urd, Verðandi et Skuld règnent sur trois domaines reliés par des fils d’or. Deux royaumes liés partagent leurs troupes et leurs pertes, et le destin les garde : tant qu’un fil la tient, une Norne ne tombe pas. Prenez la case du fuseau au milieu de chaque fil pour le couper.",col:[215,185,115]},
+ hrung:{n:'Hrungnir, le Géant de Pierre',style:'vallees',d:"Le géant est invulnérable : il marche sur vos terres et les piétine, et son domaine résiste à tout. Son cœur de pierre est caché sous l’une des trois montagnes qui l’entourent. Prenez la bonne et il s’effondre ; chaque mauvaise montagne s’écroule sur vos guerriers. Les indices viennent avec le temps.",col:[135,128,118]},
 };
-const BPOOL=[['jarl','fenrir','valk'],['ran','kraken','loki','ymir'],['hydra','surtr','hel','ymir']];
+const BPOOL=[['jarl','fenrir','valk'],['ran','kraken','loki','ymir','graf','nornes'],['hydra','surtr','hel','ymir','logi','hrung']];
 function bossId(){const b=run&&run.valh&&run.valhB||run&&run.map&&run.map.boss&&run.map.boss.b||typeof G!=='undefined'&&G&&G.node&&G.node.b;return BOSSES[b]?b:BPOOL[clamp((run?run.act:1)-1,0,2)][0]}
 function curBoss(){return BOSSES[bossId()]}
 
@@ -1559,13 +1563,17 @@ const UNL=[
  {k:'u_titan',ic:'dragon',d:'Terrasser un titan',n:'Boss de l’acte III : Surtr',bo:['surtr'],t:()=>!!PROF.ach.titan},
  {k:'u_chute',ic:'skull',d:'Tomber à l’acte III',n:'Boss de l’acte III : Hel',bo:['hel'],t:()=>!!PROF.l3},
  {k:'u_hel',ic:'wolf',d:'Vaincre Hel',n:'Clan de Garm',cl:['garm'],t:()=>!!PROF.bk.hel},
- {k:'u_maitre',ic:'raven',d:'Atteindre la Maîtrise I d’un clan',n:'Clan du Corbeau',cl:['corbeau'],t:()=>CLANS.some(c=>cmTier(c.k)>=1)}];
+ {k:'u_maitre',ic:'raven',d:'Atteindre la Maîtrise I d’un clan',n:'Clan du Corbeau',cl:['corbeau'],t:()=>CLANS.some(c=>cmTier(c.k)>=1)},
+ {k:'u_graf',ic:'dragon',d:'Vaincre Fenrir ou Sigrún',n:'Boss de l’acte II : Grafvitnir, le Ronge-Racines',bo:['graf'],t:()=>!!(PROF.bk.fenrir||PROF.bk.valk)},
+ {k:'u_norn',ic:'knot',d:'Vaincre Loki ou Ymir',n:'Boss de l’acte II : les Nornes',bo:['nornes'],t:()=>!!(PROF.bk.loki||PROF.bk.ymir)},
+ {k:'u_logi',ic:'sun',d:'Vaincre Surtr',n:'Boss de l’acte III : Logi, le Feu Dévorant',bo:['logi'],t:()=>!!PROF.bk.surtr},
+ {k:'u_hrung',ic:'giant',d:'Vaincre 4 boss différents',n:'Boss de l’acte III : Hrungnir, le Géant de Pierre',bo:['hrung'],t:()=>Object.keys(PROF.bk).length>=4}];
 const REALMS={
  midgard:{n:'Midgard',t:'Le Crépuscule de Fer',ic:'sun',col:'#c9a96e',d:'Le monde des hommes, là où la saga a commencé. Au Thing, une quatrième loi est mise au vote.',r:'Fin : « Le Héros »',st:{continent:1.4,fjords:1.2,couronne:1.4,hnefatafl:1.4,mixte:.6,fleuve:.8,lacs:.6},bi:{toundra:1.5,automne:1.2,sable:.6},bo:['hydra','surtr','hel']},
  niflheim:{n:'Niflheim',t:'Les Brumes Glacées',ic:'star',col:'#9ed2df',d:'Le froid gagne : toutes les batailles se livrent en hiver, mais un feu de camp de plus vous attend sur la route.',r:'Fin : « Le Cœur de Glace »',st:{niflheim:2,vallees:1.4,bifrost:1.2,lacs:.8},bi:{glacier:1},bo:['ymir'],un:{k:'r_nifl',ic:'star',d:'Gagner 3 batailles en hiver et atteindre l’acte III',t:()=>(PROF.hw|0)>=3&&(PROF.ma|0)>=3}},
- muspelheim:{n:'Muspelheim',t:'La Forge du Monde',ic:'dragon',col:'#ff8a3d',d:'Le feu de Surtr trempe les armes : chaque élite rapporte une amélioration de bâtiment et un trésor de plus.',r:'Fin : « La Braise de Muspell »',st:{chaudron:2.2,maelstrom:1.4,continent:.6},bi:{cendres:1},bo:['surtr'],un:{k:'r_musp',ic:'dragon',d:'Terrasser un titan',t:()=>!!PROF.ach.titan}},
+ muspelheim:{n:'Muspelheim',t:'La Forge du Monde',ic:'dragon',col:'#ff8a3d',d:'Le feu de Surtr trempe les armes : chaque élite rapporte une amélioration de bâtiment et un trésor de plus.',r:'Fin : « La Braise de Muspell »',st:{chaudron:2.2,maelstrom:1.4,continent:.6},bi:{cendres:1},bo:['surtr','logi'],un:{k:'r_musp',ic:'dragon',d:'Terrasser un titan',t:()=>!!PROF.ach.titan}},
  helheim:{n:'Helheim',t:'Le Royaume des Morts',ic:'skull',col:'#9aa6b8',d:'Au pont de Gjallarbrú, chaque campement permet d’échanger une bannière contre un passif légendaire.',r:'Fin : « Le Pont de Gjallarbrú »',st:{fleuve:1.6,littoral:1.4,serpent:1},bi:{marais:1},bo:['hel'],un:{k:'r_hel',ic:'skull',d:'Tomber à l’acte III',t:()=>!!PROF.l3}},
- jotunheim:{n:'Jötunheim',t:'Le Pays des Géants',ic:'helm',col:'#b9d6e8',d:'Des terres plus vastes, et un titan se lève à chaque bataille. Qui l’abat prend son pouvoir.',r:'Fin : « Le Tueur de Géants »',st:{vallees:1.4,continent:1.2,rune:1.4},bi:{glacier:1,toundra:1},bo:['ymir','loki'],un:{k:'r_jotun',ic:'helm',d:'Vaincre Ymir et terrasser un titan',t:()=>!!PROF.bk.ymir&&!!PROF.ach.titan}}};
+ jotunheim:{n:'Jötunheim',t:'Le Pays des Géants',ic:'helm',col:'#b9d6e8',d:'Des terres plus vastes, et un titan se lève à chaque bataille. Qui l’abat prend son pouvoir.',r:'Fin : « Le Tueur de Géants »',st:{vallees:1.4,continent:1.2,rune:1.4},bi:{glacier:1,toundra:1},bo:['ymir','loki','hrung'],un:{k:'r_jotun',ic:'helm',d:'Vaincre Ymir et terrasser un titan',t:()=>!!PROF.bk.ymir&&!!PROF.ach.titan}}};
 for(const[k,R]of Object.entries(REALMS))if(R.un)UNL.push(Object.assign({rl:k,n:'Royaume de '+R.n+' (acte III)'},R.un));
 UNL.push({k:'e_asg',rl:'asgard',ic:'sun',n:'Acte secret : Ásgard',d:'Terrasser Jörmungandr et achever 3 royaumes différents',t:()=>!!PROF.ach.ragnarok&&realmEnds()>=3});
 const realmEnds=()=>Object.keys(PROF.end||{}).filter(k=>REALMS[k]).length;
@@ -1590,7 +1598,7 @@ const UNLBY=Object.fromEntries(UNL.map(u=>[u.k,u]));
 (function unlMigrate(){PROF.un=PROF.un||{};if(PROF.unv)return;PROF.unv=1;if((PROF.xp|0)>0||totWins()>0){for(const u of UNL)if(!u.rl)PROF.un[u.k]=1;PROF.unSeen=Object.assign({},PROF.un)}try{saveProf()}catch(e){}})();
 const lockOn=()=>!!(run&&!run.daily&&!run.week&&!run.mp&&!run.camp&&!run.story&&!(typeof NET!=='undefined'&&NET.role));
 const unlHas=(f,k)=>START[f==='st'?'styles':f==='cl'?'clans':'boss'].includes(k)||(f==='st'&&RLM()&&RLM().st[k])||(f==='bo'&&RLM()&&RLM().bo.includes(k))||UNL.some(u=>PROF.un[u.k]&&(u[f]||[]).includes(k));
-const styleOk=k=>!lockOn()||unlHas('st',k),bossOk=k=>!lockOn()||unlHas('bo',k),clanOk=k=>unlHas('cl',k);
+const styleOk=k=>!lockOn()||unlHas('st',k),bossOk=k=>(!lockOn()||unlHas('bo',k))&&!(EAB[k]&&run&&run.mp),clanOk=k=>unlHas('cl',k);
 const clanHint=k=>{const u=UNL.find(u=>(u.cl||[]).includes(k));return u?u.d:''};
 function unlCheck(){const nu=[];for(const u of UNL)if(!PROF.un[u.k]&&u.t()){PROF.un[u.k]=1;nu.push(u)}if(nu.length)saveProf();return nu}
 function unlStat(win,node){if(!run||run.story||run.camp||run.mp||run.daily||run.week)return;PROF.ma=Math.max(PROF.ma|0,run.act|0);if(win){PROF.bw=(PROF.bw|0)+1;if(G&&(G.winter||G.cfg.mod==='hiver'||G.cfg.mod2==='hiver'))PROF.hw=(PROF.hw|0)+1}PROF.mk=Math.max(PROF.mk|0,run.kills|0);saveProf()}
@@ -2775,7 +2783,7 @@ function startLevel(node){juReset();try{bannerClear()}catch(e){}setTimeout(()=>{
   if(cfg.boss){
     const B=curBoss();
     const bid=bossId();lord=addNation({name:B.n,col:B.col,boss:true,bossKind:bid});
-    lord.m.growth=cfg.aiGrowth*.85;lord.m.maxT=cfg.aiMax*1.1;lord.m.defense=1.2;lord.m.neutral=4.5;lord.ai.zoneLove=0;{const bm={fenrir:1.1,ymir:.8,kraken:.92,odin:1.2}[bid];if(bm){lord.m.maxT*=bm;lord.m.growth*=bm;lord.m.defense*=bm}}
+    lord.m.growth=cfg.aiGrowth*.85;lord.m.maxT=cfg.aiMax*1.1;lord.m.defense=1.2;lord.m.neutral=4.5;lord.ai.zoneLove=0;{const bm={fenrir:1.1,ymir:.8,kraken:.92,odin:1.2,graf:.86,logi:.95,nornes:.88,hrung:.94}[bid];if(bm){lord.m.maxT*=bm;lord.m.growth*=bm;lord.m.defense*=bm}}
     lord.ai.hate=1;lord.ai.thresh=.6;lord.ai.ratio=.22;
     // placer au centre de la plus grande île
     let bi=G.isz.indexOf(Math.max(...G.isz));let best=-1,bd=1e9;
@@ -2898,7 +2906,7 @@ function fortMul(t,o){if(o<0)return 1;const n=G.nations[o],R=bv(n,'fort','fortR'
 const fortNear=(t,o)=>fortMul(t,o)>1;
 function tileCost(a,t){
   const A=G.nations[a.att];let tc=TCOST[G.terrain[t]];if(G.terrain[t]===2&&MO(A).forestFree)tc=1;tc=1+(tc-1)*A.m.rough;
-  const mc=(G.mapC?G.mapC[t]:1)*(G.lakeW&&mapMask('lake')[t]?.6:1);
+  const mc=(G.mapC?G.mapC[t]:1)*(G.lakeW&&mapMask('lake')[t]?.6:1)*(G.eaB?eaBMul(a,t):1);
   if(a.tgt<0)return 4*tc*A.m.neutral/G.K2*mc;
   const D=G.nations[a.tgt];const dens=D.troops/Math.max(1,D.tiles);
   let gk=1;if(A.player&&G.mods.gung&&!D.micro){G.gungS=G.gungS||{};if(G.gungS[a.tgt]==null){G.gungS[a.tgt]=G.time+8;log('Gungnir frappe '+D.name+' : 40 % de pertes en moins pendant 8 s.','good')}if(G.time<G.gungS[a.tgt])gk=.6}
@@ -3940,7 +3948,238 @@ function bossTick(dt){
 /* ---------- mécaniques propres aux boss : bannières (Jarl), cavalières (Valkyries), maelströms (Rán), tentacules (Kraken) ---------- */
 const FOE={banner:'Bannière de guerre',rider:'Cavalière valkyrie',mael:'Maelström',tent:'Tentacule du Kraken'};
 function foeBoss(){return G.nations.find(n=>n.boss&&n.bossKind)}
-function bossSetup(B,bid){G.foes=[];B.def0=B.m.defense;FOE.tent=bid==='jorm'?'Anneau de Jörmungandr':'Tentacule du Kraken';
+/* ===== EA:bosses ===== */
+// quatre boss qui se battent autrement : Grafvitnir (galeries et gouffres), Logi (mur de feu), les Nornes (fils du destin), Hrungnir (cœur de pierre)
+const EAB={graf:1,logi:1,nornes:1,hrung:1};
+const eaX=i=>i%G.W+.5,eaY=i=>(i/G.W|0)+.5,eaD=(i,x,y)=>Math.hypot(eaX(i)-x,eaY(i)-y);
+function eaLand(x,y,r,ok){const W=G.W;x=Math.round(x);y=Math.round(y);for(let rr=0;rr<=r;rr++)for(let k=0;k<Math.max(1,rr*8);k++){const a=k/Math.max(1,rr*8)*6.283,xx=Math.round(x+Math.cos(a)*rr),yy=Math.round(y+Math.sin(a)*rr);
+  if(xx<1||yy<1||xx>=W-1||yy>=G.H-1)continue;const i=yy*W+xx;if(G.terrain[i]&&!G.blocked[i]&&(!ok||ok(i)))return i}return -1}
+function eaDir(x,y){const a=Math.atan2(y-G.eaB.cy,x-G.eaB.cx),d=['est','sud-est','sud','sud-ouest','ouest','nord-ouest','nord','nord-est'];return d[(Math.round(a/(Math.PI/4))+8)%8]}
+function eaSetup(B,bid){G.eaB=null;if(!EAB[bid]||G.cfg.mp)return;const W=G.W,K=G.K;
+  const E=G.eaB={k:bid,B:B.id,cx:B.cap%W+.5,cy:(B.cap/W|0)+.5,R:Math.sqrt(B.tiles/Math.PI),ph:1,free:0,acc:0,st:0};
+  if(bid==='graf'){const hp=3;E.w={x:E.cx,y:E.cy,a:rng()*6.28,hp,max:hp,st:'dig',stT:0,tgt:-1,last:-1,hold:0,trail:[]};E.cq=[];E.ch=new Map()}
+  else if(bid==='logi'){E.r0=E.R+3;E.r=E.r0;E.rM=E.R+Math.round(24*K);E.dir=1;E.ash=[];E.br=[];E.hits=0;E.sw=-1;E.ashT=0;eaSword(B)}
+  else if(bid==='nornes'){const isl=G.island[B.cap],D=Math.min(W,G.H)*.31,a0=rng()*6.28,sis=[B];B.name='Urd, Norne du passé';
+    for(let i=0;i<G.N;i++)if(G.owner[i]===B.id&&eaD(i,E.cx,E.cy)>E.R*.72){G.owner[i]=-1;B.tiles--;const b=G.bAt.get(i);if(b){G.bld.splice(G.bld.indexOf(b),1);G.bAt.delete(i)}}
+    const NM=[['Verðandi, Norne du présent',[200,160,70]],['Skuld, Norne de l’avenir',[150,110,190]]];
+    for(let k=0;k<2;k++){let s=-1;for(let tr=0;tr<40&&s<0;tr++){const a=a0+(k+1)*2.094+(rng()-.5)*.5,d=D*(.85+rng()*.3);s=eaLand(E.cx+Math.cos(a)*d,E.cy+Math.sin(a)*d*.8,6,i=>G.owner[i]===-1&&G.island[i]===isl)}
+      if(s<0)continue;const h=addNation({name:NM[k][0],col:NM[k][1],boss:true});h.m=Object.assign({},B.m);h.ai=Object.assign({},B.ai);h.cap=s;
+      const r=Math.round(11*K),sx=s%W,sy=s/W|0;for(let y=sy-r;y<=sy+r;y++)for(let x=sx-r;x<=sx+r;x++){if(x<0||y<0||x>=W||y>=G.H||(x-sx)**2+(y-sy)**2>r*r)continue;const i=y*W+x;if(G.terrain[i]&&G.owner[i]===-1&&!G.blocked[i]&&G.island[i]===isl){G.owner[i]=h.id;h.tiles++}}
+      addBld(s,'city');h.troops=B.troops*.42;h.gold=200;sis.push(h)}
+    B.troops*=.6;for(const n of sis){n.m.growth*=.62;n.m.maxT*=.62;n.ai.ratio*=.8}E.sis=sis.map(n=>n.id);E.th=[];for(let a=0;a<sis.length;a++)for(let b=a+1;b<sis.length;b++)eaThread(sis[a],sis[b]);
+    G.bossState.peak=sis.reduce((s,n)=>s+n.tiles,0)}
+  else if(bid==='hrung'){const a0=rng()*6.28;E.mt=[];const hk=ri(3);E.g={x:E.cx,y:E.cy,a:0,st:'idle',tgt:-1,stomp:4,step:0};E.hint=0;
+    for(let k=0;k<3;k++){let s=-1;for(let tr=0;tr<30&&s<0;tr++){const a=a0+k*2.094+(rng()-.5)*.6,d=E.R+(9+rng()*7)*K;s=eaLand(E.cx+Math.cos(a)*d,E.cy+Math.sin(a)*d,5,i=>G.owner[i]===-1)}
+      if(s<0)continue;const sx=s%W,sy=s/W|0,r=2;for(let y=sy-r;y<=sy+r;y++)for(let x=sx-r;x<=sx+r;x++){const i=y*W+x;if((x-sx)**2+(y-sy)**2<=r*r&&G.terrain[i]&&G.owner[i]===-1&&!G.blocked[i]){G.owner[i]=B.id;B.tiles++}}
+      E.mt.push({t:s,x:sx+.5,y:sy+.5,nm:'',h:k===hk,st:0})}
+    for(const m of E.mt)m.nm='le mont '+({est:'de l’est',ouest:'de l’ouest'}[eaDir(m.x,m.y)]||'du '+eaDir(m.x,m.y));
+    if(!E.mt.some(m=>m.h)&&E.mt.length)E.mt[0].h=true}}
+function eaSword(B){const E=G.eaB,P=G.nations[0];let s=-1,bd=-1;for(let tr=0;tr<200;tr++){const a=rng()*6.28,d=E.R*(.3+rng()*.35),i=Math.round(E.cy+Math.sin(a)*d)*G.W+Math.round(E.cx+Math.cos(a)*d);if(i>=0&&i<G.N&&G.owner[i]===B.id&&G.terrain[i]){const pd=P.tiles?eaD(i,P.cx,P.cy):0;if(pd>bd){bd=pd;s=i}}}
+  if(s<0)for(let i=0;i<G.N;i++)if(G.owner[i]===B.id){s=i;break}E.sw=s}
+function eaThread(a,b,late){const E=G.eaB,mx=(a.cap%G.W+b.cap%G.W)/2,my=((a.cap/G.W|0)+(b.cap/G.W|0))/2;
+  let n=eaLand(mx,my,14,i=>G.owner[i]!==a.id&&G.owner[i]!==b.id);if(n<0)n=eaLand(mx,my,14);if(n<0)return;E.th.push({a:a.id,b:b.id,n,cut:0,born:G.time||0,late:!!late})}
+// multiplicateur du prix d'une case (branché dans tileCost)
+function eaBMul(a,t){const E=G.eaB;if(!E)return 1;
+  if(a.att===E.B){if(E.free)return 1;// Logi ne passe pas son propre mur, la pierre de Hrungnir ne s'étend pas
+    if(E.k==='logi'&&eaD(t,E.cx,E.cy)>E.r+1)return 25;if(E.k==='hrung'&&eaD(t,E.cx,E.cy)>E.R+3&&!E.mt.some(m=>eaD(t,m.x,m.y)<3.2))return 25;return 1}const o=G.owner[t];
+  if(E.k==='logi'){if(E.free)return 1;const d=eaD(t,E.cx,E.cy);if(Math.abs(d-E.r)<=1.6&&!eaBreach(t))return 18;return 1}
+  if(o<0)return 1;const D=G.nations[o];if(!D.boss)return 1;
+  if(E.k==='graf')return E.free||E.w.st==='up'?1:1.35;
+  if(E.k==='hrung'){if(E.free)return 1;for(const m of E.mt)if(m.st!==1&&m.st!==3&&eaD(t,m.x,m.y)<3.2)return 1;return 7}
+  if(E.k==='nornes'){if(E.th.some(h=>!h.cut&&h.n===t))return 1;if(E.th.some(h=>!h.cut&&(h.a===o||h.b===o)))return D.tiles<=8?1e6:3.5;return 1}
+  return 1}
+function eaBreach(t){const E=G.eaB,a=Math.atan2(eaY(t)-E.cy,eaX(t)-E.cx),hw=Math.max(.14,5/Math.max(1,E.r));for(const b of E.br)if(b.until>G.time){let d=Math.abs(a-b.a);if(d>Math.PI)d=6.283-d;if(d<hw)return true}return false}
+function eaPhase2(t,s){const E=G.eaB;if(E.ph>=2)return;E.ph=2;G.bossState.phase=2;banner(t,s,'boss');sfx('horn');shake(.5)}
+function eaTgt(){const P=G.nations[0],bs=G.bld.filter(b=>G.owner[b.t]===0);if(bs.length&&rng()<.75)return pick(bs).t;return P.alive?P.ly*G.W+P.lx:-1}
+function eaSteer(x,y,o){const P=G.nations[0];if(!G.auto||!P.alive||P.troops<P.max*.4||G.time<(G.eaAuto||0))return;G.eaAuto=G.time+6;
+  const v=P.nb.get(o)||P.nb.get(-1);if(v)launch(0,v.t,P.troops*.3,{x,y})}
+function eaBTick(dt){const E=G.eaB;if(!E||G.phase!=='play'||G.over)return;const B=G.nations[E.B],P=G.nations[0],W=G.W,K=G.K;
+  if(E.k!=='nornes'&&!B.alive)return;if(G.time<G.cfg.truce)return;
+  if(!E.intro){E.intro=1;banner(...({graf:['Le Ronge-Racines s’éveille','Des forts sur sa route le ralentissent ; acculé à une côte, il est vulnérable.'],logi:['Le mur de flammes se lève','Prenez les cendres froides pour ouvrir des brèches, puis frappez l’épée.'],nornes:['Les Nornes tissent le destin','Prenez les fuseaux au milieu des fils pour les couper.'],hrung:['Hrungnir se met en marche','Il est invulnérable : trouvez la montagne qui cache son cœur.']}[E.k]),'boss')}
+  if(E.k==='graf')eaGraf(E,B,P,dt);else if(E.k==='logi')eaLogi(E,B,P,dt);else if(E.k==='nornes')eaNorn(E,P,dt);else eaHrung(E,B,P,dt)}
+function eaChasm(c,r,B){const W=G.W,E=G.eaB,cx=c%W,cy=c/W|0,P=G.nations[0];let k=0;
+  for(let y=cy-r;y<=cy+r;y++)for(let x=cx-r;x<=cx+r;x++){if(x<1||y<1||x>=W-1||y>=G.H-1||(x-cx)**2+(y-cy)**2>r*r+.5)continue;const i=y*W+x;if(!G.terrain[i]||G.blocked[i]||G.owner[i]===B.id)continue;
+    if(G.owner[i]===0&&P.tiles<14)continue;if(G.owner[i]>=0){neutralize(i);if(G.owner[i]===-1)k++}G.blocked[i]=1;E.ch.set(i,G.time+40+rng()*10)}return k}
+function eaGraf(E,B,P,dt){const w=E.w,W=G.W,K=G.K,ph2=E.ph>=2;
+  // les gouffres se referment peu à peu
+  E.acc+=dt;if(E.acc>=.5){E.acc=0;let ch=0;for(const[i,u]of E.ch){if(G.time>=u){G.blocked[i]=0;E.ch.delete(i);continue}if(G.owner[i]>=0){neutralize(i);ch=1}}if(ch)stats()}
+  while(E.cq.length&&E.cq[0].t<=G.time){const q=E.cq.shift();if(w.hp>0&&eaChasm(q.i,1,B)&&G.time>(E.lg||0)){E.lg=G.time+18;log('Le sol s’effondre derrière Grafvitnir : vos terres tombent dans les gouffres !','bad')}}
+  if(w.hp<=0){w.dieT=w.dieT||G.time;return}
+  if(w.st==='up'){if(!B.alive)return;const near=nearOwned(0,w.x,w.y,7);if(near&&P.troops>50){w.hold+=dt;P.troops-=P.troops*.02*dt}
+    if(w.hold>=2)eaWound(E,B,P,false);else if(G.time>=w.stT){w.st='dig';w.a+=Math.PI;w.tgt=-1;w.hold=0;log('Grafvitnir replonge sous terre.','warn')}
+    else if(!near)eaSteer(w.x,w.y,G.owner[Math.floor(w.y)*W+Math.floor(w.x)]);return}
+  if(w.tgt<0||G.owner[w.tgt]!==0){w.tgt=eaTgt();if(w.tgt<0)return}
+  const tx=eaX(w.tgt),ty=eaY(w.tgt);let ga=Math.atan2(ty-w.y,tx-w.x),sp=(ph2?2.8:2.2)*K;
+  // les forts de vos terres le freinent et le détournent
+  let px=0,py=0;const R=bv(P,'fort','fortR')*MO(P).fortR+2;for(const b of G.bld){if(b.type!=='fort'||G.owner[b.t]!==0)continue;const dx=w.x-eaX(b.t),dy=w.y-eaY(b.t),d=Math.hypot(dx,dy);if(d<R){px+=dx/(d+.1)*(R-d)/R*2.2;py+=dy/(d+.1)*(R-d)/R*2.2;sp*=.4}}
+  if(px||py){ga=Math.atan2(Math.sin(ga)+py,Math.cos(ga)+px);if(G.time>(E.fl||0)){E.fl=G.time+12;log('Un fort détourne Grafvitnir !','good')}}
+  ga+=Math.sin(G.time*.9+w.max)*.35;let da=ga-w.a;while(da>Math.PI)da-=6.283;while(da<-Math.PI)da+=6.283;w.a+=clamp(da,-2*dt,2*dt);
+  const nx=w.x+Math.cos(w.a)*sp*dt,ny=w.y+Math.sin(w.a)*sp*dt;if(nx<1||ny<1||nx>=W-1||ny>=G.H-1){w.a+=Math.PI;return}
+  const ni=Math.floor(ny)*W+Math.floor(nx);
+  if(!G.terrain[ni]){// acculé à la côte : il reste échoué
+    w.st='up';w.stT=G.time+(ph2?9:12);w.hold=0;shake(.5);ring(w.x,w.y,7,'120,200,90',.9,5);burst(w.x,w.y,60,['#6a4a2a','#3a2a18','#bde08a','#ffffff'],{sp:9,life:1.1,up:3,g:6});sfx('growl');sfx('splash');
+    if(!E.stk){E.stk=1;banner('Grafvitnir est échoué !','Acculé à la côte, il est vulnérable : frappez-le d’un clic ou tenez des terres tout près.','boss')}else log('Grafvitnir s’échoue contre la côte : frappez-le !','good');return}
+  w.x=nx;w.y=ny;if(ni!==w.last){w.last=ni;w.trail.push({i:ni,t:G.time});if(w.trail.length>70)w.trail.shift();if(w.trail.length%3===0)E.cq.push({i:ni,t:G.time+(ph2?3:5)})}
+  if(Math.hypot(tx-w.x,ty-w.y)<1.5){const k=eaChasm(w.tgt,Math.round((ph2?2.4:2)*K),B);shake(.55);flashScr(.15,'200,150,90');ring(tx,ty,8,'150,110,60',.9,6);burst(tx,ty,80,['#6a4a2a','#2a1a10','#c9a25a','#ffb23a'],{sp:11,life:1.2,up:4,g:7,size:1.4});sfx('boom');
+    log('Grafvitnir jaillit sous vos terres et les engloutit'+(k?' ('+k+' cases)':'')+' !','bad');w.tgt=-1;stats()}}
+function eaWound(E,B,P,click){const w=E.w;w.hp--;w.st='dig';w.a+=Math.PI;w.tgt=-1;w.hold=0;shake(.6);flashScr(.18,'255,236,190');ring(w.x,w.y,10,'255,224,138',1,6);burst(w.x,w.y,90,['#ffffff','#ffe08a','#5fa040','#c9302a'],{sp:12,life:1.1,size:1.4});sfx('victory');
+  P.gold+=120;B.troops*=.85;G.fx.push({x:w.x,y:w.y-1,r:0,t:G.time,col:'255,224,138',txt:'BLESSÉ',sz:1.5});
+  if(w.hp<=0){E.free=1;B.m.defense*=.65;B.troops*=.5;w.dieT=G.time;burst(w.x,w.y,140,['#3a6a2a','#bde08a','#ffe08a','#2a1a10'],{sp:14,life:1.6,size:1.6});sfx('fell');
+    banner('Grafvitnir est terrassé !','Ses racines lâchent : son royaume n’est plus protégé.','boon');log('Le Ronge-Racines est mort : la défense de son royaume s’effondre.','good');return}
+  if(E.ph<2)eaPhase2('Le Ronge-Racines enrage !','Il creuse plus vite et ses gouffres s’élargissent.');else log('Grafvitnir est blessé ! Encore '+w.hp+' blessure'+(w.hp>1?'s':'')+'.','good')}
+function eaLogi(E,B,P,dt){if(E.free)return;const ph2=E.ph>=2,K=G.K,W=G.W;
+  E.r+=E.dir*(ph2?.4:.24)*K*dt;if(E.r>=E.rM){E.r=E.rM;E.dir=-1}else if(E.r<=E.r0){E.r=E.r0;E.dir=1;if(!E.lw||G.time-E.lw>30){E.lw=G.time;log('Le mur de flammes repart vers le monde.','bad')}}
+  E.br=E.br.filter(b=>b.until>G.time);
+  // cendres froides : de quoi ouvrir une brèche
+  E.ashT-=dt;if(E.ashT<=0&&E.ash.length<3){E.ashT=ph2?10:14;let s=-1;for(let tr=0;tr<40&&s<0;tr++){const a=rng()*6.283,d=E.r+(5+rng()*10)*K,i=eaLand(E.cx+Math.cos(a)*d,E.cy+Math.sin(a)*d,3,j=>G.owner[j]!==E.B&&G.owner[j]!==0);if(i>=0&&!E.ash.some(o=>eaD(i,o.x,o.y)<14))s=i}
+    if(s>=0){E.ash.push({t:s,x:eaX(s),y:eaY(s),born:G.time});ring(eaX(s),eaY(s),5,'170,220,255',.8,4);if(!E.ah){E.ah=1;log('Des cendres froides apparaissent devant le mur : prenez leur case pour ouvrir une brèche.','warn')}}}
+  for(const o of E.ash){if(G.owner[o.t]===0){o.dead=1;const a=Math.atan2(o.y-E.cy,o.x-E.cx);E.br.push({a,until:G.time+(ph2?30:40)});sfx('ward');shake(.3);ring(o.x,o.y,8,'170,220,255',.9,5);burst(o.x,o.y,60,['#e6f6ff','#9ed2df','#6a8aa0'],{sp:9,life:1});
+      log('Les cendres froides éteignent le mur : une brèche s’ouvre vers Logi !','good');if(!E.bh){E.bh=1;banner('Une brèche dans le mur !','Passez-y vite et marchez sur l’épée de Logi.','boon')}}
+    else if(eaD(o.t,E.cx,E.cy)<E.r-1.5){o.dead=1}}
+  E.ash=E.ash.filter(o=>!o.dead);
+  // le mur brûle tout ce qu'il traverse
+  E.acc+=dt;if(E.acc>=.5){E.acc=0;const seen=new Set(),n=Math.ceil(E.r*6.3);let k=0,kp=0;
+    for(let s=0;s<n;s++){const a=s/n*6.283;for(let dr=-1;dr<=1;dr++){const x=Math.floor(E.cx+Math.cos(a)*(E.r+dr)),y=Math.floor(E.cy+Math.sin(a)*(E.r+dr));if(x<0||y<0||x>=W||y>=G.H)continue;const i=y*W+x;if(seen.has(i)||!G.terrain[i])continue;seen.add(i);
+      if(eaBreach(i)||E.ash.some(o=>o.t===i))continue;G.scorch[i]=Math.max(G.scorch[i],G.time+18);const o=G.owner[i];if(o<0||o===E.B)continue;
+      if(o===0&&P.tiles<16)continue;if(rng()<.55){neutralize(i);k++;if(o===0)kp++}}}
+    if(k)stats();if(kp&&G.time>(E.lb||0)){E.lb=G.time+15;log('Le mur de flammes dévore vos terres ('+kp+' cases) !','bad')}}
+  if(E.sw>=0&&G.owner[E.sw]!==E.B){if(G.owner[E.sw]===0)eaHit(E,B,P);else eaSword(B)}
+  if(G.auto&&P.alive){if(E.br.length&&E.sw>=0)eaSteer(eaX(E.sw),eaY(E.sw),E.B);else if(E.ash.length){const ao=E.ash.reduce((a,b)=>Math.hypot(a.x-P.cx,a.y-P.cy)<Math.hypot(b.x-P.cx,b.y-P.cy)?a:b);eaSteer(ao.x,ao.y,G.owner[ao.t])}}}
+function eaHit(E,B,P){E.hits++;const x=eaX(E.sw),y=eaY(E.sw);shake(.7);flashScr(.22,'255,200,120');ring(x,y,12,'255,180,80',1,6);burst(x,y,120,['#ffffff','#ffe08a','#ff8a3d','#c9302a'],{sp:13,life:1.2,size:1.5});sfx('clang');sfx('boom');
+  G.fx.push({x,y:y-1,r:0,t:G.time,col:'255,200,120',txt:'COUP '+E.hits+' / 3',sz:1.6});P.gold+=150;
+  if(E.hits>=3){E.free=1;banner('Logi s’éteint !','Son épée se brise : son royaume tombe en cendres entre vos mains.','boon');let k=0;for(let i=0;i<G.N;i++)if(G.owner[i]===E.B){capture(i,0);k++}E.r=0;E.br=[];stats();return}
+  B.troops*=.7;E.br=[];let kn=0;for(let i=0;i<G.N;i++)if(G.owner[i]===0&&G.terrain[i]&&eaD(i,E.cx,E.cy)<E.r-1.5&&P.tiles>kn+16){neutralize(i);G.scorch[i]=G.time+15;kn++}// l'épée embrase son royaume : vos troupes à l'intérieur du mur sont chassées
+  if(kn){stats();log('L’épée de Logi embrase son royaume : vos '+kn+' cases derrière le mur partent en fumée.','bad')}E.r=Math.min(E.rM,E.r+6*G.K);E.dir=1;eaSword(B);
+  if(E.ph<2)eaPhase2('Logi rugit !','Le mur s’emballe et ses brèches se referment plus vite. Encore deux coups.');else banner('L’épée vacille !','Un dernier coup et Logi s’éteint.','boss')}
+function eaNorn(E,P,dt){const S=E.sis.map(i=>G.nations[i]);
+  for(const h of E.th){if(h.cut)continue;const A=G.nations[h.a],Bn=G.nations[h.b];
+    if(!A.alive||!Bn.alive||G.owner[h.n]===0){h.cut=G.time;const x=eaX(h.n),y=eaY(h.n);for(const n of[A,Bn])if(n.alive)n.troops*=.85;shake(.4);ring(x,y,8,'255,224,138',.9,5);burst(x,y,70,['#fff6d0','#ffe08a','#c9a25a'],{sp:10,life:1});sfx('clang');
+      const left=E.th.filter(o=>!o.cut).length;log('Un fil du destin est tranché ! '+(left?'Il en reste '+left+'.':''),'good')}}
+  E.acc+=dt;if(E.acc>=1){E.acc=0;for(const h of E.th){if(h.cut)continue;const A=G.nations[h.a],Bn=G.nations[h.b],m=(A.troops+Bn.troops)/2,f=h.late?.12:.3;A.troops+=(m-A.troops)*f;Bn.troops+=(m-Bn.troops)*f}}
+  const cut=E.th.filter(h=>h.cut).length;
+  if(E.ph<2&&cut>=2){const rv=G.nations.filter(n=>n.alive&&!n.player&&!n.micro&&!n.boss&&!n.lord&&!allied(0,n.id)).sort((a,b)=>b.troops-a.troops).slice(0,2),al=S.filter(n=>n.alive);
+    for(let k=0;k<rv.length;k++){const s=al[k%Math.max(1,al.length)];if(s)eaThread(s,rv[k],1)}
+    eaPhase2('Skuld tisse l’avenir !',(rv.length?'Des clans rivaux sont liés aux Nornes : leurs troupes se partagent. ':'')+'Coupez tous les fils.')}
+  if(!E.free&&E.th.length&&E.th.every(h=>h.cut)){E.free=1;for(const n of S)if(n.alive){n.m.defense*=.7;n.troops*=.6}banner('Les fils du destin sont rompus !','Les Nornes sont mortelles : abattez-les.','boon');sfx('fell')}
+  if(G.auto&&P.alive&&!E.free){let b=null,bd=1e9;for(const h of E.th)if(!h.cut){const d=Math.hypot(eaX(h.n)-P.cx,eaY(h.n)-P.cy);if(d<bd){bd=d;b=h}}if(b)eaSteer(eaX(b.n),eaY(b.n),G.owner[b.n])}}
+function eaHrung(E,B,P,dt){const g=E.g,K=G.K,W=G.W,ph2=E.ph>=2,t0=G.cfg.truce;
+  for(const m of E.mt){if(m.st===1||m.st===3||G.owner[m.t]===E.B)continue;
+    if(m.h){m.st=3;E.free=1;g.st='fall';g.fallT=G.time;B.troops*=.5;B.m.defense*=.7;shake(.9);flashScr(.25,'255,140,90');ring(m.x,m.y,14,'255,120,80',1.2,7);burst(m.x,m.y,140,['#ff6a4a','#ffe08a','#8a8a8a','#ffffff'],{sp:14,life:1.5,size:1.6});sfx('boom');sfx('fell');
+      banner('Le cœur de pierre se brise !','Hrungnir s’effondre : son domaine peut enfin être conquis.','boon');if(E.ph<2){E.ph=2;G.bossState.phase=2}return}
+    m.st=1;const r=Math.round(6*K),cx=m.t%W,cy=m.t/W|0;let k=0;for(let y=cy-r;y<=cy+r;y++)for(let x=cx-r;x<=cx+r;x++){if(x<0||y<0||x>=W||y>=G.H||(x-cx)**2+(y-cy)**2>r*r)continue;const i=y*W+x;const o=G.owner[i];if(o>=0&&o!==E.B&&!(o===0&&P.tiles<k+14)){neutralize(i);k++;G.scorch[i]=G.time+12}}
+    P.troops*=.85;shake(.8);ring(m.x,m.y,r,'160,150,140',1,7);burst(m.x,m.y,120,['#8a8070','#5a5048','#c9c0b0','#2a2420'],{sp:12,life:1.4,up:4,g:9,size:1.6});sfx('boom');stats();
+    log('Éboulement ! Ce n’était pas '+m.nm+' : la montagne s’écroule sur vos guerriers.','bad');
+    if(E.ph<2)eaPhase2('Éboulement ! Hrungnir enrage','Mauvaise montagne : le géant piétine plus fort et plus vite.');else banner('Éboulement !','Il ne reste qu’une montagne.','boss')}
+  // indices progressifs
+  const wrong=E.mt.filter(m=>!m.h&&!m.st);if(E.hint<2&&wrong.length&&G.time>t0+(E.hint?170:50)){E.hint++;{const m=pick(wrong);m.st=2;sfx('ward');ring(m.x,m.y,6,'158,210,223',.9,4);
+    banner(E.hint===1?'Les corbeaux murmurent':'Un skalde se souvient','Le cœur ne bat pas sous '+m.nm+'.','boss')}}
+  if(g.st==='fall')return;
+  if(g.st==='idle'){g.st='walk';g.tgt=-1}
+  if(g.tgt<0||G.owner[g.tgt]!==0){g.tgt=eaTgt();if(g.tgt<0)return}
+  const tx=eaX(g.tgt),ty=eaY(g.tgt),d=Math.hypot(tx-g.x,ty-g.y),sp=(ph2?1.05:.75)*K;g.a=Math.atan2(ty-g.y,tx-g.x);
+  if(d>1){g.x+=Math.cos(g.a)*Math.min(d,sp*dt);g.y+=Math.sin(g.a)*Math.min(d,sp*dt)}g.step+=dt*(ph2?2.4:1.8);
+  g.stomp-=dt;if(g.stomp<=0||d<1.2){const big=d<1.2;g.stomp=ph2?2:2.6;const r=big?Math.round(4*K):ph2?3:2,cx=Math.floor(g.x),cy=Math.floor(g.y);let k=0;
+    for(let y=cy-r;y<=cy+r;y++)for(let x=cx-r;x<=cx+r;x++){if(x<0||y<0||x>=W||y>=G.H||(x-cx)**2+(y-cy)**2>r*r)continue;const i=y*W+x,o=G.owner[i];if(o>=0&&o!==E.B&&!G.nations[o].boss&&!(o===0&&P.tiles<k+14)){neutralize(i);k++}}
+    if(k)stats();shake(big?.6:.25);ring(g.x,g.y,r+1,'190,180,160',.6,big?6:3);burst(g.x,g.y,big?70:18,['#8a8070','#5a5048','#c9c0b0'],{sp:big?10:5,life:.8,up:2,g:6});if(big){sfx('boom');log('Hrungnir piétine vos terres'+(k?' ('+k+' cases)':'')+' !','bad');g.tgt=-1}}
+  if(G.auto&&P.alive&&!E.free){const c=E.mt.filter(m=>!m.st).sort((a,b)=>Math.hypot(a.x-P.cx,a.y-P.cy)-Math.hypot(b.x-P.cx,b.y-P.cy))[0];if(c)eaSteer(c.x,c.y,E.B)}}
+// clic : frapper le dragon échoué, et rappeler ce qui ne se frappe pas
+function eaBClick(t){const E=G.eaB;if(!E||G.phase!=='play')return false;const x=eaX(t),y=eaY(t),P=G.nations[0];
+  if(E.k==='graf'&&E.w.hp>0&&Math.hypot(E.w.x-x,E.w.y-y)<3.5){const w=E.w;if(w.st!=='up'){log('Grafvitnir creuse sous terre : acculez-le contre une côte (vos forts le détournent) pour le frapper.','warn');return true}
+    if(!nearOwned(0,w.x,w.y,9)){log('Grafvitnir est trop loin de vos terres pour être frappé.','bad');return true}
+    const need=500+400*(run?run.act:1),send=P.troops*G.ratio;if(send<need){log('Il faut au moins '+fmt(need)+' troupes pour blesser le dragon (vous en envoyez '+fmt(send)+').','bad');return true}
+    P.troops-=need;eaWound(E,G.nations[E.B],P,true);return true}
+  if(E.k==='hrung'&&E.g.st!=='fall'&&Math.hypot(E.g.x-x,E.g.y-y)<3.5){log('Hrungnir est invulnérable : prenez la montagne qui cache son cœur de pierre.','warn');return true}
+  return false}
+/* ----- dessin ----- */
+function eaScr(x,y){return[ox+x*scale,oy+y*scale]}// position à l'écran d'une case (outils de test)
+function eaBDraw(c,S,air){const E=G.eaB;if(!E)return;const q=performance.now()/1000,X=x=>ox+x*S,Y=y=>oy+y*S,u=Math.max(7,S*1.4),lq=LQ.on&&LQ.lv>=1;c.save();
+  if(E.k==='graf'){const w=E.w;
+    if(!air){c.fillStyle='rgba(10,5,3,.9)';for(const[i,t]of E.ch){const fade=clamp((t-G.time)/5,0,1);c.globalAlpha=.35+.6*fade;c.fillRect(X(i%G.W),Y(i/G.W|0),S+.5,S+.5)}c.globalAlpha=1;
+      if(S>=3){c.strokeStyle='rgba(255,120,40,.35)';c.lineWidth=1;let n=0;for(const[i]of E.ch){if(++n>400)break;if(i%3)continue;const x=X(eaX(i)),y=Y(eaY(i));c.beginPath();c.moveTo(x-S*.4,y);c.lineTo(x,y+S*.2);c.lineTo(x+S*.4,y-S*.1);c.stroke()}}
+      for(let k=0;k<w.trail.length;k++){const p=w.trail[k],a=clamp(1-(G.time-p.t)/8,0,1);if(a<=0)continue;c.fillStyle=`rgba(110,78,44,${.65*a})`;c.beginPath();c.ellipse(X(eaX(p.i)),Y(eaY(p.i)),u*.75,u*.45,0,0,7);c.fill();c.fillStyle=`rgba(60,40,22,${.6*a})`;c.beginPath();c.arc(X(eaX(p.i))+u*.2,Y(eaY(p.i))-u*.1,u*.22,0,7);c.fill()}}
+    else if(w.hp>0||G.time-w.dieT<3){const U=Math.max(9,S*2.1),x=X(w.x),y=Y(w.y),dead=w.hp<=0,al=dead?clamp(1-(G.time-w.dieT)/3,0,1):1;c.globalAlpha=al;
+      if(w.st==='up'||dead){const h=U*5.2*(dead?al:1),sw=RM?0:Math.sin(q*2.4)*U*.6,dir=Math.cos(w.a)>=0?1:-1,jaw=RM?.25:.2+.25*Math.abs(Math.sin(q*3.2));
+        // cratère de terre retournée
+        c.fillStyle='rgba(40,25,12,.7)';c.beginPath();c.ellipse(x,y,U*2.4,U*.9,0,0,7);c.fill();c.fillStyle='#6a4a2a';for(let k=0;k<9;k++){const a=k/9*6.283,r=U*(2.1+(k%3)*.2);c.beginPath();c.arc(x+Math.cos(a)*r,y+Math.sin(a)*r*.38,U*(.28+(k%2)*.12),0,7);c.fill()}
+        if(!dead){c.strokeStyle='rgba(255,224,138,.8)';c.lineWidth=2;c.beginPath();c.ellipse(x,y,U*3+(RM?0:Math.sin(q*5)*2),U*1.25,0,0,7);c.stroke()}
+        const p0=[x-dir*U*.5,y],p1=[x+sw-dir*U*1.2,y-h*.45],p2=[x+dir*U*1.5,y-h*.85],p3=[x+dir*U*.8+sw*.4,y-h],bz=t=>{const m=1-t;return[m*m*m*p0[0]+3*m*m*t*p1[0]+3*m*t*t*p2[0]+t*t*t*p3[0],m*m*m*p0[1]+3*m*m*t*p1[1]+3*m*t*t*p2[1]+t*t*t*p3[1]]};
+        c.lineCap='round';for(const[lw,col]of[[U*1.6,'#14200c'],[U*1.25,'#3f6a2a'],[U*.85,'#4f7f34']]){c.strokeStyle=col;c.lineWidth=lw;c.beginPath();c.moveTo(...p0);c.bezierCurveTo(...p1,...p2,...p3);c.stroke()}
+        c.strokeStyle='#c8c890';c.lineWidth=U*.32;c.setLineDash([U*.25,U*.18]);c.beginPath();c.moveTo(p0[0]+dir*U*.3,p0[1]);c.bezierCurveTo(p1[0]+dir*U*.35,p1[1],p2[0]+dir*U*.3,p2[1]+U*.1,p3[0]+dir*U*.2,p3[1]+U*.25);c.stroke();c.setLineDash([]);
+        c.fillStyle='#8a3a20';c.strokeStyle='#14200c';c.lineWidth=1.2;for(let k=1;k<8;k++){const[ax,ay]=bz(k/8),[bx2,by2]=bz(k/8+.02),nx=-(by2-ay),ny=bx2-ax,nl=Math.hypot(nx,ny)||1,sd=-dir,ln=U*(.75-k*.04);c.beginPath();c.moveTo(ax+nx/nl*U*.5*sd-(bx2-ax)*2,ay+ny/nl*U*.5*sd-(by2-ay)*2);c.lineTo(ax+nx/nl*(U*.5+ln)*sd,ay+ny/nl*(U*.5+ln)*sd);c.lineTo(ax+nx/nl*U*.5*sd+(bx2-ax)*3,ay+ny/nl*U*.5*sd+(by2-ay)*3);c.closePath();c.fill();c.stroke()}
+        c.save();c.translate(p3[0],p3[1]);c.scale(dir,1);c.strokeStyle='#14200c';c.lineWidth=1.5;
+        c.fillStyle='#3a6026';c.beginPath();c.moveTo(-U*.7,U*.1);c.lineTo(U*1.9,U*.25+jaw*U*.9);c.lineTo(U*1.7,U*.55+jaw*U*.9);c.lineTo(-U*.4,U*.55);c.closePath();c.fill();c.stroke();
+        c.fillStyle='#fff6e0';for(let k=0;k<4;k++){const tx2=U*(.3+k*.38);c.beginPath();c.moveTo(tx2,U*.2+jaw*U*.6*tx2/U/1.9);c.lineTo(tx2+U*.12,U*-.12+jaw*U*.6*tx2/U/1.9);c.lineTo(tx2+U*.24,U*.2+jaw*U*.6*tx2/U/1.9);c.fill()}
+        c.fillStyle='#4f8a34';c.beginPath();c.moveTo(-U*.8,-U*.55);c.quadraticCurveTo(U*.6,-U*.95,U*2.1,-U*.2);c.lineTo(U*2,U*.2);c.lineTo(-U*.7,U*.25);c.closePath();c.fill();c.stroke();
+        c.fillStyle='#e8dcb0';for(const o of[-.55,.05]){c.beginPath();c.moveTo(U*o,-U*.6);c.quadraticCurveTo(U*(o-.7),-U*1.2,U*(o-1.1),-U*1.7);c.quadraticCurveTo(U*(o-.4),-U*1.1,U*(o+.35),-U*.62);c.closePath();c.fill();c.stroke()}
+        c.fillStyle='#ffe08a';c.shadowColor='#ffb23a';c.shadowBlur=RM?0:10;c.beginPath();c.ellipse(U*.75,-U*.38,U*.2,U*.12,-.3,0,7);c.fill();c.shadowBlur=0;c.fillStyle='#1a0c08';c.beginPath();c.ellipse(U*.78,-U*.38,U*.05,U*.11,0,0,7);c.fill();
+        c.fillStyle='#1a0c08';c.beginPath();c.arc(U*1.85,-U*.12,U*.07,0,7);c.fill();c.restore();
+        for(let k=0;k<w.max;k++){c.fillStyle=k<w.hp?'#c9302a':'rgba(40,30,20,.8)';c.strokeStyle='#1a0c08';c.lineWidth=1.2;c.beginPath();c.arc(x-(w.max-1)*U*.45+k*U*.9,y+U*1.5,U*.3,0,7);c.fill();c.stroke()}
+        if(!dead){c.font='700 '+Math.round(12*UIS)+'px "Averia Serif Libre",Georgia,serif';c.textAlign='center';c.lineWidth=3;c.strokeStyle='rgba(0,0,0,.8)';c.strokeText('Frappez !',x,y+U*2.5);c.fillStyle='#ffe08a';c.fillText('Frappez !',x,y+U*2.5)}}
+      else{const dir=w.a,ca=Math.cos(dir),sa=Math.sin(dir);c.fillStyle='rgba(30,18,8,.35)';c.beginPath();c.ellipse(x-ca*U*1.2,y-sa*U*1.2,U*2.2,U*1,dir,0,7);c.fill();
+        c.fillStyle='#7a5432';c.strokeStyle='#2a1a10';c.lineWidth=1.2;c.beginPath();c.ellipse(x,y,U*1.3,U*.85,dir,0,7);c.fill();c.stroke();c.fillStyle='#9a7046';for(let k=0;k<5;k++){const a=k*1.3+dir;c.beginPath();c.arc(x+Math.cos(a)*U*.9+ca*U*.5,y+Math.sin(a)*U*.6+sa*U*.5,U*.2,0,7);c.fill()}
+        for(let k=0;k<5;k++){const b=k*U*.7,px=x-ca*b,py=y-sa*b,hh=U*(1-k*.14)*(RM?1:.7+.3*Math.sin(q*6-k*.9));c.fillStyle=k?'#3f6a2a':'#5f8a3a';c.strokeStyle='#14200c';c.beginPath();c.moveTo(px-sa*U*.28,py+ca*U*.28);c.lineTo(px+ca*U*.2,py-hh);c.lineTo(px+sa*U*.28,py-ca*U*.28);c.closePath();c.fill();c.stroke()}
+        if(!RM&&!lq&&G.phase==='play'&&!G.paused&&Math.random()<.4)JU.parts.push({x:w.x+(Math.random()-.5),y:w.y+(Math.random()-.5),vx:(Math.random()-.5)*3,vy:-2-Math.random()*2,g:6,dr:0,l:.6,L:.6,c:Math.random()<.5?'#6a4a2a':'#9a7a4a',s:1.2,sq:1,add:0})}}}
+  else if(E.k==='logi'&&E.r>0){
+    if(!air){const R=E.r*S,cx=X(E.cx),cy=Y(E.cy),n=lq?56:Math.min(220,Math.max(64,Math.round(E.r*4))),hw=Math.max(.14,5/Math.max(1,E.r)),inB=a=>E.br.some(b=>{if(b.until<=G.time)return false;let d=Math.abs(a-b.a);if(d>Math.PI)d=6.283-d;return d<hw});
+      c.globalCompositeOperation='lighter';c.lineWidth=Math.max(6,S*3.2);for(let s=0;s<n;s++){const a0=s/n*6.283-Math.PI,a1=(s+1)/n*6.283-Math.PI;if(inB((a0+a1)/2))continue;c.strokeStyle=`rgba(255,${90+(s*37%60)},30,.32)`;c.beginPath();c.arc(cx,cy,R,a0,a1+.01);c.stroke()}
+      for(let s=0;s<n;s++){const a=s/n*6.283-Math.PI;if(inB(a))continue;const fl=RM?.7:.6+.4*Math.sin(q*9+s*1.7)*Math.sin(q*5.3+s*.9),h=u*(1.6+fl*1.4),bx=cx+Math.cos(a)*R,by=cy+Math.sin(a)*R,wd=u*.55;
+        const g=c.createLinearGradient(bx,by,bx,by-h);g.addColorStop(0,'rgba(255,80,20,.9)');g.addColorStop(.5,'rgba(255,170,50,.75)');g.addColorStop(1,'rgba(255,240,170,0)');c.fillStyle=g;c.beginPath();c.moveTo(bx-wd,by);c.quadraticCurveTo(bx-wd*.4+(RM?0:Math.sin(q*7+s)*wd*.6),by-h*.6,bx+(RM?0:Math.sin(q*4+s)*wd),by-h);c.quadraticCurveTo(bx+wd*.4,by-h*.5,bx+wd,by);c.fill()}
+      c.globalCompositeOperation='source-over';
+      for(const b of E.br)if(b.until>G.time)for(const sd of[-1,1]){const a=b.a+sd*hw,bx=cx+Math.cos(a)*R,by=cy+Math.sin(a)*R;c.fillStyle='rgba(170,220,255,.8)';c.beginPath();c.arc(bx,by,u*.6,0,7);c.fill()}
+      for(const o of E.ash){const x=X(o.x),y=Y(o.y),pu=RM?.5:.5+.5*Math.sin(q*3+o.t);const g=c.createRadialGradient(x,y,0,x,y,u*3);g.addColorStop(0,`rgba(190,230,255,${.45+.3*pu})`);g.addColorStop(1,'rgba(190,230,255,0)');c.fillStyle=g;c.beginPath();c.arc(x,y,u*3,0,7);c.fill();
+        c.fillStyle='#6a7480';c.strokeStyle='#1a2028';c.lineWidth=1.2;for(const[dx,dy,r]of[[-.5,.2,.7],[.5,.25,.6],[0,-.35,.65]]){c.beginPath();c.arc(x+dx*u,y+dy*u,r*u,0,7);c.fill();c.stroke()}c.fillStyle='#dff4ff';c.beginPath();c.arc(x,y-u*.45,u*.28,0,7);c.fill();
+        c.font='700 '+Math.round(10*UIS)+'px "Averia Serif Libre",Georgia,serif';c.textAlign='center';c.lineWidth=3;c.strokeStyle='rgba(0,0,0,.8)';c.strokeText('Cendres froides',x,y+u*1.9);c.fillStyle='#cfeaff';c.fillText('Cendres froides',x,y+u*1.9)}}
+    else if(E.sw>=0&&!E.free){const x=X(eaX(E.sw)),y=Y(eaY(E.sw)),h=u*7,sw=RM?0:Math.sin(q*2)*u*.08;const g=c.createRadialGradient(x,y-h*.5,0,x,y-h*.5,h);g.addColorStop(0,'rgba(255,190,90,.5)');g.addColorStop(1,'rgba(255,120,40,0)');c.fillStyle=g;c.beginPath();c.arc(x,y-h*.5,h,0,7);c.fill();
+      c.fillStyle='rgba(0,0,0,.35)';c.beginPath();c.ellipse(x,y,u*1.2,u*.4,0,0,7);c.fill();const bg=c.createLinearGradient(x-u*.4,0,x+u*.4,0);bg.addColorStop(0,'#ff8a3d');bg.addColorStop(.5,'#fff6d0');bg.addColorStop(1,'#ff6a20');c.fillStyle=bg;c.strokeStyle='#5a1a08';c.lineWidth=1.3;
+      c.beginPath();c.moveTo(x+sw,y);c.lineTo(x-u*.38,y-h*.75);c.lineTo(x-u*.38,y-h*.82);c.lineTo(x+u*.38,y-h*.82);c.lineTo(x+u*.38,y-h*.75);c.closePath();c.fill();c.stroke();
+      c.fillStyle='#3a1a10';c.fillRect(x-u*1.2,y-h*.88,u*2.4,u*.42);c.fillStyle='#c9a25a';c.fillRect(x-u*.22,y-h*1.1,u*.44,h*.22);c.fillStyle='#ffe08a';c.beginPath();c.arc(x,y-h*1.12,u*.3,0,7);c.fill();
+      if(!RM&&!lq&&G.phase==='play'&&!G.paused&&Math.random()<.5)JU.parts.push({x:eaX(E.sw)+(Math.random()-.5)*.6,y:eaY(E.sw)-Math.random()*3,vx:(Math.random()-.5)*1.5,vy:-3-Math.random()*3,g:-1,dr:0,l:.7,L:.7,c:Math.random()<.5?'#ffb23a':'#ff6a20',s:1,sq:0,add:1});
+      for(let k=0;k<3;k++){c.fillStyle=k<E.hits?'#ffe08a':'rgba(30,15,8,.85)';c.strokeStyle='#5a1a08';c.beginPath();c.arc(x-u+k*u,y+u*.9,u*.3,0,7);c.fill();c.stroke()}
+      c.font='700 '+Math.round(11*UIS)+'px "Averia Serif Libre",Georgia,serif';c.textAlign='center';c.lineWidth=3;c.strokeStyle='rgba(0,0,0,.85)';c.strokeText('Épée de Logi',x,y+u*1.9);c.fillStyle='#ffd08a';c.fillText('Épée de Logi',x,y+u*1.9)}}
+  else if(E.k==='nornes'){
+    if(!air){c.lineCap='round';for(const h of E.th){const A=G.nations[h.a],Bn=G.nations[h.b],nx=X(eaX(h.n)),ny=Y(eaY(h.n)),ax=X(A.lx+.5),ay=Y(A.ly+.5),bx=X(Bn.lx+.5),by=Y(Bn.ly+.5);
+        if(h.cut){const a=clamp(1-(G.time-h.cut)/3,0,1);if(a<=0)continue;c.strokeStyle=`rgba(255,224,138,${.7*a})`;c.lineWidth=1.5;c.setLineDash([3,6]);c.beginPath();c.moveTo(ax,ay);c.lineTo(ax+(nx-ax)*.8*a,ay+(ny-ay)*.8*a);c.moveTo(bx,by);c.lineTo(bx+(nx-bx)*.8*a,by+(ny-by)*.8*a);c.stroke();c.setLineDash([]);continue}
+        const sg=RM?0:Math.sin(q*1.3+h.n)*u*.8,col=h.late?'200,170,255':'255,224,138';
+        for(const[lw,al]of[[u*1.1,.18],[u*.5,.38],[2.2,.95]]){c.strokeStyle=`rgba(${col},${al})`;c.lineWidth=lw;c.beginPath();c.moveTo(ax,ay);c.quadraticCurveTo((ax+nx)/2,(ay+ny)/2+u*1.5+sg,nx,ny);c.quadraticCurveTo((bx+nx)/2,(by+ny)/2+u*1.5-sg,bx,by);c.stroke()}
+        if(!RM)for(let k=0;k<4;k++){const tt=(q*.25+k/4)%1,s2=tt<.5?tt*2:(tt-.5)*2,[p0x,p0y,p1x,p1y,cx2,cy2]=tt<.5?[ax,ay,nx,ny,(ax+nx)/2,(ay+ny)/2+u*1.5+sg]:[nx,ny,bx,by,(bx+nx)/2,(by+ny)/2+u*1.5-sg],m=1-s2,px=m*m*p0x+2*m*s2*cx2+s2*s2*p1x,py=m*m*p0y+2*m*s2*cy2+s2*s2*p1y;c.fillStyle='#fff6d0';c.beginPath();c.arc(px,py,Math.max(1.5,u*.18),0,7);c.fill()}
+        // le fuseau : la case-nœud
+        const rot=RM?0:q*2;c.fillStyle='rgba(20,14,8,.75)';c.beginPath();c.arc(nx,ny,u*1.3,0,7);c.fill();c.strokeStyle=`rgba(${col},.9)`;c.lineWidth=2;c.stroke();
+        c.save();c.translate(nx,ny);c.rotate(rot);c.fillStyle='#e9d8a6';c.beginPath();c.ellipse(0,0,u*.45,u*.8,0,0,7);c.fill();c.strokeStyle='#8a6a3a';c.lineWidth=1;for(let k=-2;k<=2;k++){c.beginPath();c.moveTo(-u*.42,k*u*.25);c.lineTo(u*.42,k*u*.25+u*.12);c.stroke()}c.strokeStyle='#5a3a1a';c.lineWidth=2;c.beginPath();c.moveTo(0,-u*1.1);c.lineTo(0,u*1.1);c.stroke();c.restore();
+        c.font='700 '+Math.round(10*UIS)+'px "Averia Serif Libre",Georgia,serif';c.textAlign='center';c.lineWidth=3;c.strokeStyle='rgba(0,0,0,.8)';c.strokeText('Fuseau',nx,ny+u*2.1);c.fillStyle=`rgb(${col})`;c.fillText('Fuseau',nx,ny+u*2.1)}}
+    else{let si=0;for(const id of E.sis){const k=si++,n=G.nations[id];if(!n.alive||n.tiles<4)continue;const U=Math.max(8,S*1.7),x=X(n.lx+.5),y=Y(n.ly+.5)-U*2.4,bob=RM?0:Math.sin(q*1.5+id)*U*.15,col=`rgb(${n.col})`,dk=`rgb(${n.col.map(v=>v*.45|0)})`,live=E.th.some(h=>!h.cut&&(h.a===id||h.b===id));
+      if(live){const pu=RM?.5:.5+.5*Math.sin(q*2+k);const g=c.createRadialGradient(x,y,0,x,y,U*3.2);g.addColorStop(0,`rgba(255,224,138,${.25+.2*pu})`);g.addColorStop(1,'rgba(255,224,138,0)');c.fillStyle=g;c.beginPath();c.arc(x,y,U*3.2,0,7);c.fill()}
+      c.fillStyle='rgba(0,0,0,.35)';c.beginPath();c.ellipse(x,y+U*2,U*1.3,U*.38,0,0,7);c.fill();
+      const rg=c.createLinearGradient(x,y-U*1.4,x,y+U*2);rg.addColorStop(0,col);rg.addColorStop(1,dk);c.fillStyle=rg;c.strokeStyle='#1a1410';c.lineWidth=1.4;c.beginPath();c.moveTo(x-U*.45,y-U*1.1+bob);c.quadraticCurveTo(x-U*1.3,y+U*.8,x-U*1.2,y+U*2);c.quadraticCurveTo(x,y+U*1.7,x+U*1.2,y+U*2);c.quadraticCurveTo(x+U*1.3,y+U*.8,x+U*.45,y-U*1.1+bob);c.closePath();c.fill();c.stroke();
+      c.fillStyle=dk;c.beginPath();c.moveTo(x-U*.7,y-U*.9+bob);c.quadraticCurveTo(x,y-U*2.6+bob,x+U*.7,y-U*.9+bob);c.quadraticCurveTo(x,y-U*.6+bob,x-U*.7,y-U*.9+bob);c.fill();c.stroke();c.fillStyle='#120c08';c.beginPath();c.ellipse(x,y-U*1.25+bob,U*.38,U*.45,0,0,7);c.fill();
+      c.fillStyle='#ffe9b0';c.shadowColor='#ffe08a';c.shadowBlur=RM?0:6;c.beginPath();c.arc(x-U*.14,y-U*1.28+bob,U*.07,0,7);c.arc(x+U*.14,y-U*1.28+bob,U*.07,0,7);c.fill();c.shadowBlur=0;
+      c.strokeStyle='#e9d8a6';c.lineWidth=1.6;c.lineCap='round';
+      if(k===0){c.strokeStyle='#8a6a3a';c.lineWidth=2.2;c.beginPath();c.moveTo(x+U*.9,y+U*2);c.lineTo(x+U*1.1,y-U*1.6+bob);c.stroke();c.strokeStyle='#ffe08a';c.lineWidth=1.4;c.beginPath();c.arc(x+U*1.1,y-U*1.8+bob,U*.25,0,7);c.stroke()}
+      else if(k===1){c.save();c.translate(x+U*1.1,y-U*.3+bob);c.rotate(RM?0:q*3);c.fillStyle='#e9d8a6';c.beginPath();c.ellipse(0,0,U*.3,U*.5,0,0,7);c.fill();c.strokeStyle='#8a6a3a';c.lineWidth=1;c.beginPath();c.moveTo(0,-U*.8);c.lineTo(0,U*.8);c.stroke();c.restore();c.strokeStyle='rgba(255,224,138,.8)';c.lineWidth=1;c.beginPath();c.moveTo(x+U*1.1,y-U*.3+bob);c.quadraticCurveTo(x+U*.4,y+U*.4,x-U*.2,y-U*.2+bob);c.stroke()}
+      else{const op=RM?.3:.25+.2*Math.sin(q*4);c.strokeStyle='#d8dce4';c.lineWidth=1.6;c.beginPath();c.moveTo(x+U*.7,y-U*.2+bob);c.lineTo(x+U*1.6,y-U*(.9+op)+bob);c.moveTo(x+U*.7,y-U*.6+bob);c.lineTo(x+U*1.6,y-U*(.1-op)+bob);c.stroke();for(const o of[-.2,-.6]){c.beginPath();c.arc(x+U*.55,y+U*o+bob,U*.16,0,7);c.stroke()}}
+      c.font='700 '+Math.round(10*UIS)+'px "Averia Serif Libre",Georgia,serif';c.textAlign='center';c.lineWidth=3;c.strokeStyle='rgba(0,0,0,.8)';const nm=n.name.split(',')[0];c.strokeText(nm,x,y-U*2.7);c.fillStyle=live?'#ffe08a':'#e8dcc4';c.fillText(nm,x,y-U*2.7)}}}
+  else if(E.k==='hrung'){const g=E.g;
+    if(!air){for(const m of E.mt){const x=X(m.x),y=Y(m.y),hr=m.h&&!m.st?clamp((G.time-G.cfg.truce)/280,0,1)*(RM?.5:.5+.5*Math.max(0,Math.sin(q*4.2))):0;
+        if(hr>.02){const gg=c.createRadialGradient(x,y,0,x,y,u*4);gg.addColorStop(0,`rgba(255,90,60,${.5*hr})`);gg.addColorStop(1,'rgba(255,90,60,0)');c.fillStyle=gg;c.beginPath();c.arc(x,y,u*4,0,7);c.fill()}
+        if(m.st===1||m.st===3){c.fillStyle='#6a6058';for(let k=0;k<7;k++){const a=k*.9,r=u*(.6+k%3*.5);c.beginPath();c.arc(x+Math.cos(a)*r,y+Math.sin(a)*r*.5,u*(.35+k%2*.2),0,7);c.fill()}if(m.st===3){c.fillStyle='#ff6a4a';c.beginPath();c.arc(x,y,u*.4,0,7);c.fill()}continue}
+        const dim=m.st===2;c.fillStyle=dim?'#55504a':'#7a7068';c.strokeStyle='#1e1a16';c.lineWidth=1.4;for(const[dx,hh,wd]of[[-1.1,2.6,1.2],[1.1,2.9,1.3],[0,3.8,1.5]]){c.beginPath();c.moveTo(x+(dx-wd)*u,y+u*.6);c.lineTo(x+dx*u,y-(hh-.6)*u);c.lineTo(x+(dx+wd)*u,y+u*.6);c.closePath();c.fill();c.stroke();
+          c.fillStyle='#eef2f6';c.beginPath();c.moveTo(x+(dx-wd*.3)*u,y-(hh-.6-.9)*u);c.lineTo(x+dx*u,y-(hh-.6)*u);c.lineTo(x+(dx+wd*.3)*u,y-(hh-.6-.9)*u);c.closePath();c.fill();c.fillStyle=dim?'#55504a':'#7a7068'}
+        if(dim){c.strokeStyle='rgba(158,210,223,.9)';c.lineWidth=2.5;c.beginPath();c.moveTo(x-u,y-u*2.4);c.lineTo(x+u,y-u*.4);c.moveTo(x+u,y-u*2.4);c.lineTo(x-u,y-u*.4);c.stroke()}
+        c.font='700 '+Math.round(10*UIS)+'px "Averia Serif Libre",Georgia,serif';c.textAlign='center';c.lineWidth=3;c.strokeStyle='rgba(0,0,0,.8)';const tl=m.nm.charAt(0).toUpperCase()+m.nm.slice(1);c.strokeText(tl,x,y+u*1.8);c.fillStyle=dim?'#9ed2df':'#e8dcc4';c.fillText(tl,x,y+u*1.8)}}
+    else if(g.st!=='fall'||G.time-g.fallT<4){const fall=g.st==='fall'?clamp((G.time-g.fallT)/3,0,1):0,x=X(g.x),y=Y(g.y),U=u*1.5,st=RM?0:Math.sin(g.step*3.1),dir=Math.cos(g.a)>=0?1:-1;c.globalAlpha=1-fall*.85;
+      c.fillStyle='rgba(0,0,0,.35)';c.beginPath();c.ellipse(x,y+U*.4,U*2.6,U*.8,0,0,7);c.fill();c.save();c.translate(x,y+U*fall*2);c.rotate(fall*dir*1.2);
+      const stone=(px,py,w,h,col)=>{c.fillStyle=col;c.strokeStyle='#1e1a16';c.lineWidth=1.5;c.fillRect(px,py,w,h);c.strokeRect(px,py,w,h)};
+      stone(-U*1.1,-U*2.2-st*U*.3,U*.9,U*2.2+st*U*.3,'#6a6460');stone(U*.2,-U*2.2+st*U*.3,U*.9,U*2.2-st*U*.3,'#6a6460');
+      c.fillStyle='#8a8278';c.strokeStyle='#1e1a16';c.beginPath();c.moveTo(-U*1.8,-U*5.4);c.lineTo(U*1.8,-U*5.4);c.lineTo(U*1.3,-U*2);c.lineTo(-U*1.3,-U*2);c.closePath();c.fill();c.stroke();
+      c.strokeStyle='#4a4440';c.lineWidth=1;c.beginPath();c.moveTo(-U*.6,-U*5);c.lineTo(-U*.2,-U*4);c.lineTo(-U*.7,-U*3);c.moveTo(U*.8,-U*4.6);c.lineTo(U*.4,-U*3.6);c.stroke();
+      const hb=-U*5.4;c.fillStyle='#9a9288';c.strokeStyle='#1e1a16';c.lineWidth=1.5;c.beginPath();c.moveTo(-U*.9,hb);c.lineTo(-U*1.3,hb-U*1.8);c.lineTo(-U*.3,hb-U*1.1);c.lineTo(0,hb-U*2.1);c.lineTo(U*.3,hb-U*1.1);c.lineTo(U*1.3,hb-U*1.8);c.lineTo(U*.9,hb);c.closePath();c.fill();c.stroke();
+      c.fillStyle='#ffb23a';c.shadowColor='#ff8a3d';c.shadowBlur=6;c.fillRect(-U*.5,hb-U*.75,U*.3,U*.18);c.fillRect(U*.2,hb-U*.75,U*.3,U*.18);c.shadowBlur=0;
+      c.fillStyle='#7a7068';c.beginPath();c.arc(dir*U*2,-U*3.6,U*1.1,0,7);c.fill();c.stroke();c.strokeStyle='#4a4440';c.beginPath();c.arc(dir*U*2,-U*3.6,U*.6,0,7);c.stroke();
+      c.fillStyle='#6a6460';c.strokeStyle='#1e1a16';c.lineWidth=1.5;c.fillRect(-dir*U*2.4-U*.35,-U*5+st*U*.2,U*.7,U*2.4);c.strokeRect(-dir*U*2.4-U*.35,-U*5+st*U*.2,U*.7,U*2.4);
+      c.restore();c.globalAlpha=1;
+      if(!fall){c.font='700 '+Math.round(16*UIS)+'px "Grenze Gotisch",serif';c.textAlign='center';c.lineWidth=4;c.strokeStyle='rgba(0,0,0,.85)';c.strokeText('Hrungnir',x,y-U*8);c.fillStyle='#d8d0c4';c.fillText('Hrungnir',x,y-U*8)}}}
+  c.restore()}
+/* ===== /EA:bosses ===== */
+function bossSetup(B,bid){G.foes=[];eaSetup(B,bid);B.def0=B.m.defense;FOE.tent=bid==='jorm'?'Anneau de Jörmungandr':'Tentacule du Kraken';
   if(bid==='jarl'){const W=G.W,cx=B.cap%W,cy=B.cap/W|0;
     for(let k=0;k<3;k++){let best=-1;for(let tr=0;tr<200&&best<0;tr++){const a=k/3*Math.PI*2+1.1+(rng()-.5)*.6,r=10+rng()*5,t=Math.round(cy+Math.sin(a)*r)*W+Math.round(cx+Math.cos(a)*r);
       if(t>=0&&t<G.N&&G.owner[t]===B.id&&G.terrain[t]&&!G.bAt.has(t))best=t}
@@ -4336,7 +4575,7 @@ function tick(){
   monsterTick(dt);beastTick(dt);pveTick(dt);
   portalTick(dt);foeTick(dt);titanTick(dt);
   tradeTick(dt);navTick(dt);
-  bossTick(dt);
+  bossTick(dt);if(G.eaB)eaBTick(dt);
   coalTick();
   const P=G.nations[0];
   if(P.alive&&P.tiles<12&&G.sw<G.mods.secondWind&&G.time>8){G.sw++;P.troops=Math.max(P.troops,P.max*.7);sfx('horn');log('Second souffle ! Vos guerriers se relèvent.','good')}
@@ -6069,7 +6308,7 @@ function render(){
     for(let k=0;k<4;k++){const a=(RM?0:q*(1.6+k*.35))+k*1.57;ctx.strokeStyle=k%2?'rgba(158,210,223,.85)':'rgba(190,160,255,.9)';ctx.lineWidth=2.2-k*.3;ctx.beginPath();ctx.arc(x,y,R*(.55+k*.18),a,a+2.2);ctx.stroke()}
     ctx.fillStyle='#05010f';ctx.beginPath();ctx.arc(x,y,R*.38,0,7);ctx.fill();ctx.restore();
     if(!RM&&G.phase==='play'&&!G.paused&&Math.random()<.5){const a=Math.random()*6.28,d=3+Math.random()*3;JU.parts.push({x:p.x+Math.cos(a)*d,y:p.y+Math.sin(a)*d,vx:-Math.cos(a)*d*1.4,vy:-Math.sin(a)*d*1.4,g:0,dr:0,l:.6,L:.6,c:Math.random()<.5?'#c9b6ff':'#9ed2df',s:1,sq:0,add:1})}}
-  drawFoes(ctx,S);drawTitan(ctx,S,R3.on?-1:0);drawEvents(ctx,S);
+  drawFoes(ctx,S);eaBDraw(ctx,S,0);drawTitan(ctx,S,R3.on?-1:0);drawEvents(ctx,S);
   // aura des boss
   for(const n of ns){if(!n.alive||!n.boss||n.tiles<4)continue;const x=tx(n.lx),y=ty(n.ly),pu=RM?.5:.5+.5*Math.sin(performance.now()/300),R=Math.max(26,S*7);
     {const RR=R*1.15,a0=RM?0:performance.now()/4000,RU='ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛇᛈᛉᛊᛏᛒᛖᛗᛚᛜᛞᛟ';ctx.save();ctx.font=`700 ${Math.round(Math.max(11,R*.16))}px serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=`rgba(${n.col},${.45+.35*pu})`;ctx.shadowColor=`rgb(${n.col})`;ctx.shadowBlur=8;
@@ -6080,7 +6319,7 @@ function render(){
       ctx.beginPath();ctx.arc(x,py,sz*.53,0,7);ctx.clip();pxDraw(ctx,'boss',n.bossKind,x,py,sz/24,null,12,12);ctx.restore()}}
   hdPost(ctx,adt);gradeSync();
   if(!R3.on)drawNames(ctx,(a,b)=>[tx(a),ty(b)],S);
-  drawFoes(ctx,S,1);if(!R3.on)drawTitan(ctx,S,1);
+  drawFoes(ctx,S,1);eaBDraw(ctx,S,1);if(!R3.on)drawTitan(ctx,S,1);
   drawBirds(ctx,adt);drawSky(ctx,jdt);
   fightFx(ctx,jdt);juiceDraw(ctx,jdt);
   // curseur clavier
@@ -6715,6 +6954,7 @@ function act(e,t){if(G.mpClient){mpClientAct(e,t);return}
   const sp=serpAt(t);if(sp){strikeSerp(sp);return}
   const tl=trollAt(t);if(tl){assaultTroll(tl);return}
   const ti=titanAt(t);if(ti){fightTitan(ti);return}
+  if(G.eaB&&eaBClick(t))return;
   const fo=foeAt(t);if(fo){fightFoe(fo);return}
   const gm=gameAt(t);if(gm){huntGame(gm);return}
   const cp=campAt(t);if(cp){assaultCamp(cp);return}
