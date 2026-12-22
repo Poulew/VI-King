@@ -4974,11 +4974,11 @@ const EVT={
  quake:{n:'Séisme',ic:'axe',d:'La terre se fend : une faille ravage tout sur son passage.',dur:8,w:2},
  frost:{n:'Grand froid',ic:'algiz',d:'Un froid mordant s’abat : croissance divisée par 2,5, attaques plus coûteuses.',dur:22,w:1.8},
  crue:{map:'fleuve',n:'La Crue',ic:'storm',d:'Le Grand Fleuve sort de son lit : ses berges deviennent trois fois plus dures à prendre, les gués six fois. Elle dure 12 s.',dur:12,w:3,pre:6},
- souffle:{map:'maelstrom',n:'Le Souffle d’Ægir',ic:'storm',d:'Le tourbillon inspire : dans 5 s, tout navire en son cœur sera englouti. Écartez vos flottes du centre !',dur:7,w:4,pre:5},
+ souffle:{map:'maelstrom',n:'Le Souffle d’Ægir',ic:'storm',d:'Le tourbillon inspire : dans 10 s, tout navire en son cœur sera englouti. Écartez vos flottes du centre !',dur:7,w:4,pre:5},
  glace:{map:'niflheim',n:'Le glacier avance',ic:'algiz',d:'La glace de Niflheim descend vers le sud (ligne bleue) : sous elle, les terres sont 2,5 fois plus dures à prendre. Au dégel, la moraine se prend à moitié prix.',dur:20,w:3,pre:8},
  echine:{map:'serpent',n:'Le Serpent se réveille',ic:'axe',d:'Un frisson court le long de l’échine du Serpent (bande rouge) : tout ce qui s’y trouve sera rasé.',dur:4,w:3,pre:6},
  runev:{map:'rune',n:'La Rune s’éveille',ic:'algiz',d:'Un carrefour de la rune s’allume pendant 20 s : le clan qui le tient touche 40 % d’or en plus, et ses abords se prennent plus facilement.',dur:20,w:3,pre:4},
- seve:{map:'ygg',n:'La Sève monte',ic:'sun',d:'La sève d’Yggdrasil monte des racines : dans 5 s, le clan qui tient le plus de tronc gagne 8 % de troupes et 60 or.',dur:2,w:3,pre:5},
+ seve:{map:'ygg',n:'La Sève monte',ic:'sun',d:'La sève d’Yggdrasil monte des racines : dans 10 s, chaque clan reçoit troupes et or au prorata du tronc qu’il tient. Chaque case de tronc prise d’ici là rapporte 3 or de plus.',dur:2,w:3,pre:5},
  cor:{map:'bifrost',n:'Le Cor de Heimdall',ic:'horn',d:'Le Gjallarhorn retentit : un pont du Bifröst s’irise. Pendant 15 s, y prendre des terres coûte deux fois moins cher, dans les deux sens.',dur:15,w:3,pre:6},
  avalanche:{map:'vallees',n:'Avalanche',ic:'algiz',d:'Un versant gronde (cercle blanc) : la neige va l’ensevelir. Pendant 15 s, ces terres seront quatre fois plus dures à prendre.',dur:15,w:3,pre:5},
  fantome:{map:'littoral',n:'La Flotte fantôme',ic:'ship',d:'Des voiles grises approchent de la côte la plus riche en ports : des draugr vont débarquer. Un fort tout proche les repousse.',dur:3,w:3,pre:8},
@@ -5489,6 +5489,7 @@ function drawMapRules(c,S){const X=x=>ox+x*S,Y=y=>oy+y*S,W=G.W,q=performance.now
     c.save();c.translate(x,y-s*.9);c.fillStyle=T.king>=0?col:'rgba(242,193,78,.85)';c.strokeStyle='#2a1a08';c.lineWidth=2;c.beginPath();c.moveTo(-s,s*.5);c.lineTo(-s,-s*.2);c.lineTo(-s*.5,s*.15);c.lineTo(0,-s*.55);c.lineTo(s*.5,s*.15);c.lineTo(s,-s*.2);c.lineTo(s,s*.5);c.closePath();c.fill();c.stroke();
     if(T.o>=0&&T.king!==T.o){const f=clamp((G.time-T.t0)/25,0,1);c.strokeStyle='#f2c14e';c.lineWidth=3;c.beginPath();c.arc(0,s*.05,s*1.5,-Math.PI/2,-Math.PI/2+f*6.283);c.stroke()}c.restore()}
   if(G.ash){c.save();c.strokeStyle='rgba(200,196,190,.85)';c.setLineDash([4,4]);c.lineWidth=2;for(const i of G.ash.c){c.beginPath();c.arc(X(i%W+.5),Y((i/W|0)+.5),3*G.K*S,0,7);c.stroke()}c.restore()}}
+function evPickG(){const mk=mapEvOK()&&Object.keys(EVT).find(k=>EVT[k].map===G.cfg.style);if(mk&&mk!==G.lastEv){const lastMap=G.lastEv&&EVT[G.lastEv]&&EVT[G.lastEv].map;if((G.evN|0)===0||(!lastMap&&rng()<.7))return mk}return evPick()}
 function evPick(){const w={},mok=mapEvOK();for(const[k,e]of Object.entries(EVT)){w[k]=e.map?(e.map===G.cfg.style&&mok&&!(G.lastEv&&EVT[G.lastEv]&&EVT[G.lastEv].map)?e.w*1.5:0):e.w;if(k===G.lastEv)w[k]=0;if(k==='frost'&&(G.cfg.winter||G.winter||G.cfg.seasons))w[k]=0}
   let t=rng()*Object.values(w).reduce((a,b)=>a+b,0);for(const[k,v]of Object.entries(w)){t-=v;if(t<0)return k}return'storm'}
 function randLandTile(f){for(let k=0;k<400;k++){const i=ri(G.N);if(G.terrain[i]&&(!f||f(i)))return i}return -1}
@@ -5501,14 +5502,14 @@ function strikeTile(i,r,kill,cause){ // rase un disque : bâtiments détruits, c
   G.ships=G.ships.filter(u=>(u.x-cx-.5)**2+(u.y-cy-.5)**2>r*r);
   for(const m of G.mobs)if((m.x-cx)**2+(m.y-cy)**2<=r*r)m.dead=true;G.mobs=G.mobs.filter(m=>!m.dead);
   return lost}
-function evStart(k){const e=EVT[k],W=G.W,H=G.H,pre=e.pre||3;const v={k,warn:G.time,start:G.time+pre,end:G.time+pre+e.dur,d:{}};G.ev=v;G.lastEv=k;
+function evStart(k){const e=EVT[k],W=G.W,H=G.H,pre=e.map?Math.max(10,e.pre||0):(e.pre||3);G.evN=(G.evN|0)+1;const v={k,warn:G.time,start:G.time+pre,end:G.time+pre+e.dur,d:{}};G.ev=v;G.lastEv=k;
   if(k==='lave'){const cols=(G.shape&&G.shape.cols)||[rng()*6.28];v.d.col=pick(cols);v.d.pts=lavaPath(v.d.col);v.d.done=0;sfx('boom')}
   if(k==='crue')mapMask('bank');
   {const K=Math.max(1,G.K);
   if(k==='glace'){v.d.y0=((G.shape&&G.shape.ice)||.33)*H;v.d.y1=.5*H}
   if(k==='echine'){const sp=(G.shape&&G.shape.spine)||[[.1,.5],[.9,.5]],a=ri(Math.max(1,sp.length-12));v.d.pts=sp.slice(a,a+12).map(p=>[p[0]*W,p[1]*H]);v.d.done=0}
   if(k==='runev'){const R=RUNES[(G.shape&&G.shape.rune)||'Fehu']||RUNES.Fehu,A=W/H,bw=Math.min(.9,.62/A*1.6),x0=.5-bw/2,ns=[];for(const sg of R)for(const p of sg){const x=Math.round((x0+p[0]*bw)*W),y=Math.round((.06+p[1]*.88)*H);if(!ns.some(q=>Math.abs(q[0]-x)+Math.abs(q[1]-y)<6))ns.push([x,y])}const n=pick(ns);v.d.c=clamp(n[1],1,H-2)*W+clamp(n[0],1,W-2);v.d.z=mdisc(v.d.c,Math.round(6*K))}
-  if(k==='seve'){v.d.z=mzone((x,y)=>Math.abs(x-W/2)<.07*H&&y>.36*H&&y<.72*H)}
+  if(k==='seve'){v.d.z=mzone((x,y)=>Math.abs(x-W/2)<.07*H&&y>.36*H&&y<.72*H);const c0={};for(const i of v.d.z){const o=G.owner[i];if(o>=0)c0[o]=(c0[o]||0)+1}v.d.c0=c0}
   if(k==='cor'){const z=mzone((x)=>x>.38*W&&x<.62*W);if(z.length){const t=pick(z),y0=t/W|0;v.d.z=z.filter(i=>Math.abs((i/W|0)-y0)<.08*H)}else v.d.z=[];sfx('horn')}
   if(k==='avalanche'){const t=randLandTile(i=>G.terrain[i]===3);v.d.c=t>=0?t:randLandTile();v.d.z=mdisc(v.d.c,Math.round(5*K))}
   if(k==='fantome'){let b=-1,bp=-1;for(const n of G.nations)if(n.alive&&!n.micro&&(n.ports||0)>bp){bp=n.ports||0;b=n.id}const cs=[];for(let i=0;i<G.N&&cs.length<400;i+=1+ri(3))if(G.coast[i]&&G.owner[i]===b)cs.push(i);v.d.o=b;v.d.t=[];for(let j=0;j<3&&cs.length;j++)v.d.t.push(cs.splice(ri(cs.length),1)[0])}
@@ -5528,9 +5529,9 @@ function evStart(k){const e=EVT[k],W=G.W,H=G.H,pre=e.pre||3;const v={k,warn:G.ti
 function wrathPick(){const bs=G.bld.filter(b=>G.owner[b.t]>=0);if(bs.length&&rng()<.75)return pick(bs).t;for(let k=0;k<80;k++){const i=ri(G.N);if(G.owner[i]>=0)return i}return -1}
 function evTick(dt){
   if(G.phase!=='play')return;
-  if(G.nextEv==null)G.nextEv=G.cfg.truce+18+rng()*14;
+  if(G.nextEv==null)G.nextEv=G.cfg.truce+(mapEvOK()&&Object.values(EVT).some(e=>e.map===G.cfg.style)?20:18+rng()*14);
   const v=G.ev;
-  if(!v){if(G.time>=G.nextEv&&!G.over)evStart(evPick());return}
+  if(!v){if(G.time>=G.nextEv&&!G.over)evStart(evPickG());return}
   const on=G.time>=v.start,W=G.W;
   if(G.time>=v.end){
     if(v.k==='glace'){const C=mapC(),ml=[];for(const i of (v.d.iz||[])){C[i]=1;if((i/W|0)>=v.d.y0)ml.push(i)}mtemp(ml,.5,10);banner('Le glacier recule !','La moraine est à prendre : moitié prix pendant 10 s.','boon')}
@@ -5544,7 +5545,9 @@ function evTick(dt){
   if(v.k==='glace'){v.d.acc=(v.d.acc||0)+dt;if(v.d.acc>=.5){v.d.acc=0;const yl=v.d.y0+(v.d.y1-v.d.y0)*Math.min(1,(G.time-v.start)/3),C=mapC();if(!v.d.iz)v.d.iz=mzone((x,y)=>y<v.d.y1);for(const i of v.d.iz)C[i]=(i/W|0)<yl?2.5:1}}
   if(v.k==='runev'&&!v.d.set){v.d.set=1;mset(v.d.z,.7)}
   if(v.k==='runev'){v.d.acc=(v.d.acc||0)+dt;if(v.d.acc>=1){v.d.acc=0;const h=mdom(v.d.z);if(h!==G.runeH&&h>=0)log(nmOf(h)+(h===0?' tenez':' tient')+' le carrefour de la rune : +40 % d’or.',h===0?'good':'');G.runeH=h}}
-  if(v.k==='seve'&&!v.d.set){v.d.set=1;const h=mdom(v.d.z);if(h>=0){const n=G.nations[h];n.troops*=1.08;n.gold+=60;banner('La sève jaillit !',(h===0?'Vous tenez':n.name+' tient')+' le tronc d’Yggdrasil : +8 % de troupes et 60 or.',h===0?'boon':'weather')}else log('La sève retombe : personne ne tient le tronc.')}
+  if(v.k==='seve'&&!v.d.set){v.d.set=1;const cnt={},L=Math.max(1,v.d.z.length);for(const i of v.d.z){const o=G.owner[i];if(o>=0)cnt[o]=(cnt[o]||0)+1}let mine=null;
+    for(const o in cnt){const n=G.nations[o];if(!n||!n.alive||n.micro)continue;const sh=cnt[o]/L,gain=Math.max(0,cnt[o]-((v.d.c0||{})[o]||0)),g=Math.round(120*sh+3*gain);n.troops*=1+.14*sh;n.gold+=g;if(+o===0)mine={p:Math.round(sh*100),g,t:Math.round(14*sh)}}
+    if(mine)banner('La sève jaillit !','Vous tenez '+mine.p+' % du tronc : +'+mine.t+' % de troupes et '+mine.g+' or.','boon');else{const h=mdom(v.d.z);banner('La sève jaillit !',h>=0?G.nations[h].name+' boit la sève d’Yggdrasil.':'Personne ne tient le tronc.','weather')}}
   if(v.k==='cor'&&!v.d.set){v.d.set=1;mset(v.d.z,.5)}
   if(v.k==='avalanche'&&!v.d.set){v.d.set=1;mset(v.d.z,4);shake(.3);sfx('boom');burst(v.d.c%W+.5,(v.d.c/W|0)+.5,40,['#ffffff','#dfe9f2'],{sp:6,life:1.2})}
   if(v.k==='fantome'&&!v.d.set){v.d.set=1;const K=MOB[1];for(const t of v.d.t){if(G.owner[t]!==v.d.o)continue;const fort=G.bld.some(b=>b.type==='fort'&&G.owner[b.t]===v.d.o&&(b.t%W-t%W)**2+((b.t/W|0)-(t/W|0))**2<64);if(fort){if(v.d.o===0)log('Votre fort repousse les draugr de la flotte fantôme.','good');continue}
@@ -5588,7 +5591,7 @@ function evTick(dt){
 // opacité du brouillard des fjords : monte en 1,5 s dès l'alerte (≈ 0,6), atteint 0,88 à l'arrivée ; retombe en 2 s après la fin
 function fogA(v,on){const t=G.time-v.warn,w=Math.max(.1,v.start-v.warn);return .88*clamp(t/1.5,0,1)*(on?1:.65+.35*clamp(t/w,0,1))}
 function evBeacon(c,S,v,q){const E=EVT[v.k],cc=v.d&&v.d.c;if(!E||!E.map||cc==null||cc<0||VZ.z>2.2)return;const x=ox+(cc%G.W+.5)*S,y=oy+((cc/G.W|0)+.5)*S-Math.max(14,S*4),R=13*UIS,p=RM?0:.5+.5*Math.sin(q*4);
-  c.save();c.beginPath();c.arc(x,y,R+4+p*5,0,7);c.strokeStyle=`rgba(242,193,78,${.55-.4*p})`;c.lineWidth=2;c.stroke();c.beginPath();c.arc(x,y,R,0,7);c.fillStyle='rgba(16,11,6,.9)';c.fill();c.lineWidth=2;c.strokeStyle='#f2c14e';c.stroke();drawIcon(c,E.ic||'star',x,y,R*1.3,'#ffe2a0');c.restore()}
+  c.save();c.beginPath();c.arc(x,y,R+4+p*5,0,7);c.strokeStyle=`rgba(242,193,78,${.55-.4*p})`;c.lineWidth=2;c.stroke();c.beginPath();c.arc(x,y,R,0,7);c.fillStyle='rgba(16,11,6,.9)';c.fill();c.lineWidth=2;c.strokeStyle='#f2c14e';c.stroke();drawIcon(c,E.ic||'star',x,y,R*1.3,'#ffe2a0');if(G.time<v.start){const n=Math.max(1,Math.ceil(v.start-G.time));c.font=`700 ${Math.round(15*UIS)}px 'Averia Serif Libre',Georgia,serif`;c.textAlign='center';c.textBaseline='middle';c.lineWidth=4;c.strokeStyle='rgba(8,6,4,.9)';c.strokeText(n+' s',x,y+R+12*UIS);c.fillStyle='#ffd27a';c.fillText(n+' s',x,y+R+12*UIS)}c.restore()}
 function drawEvents(c,S){drawMapRules(c,S);
   if(G.fogFade!=null&&(!G.ev||G.ev.k!=='brumef')){const a=.88*(1-(G.time-G.fogFade)/2);if(a<=0||G.time<G.fogFade)G.fogFade=null;else if(pxOn())pxFog(c,S,a,performance.now()/1000);else{c.save();c.globalAlpha=.4*a/.88;c.imageSmoothingEnabled=false;c.drawImage(overlayC(mapMask('sea'),[220,228,232],'fogC'),ox,oy,G.W*S,G.H*S);c.restore()}}
   const v=G.ev;if(!v)return;const X=x=>ox+x*S,Y=y=>oy+y*S,q=performance.now()/1000,on=G.time>=v.start,W=G.W;
