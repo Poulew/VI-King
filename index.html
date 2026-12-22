@@ -2886,7 +2886,7 @@ function beginBattle(){
   P.troops=900*(G.node&&G.node.pact==='or'?.8:1)*G.mods.startT*(G.cfg.boss&&run&&run.scout?1.3:1)*(run&&run.boon==='troops'?1.4:1)*(run&&run.vas&&!G.cfg.mp?1+.05*run.vas:1)*(run&&run.rally&&!G.cfg.mp?1.15:1)*(hallBat()?1+.06*hl('troupes'):1)*(lawOn('sang')?1.1:1)*(run&&run.valh&&run.einh&&!G.cfg.mp?1+.08*run.einh:1);if(G.cfg.obj==='pillage'){P.troops*=1.8;setTimeout(()=>log('Raid : votre armée est déjà levée. Pillez tout ce que vous pouvez en 75 secondes.'),300)}P.mercOff=OPT.merc===false;P.gold=100+(hallBat()?50*hl('coffre'):0)+(G.mods.bank&&run&&run.bank||0)+(run&&run.boon==='gold'?300:0);if(run&&run.bank)delete run.bank;
   if(run&&!G.cfg.mp&&(run.vas||run.rally)){const v=run.vas|0,ra=run.rally;if(ra)P.gold+=100;delete run.vas;delete run.rally;save();setTimeout(()=>{if(v)log('Vos '+v+' vassa'+(v>1?'ux':'l')+' envoie'+(v>1?'nt':'')+' leurs guerriers : +'+5*v+' % de troupes.','good');if(ra)log('Les survivants se regroupent autour de vous : +15 % de troupes et +100 or.','good')},450)}
   if(run&&run.boon){const bn=run.boon;delete run.boon;save();if(bn==='ally'){const c=G.nations.filter(n=>!n.player&&!n.human&&n.alive&&!n.micro&&!n.boss&&!n.lord).sort((a,b)=>b.tiles-a.tiles)[0];if(c){G.allies.push({a:0,b:c.id,until:1e12,perm:1});setTimeout(()=>log(c.name+' tient son serment : allié pour toute la bataille.','good'),400)}}else setTimeout(()=>log(bn==='gold'?'Le tribut promis arrive : +300 or.':'Les guerriers promis rejoignent vos rangs : +40 % de troupes.','good'),400)}P.wood=RSTART.w*(G.mods.startRes||1);P.stone=RSTART.s*(G.mods.startRes||1);if(G.cfg.mp)mpBegin();
-  G.phase='play';$('#spawnbar').classList.add('hidden');if((COARSE||innerWidth<700)&&P.tiles&&VZ.z<1.5){VZ.z=1.8;VZ.cx=P.lx+.5;VZ.cy=P.ly+.5;applyView()}
+  G.phase='play';try{pveSetup()}catch(e){G.game=[];G.camps=[]}$('#spawnbar').classList.add('hidden');if((COARSE||innerWidth<700)&&P.tiles&&VZ.z<1.5){VZ.z=1.8;VZ.cx=P.lx+.5;VZ.cy=P.ly+.5;applyView()}
   cxBattle();G.pcd=G.pcd||{};G.power=null;G.titanT=G.cfg.obj==='titan'?20:(!G.cfg.boss&&!(run&&run.story)&&(novBase(G.cfg.boss)>=2||G.node&&G.node.jot)&&rng()<(G.cfg.elite||G.node&&G.node.jot?1:.6))?(G.node&&G.node.jot?70:100)+rng()*60:1e9;powerBuild();
   const bb=$('#bossbanner');bb.style.opacity=0;setTimeout(()=>{if(performance.now()>=(banner.until||0))bb.classList.add('hidden')},1000);
   stats();
@@ -3511,8 +3511,8 @@ function monsterTick(dt){
       m.k+=m.sp*dt;const i=Math.min(m.path.length-1,Math.floor(m.k));const t=m.path[i];
       m.x=t%W+.5;m.y=(t/W|0)+.5;
       if(m.k>=m.path.length-1){const o=G.owner[t];if(o>=0&&G.nations[o].alive){m.phase='raid';m.tgt=o;
-          if(o===0)sfx('growl');if(o===0)log(K.n+' attaque vos terres ! Cliquez dessus pour la combattre.','bad')}
-        else{const p=mobPath(Math.floor(m.x),Math.floor(m.y),G.mobAvoid>=0?G.mobAvoid:G.mods.setHunt?0:-9);if(p){m.path=p;m.k=0}else m.str=0}}
+          if(o===0)sfx('growl');if(o===0)log((m.pil?'Les pillards razzient':K.n+' attaque')+' vos terres ! Cliquez dessus pour '+(m.pil?'les':'la')+' combattre.','bad')}
+        else{const p=m.pil?mobPath(Math.floor(m.x),Math.floor(m.y),-9,0):mobPath(Math.floor(m.x),Math.floor(m.y),G.mobAvoid>=0?G.mobAvoid:G.mods.setHunt?0:-9);if(p){m.path=p;m.k=0}else m.str=0}}
     }else{
       const D=G.nations[m.tgt];
       if(!D||!D.alive){const p=mobPath(Math.floor(m.x),Math.floor(m.y),G.mobAvoid>=0?G.mobAvoid:G.mods.setHunt?0:-9);if(p){m.path=p;m.k=0;m.phase='walk'}else m.str=0;continue}
@@ -3533,7 +3533,7 @@ function monsterTick(dt){
       }
       if(m.life>90)m.str*=.995;
     }
-    if(m.str<=0){m.dead=true;if(m.tgt===0)log(K.n+' est repoussée par vos défenses.')}
+    if(m.str<=0){m.dead=true;if(m.tgt===0)log((m.pil?'Les pillards sont repoussés':K.n+' est repoussée')+' par vos défenses.')}
   }
   G.mobs=G.mobs.filter(m=>!m.dead);
   // les IA chassent parfois
@@ -3542,6 +3542,73 @@ function monsterTick(dt){
     for(const m of G.mobs)if(m.phase==='raid'&&m.tgt===n.id&&n.troops*.3>m.str*1.2&&rng()<.4){n.troops-=m.str;m.dead=true}}
   G.mobs=G.mobs.filter(m=>!m.dead);
 }
+/* ---------- début de partie vivant : gibier et camps de pillards ---------- */
+const GAME_K=[{k:'renne',n:'Troupeau de rennes',c:'#8a6a4a',a:'#e8dcc4'},{k:'sang',n:'Harde de sangliers',c:'#4a3a2e',a:'#d8c8a8'},{k:'elan',n:'Élan des marais',c:'#6a4e32',a:'#cbb48a'}];
+function pveOn(){const c=G.cfg;return monstersOn()&&!c.mp&&c.obj!=='pillage'&&c.obj!=='survie'}
+function pveFree(i){return G.terrain[i]&&G.owner[i]===-1&&!G.blocked[i]}
+function pveSpot(dmin,dmax,isl){const W=G.W;for(let k=0;k<600;k++){const a=rng()*6.283,d=dmin+rng()*(dmax-dmin),x=Math.round(G.pcx+Math.cos(a)*d),y=Math.round(G.pcy+Math.sin(a)*d);
+  if(x<2||y<2||x>=W-2||y>=G.H-2)continue;const i=y*W+x;if(!pveFree(i)||G.island[i]!==isl)continue;if(!farFromOwners(i,Math.round(3*G.K),0))continue;return i}return -1}
+function pveSetup(){G.game=[];G.camps=[];G.gameN=0;if(!pveOn())return;const P=G.nations[0],W=G.W;if(!P.tiles)return;
+  let sx=0,sy=0,n=0;for(let i=0;i<G.N;i++)if(G.owner[i]===0){sx+=i%W;sy+=i/W|0;n++}G.pcx=sx/n;G.pcy=sy/n;
+  let best=-1,bd=1e9;for(let i=0;i<G.N;i++)if(G.owner[i]===0){const d=(i%W-G.pcx)**2+((i/W|0)-G.pcy)**2;if(d<bd){bd=d;best=i}}G.pisl=G.island[best];if(G.pisl==null||G.pisl<0)return;
+  for(let k=0;k<3;k++)gameSpawn();
+  const act=run&&run.act||1;for(let k=0;k<2;k++){const i=pveSpot(9*G.K,19*G.K,G.pisl);if(i<0)continue;const x=i%W,y=i/W|0;
+    if(G.camps.some(c=>(c.x-x)**2+(c.y-y)**2<64*G.K2))continue;const hp=Math.round((210+110*(act-1))*G.K2*(.85+rng()*.3));G.camps.push({x,y,hp,max:hp,alive:true,next:16+k*9+rng()*6})}
+  setTimeout(()=>{if(G.game&&G.game.length)log('Du gibier rôde près de vos terres : cliquez dessus pour chasser (quelques guerriers contre des vivres et de l’or).','good');
+    if(G.camps&&G.camps.length)log(G.camps.length>1?'Deux camps de pillards se cachent non loin : ils vont razzier vos terres. Rasez-les pour leur butin.':'Un camp de pillards se cache non loin : il va razzier vos terres. Rasez-le pour son butin.','warn')},1200)}
+function gameSpawn(){const i=pveSpot(5*G.K,15*G.K,G.pisl);if(i<0)return;const T=GAME_K[ri(GAME_K.length)],act=run&&run.act||1;
+  const c=Math.round((28+12*(act-1))*G.K2),v=Math.round((c*2.6+40)*(.9+rng()*.2));G.game.push({uid:++uidc,x:i%G.W+.5,y:(i/G.W|0)+.5,a:rng()*6.28,T,c,v,n:T.k==='sang'?2:3,t:0,dead:false})}
+function gameAt(t){if(!G.game)return null;const W=G.W,x=t%W+.5,y=(t/W|0)+.5;let b=null,bd=3.2*Math.max(1,G.K);for(const g of G.game){const d=(g.x-x)**2+(g.y-y)**2;if(d<bd){bd=d;b=g}}return b}
+function campAt(t){if(!G.camps)return null;const W=G.W,x=t%W,y=t/W|0;for(const c of G.camps)if(c.alive&&Math.abs(c.x-x)<=1&&Math.abs(c.y-y)<=1)return c;return null}
+function huntGame(g){const P=G.nations[0];if(!nearOwned(0,g.x,g.y,4*G.K)){log('Trop loin : étendez vos terres vers le gibier pour le chasser.','bad');return}
+  if(P.troops<g.c+5){log('Pas assez de guerriers pour cette chasse ('+fmt(g.c)+').','bad');return}
+  P.troops+=g.v-g.c;const gold=Math.round(g.v*.35);P.gold+=gold;g.dead=true;G.game=G.game.filter(x=>!x.dead);G.gameN=(G.gameN||0)+1;let fe=false;
+  if(G.gameN>=4){P.huntB=G.time+25;G.gameN=0;fe=true}
+  sfx('coin');lootAt(Math.floor(g.x),Math.floor(g.y),'#ffd27a',0,'+'+fmt(g.v-g.c));ring(g.x,g.y,2.2,'255,210,122',.6,3);
+  log(g.T.n+' chassé : +'+fmt(g.v-g.c)+' guerriers, +'+gold+' or.'+(fe?' Grand festin : +20 % de croissance pendant 25 s !':''),'good')}
+function assaultCamp(c){const P=G.nations[0];if(!nearOwned(0,c.x,c.y,3*G.K)){log('Étendez-vous jusqu’au camp de pillards pour l’assaillir.','bad');return}
+  const send=P.troops*G.ratio;if(send<5)return;
+  if(send>=c.hp){P.troops-=c.hp;campFall(c,P)}else{P.troops-=send;c.hp-=send*.85;sfx('attack');log('Assaut sur le camp de pillards : reste '+fmt(c.hp)+'.')}}
+function campFall(c,by){c.alive=false;const W=G.W;
+  for(const m of G.mobs)if(m.camp===c)m.dead=true;G.mobs=G.mobs.filter(m=>!m.dead);
+  if(by.player){const g=Math.round(140+c.max*.35),tr=Math.round(c.max*.5);by.gold+=g;by.troops+=tr;by.huntB=G.time+30;
+    const r=Math.round(2*G.K);let k=0;for(let y=c.y-r;y<=c.y+r;y++)for(let x=c.x-r;x<=c.x+r;x++){if(x<0||y<0||x>=W||y>=G.H||(x-c.x)**2+(y-c.y)**2>r*r)continue;const j=y*W+x;if(pveFree(j)){G.owner[j]=0;by.tiles++;k++}}
+    sfx('coin');ring(c.x+.5,c.y+.5,4,'255,180,90',.9,4);lootAt(c.x,c.y,'#ffb05a',1,'Camp rasé');
+    lootToast('axe','Camp de pillards rasé',['+'+fmt(g)+' or','+'+fmt(tr)+' guerriers','+'+k+' terres prises','+20 % de croissance pendant 30 s'],'lair');
+    log('Camp de pillards rasé ! +'+g+' or, +'+tr+' guerriers et '+k+' terres.','good')}
+  else log(by.name+' rase un camp de pillards.')}
+function pveTick(dt){if(!G.game||G.phase!=='play')return;const W=G.W;
+  for(const g of G.game){g.t+=dt;g.a+=(rng()-.5)*dt*1.4;const v=.55*G.K*dt,nx=g.x+Math.cos(g.a)*v,ny=g.y+Math.sin(g.a)*v,j=Math.floor(ny)*W+Math.floor(nx);
+    if(nx<1||ny<1||nx>W-1||ny>G.H-1||!pveFree(j))g.a+=Math.PI*(.5+rng());else{g.x=nx;g.y=ny}
+    const o=G.owner[Math.floor(g.y)*W+Math.floor(g.x)];if(o>0&&G.nations[o]&&!G.nations[o].player&&rng()<dt*.3)g.dead=true}
+  G.game=G.game.filter(g=>!g.dead);
+  if(G.time<160&&G.game.length<3){G.gameT=(G.gameT||0)-dt;if(G.gameT<=0){G.gameT=9;gameSpawn()}}
+  for(const c of G.camps){if(!c.alive)continue;c.hp=Math.min(c.max,c.hp+c.max*.01*dt);c.next-=dt;
+    if(c.next<=0){c.next=26+rng()*10;if(!G.mobs.some(m=>m.camp===c)){const p=mobPath(c.x,c.y,-9,0);if(p&&p.length<60*G.K){const act=run&&run.act||1,str=Math.round((70+45*(act-1))*G.K2*(.85+rng()*.3));
+      G.mobs.push({uid:++uidc,x:c.x+.5,y:c.y+.5,str,max:str,path:p,k:0,phase:'walk',lair:null,camp:c,pil:1,sp:2.4*G.K,vx:0,vy:0,tgt:-1,life:0});log('Des pillards quittent leur camp et marchent sur vos terres !','bad')}}}}
+  if(Math.floor(G.time*10)%30===0)for(const n of G.nations){if(n.player||!n.alive||n.micro||n.human)continue;
+    for(const c of G.camps)if(c.alive&&n.troops*.4>c.hp*1.5&&nearOwned(n.id,c.x,c.y,3*G.K)&&rng()<.2){n.troops-=c.hp*1.1;campFall(c,n)}}}
+function drawPil(ctx,m,x,y,s,S){const z=Math.min(s,18),P2=fxP(S),bob=RM?0:Math.sin(performance.now()/110+m.x)*z*.08;
+  ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(x,y+z*.9,z,z*.3,0,0,7);ctx.fill();ctx.strokeStyle='rgba(255,140,60,.8)';ctx.lineWidth=1.5;ctx.beginPath();ctx.ellipse(x,y+z*.9,z*1.15,z*.38,0,0,7);ctx.stroke();
+  for(const k of[-1,0,1]){const px=x+k*z*.7,py=y+bob*(k?-1:1)-(k?0:z*.2);ctx.fillStyle='#3a2a1e';ctx.fillRect(Math.round(px-P2),Math.round(py-P2),P2*2,P2*3);ctx.fillStyle='#e0b080';ctx.fillRect(Math.round(px-P2*.7),Math.round(py-P2*2.4),P2*1.4,P2*1.4);ctx.fillStyle='#8a8a90';ctx.fillRect(Math.round(px-P2),Math.round(py-P2*2.8),P2*2,P2*.7);ctx.fillStyle='#c8c8cc';ctx.fillRect(Math.round(px+P2),Math.round(py-P2*2),P2*.5,P2*2.5)}
+  ctx.font='700 '+Math.round(11*UIS)+'px "Averia Serif Libre",Georgia,serif';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.8)';ctx.strokeText(fmt(m.str),x,y-z-6);ctx.fillStyle='#ffd0a0';ctx.fillText(fmt(m.str),x,y-z-6)}
+function drawPve(ctx,S,tx,ty){if(!G.game)return;const P=Math.max(2,Math.round(S*.42)),T=RM?0:performance.now()/1000;
+  for(const c of G.camps){if(!c.alive)continue;const x=tx(c.x),y=ty(c.y),R=Math.max(11,S*1.9);ctx.save();
+    ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(x,y+R*.55,R*1.25,R*.42,0,0,7);ctx.fill();
+    ctx.fillStyle='#5a3e24';for(let k=0;k<12;k++){const a=k/12*6.283,px=x+Math.cos(a)*R,py=y+Math.sin(a)*R*.5;ctx.fillRect(Math.round(px-P/2),Math.round(py-P*3),P,P*3)}
+    ctx.fillStyle='#8e2f1d';ctx.beginPath();ctx.moveTo(x-R*.55,y+R*.15);ctx.lineTo(x,y-R*.75);ctx.lineTo(x+R*.55,y+R*.15);ctx.closePath();ctx.fill();ctx.fillStyle='#2a140c';ctx.beginPath();ctx.moveTo(x-R*.12,y+R*.15);ctx.lineTo(x,y-R*.25);ctx.lineTo(x+R*.12,y+R*.15);ctx.fill();
+    const fl=.6+.4*Math.sin(T*9+c.x);ctx.fillStyle=`rgba(255,${150+60*fl|0},60,.95)`;ctx.fillRect(Math.round(x+R*.6),Math.round(y-P*2*fl),P,P*2*fl);
+    if(!RM){ctx.fillStyle='rgba(120,110,100,.35)';const sy=(T*10)%(R*1.6);ctx.beginPath();ctx.arc(x+R*.6+Math.sin(T+sy*.1)*P,y-P*2-sy,P*(1+sy/R),0,7);ctx.fill()}
+    const ht=fmt(c.hp);ctx.font='700 '+Math.round(11*UIS)+'px "Averia Serif Libre",Georgia,serif';ctx.textAlign='center';const hw=ctx.measureText(ht).width+10,hy=y+R*.9+9*UIS;ctx.beginPath();ctx.roundRect(x-hw/2,hy-7*UIS,hw,14*UIS,7*UIS);ctx.fillStyle='rgba(27,20,17,.9)';ctx.fill();ctx.lineWidth=1;ctx.strokeStyle='#e0873a';ctx.stroke();ctx.fillStyle='#ffd0a0';ctx.fillText(ht,x,hy+.5);ctx.restore()}
+  for(const g of G.game){const x=tx(g.x-.5),y=ty(g.y-.5),fl=Math.cos(g.a)<0?-1:1;ctx.save();
+    for(let k=0;k<g.n;k++){const bx=x+(k-(g.n-1)/2)*P*5,by=y+(k%2)*P*2,step=RM?0:(Math.floor(T*6+k)&1)*P*.5,hx=fl>0?bx+P*2:bx-P*3;
+      ctx.fillStyle='rgba(0,0,0,.3)';ctx.fillRect(Math.round(bx-P*2),Math.round(by+P*1.5),P*4,Math.max(1,P*.7));
+      ctx.fillStyle=g.T.c;ctx.fillRect(Math.round(bx-P*2),Math.round(by-P),P*4,P*2);ctx.fillRect(Math.round(hx),Math.round(by-P*2),P,P*2);
+      ctx.fillRect(Math.round(bx-P*1.5),Math.round(by+P),Math.ceil(P*.8),Math.ceil(P*.8+step));ctx.fillRect(Math.round(bx+P*.8),Math.round(by+P),Math.ceil(P*.8),Math.ceil(P*1.3-step));
+      ctx.fillStyle=g.T.a;if(g.T.k==='sang')ctx.fillRect(Math.round(hx+fl*P),Math.round(by-P*.5),Math.ceil(P*.7),Math.ceil(P*.5));
+      else{ctx.fillRect(Math.round(hx),Math.round(by-P*3.2),Math.ceil(P*.5),Math.ceil(P*1.3));ctx.fillRect(Math.round(hx-P*.6),Math.round(by-P*3.6),Math.ceil(P*.5),Math.ceil(P*.9));ctx.fillRect(Math.round(hx+P*.6),Math.round(by-P*3.6),Math.ceil(P*.5),Math.ceil(P*.9))}}
+    if(nearOwned(0,g.x,g.y,4*G.K)){const pu=RM?.7:.5+.4*Math.sin(T*4+g.x);ctx.strokeStyle=`rgba(255,214,110,${pu})`;ctx.lineWidth=1.5;ctx.setLineDash([3,3]);ctx.beginPath();ctx.ellipse(x,y+P,P*(g.n*3+2),P*3.2,0,0,7);ctx.stroke();ctx.setLineDash([])}
+    ctx.restore()}}
 /* ---------- butin : trophées de tanière, tributs de hameau ---------- */
 const TROPHY=[
  {n:'Croc du fauve',d:'Attaques 15 % moins chères',ic:'wolf',f:m=>m.enemy*=.85},
@@ -3594,7 +3661,7 @@ function fightMob(m){
   if(!nearOwned(0,m.x,m.y,5)){log('Trop loin de vos terres pour combattre ce monstre.','bad');return}
   const send=P.troops*G.ratio;if(send<5)return;
   if(send>=m.str){P.troops-=m.str;m.dead=true;G.mobKills++;const g=Math.round((30+m.max*.12)*G.mods.hunt);P.gold+=g;G.mobs=G.mobs.filter(x=>!x.dead);
-    sfx('coin');log(K.n+' abattue ! +'+g+' or.','good')}
+    sfx('coin');log((m.pil?'Pillards taillés en pièces':K.n+' abattue')+' ! +'+g+' or.','good')}
   else{sfx('attack');P.troops-=send;m.str-=send*.85;log('Vos guerriers blessent '+K.n.toLowerCase()+' (reste '+fmt(m.str)+').')}
 }
 function assaultLair(l){
@@ -4236,7 +4303,7 @@ function tick(){
     const p=Math.min(1,n.troops/n.max);
     let r=n.max*.032*n.m.growth*(n.player&&G.mods.thing?1+Math.min(.3,.1*G.allies.filter(x=>x.a===n.id||x.b===n.id).length):1)*(1+bv(n,'city','cityGrow')*(n.cities||0))*(n.player&&G.mods.setGrow&&p>.5?.97:.12+3.4*p*(1-p))*(n.player&&G.mods.allIn&&p<.2?3:1)*(n.player&&G.mods.rush?(G.time<G.cfg.truce?1.6:.85):1);
     const MN=MO(n);if(G.winter)r*=MN.winterImmune?1+MN.winterGrow:(G.cfg.seasons?.65:.4);
-    if(G.season)r*=SEAS[G.season].g;if(G.cfg.fest)r*=1.25;if(G.cfg.nuit)r*=.85;if(n.ravB>G.time)r*=1.15;
+    if(G.season)r*=SEAS[G.season].g;if(G.cfg.fest)r*=1.25;if(G.cfg.nuit)r*=.85;if(n.ravB>G.time)r*=1.15;if(n.huntB>G.time)r*=1.2;
     if(n.cursed&&G.phase==='play')n.troops=Math.max(0,n.troops-n.cursed*.3/G.K2*dt);
     if(MN.earlyGrow)r*=1+MN.earlyGrow*Math.max(0,1-n.tiles/(G.landN*.1));
     if(G.throne&&G.throne.king===n.id)r*=1.2;
@@ -4266,7 +4333,7 @@ function tick(){
   G.statT-=dt;if(G.statT<=0){stats();G.statT=.5}
   siteTick();
   evTick(dt);
-  monsterTick(dt);beastTick(dt);
+  monsterTick(dt);beastTick(dt);pveTick(dt);
   portalTick(dt);foeTick(dt);titanTick(dt);
   tradeTick(dt);navTick(dt);
   bossTick(dt);
@@ -5983,7 +6050,9 @@ function render(){
     const rr=s*1.15;if(pxOn()){ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(x,y+rr*.75,rr*1.1,rr*.35,0,0,7);ctx.fill();pxDraw(ctx,'mons',['den','barrow','cave'][G.mobKind||0]||'den',x,y+rr*.85,rr*3.2/22)}else{ctx.beginPath();ctx.arc(x,y,rr+2,0,7);ctx.fillStyle='#0b0806';ctx.fill();ctx.beginPath();ctx.arc(x,y,rr,0,7);const lg=ctx.createLinearGradient(0,y-rr,0,y+rr);lg.addColorStop(0,'#4a3a33');lg.addColorStop(1,'#241a16');ctx.fillStyle=lg;ctx.fill();
     ctx.lineWidth=2;ctx.strokeStyle='#b8432b';ctx.stroke();drawIcon(ctx,'skull',x,y,rr*1.25,'#efe5cf')}
     const ht=fmt(l.hp);ctx.font='700 '+Math.round(11*UIS)+'px "Averia Serif Libre",Georgia,serif';ctx.textAlign='center';const hw=ctx.measureText(ht).width+10,hy=y+rr+9*UIS;ctx.beginPath();ctx.roundRect(x-hw/2,hy-7*UIS,hw,14*UIS,7*UIS);ctx.fillStyle='rgba(27,20,17,.9)';ctx.fill();ctx.lineWidth=1;ctx.strokeStyle='#b8432b';ctx.stroke();ctx.fillStyle='#ffb39a';ctx.fillText(ht,x,hy+.5)}
+  drawPve(ctx,S,tx,ty);
   for(const m of G.mobs){const x=ox+m.x*S,y=oy+m.y*S,s=Math.max(5,S*1.1)*(1+Math.min(1,m.max/2500));
+    if(m.pil){drawPil(ctx,m,x,y,s,S);continue}
     {const ic=['wolf','skull','helm'][G.mobKind||0]||'wolf',z=Math.min(s,22),bob=RM?0:Math.sin(performance.now()/120+m.x)*z*.06;
      ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(x,y+z*.9,z*.95,z*.3,0,0,7);ctx.fill();
      if(pxOn()){const mk=['wolf','draugr','giant'][G.mobKind||0]||'wolf',fl=(m._lx!=null&&Math.abs(m.x-m._lx)>.01?(m._fl=m.x<m._lx?-1:1):m._fl)||1;m._lx=m.x;ctx.strokeStyle='rgba(255,74,58,.75)';ctx.lineWidth=1.5;ctx.beginPath();ctx.ellipse(x,y+z*.9,z*1.1,z*.38,0,0,7);ctx.stroke();
@@ -6626,7 +6695,7 @@ cv.addEventListener('pointermove',e=>{if(!PTR.has(e.pointerId))return;PTR.set(e.
 const ptrEnd=e=>{PTR.delete(e.pointerId);if(PTR.size<2)pinch=null;cv.classList.remove('panning');
   const d=drag;drag=null;if(press){clearTimeout(press.timer);press=null}
   if(e.type==='pointerup'&&d&&!d.moved&&!d.mid&&G&&!G.over&&d.t>=0&&PTR.size===0){const t=d.t;
-    if(d.pt==='touch'&&OPT.tconf!==false&&G.phase==='play'&&!G.build&&!G.power&&!G.selShip&&G.terrain[t]&&G.owner[t]!==0&&!mobAt(t)&&!lairAt(t)&&!titanAt(t)&&!foeAt(t)&&!(G.owner[t]>0&&allied(0,G.owner[t]))){
+    if(d.pt==='touch'&&OPT.tconf!==false&&G.phase==='play'&&!G.build&&!G.power&&!G.selShip&&G.terrain[t]&&G.owner[t]!==0&&!mobAt(t)&&!lairAt(t)&&!gameAt(t)&&!campAt(t)&&!titanAt(t)&&!foeAt(t)&&!(G.owner[t]>0&&allied(0,G.owner[t]))){
       if(!(G.tc&&G.tc.t===t&&performance.now()-G.tc.at<2500)){G.tc={t,at:performance.now()};G.hover=t;ring(t%G.W+.5,(t/G.W|0)+.5,1.4,'255,214,120',.5,2);sfx('tick');return}G.tc=null}
     act(d.e0,t)}};
 cv.addEventListener('pointerup',ptrEnd);
@@ -6647,6 +6716,8 @@ function act(e,t){if(G.mpClient){mpClientAct(e,t);return}
   const tl=trollAt(t);if(tl){assaultTroll(tl);return}
   const ti=titanAt(t);if(ti){fightTitan(ti);return}
   const fo=foeAt(t);if(fo){fightFoe(fo);return}
+  const gm=gameAt(t);if(gm){huntGame(gm);return}
+  const cp=campAt(t);if(cp){assaultCamp(cp);return}
   const mb=mobAt(t);if(mb){fightMob(mb);return}
   const lr=lairAt(t);if(lr){assaultLair(lr);return}
   if(!G.terrain[t]||G.owner[t]===0)return;
@@ -6680,7 +6751,8 @@ $('#b-start').onclick=()=>{if(G&&G.mpClient)return;beginBattle()};
 $('#z-in').onclick=()=>{if(VZ.b)zoomAt(1.5,VZ.b.mx,VZ.b.my)};$('#z-out').onclick=()=>{if(VZ.b)zoomAt(1/1.5,VZ.b.mx,VZ.b.my)};$('#z-fit').onclick=()=>zoomReset();
 function sr(t){const el=$('#sr');if(!el)return;el.textContent='';setTimeout(()=>{el.textContent=t},40)}
 function tileDesc(t){if(t<0)return'';const o=G.owner[t],tn=['Mer','Plaine','Forêt','Montagne'][G.terrain[t]];const mb=G.phase==='play'?mobAt(t):null,lr=lairAt(t);
-  if(mb)return MOB[G.mobKind].n+', force '+fmt(mb.str)+'. Entrée pour combattre.';
+  {const g=G.phase==='play'&&gameAt(t);if(g)return g.T.n+' : chasse pour '+fmt(g.c)+' guerriers, rapporte '+fmt(g.v)+'. Entrée pour chasser.';const c=campAt(t);if(c)return'Camp de pillards, résistance '+fmt(c.hp)+'. Rasé : or, guerriers et terres. Entrée pour l’assaillir.'}
+  if(mb)return(mb.pil?'Bande de pillards':MOB[G.mobKind].n)+', force '+fmt(mb.str)+'. Entrée pour combattre.';
   if(lr)return MOB[G.mobKind].lair+', résistance '+fmt(lr.hp)+'. Entrée pour l’assaillir.';
   if(!G.terrain[t])return tn;
   if(o<0)return tn+', terre libre.'+(G.phase==='spawn'?(spawnWhy(t)?' '+spawnWhy(t):' Entrée pour naître ici.'):' Entrée pour vous étendre.');
