@@ -3756,7 +3756,7 @@ function bossTick(dt){
     if(fire){S.cd=S.phase===1?26:16;
       if(G.foes.filter(f=>f.k==='tent').length<(S.phase===1?2:4)&&foeSpawn(B,'tent')){log('Un anneau de Jörmungandr surgit près de vos côtes ! Frappez-le d’un clic ou avec vos drakkars.','bad');if(!S.th){S.th=1;banner('Les anneaux du Serpent','Ils broient vos côtes tant qu’ils restent en vie.')}}
       if(S.phase>=2&&P.alive){B.gold+=metCost(B,'meteor');B.metCd=0;launchMeteor(B,P.ly*G.W+P.lx,'meteor')}}
-    S.ns=(S.ns==null?30:S.ns)-dt;if(S.ns<=0){S.ns=45;if(G.serps&&G.serps.filter(s=>s.alive).length<3){const c=playerCoast(),i=c>=0?seaNear(c,4,9):-1;if(i>=0){G.serps.push({x:i%G.W+.5,y:(i/G.W|0)+.5,a:rng()*7,hp:3,cd:0,hc:0,alive:true});log('Un rejeton de Jörmungandr rôde près de vos côtes : il dévore les flottes.','bad')}}}
+    S.ns=(S.ns==null?30:S.ns)-dt;if(S.ns<=0){S.ns=45;if(G.serps&&G.serps.filter(s=>s.alive).length<3){const c=playerCoast(),i=c>=0?seaRing(c,4,9):-1;if(i>=0){G.serps.push({x:i%G.W+.5,y:(i/G.W|0)+.5,a:rng()*7,hp:3,cd:0,hc:0,alive:true});log('Un rejeton de Jörmungandr rôde près de vos côtes : il dévore les flottes.','bad')}}}
     break;
   case'hel':
     if(weak){S.phase=2;banner("L'armée des morts se lève !",'Les draugr sortent par vagues.')}
@@ -3773,14 +3773,14 @@ function bossSetup(B,bid){G.foes=[];B.def0=B.m.defense;FOE.tent=bid==='jorm'?'An
       if(t>=0&&t<G.N&&G.owner[t]===B.id&&G.terrain[t]&&!G.bAt.has(t))best=t}
       if(best>=0)G.foes.push({k:'banner',t:best,x:best%W+.5,y:(best/W|0)+.5,o:B.id,next:30+k*6,hp:1,max:1,uid:++uidc})}
     B.m.defense=B.def0*(1+.22*G.foes.length)}}
-function seaNear(c,r0,r1){const W=G.W,cx=c%W,cy=c/W|0;for(let k=0;k<60;k++){const a=rng()*6.283,r=r0+rng()*(r1-r0),x=Math.round(cx+Math.cos(a)*r),y=Math.round(cy+Math.sin(a)*r);
+function seaRing(c,r0,r1){const W=G.W,cx=c%W,cy=c/W|0;for(let k=0;k<60;k++){const a=rng()*6.283,r=r0+rng()*(r1-r0),x=Math.round(cx+Math.cos(a)*r),y=Math.round(cy+Math.sin(a)*r);
   if(x<1||y<1||x>=W-1||y>=G.H-1)continue;const i=y*W+x;if(G.terrain[i])continue;if((G.foes||[]).some(f=>(f.x-x)**2+(f.y-y)**2<64))continue;return i}return -1}
 function playerCoast(){const P=G.nations[0],bs=G.bld.filter(b=>G.owner[b.t]===0&&G.coast[b.t]);if(bs.length&&rng()<.6)return pick(bs).t;
   for(let k=0;k<300;k++){const i=ri(G.N);if(G.owner[i]===0&&G.coast[i])return i}return -1}
 function foeSpawn(B,k){const W=G.W,act=run?run.act:1;
   if(k==='rider'){const bs=G.bld.filter(b=>G.owner[b.t]===0);let tt=bs.length?pick(bs).t:G.nations[0].ly*W+G.nations[0].lx;
     const hp=(450+300*act)*(G.bossState.phase>=2?1.25:1);let s0=B.ly*W+B.lx;for(let q=0;q<200;q++){const i=ri(G.N);if(G.owner[i]===B.id&&(i%W-B.lx)**2+((i/W|0)-B.ly)**2>40){s0=i;break}}G.foes.push({k,x:s0%W+.5,y:(s0/W|0)+.5,tt,o:B.id,hp,max:hp,sp:5+rng(),uid:++uidc,ph:rng()*6});return true}
-  const c=playerCoast();if(c<0)return false;const i=k==='tent'?seaNear(c,1,3):seaNear(c,5,11);if(i<0)return false;
+  const c=playerCoast();if(c<0)return false;const i=k==='tent'?seaRing(c,1,3):seaRing(c,5,11);if(i<0)return false;
   const hp=k==='tent'?1400+900*act:2200+1400*act;G.foes.push({k,t:i,x:i%W+.5,y:(i/W|0)+.5,o:B.id,hp,max:hp,next:G.time+(k==='tent'?5:12),uid:++uidc,born:G.time});
   shake(.3);ring(i%W+.5,(i/W|0)+.5,8,k==='tent'?'170,110,230':'90,170,255',.9,5);sfx('splash');return true}
 function maelBoat(f,B){const W=G.W,N=G.N,prev=new Int32Array(N).fill(-2),q=new Int32Array(N);let qh=0,qt=0;prev[f.t]=-1;q[qt++]=f.t;let end=-1,land=-1;
@@ -3829,7 +3829,7 @@ function foeTick(dt){if(!G.foes||!G.foes.length)return;const W=G.W,P=G.nations[0
       if(f.dead||G.time<f.next)continue;
       if(f.k==='mael'){f.next=G.time+(ph2?12:18);if(maelBoat(f,B))log('Une flotte de Rán surgit du maelström !','bad')}
       else{f.next=G.time+(ph2?7:11);let c=-1,bd=30;for(let y=Math.floor(f.y)-5;y<=f.y+5;y++)for(let x=Math.floor(f.x)-5;x<=f.x+5;x++){if(x<0||y<0||x>=W||y>=G.H)continue;const i=y*W+x;if(G.owner[i]!==0)continue;const d=(x+.5-f.x)**2+(y+.5-f.y)**2;if(d<bd){bd=d;c=i}}
-        if(c>=0)krakenStrike(c);else{const c2=playerCoast(),i=c2>=0?seaNear(c2,1,3):-1;if(i>=0){f.t=i;f.x=i%W+.5;f.y=(i/W|0)+.5;f.born=G.time}}}}}
+        if(c>=0)krakenStrike(c);else{const c2=playerCoast(),i=c2>=0?seaRing(c2,1,3):-1;if(i>=0){f.t=i;f.x=i%W+.5;f.y=(i/W|0)+.5;f.born=G.time}}}}}
   G.foes=G.foes.filter(f=>!f.dead)}
 function foeBar(c,x,y,w,p,col){c.fillStyle='rgba(10,8,6,.85)';c.fillRect(x-w/2-1,y-1,w+2,5);c.fillStyle=col;c.fillRect(x-w/2,y,w*clamp(p,0,1),3)}
 function drawFoes(c,S,air){if(!G.foes)return;const q=performance.now()/1000,X=x=>ox+x*S,Y=y=>oy+y*S,u=Math.max(7,S*1.4);
@@ -3928,7 +3928,7 @@ function titanVictim(f){if(f.aggro>G.time&&G.nations[0].alive)return G.nations[0
   let w=0;const ws=L.map(n=>{const v=(n.player?1.3:n.micro?.3:1)*(n.id===f.last?.4:1);w+=v;return v});let r=rng()*w;for(let i=0;i<L.length;i++){r-=ws[i];if(r<0)return L[i]}return L[0]}
 function ownedTile(o,f){const bs=G.bld.filter(b=>G.owner[b.t]===o&&(!f||f(b.t)));if(bs.length&&rng()<.55)return pick(bs).t;for(let k=0;k<600;k++){const i=ri(G.N);if(G.owner[i]===o&&(!f||f(i)))return i}return -1}
 function titanAim(f){const v=titanVictim(f);if(!v){f.tgt=-1;return}f.last=v.id;f.vic=v.id;
-  if(f.k==='hydra'){let s=-1;for(let k=0;k<6&&s<0;k++){const vv=k?titanVictim(f):v;if(!vv)break;const c=ownedTile(vv.id,i=>G.coast[i]);s=c>=0?seaNear(c,2,4):-1;if(s>=0)f.vic=f.last=vv.id}if(s>=0){f.t=s;f.x=s%G.W+.5;f.y=(s/G.W|0)+.5;f.born=G.time;f.next=G.time+3;sfx('splash');ring(f.x,f.y,8,'90,230,190',.9,5)}return}
+  if(f.k==='hydra'){let s=-1;for(let k=0;k<6&&s<0;k++){const vv=k?titanVictim(f):v;if(!vv)break;const c=ownedTile(vv.id,i=>G.coast[i]);s=c>=0?seaRing(c,2,4):-1;if(s>=0)f.vic=f.last=vv.id}if(s>=0){f.t=s;f.x=s%G.W+.5;f.y=(s/G.W|0)+.5;f.born=G.time;f.next=G.time+3;sfx('splash');ring(f.x,f.y,8,'90,230,190',.9,5)}return}
   f.tgt=ownedTile(v.id,f.k==='giant'?null:null);if(f.tgt<0)f.tgt=v.ly*G.W+v.lx}
 function titanSpawn(k){const W=G.W,H=G.H,act=run?run.act:1,own=(run&&run.titans)||{};
   let coast=0;for(let i=0;i<G.N;i+=7)if(G.coast[i]&&G.owner[i]>=0)coast++;
@@ -4233,8 +4233,8 @@ function checkObjective(dt){
       break}
     case'boss':{if(!G.nations.some(n=>n.boss&&n.alive)){finish(true,curBoss().n+' est vaincu !');break}
       // repli : quand vous tenez 75 % des terres, le pouvoir du boss s'effondre
-      if(share>=.75&&G.phase==='play'){const B=G.nations.find(n=>n.boss&&n.bossKind&&n.alive);if(B){if(!G.bossFall){G.bossFall=G.time;banner(curBoss().n+' vacille !','Vos terres l’encerclent : son pouvoir s’effondre.','boon');log('Le boss est encerclé : sa défense et sa croissance s’effondrent.','good')}
-        B.m.defense=Math.max(.3,B.m.defense*(1-.06*dt));B.m.growth=Math.max(.2,B.m.growth*(1-.06*dt));if(share>=.92||G.time-G.bossFall>90)finish(true,curBoss().n+' ploie le genou devant votre empire !')}}
+      if(share>=.75&&G.phase==='play'){const BB=G.nations.filter(n=>n.boss&&n.alive),B=BB[0];if(B){if(!G.bossFall){G.bossFall=G.time;banner(curBoss().n+' vacille !','Vos terres l’encerclent : son pouvoir s’effondre.','boon');log('Le boss est encerclé : sa défense et sa croissance s’effondrent.','good')}
+        for(const B of BB){B.m.defense=Math.max(.3,B.m.defense*(1-.06*dt));B.m.growth=Math.max(.2,B.m.growth*(1-.06*dt))}if(share>=.92||G.time-G.bossFall>90)finish(true,curBoss().n+' ploie le genou devant votre empire !')}}
       break}
   }
 }
@@ -4984,21 +4984,22 @@ function mapMask(k){G.mmask=G.mmask||{};if(G.mmask[k])return G.mmask[k];const W=
   return G.mmask[k]=m}
 function lavaPath(col){const W=G.W,H=G.H,pts=[];for(let r=.04;r<=.36;r+=.004){const x=Math.round(W/2+r*Math.cos(col)*H),y=Math.round(H/2+r*Math.sin(col)*H);if(x<1||y<1||x>=W-1||y>=H-1)continue;const j=y*W+x;if(!pts.length||pts[pts.length-1]!==j)pts.push(j)}return pts}
 function windMul(b){const p=b.path,i=Math.min(p.length-2,b.k|0);if(i<0)return 1;const W=G.W,dx=p[i+1]%W-p[i]%W,dy=(p[i+1]/W|0)-(p[i]/W|0),l=Math.hypot(dx,dy)||1;return 1+.3*((dx*Math.cos(G.wind.a)+dy*Math.sin(G.wind.a))/l)}
-const WDIR=['est','sud-est','sud','sud-ouest','ouest','nord-ouest','nord','nord-est'];
+const WDIR=['l’est','le sud-est','le sud','le sud-ouest','l’ouest','le nord-ouest','le nord','le nord-est'];
+function windMsg(a){return 'Le vent tourne : il souffle vers '+WDIR[Math.round(a/(Math.PI/4))%8]+'. Vent arrière : flottes +30 %, vent de face : −30 %.'}
 function mapTick(dt){const sh=G.shape||{},W=G.W;
-  if(G.cfg.style==='archipel'&&G.phase==='play'){if(!G.wind||G.time>=G.wind.t){const a=ri(8)*Math.PI/4;G.wind={a,t:G.time+40};log('Le vent tourne : il souffle vers l’'.replace('l’','le ')+WDIR[Math.round(a/(Math.PI/4))%8]+'. Vent arrière : flottes +30 %, vent de face : −30 %.')}}
+  if(G.cfg.style==='archipel'&&G.phase==='play'){if(!G.wind||G.time>=G.wind.t){const a=ri(8)*Math.PI/4;G.wind={a,t:G.time+40};log(windMsg(a))}}
   if(G.cfg.style==='lacs'&&G.winter&&!G.lakeW){G.lakeW=1;log('Les lacs gèlent : leurs rives se prennent 40 % moins cher tant que dure l’hiver.','good')}else if(G.lakeW&&!G.winter)G.lakeW=0;
   // cendres refroidies, berges, etc. : multiplicateurs temporaires
   if(G.mapT&&G.mapT.length){const C=mapC();G.mapT=G.mapT.filter(o=>{if(G.time<o.until)return true;for(const j of o.t)C[j]=1;return false})}
   // Hnefatafl : le trône du roi
-  if(sh.checker&&G.phase==='play'){const T=G.throne||(G.throne={o:-1,t0:0,king:-1,acc:0,isl:-1});T.acc+=dt;if(T.acc<1)return;T.acc=0;
+  if(sh.checker&&G.phase==='play')(()=>{const T=G.throne||(G.throne={o:-1,t0:0,king:-1,acc:0,isl:-1});T.acc+=dt;if(T.acc<1)return;T.acc=0;
     if(T.isl<0){const cx=W>>1,cy=G.H>>1,R=Math.round(.1*G.H);T.z=[];for(let y=cy-R;y<=cy+R;y++)for(let x=cx-R;x<=cx+R;x++){const j=y*W+x;if(G.terrain[j]&&(x-cx)**2+(y-cy)**2<=R*R)T.z.push(j)}T.isl=T.z.length?1:-2;T.c=cy*W+cx;T.sz=Math.max(1,T.z.length)}
     if(T.isl<0)return;const cnt=new Map();for(const i of T.z)if(G.owner[i]>=0){const n=G.nations[G.owner[i]];if(!n.micro)cnt.set(n.id,(cnt.get(n.id)||0)+1)}
     let dom=-1,dc=0;for(const[o,c]of cnt)if(c>dc){dc=c;dom=o}const part=dc/T.sz;
     if(part>=.6&&dom!==T.o){T.o=dom;T.t0=G.time;const n=G.nations[dom];log((dom===0?'Vous prenez':n.name+' prend')+' le trône du Tablier : tenez-le 25 s pour être couronné.',dom===0?'good':'warn')}
     else if(part<.6&&T.o>=0&&T.king!==T.o){T.o=-1}
     if(T.o>=0&&T.king!==T.o&&G.time-T.t0>=25){T.king=T.o;const n=G.nations[T.king];banner('Couronnement !',(T.king===0?'Vous régnez':n.name+' règne')+' sur le Tablier : +20 % de croissance des troupes tant que le trône est tenu.',T.king===0?'boon':'weather')}
-    if(T.king>=0&&(dom!==T.king||part<.45||!G.nations[T.king].alive)){const n=G.nations[T.king];banner('Le roi est déchu !',(T.king===0?'Vous perdez':n.name+' perd')+' le trône du Tablier.','fell');T.king=-1;T.o=-1}}
+    if(T.king>=0&&(dom!==T.king||part<.45||!G.nations[T.king].alive)){const n=G.nations[T.king];banner('Le roi est déchu !',(T.king===0?'Vous perdez':n.name+' perd')+' le trône du Tablier.','fell');T.king=-1;T.o=-1}})();
   // cendres de Muspell : petites pluies de cendres annoncées
   if(G.cfg.biome==='cendres'&&run&&run.act>=2&&G.phase==='play'&&G.time>G.cfg.truce){G.ashT=G.ashT==null?G.time+20:G.ashT;
     if(!G.ev&&!G.ash&&G.time>=G.ashT){G.ash={at:G.time+3,c:[]};for(let k=0;k<3;k++){const i=randLandTile();if(i>=0)G.ash.c.push(i)}log('Des cendres tombent du ciel (cercles gris) : les terres touchées seront 50 % plus dures à prendre pendant 15 s.','warn')}
@@ -5492,7 +5493,7 @@ function evStart(k){const e=EVT[k],W=G.W,H=G.H,pre=e.pre||3;const v={k,warn:G.ti
   if(k==='fantome'){let b=-1,bp=-1;for(const n of G.nations)if(n.alive&&!n.micro&&(n.ports||0)>bp){bp=n.ports||0;b=n.id}const cs=[];for(let i=0;i<G.N&&cs.length<400;i+=1+ri(3))if(G.coast[i]&&G.owner[i]===b)cs.push(i);v.d.o=b;v.d.t=[];for(let j=0;j<3&&cs.length;j++)v.d.t.push(cs.splice(ri(cs.length),1)[0])}
   if(k==='harde'){const a=rng()*6.283,r=Math.hypot(W,H)*.45;v.d.a=[W/2-Math.cos(a)*r,H/2-Math.sin(a)*r];v.d.b=[W/2+Math.cos(a)*r,H/2+Math.sin(a)*r];v.d.last=-1}
   if(k==='coffre'){const t=randLandTile(i=>G.isz[G.island[i]]>=12&&G.isz[G.island[i]]<700&&G.owner[i]<0)>=0?randLandTile(i=>G.isz[G.island[i]]>=12&&G.isz[G.island[i]]<700&&G.owner[i]<0):randLandTile(i=>G.owner[i]<0);v.d.c=t;v.d.z=t>=0?mdisc(t,Math.round(4*K)):[]}
-  if(k==='kraken'){const c=(H>>1)*W+(W>>1);let t=-1;for(let r=0;r<30&&t<0;r+=3){const j=seaNear(c,r,r+3);if(j>=0&&!G.terrain[j])t=j}v.d.c=t}}
+  if(k==='kraken'){const c=(H>>1)*W+(W>>1);let t=-1;for(let r=0;r<30&&t<0;r+=3){const j=seaRing(c,r,r+3);if(j>=0&&!G.terrain[j])t=j}v.d.c=t}}
   banner(e.n,e.d,k==='aurora'?'boon':'weather');
   if(k==='storm'){v.d.tw=[];for(let j=0;j<2+ri(2)+(G.W>170?1:0);j++){const i=randLandTile();if(i<0)continue;const a=rng()*6.28;v.d.tw.push({x:i%W+.5,y:(i/W|0)+.5,a,r:2.4,sp:3.2+rng()})}sfx('wind')}
   if(k==='typhoon'){const side=ri(4),r=10;let x,y,a;if(side===0){x=-r;y=rng()*H;a=0}else if(side===1){x=W+r;y=rng()*H;a=Math.PI}else if(side===2){x=rng()*W;y=-r;a=Math.PI/2}else{x=rng()*W;y=H+r;a=-Math.PI/2}
@@ -5514,7 +5515,7 @@ function evTick(dt){
     if(v.k==='glace'){const C=mapC(),ml=[];for(const i of (v.d.iz||[])){C[i]=1;if((i/W|0)>=v.d.y0)ml.push(i)}mtemp(ml,.5,10);banner('Le glacier recule !','La moraine est à prendre : moitié prix pendant 10 s.','boon')}
     if(v.k==='runev'||v.k==='cor'||v.k==='avalanche'||v.k==='coffre'){mset(v.d.z||[],1);G.runeH=-1;if(v.k==='coffre'&&!v.d.got)log('Le coffre est emporté par la marée.')}
     if(v.k==='brumef'){log('Le brouillard se lève sur les fjords.');G.fogFade=G.time}
-    if(v.k==='crue'){const C=mapC();C.fill(1);log('La crue se retire.')}
+    if(v.k==='crue'){const C=mapC(),m=mapMask('bank');for(let i=0;i<G.N;i++)if(m[i])C[i]=1;log('La crue se retire.')}
     if(v.k==='lave'){const C=mapC(),tl=[];for(const j of v.d.pts){const x=j%W,y=j/W|0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const i=(y+dy)*W+x+dx;if(i>=0&&i<G.N&&G.terrain[i]){C[i]=.5;tl.push(i)}}}(G.mapT=G.mapT||[]).push({until:G.time+30,t:tl});log('La lave refroidit : ses cendres fertiles se prennent à moitié prix pendant 30 s.','good')}
     if(v.k==='souffle'){G.calmLog=G.calmLog||(log('Le tourbillon se calme : vos flottes y filent 60 % plus vite.','good'),1)}
     if(v.k==='frost'&&!G.cfg.winter){G.winter=G.season==='hiver';log('Le grand froid se dissipe.')}G.ev=null;G.nextEv=G.time+(ascOn(5)?38:48)+rng()*25;stats();return}
@@ -6921,7 +6922,7 @@ function mpSnap(full){const o=G.owner,L=NET.lo;let of=null,od=null;if(full||!L){
     n:G.nations.map(n=>[Math.round(n.troops),Math.round(n.gold),Math.round(n.max),Math.round((n.rate||0)*10)/10,n.alive?1:0,n.frozen||0,n.metCd||0,Math.round(n.wood||0),Math.round(n.stone||0),Math.round(n.trust||0),n.askCd||0,n.traitT==null?-99:n.traitT]),
     a:G.attacks.filter(a=>!a.dead).map(a=>({att:a.att,tgt:a.tgt,troops:a.troops,fx:a.fx,fy:a.fy,uid:a.uid,island:a.island,t0:a.t0})),
     bo:G.boats,sh:G.ships,ca:G.caravans,me:G.meteors,b:G.bld,si:G.sites,mo:G.mobs.map(m=>Object.assign({},m,{lair:m.lair?G.lairs.indexOf(m.lair):-1})),la:G.lairs,
-    fx:G.fx.filter(f=>f.t>G.time-3),ev:G.ev||null,fo:G.foes||[],po:G.portals,bs:G.bossState,al:G.allies,co:G.coal?[...G.coal]:null,zp:G.zoneP,tr:G.traitor,zn:G.zone&&G.cfg.obj==='errant'?{x:G.zone.x,y:G.zone.y,r:G.zone.r,tot:G.zone.tot,mv:G.zoneMv}:0,ts:G.tres?[G.tres.me,G.tres.best,G.tres.goal]:0,cv:G.convoy||0,lt:G.loot||0,tl:G.trolls||0,se:G.serps||0,rv:G.ravens||0,wl:(G.walls||[]).map(w=>[w.x,w.y,w.r,w.until])}}
+    fx:G.fx.filter(f=>f.t>G.time-3),ev:G.ev||null,fo:G.foes||[],po:G.portals,bs:G.bossState,al:G.allies,co:G.coal?[...G.coal]:null,zp:G.zoneP,tr:G.traitor,zn:G.zone&&G.cfg.obj==='errant'?{x:G.zone.x,y:G.zone.y,r:G.zone.r,tot:G.zone.tot,mv:G.zoneMv}:0,ts:G.tres?[G.tres.me,G.tres.best,G.tres.goal]:0,cv:G.convoy||0,lt:G.loot||0,tl:G.trolls||0,se:G.serps||0,rv:G.ravens||0,wl:(G.walls||[]).map(w=>[w.x,w.y,w.r,w.until]),wi:G.wind||0,lw:G.lakeW||0,th:G.throne?{o:G.throne.o,king:G.throne.king,t0:G.throne.t0,c:G.throne.c}:0,as:G.ash||0}}
 function mpView(I){juReset();NET.me=I.you;const k=I.you;NET.f=v=>v===0?k:v===k?0:v;const f=NET.f;run=mpRun(I.act);if(I.camp)run.camp=I.camp;run.map={boss:{b:I.bb}};run.passives=I.pass||{};run.clan=I.clan||'';run.banners=I.banners;
   const T={};for(const key in I.T)T[key]=unpackV(I.T[key]);const N=I.W*I.H;
   G=Object.assign({node:I.node,cfg:I.cfg,W:I.W,H:I.H,N,owner:new Int16Array(N).fill(-1),capO:new Int16Array(N).fill(-2),capT:new Float32Array(N).fill(-99),nations:[],attacks:[],boats:[],bld:[],bAt:new Map(),time:0,phase:'spawn',speed:1,paused:false,acc:0,
@@ -6940,7 +6941,7 @@ function mpApply(S){const f=NET.f,o=G.owner;
     if(S.ph==='play'){if(nv===0&&Math.random()<.025)burst(i%G.W+.5,(i/G.W|0)+.5,2,['#ffe08a','#fff6d0'],{sp:4,life:.5,size:.8});else if(was===0&&nv!==0&&Math.random()<.05)burst(i%G.W+.5,(i/G.W|0)+.5,2,['#ff6a4a','#ffb09a'],{sp:4,life:.6,size:.9})}}
   if(S.sf)G.scorch=fb64(S.sf,Float32Array);else for(let j=0;j<S.sd.length;j+=2)G.scorch[S.sd[j]]=S.sd[j+1];
   if(S.bl)G.blocked=fb64(S.bl,Uint8Array);
-  const was=G.phase;G.time=S.tm;G.phase=S.ph;G.paused=S.pa;G.winter=S.w;G.zoneP=S.zp;G.traitor=S.tr;if(S.zn&&G.zone&&(S.zn.x!==G.zone.x||S.zn.y!==G.zone.y)){Object.assign(G.zone,S.zn);G.zone.own=new Map()}if(S.zn)G.zoneMv=S.zn.mv;if(S.ts)G.tres={me:S.ts[0],best:S.ts[1],goal:S.ts[2]};G.convoy=S.cv||null;G.loot=S.lt||0;G.trolls=S.tl||[];G.serps=S.se||[];G.ravens=S.rv||null;
+  const was=G.phase;G.time=S.tm;G.phase=S.ph;G.paused=S.pa;G.winter=S.w;G.zoneP=S.zp;G.traitor=S.tr;if(S.zn&&G.zone&&(S.zn.x!==G.zone.x||S.zn.y!==G.zone.y)){Object.assign(G.zone,S.zn);G.zone.own=new Map()}if(S.zn)G.zoneMv=S.zn.mv;if(S.ts)G.tres={me:S.ts[0],best:S.ts[1],goal:S.ts[2]};G.convoy=S.cv||null;G.loot=S.lt||0;G.trolls=S.tl||[];G.serps=S.se||[];G.ravens=S.rv||null;if(S.wi&&(!G.wind||G.wind.a!==S.wi.a))log(windMsg(S.wi.a));G.wind=S.wi||null;if(S.lw&&!G.lakeW)log('Les lacs gèlent : leurs rives se prennent 40 % moins cher tant que dure l’hiver.','good');G.lakeW=S.lw||0;if(S.th){const T=G.throne||(G.throne={});if(S.th.king!==T.rk&&S.th.king>=0)banner('Couronnement !',(f(S.th.king)===0?'Vous régnez':G.nations[f(S.th.king)].name+' règne')+' sur le Tablier : +20 % de croissance des troupes tant que le trône est tenu.','boon');T.o=S.th.o<0?-1:f(S.th.o);T.king=S.th.king<0?-1:f(S.th.king);T.t0=S.th.t0;T.c=S.th.c;T.rk=S.th.king}G.ash=S.as||null;
   S.n.forEach((d,c)=>{const n=G.nations[f(c)];if(!n)return;n.troops=d[0];n.gold=d[1];n.wood=d[7]||0;n.stone=d[8]||0;n.max=d[2];n.rate=d[3];n.alive=!!d[4];n.frozen=d[5];n.metCd=d[6];if(d[9]!=null)n.trust=d[9];n.askCd=d[10]||0;n.traitT=d[11]==null?-99:d[11]});G.traitor=G.nations[0].traitT;
   G.attacks=S.a.map(a=>Object.assign(a,{att:f(a.att),tgt:f(a.tgt)}));
   G.boats=S.bo.map(b=>Object.assign(b,{owner:f(b.owner),tgt:f(b.tgt)}));G.ships=S.sh.map(u=>Object.assign(u,{owner:f(u.owner),dest:u.dest!=null?f(u.dest):u.dest}));if(G.selShip)G.selShip=G.ships.find(u=>u.uid===G.selShip.uid)||null;
@@ -7125,7 +7126,7 @@ let last=performance.now();
 function frame(now){
   const dt=Math.min(.25,(now-last)/1000);last=now;
   // une erreur d'affichage ne doit jamais arrêter la boucle (sinon la carte reste noire)
-  try{frameBody(dt)}catch(e){if(!frame.err){frame.err=1;console.error(e)}}
+  try{frameBody(dt)}catch(e){frame.errN=(frame.errN||0)+1;if(!frame.err){frame.err=1;console.error(e)}}
   requestAnimationFrame(frame);
 }
 function frameBody(dt){const fb0=performance.now();
