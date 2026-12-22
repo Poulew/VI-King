@@ -2507,12 +2507,12 @@ function eamPost(k,o){const{W,H,N,terrain,TR,TG,TB,info}=o,A=W/H,set=(i,c)=>{con
   if(k==='myrk')return eamMaze(o);
   return 0}
 function eamMaze(o){const{W,H,N,terrain,TR,TG,TB,info}=o,{cx,cy}=info.mz,wall=new Uint8Array(N);info.wall=wall;info.runes=[];info.sec=[];
-  const tw=Math.max(3,Math.round(H/46)),gw=Math.max(6,Math.round(H/24)),X0=.06*W,X1=.94*W,Y0=.07*H,Y1=.93*H,cw=(X1-X0)/cx,ch=(Y1-Y0)/cy,ph=rng()*6.28,
+  const tw=Math.max(3,Math.round(H/46)),gw=Math.max(8,Math.round(H/17)),X0=.06*W,X1=.94*W,Y0=.07*H,Y1=.93*H,cw=(X1-X0)/cx,ch=(Y1-Y0)/cy,ph=rng()*6.28,
     BX=[...Array(cx+1)].map((_,i)=>X0+i*cw+(i&&i<cx?(rng()-.5)*cw*.32:0)),BY=[...Array(cy+1)].map((_,j)=>Y0+j*ch+(j&&j<cy?(rng()-.5)*ch*.3:0));
   // arbre couvrant aléatoire (parcours en profondeur) : toutes les cellules sont reliées, quelques boucles en plus
   const id=(i,j)=>j*cx+i,E=[];for(let j=0;j<cy;j++)for(let i=0;i<cx;i++){if(i<cx-1)E.push({a:id(i,j),b:id(i+1,j),v:1,i,j,st:0});if(j<cy-1)E.push({a:id(i,j),b:id(i,j+1),v:0,i,j,st:0})}
   const seen=new Uint8Array(cx*cy),stk=[ri(cx*cy)];seen[stk[0]]=1;while(stk.length){const c=stk[stk.length-1],nx=E.filter(e=>(e.a===c&&!seen[e.b])||(e.b===c&&!seen[e.a]));if(!nx.length){stk.pop();continue}const e=pick(nx),d=e.a===c?e.b:e.a;e.st=1;seen[d]=1;stk.push(d)}
-  const closed=E.filter(e=>!e.st).sort(()=>rng()-.5);closed.slice(0,Math.round(closed.length*.18)).forEach(e=>e.st=1);closed.filter(e=>!e.st).slice(0,4).forEach(e=>e.st=2);
+  const closed=E.filter(e=>!e.st).sort(()=>rng()-.5);closed.slice(0,Math.round(closed.length*.4)).forEach(e=>e.st=1);closed.filter(e=>!e.st).slice(0,4).forEach(e=>e.st=2);
   // tracé des murs : bandes ondulées, prolongées jusqu'à la côte sur les bords
   const mark=(x,y,v)=>{x=Math.round(x);y=Math.round(y);for(let dy=0;dy<tw;dy++)for(let dx=0;dx<tw;dx++){const xx=x+dx-(tw>>1),yy=y+dy-(tw>>1);if(xx<0||yy<0||xx>=W||yy>=H)continue;const j=yy*W+xx;if(terrain[j]&&(!wall[j]||v===1))wall[j]=v}};
   for(const e of E){const vert=e.v,lo=vert?BY[e.j]:BX[e.i],hi=vert?BY[e.j+1]:BX[e.i+1],t0=(vert?e.j:e.i)===0?0:lo,t1=vert?(e.j===cy-1?H:hi):(e.i===cx-1?W:hi),base=vert?BX[e.i+1]:BY[e.j+1];
@@ -3859,7 +3859,7 @@ function assaultLair(l){
 /* ===== EA:passives ===== */
 // passifs loufoques : ils changent les règles du jeu, pas seulement des chiffres. Joueur local, solo uniquement (désactivés en coop et en multijoueur).
 const EAP=[
- {id:'ivre',r:'r',u:1,ea:1,n:'Berserkers ivres',d:'Prendre une case ennemie coûte 25\u202f% de moins.',x:'Ils titubent : chaque offensive part de travers, et deux fois sur cinq elle charge un autre voisin que celui visé.',f:m=>{m.enemy*=.75},tg:'assaut',ic:'axe'},
+ {id:'ivre',r:'r',u:1,ea:1,n:'Berserkers ivres',d:'Prendre une case ennemie coûte 15\u202f% de moins.',x:'Ils titubent : chaque offensive part de travers, et une fois sur deux elle charge un autre voisin que celui visé.',f:m=>{m.enemy*=.85},tg:'assaut',ic:'axe'},
  {id:'chevres',r:'r',u:1,ea:1,n:'Les Chèvres de Thor',d:'Deux chèvres géantes broutent vos frontières : les forêts qu’elles mangent se prennent comme la plaine. Cliquez sur une chèvre pour la sacrifier : Thor foudroie le clan ennemi le plus proche.',x:'Le sacrifice les emporte toutes les deux jusqu’à la bataille suivante, et elles mangent 20\u202f% de votre bois.',f:m=>{m.woodMul*=.8},tg:'chasse',ic:'horn'},
  {id:'piece',r:'l',u:1,ea:1,lv:3,n:'Pièce de Loki',d:'Toutes les 30 s, Loki lance sa pièce. Face : vos troupes et votre maximum doublent pendant 10 s. Pile : la moitié de vos troupes se change en or, et tout votre or en guerriers (1 or vaut 1,5 guerrier).',x:'Vous ne choisissez jamais le moment, et les guerriers fantômes s’évanouissent à la fin de l’illusion.',f:m=>{},tg:'or',ic:'coin'},
  {id:'fourmi',r:'r',u:1,ea:1,n:'Marche des fourmis',d:'Vos frontières avancent seules sur les terres libres, plusieurs cases par seconde, sans coûter un guerrier.',x:'Pendant les 60 premières secondes, vous ne pouvez attaquer aucun clan.',f:m=>{},tg:'croiss',ic:'route'},
@@ -3870,7 +3870,7 @@ const EAP=[
  {id:'corbx',r:'c',u:1,ea:1,n:'Corbeaux bavards',d:'Vous voyez les offensives de tous les clans, et frapper un clan déjà en guerre contre un autre coûte 35\u202f% de moins. Les offensives contre vous s’annoncent 2 s plus tôt.',x:'Les corbeaux parlent aussi aux autres : un clan que vous attaquez est prévenu (défense +30\u202f% pendant 8 s) et l’on vous cible 20\u202f% plus souvent.',f:m=>{m.seer=1;m.hate*=1.2},tg:'diplo',ic:'raven'},
  {id:'fenris',r:'l',u:1,ea:1,w:1,n:'Le Fils de Fenrir',d:'Un loup géant rôde le long de vos frontières et arrache une bouchée de terres ennemies toutes les 2,5 s.',x:'Il a faim : toutes les 20 s, il dévore 6\u202f% de vos guerriers. Sous 25\u202f% de votre maximum, il mord vos propres terres.',f:m=>{},tg:'chasse',ic:'wolf'},
  {id:'mouton',r:'c',u:1,ea:1,n:'Fléau des moutons',d:'Les terres que vous conquérez se couvrent de moutons : chaque troupeau rapporte de l’or. Un clan qui prend la case vole le troupeau.',x:'Il faut bien garder les bêtes : vos guerriers ne dépassent jamais 70\u202f% de votre maximum.',f:m=>{},tg:'or',ic:'tent'},
- {id:'envers',r:'r',u:1,ea:1,n:'Le Monde à l’envers',d:'Votre croissance est multipliée par 2,5 tant que votre clan est petit.',x:'Elle s’effondre à mesure que vous grandissez : ×0,6 au-delà de 45\u202f% des terres.',f:m=>{},tg:'croiss',ic:'sun'}];
+ {id:'envers',r:'r',u:1,ea:1,n:'Le Monde à l’envers',d:'Votre croissance est multipliée par 2 tant que votre clan est petit.',x:'Elle s’effondre à mesure que vous grandissez : ×0,6 au-delà de 38\u202f% des terres.',f:m=>{},tg:'croiss',ic:'sun'}];
 for(const p of EAP){p.tags=[p.tg];PICON[p.id]=p.ic;if(!PBY[p.id]){PASSIVES.push(p);PBY[p.id]=p}}
 function hasP(k){return !!(G&&G.eaOn&&G.eaP&&G.eaP[k])}
 const eaXY=t=>[t%G.W+.5,(t/G.W|0)+.5];
@@ -3895,7 +3895,7 @@ function eaCost(a,t,A,D){let k=1;const h=G.eaHam;if(h&&G.owner[h.t]===a.att)k*=.
 // ordre d'attaque du joueur : ivresse, fourmis et corbeaux. Renvoie null si l'offensive est refusée.
 function eaLaunch(t,focus){const P=G.nations[0],W=G.W;
   if(G.eaP.ivre&&G.owner[t]!==0){
-    if(rng()<.4){const o0=G.owner[t],ks=[...P.nb.keys()].filter(o=>o!==o0&&(o<0||G.nations[o]&&G.nations[o].alive&&!allied(0,o)));
+    if(rng()<.5){const o0=G.owner[t],ks=[...P.nb.keys()].filter(o=>o!==o0&&(o<0||G.nations[o]&&G.nations[o].alive&&!allied(0,o)));
       if(ks.length){const o=ks[ri(ks.length)],v=P.nb.get(o);if(v&&G.owner[v.t]===o){t=v.t;focus=null;const[x,y]=eaXY(t);eaSay(x,y,'Hips !','255,190,90',1.1);log('Hips ! Vos berserkers ivres se trompent de cible et chargent '+(o<0?'les terres libres':G.nations[o].name)+'.','warn')}}}
     const fx=focus?focus.x:t%W,fy=focus?focus.y:(t/W|0),r=4+Math.sqrt(P.tiles)*.5,an=rng()*6.283;focus={x:clamp(fx+Math.cos(an)*r,0,W-1),y:clamp(fy+Math.sin(an)*r,0,G.H-1)}}
   const o=G.owner[t],D=o>0?G.nations[o]:null;
@@ -3973,7 +3973,7 @@ function eaTick(dt){if(G.phase!=='play'||G.over)return;const P=G.nations[0];if(!
       else{const l=P.troops*.06;P.troops-=l;w.bt=G.time;eaSay(w.x,w.y-1,'−'+fmt(l),'255,150,130',1);log('Le fils de Fenrir a faim : il dévore '+fmt(l)+' guerriers.','warn')}}}
   if(G.eaSh){P.gold+=G.eaSh.size*.6*dt;G.eaShG+=G.eaSh.size*.6*dt;if(P.troops>P.max*.7)P.troops-=(P.troops-P.max*.7)*Math.min(1,.6*dt)}
   if(G.eaP.envers){const k=eaEnvK(P),st=k>2?3:k>1.4?2:k>.8?1:0;if(G.eaES!=null&&st!==G.eaES)log(['Le monde à l’envers vous écrase : votre croissance n’est plus que de ×','Vous grandissez : votre croissance retombe à ×','Votre croissance n’est plus que de ×','Croissance ×'][st]+String(Math.round(k*10)/10).replace('.',',')+'.',st<G.eaES?'warn':'good');G.eaES=st}}
-const eaEnvK=n=>2.5-1.9*clamp((n.tiles/Math.max(1,G.landN||G.land||1)-.03)/.42,0,1);
+const eaEnvK=n=>2-1.4*clamp((n.tiles/Math.max(1,G.landN||G.land||1)-.03)/.35,0,1);
 function eaGrow(n,r){if(G.eaP.envers)r*=eaEnvK(n);if(G.eaSh&&n.troops>=n.max*.7)r=0;return r}
 function eaReborn(){const P=G.nations[0],W=G.W;let best=-1;
   for(const dist of[7,5,3])for(let k=0;k<2500&&best<0;k++){const i=ri(G.N);if(!G.terrain[i]||G.owner[i]!==-1||G.blocked[i]||(G.isz&&G.isz[G.island[i]]<40*G.K2))continue;if(farFromOwners(i,Math.round(dist*G.K)))best=i}
