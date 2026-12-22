@@ -3912,7 +3912,7 @@ function eaRoll(t,troops){if(!G.eaP.roues||!G.terrain[t]||troops<5)return false;
   if(path.length<2)return false;A.troops-=troops;G.boats.push({owner:0,troops,path,k:0,land:t,tgt:G.owner[t],uid:++uidc,np:!A.ports,roll:1});
   sfx('thud');log('Le drakkar sur roues dévale les terres ('+fmt(troops)+' guerriers) !','good');return true}
 function eaCap(t,o,n){
-  if(n===0){if(o!==0&&G.eaSh&&G.eaSh.size<100*G.K2&&rng()<.06)G.eaSh.set(t,G.time);
+  if(n===0){if(o!==0&&G.eaSh&&G.eaSh.size<Math.round(16*G.K2)&&rng()<.03){const W=G.W,x=t%W,y=t/W|0,d2=(7*G.K)**2;let near=false;for(const u of G.eaSh.keys())if((u%W-x)**2+((u/W|0)-y)**2<d2){near=true;break}if(!near)G.eaSh.set(t,G.time)}
     if(G.eaSk&&o>0&&G.nations[o]&&!G.nations[o].micro){G.eaSk[o]=(G.eaSk[o]||0)+1;if(G.eaSk[o]>=40*G.K2&&G.time>=(G.eaSkT||0)){G.eaSk[o]=0;G.eaSkT=G.time+12;eaSong(o)}}}
   else if(o===0){if(G.eaSh&&G.eaSh.has(t)){G.eaSh.delete(t);const A=G.nations[n];if(A)A.gold+=10}
     if(G.eaHy){const W=G.W,x=t%W;let k=0;for(const j of[x>0?t-1:-1,x<W-1?t+1:-1,t-W,t+W]){if(j<0||j>=G.N||G.owner[j]!==0)continue;G.eaHy[j]=G.time+6;const L=G.eaHyL||(G.eaHyL=[]);if(L.length<240)L.push(j);if(++k>=2)break}}
@@ -3971,7 +3971,7 @@ function eaTick(dt){if(G.phase!=='play'||G.over)return;const P=G.nations[0];if(!
         for(let y=Math.floor(cy-r);y<=cy+r;y++)for(let x=Math.floor(cx-r);x<=cx+r;x++){if(x<0||y<0||x>=W||y>=G.H||(x-cx)**2+(y-cy)**2>r*r)continue;const j=y*W+x;if(G.owner[j]===0&&j!==P.cap&&P.tiles>12){neutralize(j);k++}}
         w.bt=G.time;sfx('growl');eaSay(w.x,w.y-1,'Faim !','255,120,100',1.2);log('Affamé, le fils de Fenrir mord vos propres terres'+(k?' ('+k+' cases perdues)':'')+'. Gardez des guerriers en réserve !','bad')}
       else{const l=P.troops*.06;P.troops-=l;w.bt=G.time;eaSay(w.x,w.y-1,'−'+fmt(l),'255,150,130',1);log('Le fils de Fenrir a faim : il dévore '+fmt(l)+' guerriers.','warn')}}}
-  if(G.eaSh){P.gold+=G.eaSh.size*.25*dt;G.eaShG+=G.eaSh.size*.25*dt;if(P.troops>P.max*.7)P.troops-=(P.troops-P.max*.7)*Math.min(1,.6*dt)}
+  if(G.eaSh){P.gold+=G.eaSh.size*.6*dt;G.eaShG+=G.eaSh.size*.6*dt;if(P.troops>P.max*.7)P.troops-=(P.troops-P.max*.7)*Math.min(1,.6*dt)}
   if(G.eaP.envers){const k=eaEnvK(P),st=k>2?3:k>1.4?2:k>.8?1:0;if(G.eaES!=null&&st!==G.eaES)log(['Le monde à l’envers vous écrase : votre croissance n’est plus que de ×','Vous grandissez : votre croissance retombe à ×','Votre croissance n’est plus que de ×','Croissance ×'][st]+String(Math.round(k*10)/10).replace('.',',')+'.',st<G.eaES?'warn':'good');G.eaES=st}}
 const eaEnvK=n=>2.5-1.9*clamp((n.tiles/Math.max(1,G.landN||G.land||1)-.03)/.42,0,1);
 function eaGrow(n,r){if(G.eaP.envers)r*=eaEnvK(n);if(G.eaSh&&n.troops>=n.max*.7)r=0;return r}
