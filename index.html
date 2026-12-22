@@ -2000,7 +2000,7 @@ function nodeTitle(n){
 const LOOT={gl:{n:'gloire ×2',ic:'star',d:'La gloire de cette victoire est doublée.'},ch:{n:'+1 choix',ic:'knot',d:'Un passif de plus à choisir après la victoire.'},up:{n:'amélioration garantie',ic:'hall',d:'L’un des choix sera une amélioration de bâtiment.'}};
 const OBONUS={tresor:'+12 gloire',escorte:'+6 gloire, et +1 choix si le convoi arrive avec plus de la moitié de sa solidité',errant:'+15 gloire',survie:'+15 gloire, et des passifs rares plus fréquents',course:'+1 choix si vous gagnez en moins de 2:30',regicide:'Une amélioration de bâtiment garantie parmi les choix',zone:'+10 gloire',conquete:'+3 gloire par clan que vous éliminez',titan:'+20 gloire si vous terrassez le titan'};
 const cGoal=()=>run&&run.act>=2&&!(G&&G.cfg&&G.cfg.mp)?.4:.35;
-function diffOf(n){return (run.act-1)*1.25+n.r*0.16+(n.type==='elite'?0.9:0)+(n.type==='boss'?1.0:0)}
+function diffOf(n){const a3=run.act===3;return (run.act-1)*1.25-(a3?.3:0)+n.r*0.16+(n.type==='elite'?(a3?.7:.9):0)+(n.type==='boss'?1.0:0)}
 function nodeDetail(n){
   const vote=run&&run.camp&&NET.role,go=()=>vote?campVoteFor(n):enterNode(n);
   if(n.type==='combat'||n.type==='elite'||n.type==='boss'||n.type==='pillage'){
@@ -2775,7 +2775,7 @@ function startLevel(node){juReset();try{bannerClear()}catch(e){}setTimeout(()=>{
   if(cfg.boss){
     const B=curBoss();
     const bid=bossId();lord=addNation({name:B.n,col:B.col,boss:true,bossKind:bid});
-    lord.m.growth=cfg.aiGrowth*.85;lord.m.maxT=cfg.aiMax*1.1;lord.m.defense=1.2;lord.m.neutral=4.5;lord.ai.zoneLove=0;{const bm={fenrir:1.1,ymir:.9,kraken:.92}[bid];if(bm){lord.m.maxT*=bm;lord.m.growth*=bm;lord.m.defense*=bm}}
+    lord.m.growth=cfg.aiGrowth*.85;lord.m.maxT=cfg.aiMax*1.1;lord.m.defense=1.2;lord.m.neutral=4.5;lord.ai.zoneLove=0;{const bm={fenrir:1.1,ymir:.8,kraken:.92,odin:1.2}[bid];if(bm){lord.m.maxT*=bm;lord.m.growth*=bm;lord.m.defense*=bm}}
     lord.ai.hate=1;lord.ai.thresh=.6;lord.ai.ratio=.22;
     // placer au centre de la plus grande île
     let bi=G.isz.indexOf(Math.max(...G.isz));let best=-1,bd=1e9;
@@ -2791,6 +2791,7 @@ function startLevel(node){juReset();try{bannerClear()}catch(e){}setTimeout(()=>{
     if(bid==='surtr'){lord.troops*=.85;lord.m.maxT*=.9}
     if(bid==='loki'){lord.m.defense=1}
     if(bid==='hel'||bid==='hydra'){lord.m.maxT*=1.12;lord.troops*=1.15}
+    if(run&&run.act===3&&!run.valh){lord.troops*=.9;lord.m.maxT*=.94}
     if(run&&run.bossW&&!run.valh){const w=Math.max(.45,1-(.15+(hallRun(run)&&hl('recon')?.1:0))*run.bossW);lord.troops*=w;lord.m.maxT*=Math.max(.7,1-.08*run.bossW)}
     if(bid==='fenrir'||bid==='hel'){G.mobAvoid=lord.id}
     if(bid==='ymir'){lord.troops*=.8;G.ymirFirst=best}
@@ -3815,7 +3816,7 @@ function bossTick(dt){
     S.np=(S.np==null?14:S.np)-dt;S.made=S.made||0;
     if(weak){S.phase=2;banner('Jötunheim s’ouvre en grand !','Les portails se multiplient.')}
     if(S.np<=0&&S.made<(S.phase>=2?7:4)){S.np=S.phase>=2?18:30;const i=portalSpot(B,S.phase>=2?5:10,S.phase>=2?20:34);
-      if(i>=0&&openPortal(B,i,S.phase>=2?6:5,500+350*run.act)){S.made++;log('Un portail de Jötunheim s’ouvre ! Des géants en sortent.','bad');if(S.made===1)banner('L’invasion commence !','Prenez la case du portail pour le refermer.')}}
+      if(i>=0&&openPortal(B,i,S.phase>=2?6:5,(500+350*run.act)*(run.act<=2?.85:.92))){S.made++;log('Un portail de Jötunheim s’ouvre ! Des géants en sortent.','bad');if(S.made===1)banner('L’invasion commence !','Prenez la case du portail pour le refermer.')}}
     break;
   case'jarl':if(weak){S.phase=2;B.m.growth*=1.4;B.ai.thresh=.35;B.ai.ratio=.4;B.ai.hate=2;banner('Le Jarl entre en rage !','Ses guerriers déferlent sur vos terres.')}break;
   case'ran':
