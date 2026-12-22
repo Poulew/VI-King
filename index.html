@@ -1088,7 +1088,7 @@ body.nov1 #b-routes,body.nov1 [data-sp="3"],body.nov1 #h-mrank{display:none!impo
     <div class="ctrls">
       <button id="b-pause" title="Pause (Espace)" aria-label="Pause"></button><button id="b-more" type="button" aria-expanded="false" aria-label="Plus de commandes" title="Plus de commandes">⋯</button>
       <button id="b-ping" data-ic="target" hidden title="Signal pour vos alliés : Attaquez ici, À l’aide, Regardez (S, ou Alt + clic)" onclick="pingMenu()">Signal</button><button id="b-routes" data-ic="route" title="Afficher toutes les routes marchandes et voies maritimes (V)">Routes</button><button class="b-snd" title="Effets sonores">Son</button><button class="b-mus" title="Musique">Musique</button>
-      <button class="b-log" data-ic="info" title="Journal de bataille (L)" aria-label="Journal de bataille"></button><button class="b-help" data-ic="help" title="Aide et commandes (?)" aria-label="Aide et commandes"></button><button class="b-opt" data-ic="gear" title="Options" aria-label="Options"></button>
+      <button class="b-log" data-ic="info" title="Journal de bataille (L)" aria-label="Journal de bataille"></button><button class="b-help" data-ic="help" title="Aide et commandes (?)" aria-label="Aide et commandes"></button><button class="b-opt" data-ic="gear" title="Options" aria-label="Options"></button><button id="b-surr" data-ic="flag" title="Capituler : abandonner cette bataille perdue d’avance" aria-label="Capituler"></button>
       <button data-sp="0.5" title="Vitesse lente" aria-label="Vitesse lente" aria-pressed="false">×½</button><button data-sp="1" class="on" aria-label="Vitesse normale" aria-pressed="true">×1</button><button data-sp="2" aria-label="Vitesse double" aria-pressed="false">×2</button><button data-sp="3" aria-label="Vitesse triple" aria-pressed="false">×3</button>
     </div>
   </div>
@@ -3020,7 +3020,7 @@ function startLevel(node){juReset();try{bannerClear()}catch(e){}setTimeout(()=>{
   screen('sc-game');hideModal();resize();requestAnimationFrame(resize);
   $('#spawnbar').classList.remove('hidden');$('#b-start').disabled=true;$('#sp-t').textContent='Cliquez sur une terre libre.'+(autoOn()?' Départ automatique dans 25 s.':'');G.kc=-1;G.kbd=false;$('#tip').classList.add('hidden');
   $('#log').innerHTML='';$('#atk').replaceChildren();G.logs=[];$('#ctx').classList.add('hidden');$('#offer').classList.add('hidden');
-  setBuild(null);setSpeed(1);G.paused=false;$('#b-pause').innerHTML=svgIcon('pause');document.querySelectorAll('#b-pause,[data-sp]').forEach(x=>{x.disabled=false;x.hidden=false});
+  setBuild(null);setSpeed(1);G.paused=false;$('#b-pause').innerHTML=svgIcon('pause');document.querySelectorAll('#b-pause,[data-sp]').forEach(x=>{x.disabled=false;x.hidden=false});surrVis();
   setTimeout(resize,50);
   $('#h-pass').innerHTML=(run.clan&&CLAN[run.clan]?`<span class="clanchip" tabindex="0" data-clan="${run.clan}" data-nat="0" style="border-left-color:rgb(${CLAN[run.clan].col})">${svgIcon(CLAN[run.clan].ic)}${esc(CLAN[run.clan].n)}</span>`:'')+Object.entries(run.passives).map(([id,k])=>`<span style="border-left-color:${RAR[PBY[id].r].col}">${esc(PBY[id].n)}${k>1?' ×'+k:''}</span>`).join('');
   const bb=$('#bossbanner');
@@ -8109,6 +8109,12 @@ function openCodex(tab){tab=tab||'p';const L=lvInfo(),all=lockable(),un=all.filt
   const html=`<div class="cdx"><p>Ce que votre clan a découvert au fil des sagas. Les nouveaux passifs et événements apparaissent ensuite dans vos campagnes. Ils se débloquent en gagnant des campagnes, en montant de niveau de clan (niveau ${L.lv}) et en accomplissant des succès.</p><p class="cdp"><b>${un} / ${all.length}</b> découvertes${next?` · prochaine au niveau ${next.lv}`:''}</p><div class="ctabs" role="group" aria-label="Catégorie">${tabs}</div><div class="cdl">${list.join('')}</div></div>`;
   showModal('Chroniques du clan',html,[{l:'Fermer',main:1}],c=>c.querySelectorAll('.ctab').forEach(b=>b.onclick=()=>{sfx('ui');openCodex(b.dataset.k)}))}
 $('#b-codex').onclick=()=>openCodex();newUnlocks();
+/* capitulation : abandonner une bataille perdue d'avance (solo, ou hôte de la coop) */
+function surrOk(){return!!(G&&!G.over&&!G.spec&&G.logTo==null&&(G.phase==='play'||G.phase==='spawn')&&(!G.cfg.mp||run&&run.camp&&NET.role==='host'))}
+function surrVis(){const b=$('#b-surr');if(b)b.hidden=!surrOk()}
+function surrAsk(){if(!surrOk())return;const wasP=G.paused;setPaused(true);const coop=G.cfg.mp;
+  showModal('Capituler ?',`<p>La bataille est comptée comme une défaite, avec ses conséquences habituelles${G.cfg.boss?' : vous perdez une bannière':''}.${coop?' Toute la troupe coopérative quitte la bataille avec vous.':''}</p>`,[{l:'Capituler',f:()=>{hideModal();if(!surrOk())return;G.paused=false;setPaused(false);log('Vous déposez les armes.','warn');finish(false,'Vous avez capitulé.')}},{l:'Annuler',main:1,f:()=>setPaused(wasP)}])}
+$('#b-surr').onclick=surrAsk;
 $('#b-quit').onclick=()=>run&&run.camp&&NET.role?showModal('Quitter la campagne ?','<p>Vous quittez la partie en coopération : vos alliés continuent sans vous.</p>',[{l:'Quitter',f:()=>{netLeave();run=null;toTitle()}},{l:'Annuler',main:1}]):showModal('Abandonner la campagne ?','<p>Toute la progression de cette campagne sera perdue.</p>',[{l:'Abandonner',f:()=>{run=null;save();toTitle()}},{l:'Annuler',main:1}]);
 
 /* ================= MULTIJOUEUR (hôte autoritaire, WebRTC via PeerJS) ================= */
@@ -8396,7 +8402,7 @@ function mpView(I){juReset();NET.me=I.you;const k=I.you;NET.f=v=>v===0?k:v===k?0
   $('#spawnbar').classList.remove('hidden');$('#b-start').disabled=true;$('#b-start').classList.add('hidden');$('#sp-t').textContent='Cliquez sur une terre libre pour choisir votre point de départ. L’hôte lance la bataille.';
   G.kc=-1;G.kbd=false;$('#tip').classList.add('hidden');$('#log').innerHTML='';$('#atk').replaceChildren();$('#ctx').classList.add('hidden');$('#offer').classList.add('hidden');$('#h-pass').innerHTML=Object.entries(run.passives).map(([id,k])=>PBY[id]?`<span style="border-left-color:${RAR[PBY[id].r].col}">${esc(PBY[id].n)}${k>1?' ×'+k:''}</span>`:'').join('');if(G.cfg.boss){const bb=$('#bossbanner');bb.innerHTML=`<h2>${esc(curBoss().n)}</h2><p>${esc(curBoss().d)}</p>`;bb.classList.remove('hidden');bb.style.opacity=1;setTimeout(()=>{bb.style.opacity=0},4000)}
   setBuild(null);setSpeed(1);if(!G.cfg.boss)$('#bossbanner').classList.add('hidden');log(G.spec?'Vous regardez la bataille de '+G.nations[0].name+' en spectateur. Vous jouerez la prochaine bataille.':'Partie entre amis : vous êtes '+G.nations[0].name+'.','good');if(G.spec){$('#spawnbar').classList.add('hidden')}
-  document.querySelectorAll('#b-pause,[data-sp]').forEach(b=>{b.disabled=true;b.hidden=true});stats()}
+  document.querySelectorAll('#b-pause,[data-sp]').forEach(b=>{b.disabled=true;b.hidden=true});surrVis();stats()}
 function mpApply(S){const f=NET.f,o=G.owner;
   if(S.of){const a=fb64(S.of,Int16Array);for(let i=0;i<a.length;i++){const v=a[i]<0?-1:f(a[i]);if(o[i]!==v){o[i]=v;G.capT[i]=S.tm}}}
   else if(S.od)for(let j=0;j<S.od.length;j+=2){const i=S.od[j],v=S.od[j+1],nv=v<0?-1:f(v),was=o[i];o[i]=nv;G.capT[i]=S.tm;G.capO[i]=was;if(was>=0&&nv>=0&&was!==nv&&S.ph==='play'){const F=G.fight||(G.fight=[]);if(F.length<600)F.push(i,was,nv)}
