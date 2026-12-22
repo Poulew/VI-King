@@ -1000,6 +1000,11 @@ body.nov1 #b-routes,body.nov1 [data-sp="3"],body.nov1 #h-mrank{display:none!impo
 @media (max-height:600px){#modal .osub{max-height:34vh;overflow:auto}}
 
 @media (max-height:460px){#coach,#coach.flip{top:40px!important;bottom:auto!important;left:8px;right:8px;width:auto;padding:5px 10px 3px;font-size:12px;line-height:1.25}#coach .cs{margin-bottom:3px}#coach h4{font-size:13px;margin-bottom:1px}#coach .tb{margin-top:0}}
+
+/* lot 23 : déblocages */
+#clans .ct.lk{opacity:.62;border-style:dashed;cursor:help;filter:grayscale(.9)}#clans .ct.lk .em{background:#2a241c}#clans .ct.lk small{font-style:italic}
+#clans .ct.lk.shake{animation:lkShake .35s}@keyframes lkShake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+#mcard .nunl2{border-left-color:#9ed2df;background:rgba(120,200,230,.1)}#mcard .nunl2>b{color:#9ed2df}#mcard .nunl2 span svg{width:16px;height:16px;vertical-align:-3px;fill:#f2c14e}#mcard .nunl2 small{color:var(--mut)}
 </style>
 </head>
 <body>
@@ -1522,11 +1527,41 @@ const ACH={
  valh10:{n:'Élu du Valhalla',d:'Gagner 10 vagues du Valhalla.'}};
 let NEWACH=[];function unlockAch(k){if(PROF.ach[k])return false;PROF.ach[k]=Date.now();saveProf();NEWACH.push(k);const a=ACH[k];if(typeof G!=='undefined'&&G&&!G.over){log('Succès débloqué : '+a.n+' — de nouveaux cosmétiques vous attendent.','good');sfx('victory')}return true}
 function gainXP(n){if(run&&run.raid)n*=.6;if(run&&run.ascSet)n*=1+.08*skulls(run);const a=lvInfo().lv;PROF.xp+=Math.round(n);saveProf();const b=lvInfo().lv;return{n:Math.round(n),up:b>a,lv:b}}
-const xpTxt=r=>{const na=NEWACH.splice(0),nu=newUnlocks();return' <b style="color:#9ed2df">+'+r.n+' XP de clan</b>'+(r.up?' · <b style="color:var(--gold)">Niveau '+r.lv+' atteint !</b>':'.')+(na.length?' <b style="color:var(--gold)">Succès : '+na.map(k=>esc(ACH[k].n)).join(', ')+'.</b>':'')+(nu.length?'<span class="nunl"><b>Nouveau dans vos chroniques</b>'+nu.map(o=>'<span>'+(o.ev?'Événement':'Passif')+' : '+esc(o.ev?o.t:o.n)+'</span>').join('')+'</span>':'')};
+const xpTxt=r=>{const na=NEWACH.splice(0),nu=newUnlocks(),ul=unlCheck();return' <b style="color:#9ed2df">+'+r.n+' XP de clan</b>'+(r.up?' · <b style="color:var(--gold)">Niveau '+r.lv+' atteint !</b>':'.')+(na.length?' <b style="color:var(--gold)">Succès : '+na.map(k=>esc(ACH[k].n)).join(', ')+'.</b>':'')+(ul.length?'<span class="nunl nunl2"><b>Nouveau ! Débloqué</b>'+ul.map(u=>'<span>'+svgIcon(u.ic)+' <b>'+esc(u.n)+'</b> <small>'+esc(u.d)+'</small></span>').join('')+'</span>':'')+(nu.length?'<span class="nunl"><b>Nouveau dans vos chroniques</b>'+nu.map(o=>'<span>'+(o.ev?'Événement':'Passif')+' : '+esc(o.ev?o.t:o.n)+'</span>').join('')+'</span>':'')};
 const lockable=()=>[...PASSIVES.filter(p=>p.w||p.lv||p.ach||p.asc!=null),...EVENTS.filter(e=>e.w||e.lv||e.ach||e.asc!=null).map(e=>Object.assign(e,{ev:1}))];
 const ukey=o=>(o.ev?'e:':'p:')+(o.id||o.t);
 function newUnlocks(){const L=lockable();if(!PROF.seen){PROF.seen={};L.filter(isUnl).forEach(o=>PROF.seen[ukey(o)]=1);saveProf();return[]}const nu=L.filter(o=>isUnl(o)&&!PROF.seen[ukey(o)]);nu.forEach(o=>PROF.seen[ukey(o)]=1);if(nu.length)saveProf();return nu}
 const isUnl=o=>o&&(o.w||0)<=totWins()&&(o.lv||0)<=lvInfo().lv&&(o.asc==null||maxAscWon()>=o.asc)&&(!o.ach||!!PROF.ach[o.ach]);
+/* ---------- DÉBLOCAGES PROGRESSIFS : on commence avec peu, chaque exploit ouvre du contenu ---------- */
+const START={clans:['glouton','berg','narval'],styles:['continent','lacs','fjords','mixte','fleuve','vallees','archipel'],boss:['jarl','ran','kraken','hydra']};
+const UNL=[
+ {k:'u_bat1',ic:'swords',d:'Gagner une première bataille',n:'Cartes : le Serpent et le Littoral',st:['serpent','littoral'],t:()=>(PROF.bw|0)>=1},
+ {k:'u_jarl',ic:'jarl',d:'Vaincre Hrafnir, le Jarl',n:'Boss de l’acte I : Fenrir',bo:['fenrir'],t:()=>!!PROF.bk.jarl},
+ {k:'u_act2',ic:'ship',d:'Atteindre l’acte II',n:'Clan de la Pie',cl:['pie'],t:()=>(PROF.ma|0)>=2},
+ {k:'u_bat5',ic:'flag',d:'Gagner 5 batailles',n:'Cartes : les Îles et la Couronne',st:['iles','couronne'],t:()=>(PROF.bw|0)>=5},
+ {k:'u_eli3',ic:'axe',d:'Vaincre 3 batailles d’élite',n:'Boss de l’acte I : Sigrún la Valkyrie',bo:['valk'],t:()=>(PROF.elc|0)>=3},
+ {k:'u_hiver',ic:'star',d:'Gagner 3 batailles en hiver',n:'Clan du Renne et carte du Mur de Niflheim',cl:['renne'],st:['niflheim'],t:()=>(PROF.hw|0)>=3},
+ {k:'u_act3',ic:'crown',d:'Atteindre l’acte III',n:'Cartes : la Rune et le Bifröst',st:['rune','bifrost'],t:()=>(PROF.ma|0)>=3},
+ {k:'u_mer',ic:'ship',d:'Vaincre Rán ou le Kraken',n:'Boss de l’acte II : Loki',bo:['loki'],t:()=>!!(PROF.bk.ran||PROF.bk.kraken)},
+ {k:'u_conte',ic:'harp',d:'Vivre 6 événements',n:'Clan de la Chouette',cl:['chouette'],t:()=>(PROF.evc|0)>=6},
+ {k:'u_veneur',ic:'wolf',d:'Raser 3 tanières dans une même bataille',n:'Cartes : Yggdrasil et le Chaudron',st:['ygg','chaudron'],t:()=>!!PROF.ach.hunter},
+ {k:'u_riche',ic:'scales',d:'Finir une bataille avec 1\u202f500 or',n:'Clan du Castor',cl:['castor'],t:()=>!!PROF.ach.riche},
+ {k:'u_boss3',ic:'skull',d:'Vaincre 3 boss différents',n:'Boss : Ymir, Père des Géants',bo:['ymir'],t:()=>Object.keys(PROF.bk).length>=3},
+ {k:'u_kill10',ic:'helm',d:'Éliminer 10 clans en une campagne',n:'Clan de l’Ours',cl:['ours'],t:()=>(PROF.mk|0)>=10},
+ {k:'u_saga',ic:'knot',d:'Achever une campagne',n:'Cartes : le Tablier et le Maelström',st:['hnefatafl','maelstrom'],t:()=>!!PROF.ach.saga},
+ {k:'u_titan',ic:'dragon',d:'Terrasser un titan',n:'Boss de l’acte III : Surtr',bo:['surtr'],t:()=>!!PROF.ach.titan},
+ {k:'u_chute',ic:'skull',d:'Tomber à l’acte III',n:'Boss de l’acte III : Hel',bo:['hel'],t:()=>!!PROF.l3},
+ {k:'u_hel',ic:'wolf',d:'Vaincre Hel',n:'Clan de Garm',cl:['garm'],t:()=>!!PROF.bk.hel},
+ {k:'u_maitre',ic:'raven',d:'Atteindre la Maîtrise I d’un clan',n:'Clan du Corbeau',cl:['corbeau'],t:()=>CLANS.some(c=>cmTier(c.k)>=1)}];
+const UNLBY=Object.fromEntries(UNL.map(u=>[u.k,u]));
+// les profils déjà joués gardent tout le contenu actuel ; seuls les royaumes et Ásgard restent à gagner
+(function unlMigrate(){PROF.un=PROF.un||{};if(PROF.unv)return;PROF.unv=1;if((PROF.xp|0)>0||totWins()>0){for(const u of UNL)PROF.un[u.k]=1;PROF.unSeen=Object.assign({},PROF.un)}try{saveProf()}catch(e){}})();
+const lockOn=()=>!!(run&&!run.daily&&!run.week&&!run.mp&&!run.camp&&!run.story&&!(typeof NET!=='undefined'&&NET.role));
+const unlHas=(f,k)=>START[f==='st'?'styles':f==='cl'?'clans':'boss'].includes(k)||UNL.some(u=>PROF.un[u.k]&&(u[f]||[]).includes(k));
+const styleOk=k=>!lockOn()||unlHas('st',k),bossOk=k=>!lockOn()||unlHas('bo',k),clanOk=k=>unlHas('cl',k);
+const clanHint=k=>{const u=UNL.find(u=>(u.cl||[]).includes(k));return u?u.d:''};
+function unlCheck(){const nu=[];for(const u of UNL)if(!PROF.un[u.k]&&u.t()){PROF.un[u.k]=1;nu.push(u)}if(nu.length)saveProf();return nu}
+function unlStat(win,node){if(!run||run.story||run.camp||run.mp||run.daily||run.week)return;PROF.ma=Math.max(PROF.ma|0,run.act|0);if(win){PROF.bw=(PROF.bw|0)+1;if(G&&(G.winter||G.cfg.mod==='hiver'||G.cfg.mod2==='hiver'))PROF.hw=(PROF.hw|0)+1}PROF.mk=Math.max(PROF.mk|0,run.kills|0);saveProf()}
 const reqLong=o=>o.ach?'Succès « '+ACH[o.ach].n+' » : '+ACH[o.ach].d:o.asc!=null?'Achever une campagne en Ascension '+o.asc+' ou plus':o.lv?'Atteindre le niveau de clan '+o.lv:o.w?o.w+' victoire'+(o.w>1?'s':'')+' de campagne':'';
 const reqShort=o=>o.ach?'★':o.asc!=null?'Asc. '+o.asc:o.lv?'Niv. '+o.lv:o.w+' vict.';
 const BCOL=[{n:'Or',c:[255,212,80]},{n:'Givre',c:[140,215,240]},{n:'Sang',c:[225,70,60]},{n:'Mousse',c:[130,200,90]},{n:'Ambre',c:[245,145,45]},{n:'Améthyste',c:[180,125,235],w:1},{n:'Neige',c:[236,236,242],w:2},{n:'Nuit',c:[80,95,150],w:4},{n:'Cuivre',c:[200,120,70],lv:2},{n:'Jade',c:[70,190,150],lv:4},{n:'Pourpre',c:[160,50,120],lv:7},{n:'Écaille de braise',c:[255,96,40],ach:'titan'},{n:'Aurore',c:[120,250,200],ach:'titans3'},{n:'Or d’Asgard',c:[255,238,160],asc:3},{n:'Aube d’Eyra',c:[255,170,120],ach:'story'}];
@@ -1565,11 +1600,11 @@ function clanDetail(c){return`<h3>${svgIcon(c.ic)}${esc(c.n)}</h3><p class="tg">
 const CMT=[1,3,6];const cmTier=k=>{const v=(PROF.cm||{})[k]||0;return CMT.filter(x=>v>=x).length};
 const CMD=['+10 % de gloire à chaque victoire avec ce clan.','Une bannière de plus au début de chaque saga.','Vous commencez chaque saga avec une amélioration de bâtiment.'];
 function cmHtml(k){const t=cmTier(k),v=(PROF.cm||{})[k]||0,nx=CMT[t];return `<div class="cm"><b>Maîtrise ${t?['I','II','III'][t-1]:'—'}</b> <small>${v} victoire${v>1?'s':''} d’élite ou de boss${nx?' · palier suivant à '+nx:''}</small><ul>${CMD.map((d,i)=>`<li class="${i<t?'ok':''}">${['I','II','III'][i]} · ${esc(d)}</li>`).join('')}</ul></div>`}
-function pickClan(cb,o){o=o||{};let cur=CLAN[o.cur||PROF.clan]?(o.cur||PROF.clan):CLANS[0].k;
-  const html=`<p>Chaque clan a sa façon de gagner. Aucun n’est meilleur que les autres : choisissez celui qui vous ressemble.</p><div id="clans"><div class="cg" role="group" aria-label="Clans">${CLANS.map(c=>`<button class="ct" data-k="${c.k}" style="--cc:${c.col.join(',')}" aria-pressed="${c.k===cur}"><span class="em">${svgIcon(c.ic)}</span><span><b>${esc(c.n.replace(/^Clan (du |de la |des |de l’|de )/,''))}${cmTier(c.k)?' '+['I','II','III'][cmTier(c.k)-1]:''}</b><small>${esc(c.ax)}</small></span></button>`).join('')}</div><div class="cd" aria-live="polite"></div></div>`;
+function pickClan(cb,o){o=o||{};const lk=!o.mp&&!(typeof NET!=='undefined'&&NET.role);let cur=CLAN[o.cur||PROF.clan]&&(!lk||clanOk(o.cur||PROF.clan))?(o.cur||PROF.clan):CLANS[0].k;
+  const html=`<p>Chaque clan a sa façon de gagner. Aucun n’est meilleur que les autres : choisissez celui qui vous ressemble.</p><div id="clans"><div class="cg" role="group" aria-label="Clans">${CLANS.map(c=>lk&&!clanOk(c.k)?`<button class="ct lk" data-lk="1" aria-disabled="true" title="${esc(clanHint(c.k))}"><span class="em">${svgIcon('knot')}</span><span><b>???</b><small>${esc(clanHint(c.k))}</small></span></button>`:`<button class="ct" data-k="${c.k}" style="--cc:${c.col.join(',')}" aria-pressed="${c.k===cur}"><span class="em">${svgIcon(c.ic)}</span><span><b>${esc(c.n.replace(/^Clan (du |de la |des |de l’|de )/,''))}${cmTier(c.k)?' '+['I','II','III'][cmTier(c.k)-1]:''}</b><small>${esc(c.ax)}</small></span></button>`).join('')}</div><div class="cd" aria-live="polite"></div></div>`;
   showModal(o.title||'Choisissez votre clan',html,[{l:o.ok||'Mener ce clan',main:1,f:()=>{PROF.clan=cur;saveProf();cb(cur)}},{l:'Annuler',f:o.cancel}],c=>{
-    const d=c.querySelector('.cd');const paint=()=>{const C=CLAN[cur];d.style.setProperty('--cc',C.col.join(','));d.innerHTML=clanDetail(C)+cmHtml(cur);c.querySelectorAll('.ct').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===cur))};
-    c.querySelectorAll('.ct').forEach(b=>{b.onclick=()=>{cur=b.dataset.k;paint();sfx('ui')};b.ondblclick=()=>{cur=b.dataset.k;hideModal();PROF.clan=cur;saveProf();cb(cur)}});paint()})}
+    const d=c.querySelector('.cd');const paint=()=>{const C=CLAN[cur];d.style.setProperty('--cc',C.col.join(','));d.innerHTML=clanDetail(C)+cmHtml(cur);c.querySelectorAll('.ct:not(.lk)').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===cur))};
+    c.querySelectorAll('.ct.lk').forEach(b=>{b.onclick=()=>{sfx('ui');b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake')}});c.querySelectorAll('.ct:not(.lk)').forEach(b=>{b.onclick=()=>{cur=b.dataset.k;paint();sfx('ui')};b.ondblclick=()=>{cur=b.dataset.k;hideModal();PROF.clan=cur;saveProf();cb(cur)}});paint()})}
 function chooseAsc(){
   if(!PROF.asc){pickClan(k=>newRun(0,k));return}
   const rows=ASC.slice(0,PROF.asc+1).map((a,k)=>`<button class="pc asc" data-k="${k}"${k===PROF.asc?' data-r="l"':''}><span class="med num">${k?['I','II','III','IV','V','VI','VII','VIII','IX','X'][k-1]:svgIcon('knot')}</span><em>${k?'Ascension '+k:'Sans ascension'}${PROF.wins[k]?' (gagnée ×'+PROF.wins[k]+')':''}</em><b>${esc(a.n)}</b><span>${k?esc(a.d)+(k>1?' Et tous les paliers précédents.':''):esc(a.d)}</span></button>`).join('');
@@ -1706,7 +1741,7 @@ function genActMap(act){if(run&&run.seed!=null)seedRng(run.seed+act*7919);
     for(const n of mid.filter(n=>n.type==='combat').sort(()=>rng()-.5)){if(cols.size>=2)break;if(cols.has(n.c))continue;n.type='elite';n.mod=pick(Object.keys(MODS));if(ascOn(3))n.mod2=pick(Object.keys(MODS).filter(k=>k!==n.mod));cols.add(n.c)}}
   if(grid[3]){const r3=grid[3].filter(Boolean);if(r3.length&&!r3.some(n=>n.type==='shop')){const n=pick(r3.filter(n=>n.type!=='elite').length?r3.filter(n=>n.type!=='elite'):r3);n.type='shop';delete n.obj;delete n.mod;delete n.mod2;delete n.loot}}
   {const last=grid[ROWS-1].filter(Boolean).sort(()=>rng()-.5),x2=rng()<.5?'shop':'treasure',mix=['camp','camp',x2,x2==='shop'?'treasure':'shop'];last.forEach((n,i)=>n.type=last.length<=2?'camp':(mix[i]||'camp'))}
-  return{rows:grid,boss:{r:ROWS,c:2,type:'boss',next:[],b:act===4?'jorm':pick(BPOOL[run&&run.raid?1:clamp(act-1,0,2)])},ROWS,COLS};
+  return{rows:grid,boss:{r:ROWS,c:2,type:'boss',next:[],b:act===4?'jorm':pick((()=>{const P=BPOOL[run&&run.raid?1:clamp(act-1,0,2)],f=P.filter(bossOk);return f.length?f:P})())},ROWS,COLS};
 }
 function newRun(a,clan,o){a=a|0;o=o||{};
   run={clan:CLAN[clan]?clan:'',asc:a,act:1,map:null,pos:null,passives:{},bup:{},banners:o.raid?2:a>=2?2:3,ascSet:o.ascSet||undefined,glory:0,wins:0,kills:0,levels:0,seed:o.seed!=null?o.seed:(Math.random()*2**31)|0,t0:Date.now()};if(o.raid)run.raid=1;if(o.daily)run.daily=o.daily;if(o.week){run.week=o.week;if(wkR('verre'))run.banners=1;if(wkR('tresor'))run.glory+=120}if(o.valh){run.valh=1;run.wave=0;run.banners=2;delete run.raid}{const t=run.clan?cmTier(run.clan):0;if(t>=2)run.banners=Math.min(4,run.banners+1);if(t>=3){const u=rollUps(1)[0];if(u){run.bup[u.up]=u.lv}}}hallStart(run);run.g0=run.glory;
@@ -2007,7 +2042,7 @@ function relicOffer(done){const arts=Object.keys(ART).filter(k=>!hasArt(k)).sort
 function forgeable(){return Object.keys(run.passives).filter(k=>PBY[k]&&PBY[k].r==='c'&&run.passives[k]>=2)}
 function forgeMenu(n){const L=forgeable();showModal('La forge du campement',`<p>Le forgeron fond deux exemplaires d’un passif commun pour en tirer un passif rare.</p><div class="choices"></div>`,[{l:'Retour',f:()=>enterNode(n)}],c=>{const box=c.querySelector('.choices');
   for(const k of L.slice(0,6)){const p=PBY[k],b=document.createElement('button');b.className='pc';b.dataset.r='c';b.innerHTML=passiveCard(p,'×'+run.passives[k]+' → −2');b.onclick=()=>{run.passives[k]-=2;if(run.passives[k]<=0)delete run.passives[k];save();hideModal();offerPassives({c:0,r:1,l:0},'Lame reforgée','Choisissez votre passif rare.',()=>completeNode(n))};box.appendChild(b)}})}
-function scoutMenu(n){const B=run.map.boss,pool=BPOOL[clamp(run.act-1,0,2)].filter(k=>k!==B.b),alt=pool.length?pick(pool):B.b;
+function scoutMenu(n){const B=run.map.boss,pool=BPOOL[clamp(run.act-1,0,2)].filter(k=>k!==B.b&&bossOk(k)),alt=pool.length?pick(pool):B.b;
   showModal('Rapport des éclaireurs',`<p>Vos éclaireurs reviennent de la forteresse de l’acte. Deux seigneurs se disputent la région : lequel affronterez-vous ? Vous partirez avec <b>+30 % de troupes</b> contre lui.</p><div class="choices"></div>`,[],c=>{const box=c.querySelector('.choices');
   for(const k of [B.b,alt]){const o=BOSSES[k],b=document.createElement('button');b.className='pc';b.dataset.r='l';b.innerHTML=`<em>Boss</em><b>${esc(o.n)}</b><span>${esc(o.d)}</span>`;b.onclick=()=>{B.b=k;B.alt=1;run.scout=1;save();hideModal();completeNode(n)};box.appendChild(b)}})}
 const EVENTS=[
@@ -2370,7 +2405,8 @@ function noise2(sc,W,H){
 }
 const STYLES={continent:'Continent',mixte:'Terres morcelées',archipel:'Archipel',iles:'Îles jumelles',fjords:'Fjords',couronne:'Mer intérieure',lacs:'Pays des lacs',serpent:'Jörmungandr',rune:'Terre runique',ygg:'Yggdrasil',fleuve:'Le Grand Fleuve',bifrost:'Bifröst',vallees:'Vallées gelées',littoral:'Côte des Brumes',chaudron:'Chaudron de Surtr',niflheim:'Mur de Niflheim',hnefatafl:'Tablier de Hnefatafl',maelstrom:'Maelström d’Ægir'};
 const STYLE_D={chaudron:'Une couronne de montagnes percée de trois cols entoure un bassin fertile : qui tient le chaudron tient la bataille.',niflheim:'Au nord, le glacier ; au sud, les terres douces. Un mur de glace ne laisse passer que par deux cols.',hnefatafl:'Le plateau du jeu des rois : neuf îles carrées reliées par d’étroites chaussées, le trône au centre.',maelstrom:'Trois bras de terre s’enroulent autour du tourbillon du dieu de la mer : les flottes prennent les fronts à revers.',continent:'Une grande terre d’un seul tenant.',mixte:'Quelques îles autour d’une terre principale.',archipel:'Une myriade d’îles : sans bateaux ni drakkars, point de salut.',iles:'Deux à quatre grandes îles séparées par des détroits.',fjords:'Une côte déchiquetée de bras de mer : les flottes contournent les lignes de front.',couronne:'Un anneau d’îles autour d’une mer intérieure.',lacs:'Un continent criblé de lacs qui coupent les fronts.',serpent:'Le Serpent-Monde s’étire d’un bout à l’autre de la mer : une terre longue et étroite où chaque clan n’a que deux voisins.',rune:'Une terre en forme de rune géante : ses branches sont autant de fronts étroits qui se croisent en carrefours disputés.',ygg:'L’Arbre-Monde : racines, tronc et ramures. Tenir le tronc, c’est couper l’arbre en deux.',fleuve:'Un grand fleuve coupe la terre en deux rives. Quelques gués seulement permettent de traverser sans bateau.',bifrost:'Deux terres face à face, reliées par de fins ponts de terre : les batailles se jouent sur les passages.',vallees:'Des chaînes de montagnes en longues barrières, percées de rares cols. Chaque vallée est un royaume.',littoral:'Une longue côte face au large et un chapelet d’îles : la terre d’un côté, la mer de l’autre.'};
-function pickStyle(act){const last=run&&run.lastStyle,recent=(run&&run.lastStyles)||[];
+function pickStyle(act){const k=pickStyle0(act);if(styleOk(k))return k;for(let i=0;i<12;i++){const j=pickStyle0(act);if(styleOk(j))return j}return pick(START.styles)}
+function pickStyle0(act){const last=run&&run.lastStyle,recent=(run&&run.lastStyles)||[];
   const w=act===1?{continent:1,lacs:1,fjords:1,mixte:.8,iles:.8,archipel:.3,serpent:2,fleuve:2.2,vallees:2,littoral:1.8,rune:1.4,bifrost:1.4,ygg:1.2}:act===2?{archipel:1.4,iles:1,fjords:1,couronne:1.2,mixte:.5,lacs:.5,serpent:1.8,fleuve:1.6,vallees:1.5,littoral:2,rune:2,bifrost:2,ygg:1.8}:{archipel:1,iles:1,fjords:1,couronne:1.2,continent:.6,lacs:.6,mixte:.4,serpent:1.6,fleuve:1.5,vallees:1.6,littoral:1.6,rune:2,bifrost:2,ygg:2};
   Object.assign(w,act===1?{chaudron:2,niflheim:2.2,hnefatafl:1.6,maelstrom:1.2}:{chaudron:2.4,niflheim:2,hnefatafl:2.2,maelstrom:2.2});
   for(const k of recent)if(w[k])w[k]*=.25;if(last&&w[last])w[last]*=.15;let t=rng()*Object.values(w).reduce((a,b)=>a+b,0);for(const[k,v]of Object.entries(w)){t-=v;if(t<0)return k}return'continent'}
@@ -2694,7 +2730,7 @@ function startLevel(node){juReset();try{bannerClear()}catch(e){}setTimeout(()=>{
   if(cfg.boss){
     const B=curBoss();
     const bid=bossId();lord=addNation({name:B.n,col:B.col,boss:true,bossKind:bid});
-    lord.m.growth=cfg.aiGrowth*.85;lord.m.maxT=cfg.aiMax*1.1;lord.m.defense=1.2;lord.m.neutral=4.5;lord.ai.zoneLove=0;{const bm={fenrir:1.1,ymir:.9}[bid];if(bm){lord.m.maxT*=bm;lord.m.growth*=bm;lord.m.defense*=bm}}
+    lord.m.growth=cfg.aiGrowth*.85;lord.m.maxT=cfg.aiMax*1.1;lord.m.defense=1.2;lord.m.neutral=4.5;lord.ai.zoneLove=0;{const bm={fenrir:1.1,ymir:.9,kraken:.92}[bid];if(bm){lord.m.maxT*=bm;lord.m.growth*=bm;lord.m.defense*=bm}}
     lord.ai.hate=1;lord.ai.thresh=.6;lord.ai.ratio=.22;
     // placer au centre de la plus grande île
     let bi=G.isz.indexOf(Math.max(...G.isz));let best=-1,bd=1e9;
@@ -4324,7 +4360,7 @@ function levelEnd(win,why){if(G&&G.nov!=null&&G.nov<3&&!(G.cfg&&G.cfg.mp)){PROF.
     if(G.cfg.nuit){gl+=5;bon.push('nuit polaire +5 gloire')}if(G.curse){const cg=Math.min(20,Math.floor((G.nations[0].cursed||0)/(10*G.K2)));if(cg){gl+=cg;bon.push('terres maudites +'+cg+' gloire')}}
     if(G.nations.some(n=>n.spouse&&n.alive)){const d=Math.round(gl*.25);gl-=d;bon.push('part de la belle-famille −'+d+' gloire')}
     run.glory+=gl;run.gEarn=(run.gEarn||0)+gl;save();
-    if(node.type==='boss'){PROF.bk[bossId()]=1;saveProf();if(Object.keys(PROF.bk).length>=5)unlockAch('gods')}
+    if(node.type==='boss'){PROF.bk[bossId()]=1;saveProf();if(Object.keys(PROF.bk).length>=5)unlockAch('gods')}unlStat(true,node);
     if(node.type==='elite'){PROF.elc=(PROF.elc||0)+1;saveProf();if(PROF.elc>=8)unlockAch('elites')}if(Object.keys(run.passives).filter(k=>PBY[k]&&PBY[k].x).length>=2)unlockAch('pacte');if(G.nations[0].gold>=1500)unlockAch('riche');if(t<150&&G.cfg.obj!=='survie')unlockAch('blitz');if(G.lairKills>=3)unlockAch('hunter');
     const xr=gainXP((30+10*run.act+(node.type==='elite'?20:0)+(node.type==='boss'?60:0)+(G.titanSlain?30:0))*(1+.1*(run.asc||0)));
     const w=Object.assign(node.type==='boss'?{c:0,r:.35,l:.65}:node.reconq?{c:0,r:.7,l:.3,rareG:1}:node.type==='elite'||node.pact==='seul'?{c:0,r:.6,l:.4}:node.pact==='or'?{c:.4,r:.5,l:.1,rareG:1}:O==='survie'?{c:.5,r:.4,l:.1}:{c:.72,r:.24,l:.04},upG?{upG:1}:{});if(run.camp)campOffer(w,why,(ascOn(7)?2:3)+Math.min(2,G.lairKills)+Math.min(2,xch));
@@ -4336,7 +4372,7 @@ function levelEnd(win,why){if(G&&G.nov!=null&&G.nov<3&&!(G.cfg&&G.cfg.mp)){PROF.
     chron('Défaite : '+why+(run.banners>1?' Une bannière tombe.':''),run.valh?run.wave:0);run.banners--;run.lb=1;run.lostB=(run.lostB||0)+1;if(run.banners>0&&!run.valh)einhFall(why);save();const xr=gainXP((10+5*run.act+(G.titanSlain?30:0))*(1+.1*(run.asc||0)));
     if(run.banners<=0&&run.camp){campOver(false,why+' La dernière bannière commune est tombée.');return}
     if(run.banners<=0){
-      const r=run;run=null;save();
+      unlStat(false,node);if(run.act>=3){PROF.l3=1;saveProf()}const r=run;run=null;save();
       showModal('La saga s\'achève',`<p>${esc(why)} Votre dernière bannière est tombée.${xpTxt(xr)}</p>${defeatRecap()}${runEndTxt(r,false)}<dl class="kv"><dt>Acte atteint</dt><dd>${r.act}</dd><dt>Batailles gagnées</dt><dd>${r.wins}</dd><dt>Clans éliminés</dt><dd>${r.kills}</dd></dl>`,[{l:'Nouvelle campagne',main:1,f:newRun},{l:'Menu',f:toTitle}]);
     }else if(node.type==='boss'){
       run.bossW=(run.bossW||0)+1;save();const wp=Math.round((1-Math.max(.55,1-.15*run.bossW))*100);
@@ -6670,12 +6706,14 @@ function cdxMore(tab){const X=PROF.cx||{},cd=(u,ic,em,n,d,col)=>`<div class="cde
     ...Object.entries(TITAN).map(([k,t])=>cd(PROF.tk&&PROF.tk[k],'dragon','Titan',t.n,t.d+' Son pouvoir : '+POWER[t.pw].n+'.','#ffb23a')),
     ...MOB.map((m,i)=>cd(X['mob:'+i],'skull','Monstres',m.n,'Sortent de leur repaire ('+m.lair.toLowerCase()+') pour piller les terres. Rasez le repaire pour les arrêter.','#7a6a58')),
     ...Object.entries(MONST).map(([k,m])=>cd(X['x:'+k],k==='rav'?'raven':'eye','Créature',m.n,m.d,'#5fc8b0'))]}
+function unlCards(){const all=[...UNL,...(typeof REALMS!=='undefined'?Object.values(REALMS).filter(r=>r.u):[])];const got=all.filter(u=>PROF.un[u.k]).length;
+  return [`<p class="cdp" style="grid-column:1/-1"><b>${got} / ${all.length}</b> exploits accomplis : ${Math.round(got/all.length*100)}\u202f% de la saga connue.</p>`,...all.map(u=>{const ok=!!PROF.un[u.k];return `<div class="cde${ok?'':' lock'}" style="--rc:${ok?'#f2c14e':'#6a5a44'}"><span class="med">${svgIcon(ok?u.ic:'help')}</span><div><em>${ok?'Débloqué':'Exploit à accomplir'}</em><b>${ok?esc(u.n):'???'}</b><small>${esc(u.d)}</small></div></div>`})]}
 function openCodex(tab){tab=tab||'p';const L=lvInfo(),all=lockable(),un=all.filter(isUnl).length;
   const next=all.filter(o=>!isUnl(o)&&o.lv).sort((a,b)=>a.lv-b.lv)[0];
   const card=p=>{const u=isUnl(p);return `<div class="cde${u?'':' lock'}" style="--rc:${RAR[p.r].col}"><span class="med">${svgIcon(u?(PICON[p.id]||'knot'):'help')}</span><div><em>${RAR[p.r].n}${p.x?' · Pacte':''}</em><b>${u?esc(p.n):'???'}</b>${u?`<span>${esc(p.d)}</span>${p.x?`<span class="cx">${esc(p.x)}</span>`:''}`:''}${p.w||p.lv||p.ach||p.asc!=null?`<small>${u?'Débloqué : ':'Pour débloquer : '}${esc(reqLong(p))}</small>`:''}</div></div>`};
   const ev=e=>{const u=isUnl(e);return `<div class="cde${u?'':' lock'}" style="--rc:#9ed2df"><span class="med">${svgIcon(u?'info':'help')}</span><div><em>Événement</em><b>${u?esc(e.t):'???'}</b>${u?`<span>${esc(typeof e.d==='function'?e.cd||'':e.d)}</span>`:''}${e.w||e.lv||e.ach||e.asc!=null?`<small>${u?'Débloqué : ':'Pour débloquer : '}${esc(reqLong(e))}</small>`:'<small>Disponible dès le départ</small>'}</div></div>`};
-  const tabs=[['p','Passifs'],['x','Pactes'],['e','Événements'],['m','Modificateurs'],['b','Bestiaire'],['g','Guide']].map(([k,n])=>`<button class="ctab" data-k="${k}" aria-pressed="${k===tab}">${n}</button>`).join('');
-  const list=tab==='e'?EVENTS.map(ev):tab==='m'||tab==='b'||tab==='g'?cdxMore(tab):PASSIVES.filter(p=>tab==='x'?p.x:!p.x).map(card);
+  const tabs=[['u','Déblocages'],['p','Passifs'],['x','Pactes'],['e','Événements'],['m','Modificateurs'],['b','Bestiaire'],['g','Guide']].map(([k,n])=>`<button class="ctab" data-k="${k}" aria-pressed="${k===tab}">${n}</button>`).join('');
+  const list=tab==='u'?unlCards():tab==='e'?EVENTS.map(ev):tab==='m'||tab==='b'||tab==='g'?cdxMore(tab):PASSIVES.filter(p=>tab==='x'?p.x:!p.x).map(card);
   const html=`<div class="cdx"><p>Ce que votre clan a découvert au fil des sagas. Les nouveaux passifs et événements apparaissent ensuite dans vos campagnes. Ils se débloquent en gagnant des campagnes, en montant de niveau de clan (niveau ${L.lv}) et en accomplissant des succès.</p><p class="cdp"><b>${un} / ${all.length}</b> découvertes${next?` · prochaine au niveau ${next.lv}`:''}</p><div class="ctabs" role="group" aria-label="Catégorie">${tabs}</div><div class="cdl">${list.join('')}</div></div>`;
   showModal('Chroniques du clan',html,[{l:'Fermer',main:1}],c=>c.querySelectorAll('.ctab').forEach(b=>b.onclick=()=>{sfx('ui');openCodex(b.dataset.k)}))}
 $('#b-codex').onclick=()=>openCodex();newUnlocks();
