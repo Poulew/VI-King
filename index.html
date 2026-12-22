@@ -1919,7 +1919,7 @@ function nodeDetail(n){
     const B=curBoss();
     if(n.type!=='boss'&&!n.style)n.style=pickStyle(run.act);const sty=n.type==='boss'?B.style:n.style;
     let h=`<dl class="kv"><dt>Objectif</dt><dd>${n.type==='boss'?esc(B.d):esc(o.d)}</dd>
-      <dt>Terrain</dt><dd><b>${STYLES[sty]||sty}</b> — ${STYLE_D[sty]||''}</dd>
+      <dt>Terrain</dt><dd><b>${STYLES[sty]||sty}</b>${(()=>{const bi=BIOMES[pickBiome(n)];return bi&&n.biome!=='toundra'?' · '+bi.n:''})()} — ${STYLE_D[sty]||''}</dd>
       <dt>Difficulté</dt><dd class="stars">${'★'.repeat(st)}${'☆'.repeat(5-st)}</dd>
       ${n.mod?`<dt>Modificateur${n.mod2?'s':''}</dt><dd><b>${MODS[n.mod].n}</b> — ${MODS[n.mod].d}${n.mod2?`<br><b>${MODS[n.mod2].n}</b> — ${MODS[n.mod2].d}`:''}</dd>`:''}
       <dt>Récompense</dt><dd>${n.type==='pillage'?'Gloire selon les cases pillées (jamais plus qu’une bataille) · un passif parmi 2':n.type==='combat'?'Passif (surtout communs) ou amélioration de bâtiment · gloire':n.type==='elite'?'Passif rare ou légendaire garanti, un choix de plus · beaucoup de gloire':'Passif légendaire probable et une amélioration de bâtiment · +1 bannière · acte suivant'}</dd>
@@ -2351,13 +2351,28 @@ function noise2(sc,W,H){
   return(x,y)=>{const fx=x/sc,fy=y/sc,ix=fx|0,iy=fy|0,tx=fx-ix,ty=fy-iy,sx=tx*tx*(3-2*tx),sy=ty*ty*(3-2*ty);
     const a=g[iy*gw+ix],b=g[iy*gw+ix+1],c=g[(iy+1)*gw+ix],d=g[(iy+1)*gw+ix+1];return a+(b-a)*sx+(c-a)*sy+(a-b-c+d)*sx*sy}
 }
-const STYLES={continent:'Continent',mixte:'Terres morcelées',archipel:'Archipel',iles:'Îles jumelles',fjords:'Fjords',couronne:'Mer intérieure',lacs:'Pays des lacs',serpent:'Jörmungandr',rune:'Terre runique',ygg:'Yggdrasil',fleuve:'Le Grand Fleuve',bifrost:'Bifröst',vallees:'Vallées gelées',littoral:'Côte des Brumes'};
-const STYLE_D={continent:'Une grande terre d’un seul tenant.',mixte:'Quelques îles autour d’une terre principale.',archipel:'Une myriade d’îles : sans bateaux ni drakkars, point de salut.',iles:'Deux à quatre grandes îles séparées par des détroits.',fjords:'Une côte déchiquetée de bras de mer : les flottes contournent les lignes de front.',couronne:'Un anneau d’îles autour d’une mer intérieure.',lacs:'Un continent criblé de lacs qui coupent les fronts.',serpent:'Le Serpent-Monde s’étire d’un bout à l’autre de la mer : une terre longue et étroite où chaque clan n’a que deux voisins.',rune:'Une terre en forme de rune géante : ses branches sont autant de fronts étroits qui se croisent en carrefours disputés.',ygg:'L’Arbre-Monde : racines, tronc et ramures. Tenir le tronc, c’est couper l’arbre en deux.',fleuve:'Un grand fleuve coupe la terre en deux rives. Quelques gués seulement permettent de traverser sans bateau.',bifrost:'Deux terres face à face, reliées par de fins ponts de terre : les batailles se jouent sur les passages.',vallees:'Des chaînes de montagnes en longues barrières, percées de rares cols. Chaque vallée est un royaume.',littoral:'Une longue côte face au large et un chapelet d’îles : la terre d’un côté, la mer de l’autre.'};
-function pickStyle(act){const last=run&&run.lastStyle;
+const STYLES={continent:'Continent',mixte:'Terres morcelées',archipel:'Archipel',iles:'Îles jumelles',fjords:'Fjords',couronne:'Mer intérieure',lacs:'Pays des lacs',serpent:'Jörmungandr',rune:'Terre runique',ygg:'Yggdrasil',fleuve:'Le Grand Fleuve',bifrost:'Bifröst',vallees:'Vallées gelées',littoral:'Côte des Brumes',chaudron:'Chaudron de Surtr',niflheim:'Mur de Niflheim',hnefatafl:'Tablier de Hnefatafl',maelstrom:'Maelström d’Ægir'};
+const STYLE_D={chaudron:'Une couronne de montagnes percée de trois cols entoure un bassin fertile : qui tient le chaudron tient la bataille.',niflheim:'Au nord, le glacier ; au sud, les terres douces. Un mur de glace ne laisse passer que par deux cols.',hnefatafl:'Le plateau du jeu des rois : neuf îles carrées reliées par d’étroites chaussées, le trône au centre.',maelstrom:'Trois bras de terre s’enroulent autour du tourbillon du dieu de la mer : les flottes prennent les fronts à revers.',continent:'Une grande terre d’un seul tenant.',mixte:'Quelques îles autour d’une terre principale.',archipel:'Une myriade d’îles : sans bateaux ni drakkars, point de salut.',iles:'Deux à quatre grandes îles séparées par des détroits.',fjords:'Une côte déchiquetée de bras de mer : les flottes contournent les lignes de front.',couronne:'Un anneau d’îles autour d’une mer intérieure.',lacs:'Un continent criblé de lacs qui coupent les fronts.',serpent:'Le Serpent-Monde s’étire d’un bout à l’autre de la mer : une terre longue et étroite où chaque clan n’a que deux voisins.',rune:'Une terre en forme de rune géante : ses branches sont autant de fronts étroits qui se croisent en carrefours disputés.',ygg:'L’Arbre-Monde : racines, tronc et ramures. Tenir le tronc, c’est couper l’arbre en deux.',fleuve:'Un grand fleuve coupe la terre en deux rives. Quelques gués seulement permettent de traverser sans bateau.',bifrost:'Deux terres face à face, reliées par de fins ponts de terre : les batailles se jouent sur les passages.',vallees:'Des chaînes de montagnes en longues barrières, percées de rares cols. Chaque vallée est un royaume.',littoral:'Une longue côte face au large et un chapelet d’îles : la terre d’un côté, la mer de l’autre.'};
+function pickStyle(act){const last=run&&run.lastStyle,recent=(run&&run.lastStyles)||[];
   const w=act===1?{continent:1,lacs:1,fjords:1,mixte:.8,iles:.8,archipel:.3,serpent:2,fleuve:2.2,vallees:2,littoral:1.8,rune:1.4,bifrost:1.4,ygg:1.2}:act===2?{archipel:1.4,iles:1,fjords:1,couronne:1.2,mixte:.5,lacs:.5,serpent:1.8,fleuve:1.6,vallees:1.5,littoral:2,rune:2,bifrost:2,ygg:1.8}:{archipel:1,iles:1,fjords:1,couronne:1.2,continent:.6,lacs:.6,mixte:.4,serpent:1.6,fleuve:1.5,vallees:1.6,littoral:1.6,rune:2,bifrost:2,ygg:2};
-  if(last&&w[last])w[last]*=.15;let t=rng()*Object.values(w).reduce((a,b)=>a+b,0);for(const[k,v]of Object.entries(w)){t-=v;if(t<0)return k}return'continent'}
+  Object.assign(w,act===1?{chaudron:2,niflheim:2.2,hnefatafl:1.6,maelstrom:1.2}:{chaudron:2.4,niflheim:2,hnefatafl:2.2,maelstrom:2.2});
+  for(const k of recent)if(w[k])w[k]*=.25;if(last&&w[last])w[last]*=.15;let t=rng()*Object.values(w).reduce((a,b)=>a+b,0);for(const[k,v]of Object.entries(w)){t-=v;if(t<0)return k}return'continent'}
+/* ---------- biomes : la palette de chaque bataille ---------- */
+const BIOMES={
+ toundra:{n:'Toundra',pl:[116,146,80],fo:[66,104,58],rk:[128,121,110],sn:[214,214,206],sh:[34,82,104],dp:[17,48,68]},
+ automne:{n:'Bouleaux d’automne',pl:[158,140,74],fo:[172,96,42],rk:[122,110,98],sn:[222,214,198],sh:[30,70,90],dp:[15,42,60]},
+ glacier:{n:'Glacier',pl:[148,168,168],fo:[78,110,108],rk:[118,128,140],sn:[238,244,248],sh:[46,100,130],dp:[20,54,80]},
+ cendres:{n:'Cendres de Muspell',pl:[112,98,84],fo:[70,58,50],rk:[56,50,50],sn:[192,84,44],sh:[52,44,52],dp:[26,22,30]},
+ marais:{n:'Marais d’Hel',pl:[98,114,80],fo:[50,74,60],rk:[96,98,86],sn:[184,190,174],sh:[36,74,66],dp:[18,42,42]},
+ sable:{n:'Côte de sable noir',pl:[124,148,92],fo:[58,98,66],rk:[64,62,66],sn:[204,208,214],sh:[40,90,112],dp:[15,44,66],coast:[50,50,56]}};
+const STYLE_BIOME={chaudron:'cendres',niflheim:'toundra'};
+function pickBiome(n){if(n.biome)return n.biome;if(n.type==='boss'){const b=bossId();return n.biome=b==='surtr'?'cendres':b==='hel'?'marais':b==='ymir'||b==='frost'?'glacier':'toundra'}
+  const f=STYLE_BIOME[n.style];if(f)return n.biome=f;const a=run?run.act:1,w=a===1?{toundra:2.2,automne:1.3,sable:1,glacier:.6,marais:.5}:a===2?{toundra:1,automne:1,marais:1,sable:1,glacier:1,cendres:.5}:{cendres:1.3,glacier:1,marais:1,toundra:.7,automne:.7,sable:.7};
+  let t=rng()*Object.values(w).reduce((x,y)=>x+y,0);for(const[k,v]of Object.entries(w)){t-=v;if(t<0)return n.biome=k}return n.biome='toundra'}
+// proportions par forme : les cartes ne sont plus toutes au même cadre
+const SRAT={serpent:2,fleuve:1.9,bifrost:1.9,littoral:1.7,chaudron:1.3,hnefatafl:1.25,maelstrom:1.35,niflheim:1.65,ygg:1.4,rune:1.45,couronne:1.4,archipel:1.75,iles:1.8};
 /* ---------- cartes dessinées : formes de terre tracées par des traits épais (serpent, rune, arbre, fleuve, ponts, vallées, côte) ---------- */
-const SHAPED={serpent:1,rune:1,ygg:1,fleuve:1,bifrost:1,vallees:1,littoral:1};
+const SHAPED={serpent:1,rune:1,ygg:1,fleuve:1,bifrost:1,vallees:1,littoral:1,chaudron:1,niflheim:1,hnefatafl:1,maelstrom:1};
 const RUNES={Fehu:[[[.3,.05],[.3,.95]],[[.3,.12],[.78,.32]],[[.3,.4],[.78,.6]]],Othala:[[[.5,.05],[.84,.38]],[[.84,.38],[.5,.7]],[[.5,.7],[.16,.38]],[[.16,.38],[.5,.05]],[[.34,.54],[.82,.95]],[[.66,.54],[.18,.95]]],
  Dagaz:[[[.1,.1],[.1,.9]],[[.9,.1],[.9,.9]],[[.1,.1],[.9,.9]],[[.1,.9],[.9,.1]]],Hagalaz:[[[.22,.05],[.22,.95]],[[.78,.05],[.78,.95]],[[.22,.32],[.78,.68]]],
  Algiz:[[[.5,.05],[.5,.95]],[[.5,.48],[.12,.08]],[[.5,.48],[.88,.08]]],Ingwaz:[[[.5,.06],[.9,.5]],[[.9,.5],[.5,.94]],[[.5,.94],[.1,.5]],[[.1,.5],[.5,.06]]],
@@ -2389,6 +2404,26 @@ function shapeOf(style,W,H){const A=W/H,P=(x,y)=>[x*A,y],S=[],D=[],add=(a,b,th,a
   if(style==='littoral'){fill=.42;const side=ri(4);info.side=side;const ph=rng()*6.28;
     info.coast=(x,y)=>{const u=x/A;let d=side===0?u-.55:side===1?.45-u:side===2?y-.55:.45-y;d+=.06*Math.sin((side<2?y:u)*9+ph);return d};
     for(let j=0;j<7;j++){const t=.08+j*.13+(rng()-.5)*.04,dd=.18+rng()*.12;const x=side===0?.55+dd:side===1?.45-dd:t,y=side===0||side===1?t:side===2?.55+dd:.45-dd;blob(x,y,.04+rng()*.035)}}
+  if(style==='chaudron'){info.crisp=1;fill=.42;const ph=rng()*6.28;info.coast=(X,Y)=>Math.hypot(X/A-.5,(Y-.5)*1.15)-.45-.035*Math.sin(Math.atan2(Y-.5,X/A-.5)*5+ph);
+    const R=.21,c0=rng()*6.28,cols=[c0,c0+2.1+rng()*.3,c0+4.2+rng()*.3],ang=(a,b)=>{let d=Math.abs(a-b)%6.283;return Math.min(d,6.283-d)};
+    for(let k=0;k<48;k++){const a0=k/48*6.283,a1=(k+1)/48*6.283;if(cols.some(c=>ang((a0+a1)/2,c)<.2))continue;ridge.push({a:P(.5+R*Math.cos(a0)/A,.5+R*Math.sin(a0)),b:P(.5+R*Math.cos(a1)/A,.5+R*Math.sin(a1)),th:.032})}
+    D.push({c:P(.5,.5),r:-.035});info.fb=(u,v)=>Math.hypot((u-.5)*A,v-.5)<.18?.16:-.04;
+    info.spawns=[[.13,.2],[.87,.2],[.13,.8],[.87,.8],[.5,.07],[.5,.93],[.06,.5],[.94,.5]].map(([x,y])=>[.5+(x-.5)*.95,y]);info.land='crater'}
+  if(style==='niflheim'){info.crisp=1;fill=.42;const ph=rng()*6.28;info.coast=(X,Y)=>Y-.84-.05*Math.sin(X/A*11+ph);
+    const wl=[[0,.36+rng()*.05],[.28,.43],[.52,.32+rng()*.05],[.78,.41],[1,.35]],gaps=[.2+rng()*.1,.6+rng()*.15];
+    for(let k=0;k<wl.length-1;k++){const a=wl[k],b=wl[k+1];for(let j=0;j<8;j++){const t0=j/8,t1=(j+1)/8,xa=a[0]+(b[0]-a[0])*t0,xb=a[0]+(b[0]-a[0])*t1;if(gaps.some(g=>Math.abs((xa+xb)/2-g)<.035))continue;ridge.push({a:P(xa,a[1]+(b[1]-a[1])*t0),b:P(xb,a[1]+(b[1]-a[1])*t1),th:.04})}}
+    for(let k=0;k<14;k++){const x=.05+rng()*.9,y=.05+rng()*.22;ridge.push({a:P(x,y),b:P(x+.05,y+.02),th:.02})}
+    for(let k=0;k<5;k++)cut.push({a:P(.08+k*.2+rng()*.06,.84),b:P(.1+k*.2+rng()*.06,.7+rng()*.06),th:.018});
+    info.fb=(u,v)=>v<.33?-.25:v<.6?.2:-.06;info.ice=.33;info.spawns=[[.18,.16],[.78,.16],[.14,.74],[.4,.78],[.64,.72],[.88,.7],[.5,.55]]}
+  if(style==='hnefatafl'){info.crisp=1;const g=[.17,.5,.83],gy=[.18,.5,.82],o=.055;
+    for(const x of g)for(const y of gy)for(let k=0;k<4;k++)blob(x+(k&1?o:-o)/A*1.25,y+(k&2?o:-o),.075);
+    for(let i=0;i<3;i++)for(let j=0;j<2;j++){if(i===1||rng()<.75)add([g[j]+.1,gy[i]],[g[j+1]-.1,gy[i]],.016);if(i===1||rng()<.75)add([g[i],gy[j]+.1],[g[i],gy[j+1]-.1],.016)}
+    ridge.push({a:P(.47,.5),b:P(.53,.5),th:.025});info.spawns=[[.17,.18],[.83,.18],[.17,.82],[.83,.82],[.5,.18],[.5,.82],[.17,.5],[.83,.5]];info.checker=1}
+  if(style==='maelstrom'){info.crisp=1;const arms=3,ph=rng()*6.28;
+    for(let a=0;a<arms;a++){const pts=[];for(let k=0;k<=26;k++){const t=k/26,r=.47-.36*t,th=ph+a*6.283/arms+t*3.3;pts.push([.5+r*Math.cos(th)/A,.5+r*Math.sin(th)])}poly(pts,0,t=>.075-.045*t)}
+    for(let a=0;a<arms;a++){const th=ph+a*6.283/arms;blob(.5+.42*Math.cos(th)/A,.5+.42*Math.sin(th),.11)}
+    info.fb=(u,v)=>Math.hypot((u-.5)*A,v-.5)>.33?.08:0;info.vortex=1;
+    info.spawns=[];for(let a=0;a<arms;a++)for(const t of [.04,.5]){const r=.47-.36*t,th=ph+a*6.283/arms+t*3.3;info.spawns.push([.5+r*Math.cos(th)/A,.5+r*Math.sin(th)])}}
   return{S,D,fill,cut,ridge,info,A}}
 function shapeVal(sh,X,Y){let v=-1;for(const s of sh.S){const d=segD(X,Y,s.a,s.b);v=Math.max(v,1-d/s.th)}
   for(const b of sh.D){if(b.r>0){const d=Math.hypot(X-b.c[0],Y-b.c[1]);v=Math.max(v,1-d/b.r)}}
@@ -2397,7 +2432,7 @@ function shapeVal(sh,X,Y){let v=-1;for(const s of sh.S){const d=segD(X,Y,s.a,s.b
   for(const c of sh.cut){const d=segD(X,Y,c.a,c.b);if(d<c.th)v=Math.min(v,-.4)}
   let r=0;for(const c of sh.ridge){const d=segD(X,Y,c.a,c.b);if(d<c.th)r=Math.max(r,1-d/c.th)}
   return[v,r]}
-function genTerrain(W,H,style){
+function genTerrain(W,H,style,biome){const BI=BIOMES[biome]||BIOMES.toundra;
   const N=W*H,h=new Float32Array(N),f=new Float32Array(N),terrain=new Uint8Array(N),mt=(style==='archipel'||style==='iles')?new Float32Array(N):null;
   const o1=noise2(26,W,H),o2=noise2(13,W,H),o3=noise2(6.5,W,H),o4=noise2(3.2,W,H),q1=noise2(16,W,H),q2=noise2(5,W,H),fj=noise2(11,W,H);
   // centres d'îles (archipel, îles jumelles) et de lacs
@@ -2413,11 +2448,11 @@ function genTerrain(W,H,style){
     else if(style==='archipel'||style==='iles'){const wx=ux+(o2(x,y)-.5)*.16,wy=uy+(o3(x,y)-.5)*.16;let m=0;for(const c of C){const d=Math.sqrt(((wx-c.x)*W/H)**2+(wy-c.y)**2)/c.r;m=Math.max(m,1-d)}v=v*.75+Math.min(.55,m)*(style==='iles'?1.1:1.3)-dd*.05}
     else if(style==='couronne'){const rr=Math.sqrt(dd);v=v*.75-Math.abs(rr-.62)*1.1+(o2(x,y)-.5)*.25}
     else if(style==='fjords'){v-=dd*.36;const r=Math.abs(fj(x,y)-.5),g=clamp((dd-.18)*2.2,0,1);if(r<.055)v-=(.055-r)*11*g}
-    else if(SH){const wx=x/H+(o2(x,y)-.5)*.07,wy=y/H+(o3(x,y)-.5)*.07,[sv,rg]=shapeVal(SH,wx,wy);v=sv+(o3(x,y)-.5)*.5+(o4(x,y)-.5)*.3+(v-.5)*.25;{const ed=Math.min(x/W,y/H,1-x/W,1-y/H);if(ed<.08)v-=(.08-ed)/.08*1.4}RG[i]=rg}
+    else if(SH){const cn=SH.info.crisp?.5:1,wx=x/H+(o2(x,y)-.5)*.07*cn,wy=y/H+(o3(x,y)-.5)*.07*cn,[sv,rg]=shapeVal(SH,wx,wy);v=sv+((o3(x,y)-.5)*.5+(o4(x,y)-.5)*.3+(v-.5)*.25)*cn;{const ed=Math.min(x/W,y/H,1-x/W,1-y/H);if(ed<.08)v-=(.08-ed)/.08*1.4}RG[i]=rg}
     else if(style==='lacs'){v-=dd*.4;const wx=ux+(o3(x,y)-.5)*.08,wy=uy+(o4(x,y)-.5)*.08;for(const c of L){const d=Math.sqrt(((wx-c.x)*W/H)**2+(wy-c.y)**2)/c.r;if(d<1)v-=Math.min(.5,(1-d)*1.6)*.6}}
     else v-=dd*.28;
     const e=Math.min(x,y,W-1-x,H-1-y);if(e<4)v-=(4-e)*.15;
-    h[i]=v;f[i]=q1(x,y)*.6+q2(x,y)*.4;if(style==='archipel'||style==='iles')mt[i]=o1(x,y)*.55+o3(x,y)*.3+o4(x,y)*.15;
+    h[i]=v;f[i]=q1(x,y)*.6+q2(x,y)*.4+(SH&&SH.info.fb?SH.info.fb(ux,uy):0);if(style==='archipel'||style==='iles')mt[i]=o1(x,y)*.55+o3(x,y)*.3+o4(x,y)*.15;
   }
   const frac={continent:.56,archipel:.34,mixte:.5,iles:.46,fjords:.5,couronne:.4,lacs:.54}[style]||.5;
   const s=Float32Array.from(h).sort();let t=s[Math.floor(N*(1-frac))],tm=s[Math.floor(N*(1-frac*.08))];
@@ -2435,8 +2470,11 @@ function genTerrain(W,H,style){
   // couleurs
   const TR=new Uint8Array(N),TG=new Uint8Array(N),TB=new Uint8Array(N),sh=noise2(2.5,W,H);
   for(let i=0;i<N;i++){const x=i%W,y=i/W|0;const k=.88+sh(x,y)*.24;let c;
-    if(!terrain[i]){let near=false;for(let dy=-2;dy<=2&&!near;dy++)for(let dx=-2;dx<=2;dx++){const xx=x+dx,yy=y+dy;if(xx>=0&&yy>=0&&xx<W&&yy<H&&terrain[yy*W+xx]){near=true;break}}c=near?[34,82,104]:[17,48,68];}
-    else c=terrain[i]===1?[116,146,80]:terrain[i]===2?[66,104,58]:(h[i]>tm+(s[N-1]-tm)*.45?[214,214,206]:[128,121,110]);
+    if(!terrain[i]){let near=false;for(let dy=-2;dy<=2&&!near;dy++)for(let dx=-2;dx<=2;dx++){const xx=x+dx,yy=y+dy;if(xx>=0&&yy>=0&&xx<W&&yy<H&&terrain[yy*W+xx]){near=true;break}}c=near?BI.sh:BI.dp;if(SH&&SH.info.vortex){const u=(x/W-.5)*W/H,v=y/H-.5,r=Math.hypot(u,v);if(r<.16){const sw=Math.sin(r*90-Math.atan2(v,u)*3);c=c.map((q,j)=>q+(sw>.55?[60,70,70][j]:sw<-.6?-8:0)*(1-r/.16))}}}
+    else{c=terrain[i]===1?BI.pl:terrain[i]===2?BI.fo:(h[i]>tm+(s[N-1]-tm)*.45?BI.sn:BI.rk);
+      if(BI.coast&&coast[i]&&terrain[i]!==3)c=BI.coast;
+      if(SH&&SH.info.ice&&y/H<SH.info.ice+.03*Math.sin(x*.21)&&terrain[i]!==3)c=terrain[i]===2?[120,150,156]:[214,226,232];
+      if(SH&&SH.info.checker){const u=x/W,v=y/H,cx=Math.floor(u*3),cy=Math.floor(v*3),cc=Math.floor(u*12)+Math.floor(v*12);if((cc&1)&&terrain[i]===1)c=c.map(q=>q*.9)}}
     TR[i]=Math.min(255,c[0]*k);TG[i]=Math.min(255,c[1]*k);TB[i]=Math.min(255,c[2]*k)}
   let land=0;for(let i=0;i<N;i++)if(terrain[i])land++;
   return{terrain,island,isz,coast,TR,TG,TB,land,shape:SH?SH.info:null};
@@ -2451,9 +2489,10 @@ const TCOST=[0,1,1.6,2.6];
 
 function makeCfg(node){
   const d=diffOf(node),elite=node.type==='elite',boss=node.type==='boss';
-  const style=boss?curBoss().style:(node.style||(node.style=pickStyle(run.act)));if(!boss)run.lastStyle=style;
-  const cfg={obj:boss?'boss':node.obj,d,elite,boss,style,W:boss?290:150,H:boss?180:94,
-    nAI:clamp(3+Math.floor(d*.7),3,6),aiGrowth:.74+.12*d,aiMax:.9+.1*d,aiR:4+Math.round(d*.8),aiThresh:clamp(.55-.04*d,.3,.6),aiRatio:.3+.04*d,
+  const style=boss?curBoss().style:(node.style||(node.style=pickStyle(run.act)));if(!boss){run.lastStyle=style;run.lastStyles=[style,...(run.lastStyles||[]).filter(x=>x!==style)].slice(0,3)}
+  const ar=(SRAT[style]||1.62)*(SRAT[style]?1:.9+rng()*.25),A0=elite?205*126:185*114,bW=Math.round(Math.sqrt(A0*ar)),bH=Math.round(A0/bW);
+  const cfg={obj:boss?'boss':node.obj,d,elite,boss,style,biome:pickBiome(node),W:boss?290:bW,H:boss?180:bH,
+    nAI:boss?clamp(3+Math.floor(d*.7),3,6):clamp(4+Math.floor(d*.7),4,7),aiGrowth:.74+.12*d,aiMax:.9+.1*d,aiR:4+Math.round(d*.8),aiThresh:clamp(.55-.04*d,.3,.6),aiRatio:.3+.04*d,
     hate:1+.12*d,truce:boss?45:node.obj==='survie'?15:30,mod:node.mod||null,winter:node.mod==='hiver'||(boss&&(bossId()==='hydra'||bossId()==='hel')),boatMul:node.mod==='brume'?.6:1};
   cfg.K=node.K||(node.W?1:boss?1.25:1.5);if(node.W){cfg.W=node.W;cfg.H=node.H}else{cfg.W=Math.round(cfg.W*cfg.K);cfg.H=Math.round(cfg.H*cfg.K)}if(node.nAI!=null)cfg.nAI=node.nAI;else if(node.mpN>1)cfg.nAI=Math.min(10,cfg.nAI+node.mpN-1);if(node.mp){cfg.mp=node.mp;if(node.obj==='mp')cfg.truce=node.truce||30}
   cfg.mod2=node.mod2||null;const hasM=k=>cfg.mod===k||cfg.mod2===k;cfg.hasM=hasM;
@@ -2601,7 +2640,7 @@ function juReset(){cv.classList.remove('lost');if(SND.lp&&SND.ctx)SND.lp.frequen
 function startLevel(node){juReset();setTimeout(()=>{try{storyBuildsSync()}catch(e){}},0);victoryHide();if(run&&run.seed!=null&&node&&!run.mp)seedRng(run.seed+run.act*1000+(node.r|0)*37+(node.c|0)*5+(node.type==='boss'?500:0));else seedRng(null);
   const cfg=makeCfg(node);VZ.z=1;VZ.cx=null;
   const W=cfg.W,H=cfg.H,N=W*H;
-  const need={archipel:.03,iles:.07,couronne:.04}[cfg.style]||.15;let T;for(let k=0;k<6;k++){T=genTerrain(W,H,cfg.style);if(Math.max(...T.isz)>N*need&&T.isz.filter(z=>z>=80*(cfg.K||1)**2).length>=(cfg.style==='archipel'?6:1))break}
+  const need={archipel:.03,iles:.07,couronne:.04}[cfg.style]||.15;let T;for(let k=0;k<6;k++){T=genTerrain(W,H,cfg.style,cfg.biome);if(Math.max(...T.isz)>N*need&&T.isz.filter(z=>z>=80*(cfg.K||1)**2).length>=(cfg.style==='archipel'?6:1))break}
   const oldRatio=G?G.ratio:.3;
   G=Object.assign({_tk:Object.keys(T),node,cfg,W,H,N,owner:new Int16Array(N).fill(-1),capO:new Int16Array(N).fill(-2),capT:new Float32Array(N).fill(-99),nations:[],attacks:[],boats:[],bld:[],bAt:new Map(),time:0,phase:'spawn',speed:1,paused:false,acc:0,
     ratio:run&&run.passives&&run.passives.toutr?1:oldRatio,zone:null,winter:false,nextWinter:50,mods:computeMods(),build:null,sw:0,statT:0,over:null,spawnReal:25,bossState:{},mobAvoid:-9,zoneP:0,hover:-1,logs:[],allies:[],traitor:-99,nextPact:12,nextOffer:40,offer:null,blocked:new Uint8Array(N),lairs:[],mobs:[],lairKills:0,mobKills:0,ships:[],caravans:[],meteors:[],sites:[],portals:[],fx:[],scorch:new Float32Array(N),selShip:null},T);
@@ -2619,8 +2658,11 @@ function startLevel(node){juReset();setTimeout(()=>{try{storyBuildsSync()}catch(
   const bc=cfg.boss?curBoss().col:null,pc=myBL().col,far=c=>(!bc||Math.hypot(c[0]-bc[0],c[1]-bc[1],c[2]-bc[2])>90)&&Math.hypot(c[0]-pc[0],c[1]-pc[1],c[2]-pc[2])>150;
   const cols=[...PAL.slice(0,6).filter(far).sort(()=>rng()-.5),...PAL.slice(6).filter(far),...PAL.filter(c=>!far(c))],names=[...NAMES].sort(()=>rng()-.5);
   const centers=[];
+  const hint=(G.shape&&G.shape.spawns||[]).map(([u,v])=>{const x0=clamp(Math.round(u*W),0,W-1),y0=clamp(Math.round(v*H),0,H-1);let b=-1,bd=1e9;for(let yy=y0-8;yy<=y0+8;yy++)for(let xx=x0-8;xx<=x0+8;xx++){if(xx<0||yy<0||xx>=W||yy>=H)continue;const j=yy*W+xx;if(!G.terrain[j]||G.isz[G.island[j]]<60*G.K2)continue;const d=(xx-x0)**2+(yy-y0)**2;if(d<bd){bd=d;b=j}}return b}).filter(j=>j>=0);
   const place=(n,r,minD)=>{
     let best=-1,bs=-1;
+    for(const i of hint){if(G.owner[i]>=0||!farFromOwners(i,Math.round(3*G.K)))continue;const x=i%W,y=i/W|0;let md=1e9;for(const c of centers)md=Math.min(md,(c%W-x)**2+((c/W|0)-y)**2);if(md>bs){bs=md;best=i}}
+    if(best>=0){centers.push(best);claim(n,best,r);n.cap=best;return}
     for(let k=0;k<300;k++){const i=randLand();if(i<0)break;const x=i%W,y=i/W|0;
       let md=1e9;for(const c of centers)md=Math.min(md,(c%W-x)**2+((c/W|0)-y)**2);
       if(G.zone)md=Math.min(md,((x-G.zone.x)**2+(y-G.zone.y)**2)*1.5);
