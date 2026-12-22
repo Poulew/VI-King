@@ -1368,7 +1368,7 @@ function rollPassives(k,w){
     const own=run.passives.jarlu&&Object.keys(run.passives).length>=6;
     let pool=PASSIVES.filter(p=>p.r===r&&clOk(p)&&isUnl(p)&&!out.includes(p)&&!(p.u&&run.passives[p.id])&&(!own||run.passives[p.id]));
     if(!pool.length)pool=PASSIVES.filter(p=>clOk(p)&&isUnl(p)&&!out.includes(p)&&!(p.u&&run.passives[p.id])&&(!own||run.passives[p.id]));
-    if(pool.length){const own=new Set(Object.keys(run.passives).flatMap(k=>PBY[k]?PBY[k].tags:[]));const hk=hallRun(run);const ws=pool.map(p=>(p.tags.some(t=>own.has(t))?2:1)*(p.cl?(hk&&hl('clanp')?6:3):1)*(p.k&&hk&&hl('keyst')?2:1));let x2=rng()*ws.reduce((a,b)=>a+b,0),ch=pool[0];for(let i=0;i<pool.length;i++){x2-=ws[i];if(x2<0){ch=pool[i];break}}out.push(ch)}
+    if(pool.length){const own=new Set(Object.keys(run.passives).flatMap(k=>PBY[k]?PBY[k].tags:[]));const hk=hallRun(run),kN=PASSIVES.filter(q=>q.k&&run.passives[q.id]).length;const ws=pool.map(p=>(p.tags.some(t=>own.has(t))?2:1)*(p.cl?(hk&&hl('clanp')?6:3):1)*(p.k?(kN>=3?0:.3*(hk&&hl('keyst')?2:1)):1));let x2=rng()*ws.reduce((a,b)=>a+b,0),ch=pool[0];for(let i=0;i<pool.length;i++){x2-=ws[i];if(x2<0){ch=pool[i];break}}out.push(ch)}
   }
   return out;
 }
@@ -1627,6 +1627,8 @@ function genActMap(act){if(run&&run.seed!=null)seedRng(run.seed+act*7919);
       }
     }
   }
+  for(let r=0;r<ROWS-1;r++)for(let c=0;c<COLS;c++){const n=grid[r][c];if(!n||n.next.length>1||rng()>=.55)continue;
+    const opts=[c-1,c,c+1].filter(x=>x>=0&&x<COLS&&!n.next.includes(x)&&grid[r+1][x]&&!(x===c+1&&grid[r][c+1]&&grid[r][c+1].next.includes(c))&&!(x===c-1&&grid[r][c-1]&&grid[r][c-1].next.includes(c)));if(opts.length)n.next.push(pick(opts))}
   const objs=objPick();
   for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
     const n=grid[r][c];if(!n)continue;
@@ -2012,7 +2014,7 @@ const EVX={};
 function repBest(m){const e=Object.entries(run.rep||{}).filter(([k,v])=>CLAN[k]&&v>=m).sort((a,b)=>b[1]-a[1])[0];return e?e[0]:null}
 function repWorst(m){const e=Object.entries(run.rep||{}).filter(([k,v])=>CLAN[k]&&v<=m).sort((a,b)=>a[1]-b[1])[0];return e?e[0]:null}
 // campagne : les passifs qui changent une règle (souvent légendaires, donc rares) apparaissent plus souvent qu'au simple tirage
-function ksInject(ch,w){if(!run||run.valh||w.upOnly||ch.length<2||ch.some(p=>p&&p.k))return;const pr=w.l>=.3?.5:w.l>=.1?.3:.2;if(rng()>=pr)return;
+function ksInject(ch,w){if(!run||run.valh||w.upOnly||ch.length<2||ch.some(p=>p&&p.k))return;if(PASSIVES.filter(p=>p.k&&run.passives[p.id]).length>=3)return;if(run.passives.jarlu&&Object.keys(run.passives).length>=6)return;const pr=w.l>=.3?.2:w.l>=.1?.12:.08;if(rng()>=pr)return;
   const kp=ksPool().filter(p=>!ch.includes(p));if(!kp.length)return;const i=ch.findIndex((p,j)=>j>0&&p&&!p.up);if(i>0)ch[i]=pick(kp)}
 function ksPool(){return PASSIVES.filter(p=>p.k&&clOk(p)&&isUnl(p)&&!run.passives[p.id])}
 function ksOffer(n,title,sub,done){const ps=ksPool().sort(()=>rng()-.5).slice(0,n);if(!ps.length){done();return}
@@ -2114,7 +2116,7 @@ const hallRun=r=>!!r&&!r.daily&&!r.week&&!r.story&&!r.camp&&!r.mp;
 const hallBat=()=>!(run&&(run.daily||run.week||run.story));
 function hallStart(r){if(!hallRun(r))return;r.glory+=25*hl('legs');if(hl('argent'))r.silver=(r.silver|0)+15*hl('argent');if(hl('banniere')){r.banners=Math.min(5,r.banners+1);r.hallB=1}
   if(hl('trophee')){const ks=Object.keys(ART).filter(k=>!(r.art&&r.art[k]));if(ks.length){const k=ks[Math.floor(Math.random()*ks.length)];r.art=r.art||{};r.art[k]=1}}}
-function ecGain(r,won){if(!r||r.story)return 0;let e=r.valh?Math.min(60+Math.min(60,2*Math.max(0,r.wins-12)),Math.min(r.wins,12)*3+Math.max(0,r.wins-12)*3):r.wins*2+(r.kills||0)+(r.act-1)*6+(won?15:0)+(r.ragnaW?30:0);if(!r.valh)e+=Math.min(12,Math.floor((r.glory||0)/50));if(r.raid)e*=.6;if(hallRun(r)&&hl('eclats'))e*=1.15;return Math.max(1,Math.round(e))}
+function ecGain(r,won){if(!r||r.story)return 0;let e=r.valh?Math.min(60+Math.min(60,2*Math.max(0,r.wins-12)),Math.min(r.wins,12)*3+Math.max(0,r.wins-12)*3):r.wins*2+(r.kills||0)+(r.act-1)*6+(won?15:0)+(r.ragnaW?30:0);if(!r.valh)e+=Math.min(12,Math.floor((r.glory||0)/50))+Math.min(8,Math.floor((r.silver||0)/60));if(r.raid)e*=.6;if(hallRun(r)&&hl('eclats'))e*=1.15;return Math.max(1,Math.round(e))}
 function ecGive(r,won){const e=ecGain(r,won);if(!e)return'';PROF.ec=(PROF.ec||0)+e;saveProf();return `<p style="color:var(--cream2)">+${e} éclats de runes pour la Grande salle (vous en avez ${PROF.ec}).</p>`}
 function chron(x,v){if(!run||run.story||!x)return;run.chron=run.chron||[];run.chron.push(v?{v,x}:{a:run.act,x});if(run.chron.length>30)run.chron.splice(1,1)}
 let LASTCHR=null;
@@ -4085,10 +4087,10 @@ function defeatRecap(){if(!G)return'';const t=Math.floor(G.time),pk=Math.max(G.p
   else tip='N’envoyez pas tout : vos troupes repoussent plus vite autour de la moitié de votre maximum.';
   return `<dl class="kv"><dt>Durée</dt><dd>${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}</dd><dt>Pic de terres</dt><dd>${pk.toFixed(1)} %</dd>${K?`<dt>Principal assaillant</dt><dd style="color:rgb(${K.col})">${esc(K.name)} (${fmt(km)} cases prises)</dd>`:''}<dt>Conseil</dt><dd>${esc(tip)}</dd></dl>`}
 // fin de bataille : les clans survivants se rendent. Vassaliser (réputation, tribut, guerriers pour la prochaine bataille) ou écraser (gloire, rancune)
-function surrSet(){if(!run||run.camp||run.story||run.valh||!G||G.cfg.mp)return[];return G.nations.filter(n=>!n.player&&!n.human&&!n.micro&&!n.boss&&!n.lord&&n.alive&&n.tiles>0&&CLAN[n.clan]&&!allied(0,n.id)).sort((a,b)=>b.tiles-a.tiles).slice(0,4)}
+function surrSet(){if(!run||run.camp||run.story||run.valh||!G||G.cfg.mp)return[];const P=G.nations[0];return G.nations.filter(n=>!n.player&&!n.human&&!n.micro&&!n.boss&&!n.lord&&n.alive&&n.tiles>0&&CLAN[n.clan]&&!allied(0,n.id)&&n.tiles<=P.tiles*.6).sort((a,b)=>b.tiles-a.tiles).slice(0,4)}
 function surrender(ns,done){const ch={};const crushG=n=>8+Math.round(Math.min(12,n.tiles/G.land*60));
   const apply=()=>{let v=0,g=0;const lines=[];for(const n of ns){const c=ch[n.id];if(c==='v'){v++;repAdd(n.clan,1);lines.push(n.name+' devient votre vassal')}else if(c==='x'){const gg=crushG(n);g+=gg;repAdd(n.clan,-1);lines.push(n.name+' est écrasé (+'+gg+' gloire)')}}
-    if(v){run.silver=(run.silver|0)+6*v;run.vas=Math.min(3,(run.vas|0)+v)}if(g){run.glory+=g;run.gEarn=(run.gEarn||0)+g}
+    if(v){run.silver=(run.silver|0)+4*v;run.vas=Math.min(3,(run.vas|0)+v)}if(g){run.glory+=g;run.gEarn=(run.gEarn||0)+g}
     if(lines.length)chron(lines.join(', ')+'.');save();done()};
   const row=n=>`<div class="srr" data-id="${n.id}"><span class="sn" style="border-left-color:rgb(${n.col})">${svgIcon(CLAN[n.clan].ic)}<b>${esc(n.name)}</b><small>${esc(CLAN[n.clan].n)} · réputation ${(run.rep||{})[n.clan]|0}</small></span><button data-c="v">Vassaliser</button><button data-c="x">Écraser (+${crushG(n)} gloire)</button></div>`;
   showModal('Les clans se rendent',`<p>Les survivants déposent les armes et attendent votre décision.</p><p class="osub"><b>Vassaliser</b> : réputation +1, +6 argent de tribut, et leurs guerriers renforcent votre prochaine bataille (+5 % de troupes par vassal, jusqu’à +15 %). <b>Écraser</b> : de la gloire, mais réputation −1. À −2, le clan vous voue une haine mortelle ; à +2, il vous propose son alliance.</p><div class="srl">${ns.map(row).join('')}</div>`,
@@ -4119,7 +4121,7 @@ function levelEnd(win,why){
     if(run.clan&&cmTier(run.clan)>=1){const b=Math.round(gl*.1);gl+=b;bon.push('maîtrise du clan +'+b+' gloire')}
     if(run.clan&&!run.camp&&(node.type==='elite'||node.type==='boss')){PROF.cm=PROF.cm||{};const t0=cmTier(run.clan);PROF.cm[run.clan]=(PROF.cm[run.clan]||0)+1;saveProf();if(cmTier(run.clan)>t0)bon.push('Maîtrise '+['I','II','III'][cmTier(run.clan)-1]+' du '+CLAN[run.clan].n+' atteinte')}
     if(run.ascSet&&skulls(run)){const b=Math.round(gl*.08*skulls(run));gl+=b;bon.push(skulls(run)+' crânes : +'+b+' gloire')}
-    let sv=5+Math.round(10*Math.log2(1+(G.nations[0].gold||0)/500));run.silver=(run.silver||0)+sv;if(run.camp)bon.push('argent commun +'+sv)
+    let sv=Math.min(25,4+Math.round(8*Math.log2(1+(G.nations[0].gold||0)/500)));run.silver=(run.silver||0)+sv;if(run.camp)bon.push('argent commun +'+sv)
     if(G.trollK){gl+=6*G.trollK;bon.push(G.trollK+' troll(s) +'+6*G.trollK+' gloire')}if(G.serpK){gl+=10*G.serpK;bon.push('serpent de mer +'+10*G.serpK+' gloire')}
     if(G.cfg.nuit){gl+=5;bon.push('nuit polaire +5 gloire')}if(G.curse){const cg=Math.min(20,Math.floor((G.nations[0].cursed||0)/(10*G.K2)));if(cg){gl+=cg;bon.push('terres maudites +'+cg+' gloire')}}
     if(G.nations.some(n=>n.spouse&&n.alive)){const d=Math.round(gl*.25);gl-=d;bon.push('part de la belle-famille −'+d+' gloire')}
@@ -6244,8 +6246,9 @@ const STORY=[
 const STORY_END=['Les trois titans sont tombés. Le Nord respire.','On raconte que le petit peuple d’Eyra, celui des trois barques, siège désormais au conseil des jarls, et que les skaldes chantent le nom d’Eyvor de fjord en fjord.','<b>La Saga des Titans est achevée.</b>'];
 // trois étoiles par chapitre : la victoire, du premier coup, et une épreuve propre à l'objectif
 const STPAR={conquete:300,zone:240,course:210,regicide:240,titan:330};
-function stGoal(c){return c.obj==='survie'?'tenir au moins 25 % des terres à la fin':'gagner en moins de '+Math.floor(STPAR[c.obj]/60)+':'+String(STPAR[c.obj]%60).padStart(2,'0')}
-function stStars(t){const c=STORY[run.ch];if(!c)return null;const P=G.nations[0],third=c.obj==='survie'?P.tiles/G.land>=.25:t<=(STPAR[c.obj]||300);return[1,((run.sfail||{})[run.ch]|0)===0?1:0,third?1:0]}
+function stKind(c){const i=STORY.indexOf(c);return c.obj==='survie'?'surv':c.obj==='titan'?(i%2?'land':'time'):['time','land','kills'][i%3]}
+function stGoal(c){const k=stKind(c);return k==='surv'?'tenir au moins 25 % des terres à la fin':k==='land'?'finir avec au moins 40 % des terres':k==='kills'?'éliminer au moins 2 clans':'gagner en moins de '+Math.floor(STPAR[c.obj]/60)+':'+String(STPAR[c.obj]%60).padStart(2,'0')}
+function stStars(t){const c=STORY[run.ch];if(!c)return null;const P=G.nations[0],k=stKind(c),third=k==='surv'?P.tiles/G.land>=.25:k==='land'?P.tiles/G.land>=.4:k==='kills'?(G.kills|0)>=2:t<=(STPAR[c.obj]||300);return[1,((run.sfail||{})[run.ch]|0)===0?1:0,third?1:0]}
 function stTotal(){return (PROF.sst||[]).reduce((a,v)=>a+(v|0),0)}
 function stStr(n){return '★'.repeat(n)+'☆'.repeat(3-n)}
 const STREW=[[11,25],[22,50],[33,100]];
@@ -6424,7 +6427,7 @@ function actBg(W,H,segs){const P=3,w=Math.ceil(W/P),h=Math.ceil(H/P),key=(run&&r
 uiSkin();toTitle();icInit();sndUI();
 
 /* outil de test (non utilisé en jeu) */
-window.__bdg={NET,FA,JU,LQ,EVENTS,finish:(w,y)=>finish(w,y),CLAN,MODS,BOSSES,PASSIVES,ART,PACTS,SETS,setCounts:p=>setCounts(p),volvaMenu:n=>volvaMenu(n),pactOffer:(n,g)=>pactOffer(n,g),artOffer:(a,b,c,d)=>artOffer(a,b,c,d),relicOffer:d=>relicOffer(d),sendBoat:(a,t,r)=>sendBoat(a,t,r),rCost:(n,k)=>rCost(n,k),isUnl:o=>isUnl(o),PBY,EVENTS,PASSIVES,PROF,lockable:()=>lockable(),xpTxt:r=>xpTxt(r),gainXP:n=>gainXP(n),rollPassives:(k,w)=>rollPassives(k,w),showEvent:n=>showEvent(n),showMap:()=>showMap(),computeMods:p=>computeMods(p),canDeal:n=>canDeal(n),passiveCard:p=>passiveCard(p),showModal:(a,b,c,d)=>showModal(a,b,c,d),hideModal:()=>hideModal(),newRun:()=>newRun(),enterNode:n=>enterNode(n),available:()=>available(),act:(e,t)=>act(e,t),mpCreate:()=>mpCreate(),mpJoin:c=>mpJoin(c),mpStart:()=>mpStart(),mpLobby:()=>mpLobby(),newStory:()=>newStory(),storyPlay:()=>storyPlay(),storyAdvance:()=>storyAdvance(),titanSpawn:k=>titanSpawn(k),castPower:(k,t)=>castPower(k,t),fightTitan:f=>fightTitan(f),titanHit:(f,d,b)=>titanHit(f,d,b),powerBuild:()=>powerBuild(),R3,r3fwd,r3unproj,view:()=>[scale,ox,oy],capture:(t,n)=>capture(t,n),dtl:()=>DTL,opt:()=>OPT,render,evStart,destroyLair,genTerrain,pickStyle,offerPassives,rollUps,SND,SFX,sfx,retreat,atkPanel,spawnWarship,launchMeteor,build,bCost,tradeTick,fightMob,assaultLair,monsterTick,launch,stats,allied,proposeAlliance,breakAlliance,openCtx,acceptChance,get G(){return G},get run(){return run},set run(v){run=v},newRun,startLevel,beginBattle,tick,genActMap,showMap,completeNode,available};
+window.__bdg={STORY,NET,FA,JU,LQ,EVENTS,finish:(w,y)=>finish(w,y),CLAN,MODS,BOSSES,PASSIVES,ART,PACTS,SETS,setCounts:p=>setCounts(p),volvaMenu:n=>volvaMenu(n),pactOffer:(n,g)=>pactOffer(n,g),artOffer:(a,b,c,d)=>artOffer(a,b,c,d),relicOffer:d=>relicOffer(d),sendBoat:(a,t,r)=>sendBoat(a,t,r),rCost:(n,k)=>rCost(n,k),isUnl:o=>isUnl(o),PBY,EVENTS,PASSIVES,PROF,lockable:()=>lockable(),xpTxt:r=>xpTxt(r),gainXP:n=>gainXP(n),rollPassives:(k,w)=>rollPassives(k,w),showEvent:n=>showEvent(n),showMap:()=>showMap(),computeMods:p=>computeMods(p),canDeal:n=>canDeal(n),passiveCard:p=>passiveCard(p),showModal:(a,b,c,d)=>showModal(a,b,c,d),hideModal:()=>hideModal(),newRun:()=>newRun(),enterNode:n=>enterNode(n),available:()=>available(),act:(e,t)=>act(e,t),mpCreate:()=>mpCreate(),mpJoin:c=>mpJoin(c),mpStart:()=>mpStart(),mpLobby:()=>mpLobby(),newStory:()=>newStory(),storyPlay:()=>storyPlay(),storyAdvance:()=>storyAdvance(),titanSpawn:k=>titanSpawn(k),castPower:(k,t)=>castPower(k,t),fightTitan:f=>fightTitan(f),titanHit:(f,d,b)=>titanHit(f,d,b),powerBuild:()=>powerBuild(),R3,r3fwd,r3unproj,view:()=>[scale,ox,oy],capture:(t,n)=>capture(t,n),dtl:()=>DTL,opt:()=>OPT,render,evStart,destroyLair,genTerrain,pickStyle,offerPassives,rollUps,SND,SFX,sfx,retreat,atkPanel,spawnWarship,launchMeteor,build,bCost,tradeTick,fightMob,assaultLair,monsterTick,launch,stats,allied,proposeAlliance,breakAlliance,openCtx,acceptChance,get G(){return G},get run(){return run},set run(v){run=v},newRun,startLevel,beginBattle,tick,genActMap,showMap,completeNode,available};
 Object.assign(window.__bdg,{VOTE,campVPaint,campRoulette,posture,showShop,levelEnd,dailyCfg,chooseMode,forgeMenu,scoutMenu,VZ,applyView,hallMenu,completeNode,weeklyCfg,lbShow,lbPick,build,saveProf});Object.defineProperty(window.__bdg,'PROF',{get:()=>PROF});
 }
 </script>
