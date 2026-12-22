@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Bannières de Givre</title>
+<title>VI-King</title>
 <meta name="claude:search" content="Jeu de conquête de territoire en temps réel dans le navigateur, façon io-game de stratégie, transformé en roguelite. On étend ses frontières en envoyant des troupes, on traverse les mers en bateau, on bâtit villes et forts, puis on choisit sa route sur une carte de campagne à embranchements avec élites, événements, marchands et boss. Après chaque victoire on gagne un passif permanent pour la run. Ambiance nordique, fjords de nuit, bannières dorées.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@500;600;700&family=Averia+Serif+Libre:wght@400;700&family=Pixelify+Sans:wght@500;600;700&display=swap" rel="stylesheet">
@@ -1010,6 +1010,7 @@ body.nov1 #b-routes,body.nov1 [data-sp="3"],body.nov1 #h-mrank{display:none!impo
 #mcard .choices.rlm .pc{border-color:var(--rc,var(--line))}#mcard .choices.rlm .pc.lk{opacity:.55;filter:grayscale(.85);border-style:dashed;cursor:not-allowed}#mcard .choices.rlm .pc small{display:block;margin-top:6px;color:var(--mut);font-size:.82em}
 #mcard .heir{margin:12px 0;padding:10px 12px;border:1px solid rgba(242,193,78,.35);border-radius:10px;background:rgba(242,193,78,.06)}#mcard .heir>b{display:block;color:var(--gold)}#mcard .heir>small{display:block;color:var(--cream2);margin-bottom:8px}
 #mcard .heir .hrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}#mcard .heir .hpk{padding:8px;min-height:0;text-align:left}#mcard .heir .hpk span:not(.med){font-size:.82em;color:var(--cream2)}#mcard .heir .hpk[aria-pressed=true]{outline:2px solid var(--gold);background:rgba(242,193,78,.14)}
+.cloth h1.vk{letter-spacing:.04em}.cloth .ea{margin:.1em 0 .5em;font-size:1.05em;letter-spacing:.05em;font-style:italic;color:#ffd890;opacity:.9}
 </style>
 </head>
 <body>
@@ -1021,7 +1022,7 @@ body.nov1 #b-routes,body.nov1 [data-sp="3"],body.nov1 #h-mrank{display:none!impo
   <div class="box">
     <div class="banner">
       <div class="spear" aria-hidden="true"><i></i></div>
-      <div class="cloth"><span class="knot" aria-hidden="true"></span><h1>Bannières<br>de Givre</h1><p class="sub">Menez votre clan de fjord en fjord, et gardez ce que chaque victoire vous donne.</p></div>
+      <div class="cloth"><span class="knot" aria-hidden="true"></span><h1 class="vk">VI-King</h1><p class="ea">Accès anticipé</p><p class="sub">Menez votre clan de fjord en fjord, et gardez ce que chaque victoire vous donne.</p></div>
     </div>
     <div class="btns">
       <div class="grp g-play" role="group" aria-label="Jouer">
@@ -2307,7 +2308,7 @@ function chronHtml(r,won){if(!r||r.story)return'';const L=(r.chron||[]).slice(),
   const end=won?(r.ragnaW?'Jörmungandr tombe : le clan a survécu au Ragnarök.':'La saga est chantée dans toutes les halles.'):'La dernière bannière tombe.';LASTCHR.end=end;
   return `<details class="chron" open><summary>Chronique de la saga</summary><ol>${L.map(e=>`<li><em>${e.v?'Vague '+e.v:'Acte '+ROMAN[clamp((e.a||1)-1,0,3)]}</em>${esc(e.x)}</li>`).join('')||'<li><em>—</em>Une saga brève, sans exploit à chanter.</li>'}<li><em>Fin</em>${esc(end)}</li></ol>
   <div class="crow"><button type="button" onclick="chronCopy(this)">Copier le récit</button><button type="button" onclick="chronImg()">Image à partager</button></div>${code?`<p class="st"><small>Code de la campagne : <b>${code}</b>. Vos amis peuvent la rejouer depuis « Nouvelle campagne », puis « Rejouer un code ».</small></p>`:''}</details>`}
-function chronText(){const C=LASTCHR;if(!C)return'';return `Bannières de Givre — ${C.mode}\n${C.clan} (${C.name})\n`+C.L.map(e=>'• '+(e.v?'Vague '+e.v:'Acte '+ROMAN[clamp((e.a||1)-1,0,3)])+' : '+e.x).join('\n')+'\n• '+C.end+'\n'+C.st.map(([a,b])=>a+' : '+b).join(' · ')+(C.code?'\nCode de la campagne : '+C.code:'')}
+function chronText(){const C=LASTCHR;if(!C)return'';return `VI-King — ${C.mode}\n${C.clan} (${C.name})\n`+C.L.map(e=>'• '+(e.v?'Vague '+e.v:'Acte '+ROMAN[clamp((e.a||1)-1,0,3)])+' : '+e.x).join('\n')+'\n• '+C.end+'\n'+C.st.map(([a,b])=>a+' : '+b).join(' · ')+(C.code?'\nCode de la campagne : '+C.code:'')}
 function chronCopy(b){const t=chronText();(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{b.textContent='Récit copié !'}).catch(()=>{const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');b.textContent='Récit copié !'}catch(e){}a.remove()})}
 function chronImg(){const C=LASTCHR;if(!C)return;const W=1080,H=1350,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d'),SER="'Averia Serif Libre',Georgia,serif";
   const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#2a1f17');g.addColorStop(1,'#120d0a');x.fillStyle=g;x.fillRect(0,0,W,H);
@@ -2319,7 +2320,7 @@ function chronImg(){const C=LASTCHR;if(!C)return;const W=1080,H=1350,c=document.
   draw();const hgt=y;dry=0;y=Math.max(340,Math.round(320+(H-300-320-hgt)/2));
   x.strokeStyle='rgba(201,169,110,.45)';x.lineWidth=2;x.beginPath();x.moveTo(W/2-160,y-60);x.lineTo(W/2+160,y-60);x.moveTo(W/2-160,y+hgt+10);x.lineTo(W/2+160,y+hgt+10);x.stroke();draw();
   y=H-230;x.textAlign='center';x.fillStyle='#c9b48a';x.font='28px '+SER;x.fillText(C.st.map(([a,b])=>a+' : '+b).join('   ·   '),W/2,y);
-  if(C.code){x.fillStyle='#9ed2df';x.font='26px '+SER;x.fillText('Code de la campagne : '+C.code,W/2,y+50)}x.fillStyle='#ffc857';x.font='bold 34px '+SER;x.fillText('Bannières de Givre',W/2,H-100);
+  if(C.code){x.fillStyle='#9ed2df';x.font='26px '+SER;x.fillText('Code de la campagne : '+C.code,W/2,y+50)}x.fillStyle='#ffc857';x.font='bold 34px '+SER;x.fillText('VI-King',W/2,H-100);
   const url=c.toDataURL('image/png'),box=document.querySelector('#mcard .chron');
   if(box){let im=box.querySelector('img.chimg');if(!im){im=document.createElement('img');im.className='chimg';im.alt='Image de la chronique de la saga';box.appendChild(im)}im.src=url}
   const st=t=>{let e=box&&box.querySelector('.chst');if(box&&!e){e=document.createElement('p');e.className='chst st';box.appendChild(e)}if(e)e.textContent=t};
@@ -5902,8 +5903,8 @@ function lqSync(){const v=!!(OPT.low||LQ.auto);if(v!==LQ.on){LQ.on=v;VIG=null;if
 // paliers : 1 sans rayons ni poussières, 2 sans lueurs, 3 rendu allégé complet (les sorts restent). On remonte après 10 s fluides.
 function lqFrame(ms){if(OPT.low)return;LQ.ema=LQ.ema*.95+Math.min(100,ms)*.05;
   if(LQ.ema>24){LQ.hi+=ms;LQ.lo=0}else{LQ.hi=Math.max(LQ.hi<0?LQ.hi:0,LQ.hi-ms*.5);if(LQ.ema<14)LQ.lo+=ms;else LQ.lo=0}
-  if(LQ.hi>3000&&LQ.lv<3){LQ.lv=LQ.ema>40?3:LQ.lv+1;LQ.hi=0;LQ.ema=18;if(LQ.up)LQ.need=Math.min(60000,(LQ.need||10000)*2);if(LQ.lv>=3){LQ.auto=true;lqSync()}console.info('Bannières de Givre : rendu allégé, palier '+LQ.lv+'.')}
-  else if(LQ.lo>(LQ.need||10000)&&LQ.lv>0){LQ.lv--;LQ.lo=0;LQ.up=1;if(LQ.auto&&LQ.lv<3){LQ.auto=false;lqSync()}console.info('Bannières de Givre : rendu rétabli, palier '+LQ.lv+'.')}}
+  if(LQ.hi>3000&&LQ.lv<3){LQ.lv=LQ.ema>40?3:LQ.lv+1;LQ.hi=0;LQ.ema=18;if(LQ.up)LQ.need=Math.min(60000,(LQ.need||10000)*2);if(LQ.lv>=3){LQ.auto=true;lqSync()}console.info('VI-King : rendu allégé, palier '+LQ.lv+'.')}
+  else if(LQ.lo>(LQ.need||10000)&&LQ.lv>0){LQ.lv--;LQ.lo=0;LQ.up=1;if(LQ.auto&&LQ.lv<3){LQ.auto=false;lqSync()}console.info('VI-King : rendu rétabli, palier '+LQ.lv+'.')}}
 function plate(c,x,y,r,sh,fill,ring){c.beginPath();
   if(sh==='hex'){for(let k=0;k<6;k++){const a=k*Math.PI/3+Math.PI/6;c.lineTo(x+Math.cos(a)*r*1.06,y+Math.sin(a)*r*1.06)}c.closePath()}
   else if(sh==='diamond'){c.moveTo(x,y-r*1.25);c.lineTo(x+r*1.15,y);c.lineTo(x,y+r*1.25);c.lineTo(x-r*1.15,y);c.closePath()}

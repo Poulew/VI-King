@@ -1,4 +1,4 @@
-# Bannières de Givre — roguelite navigateur style OpenFront
+# VI-King — roguelite viking de conquête (accès anticipé)
 
 **▶ Jouer : https://poulew.github.io/VI-King/**
 
