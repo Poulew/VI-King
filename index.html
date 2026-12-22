@@ -2835,7 +2835,7 @@ function stepAttack(a,dt){
   // terres libres : vitesse d'origine ; territoire ennemi : nettement plus lent, et encore ralenti dans la zone d'un fort
   let n=clamp(Math.sqrt(a.troops)/9*A.m.atkSpeed*(A.player&&G.hornT>G.time?1.5:1)*(A.chargeT>G.time?1.5:1)*(A.player&&G.vg&&G.time-G.vgT<20?1+G.vg:1)*(1+.25*(A.fren||0))*(a.tgt<0?1.4:ENEMY_PACE)*(a.tgt===0&&!A.player&&G.mods.heim?.85:1),1,48)*G.K2*dt/.1;
   n=Math.min(n,Math.max(1,a.heap.size*.35));
-  n=Math.floor(n)+(rng()<n%1?1:0);
+  n=Math.floor(n)+(rng()<n%1?1:0);const n0=Math.max(1,n),sdt=.1*PACE;
   const D=a.tgt>=0?G.nations[a.tgt]:null,W=G.W,N=G.N,owner=G.owner;
   if(D&&(D.boss||D.lord)&&!A.player&&bossGuard(D)){endAttack(a);return}
   while(n>0){
@@ -2849,7 +2849,7 @@ function stepAttack(a,dt){
       // butin : une part des réserves du vaincu, plus un peu de bois et de pierre récupérés sur place
       const sh=1/Math.max(8,D.tiles),lw=(D.wood||0)*sh,ls=(D.stone||0)*sh;D.wood=(D.wood||0)-lw;D.stone=(D.stone||0)-ls;A.wood=(A.wood||0)+lw+.3/G.K2;A.stone=(A.stone||0)+ls+.15/G.K2}
     if(MO(A).refund)a.troops+=c*MO(A).refund;
-    capture(t,a.att);a.lt=t;a.seq++;smoothAround(t,a.att,a.tgt);if(D&&!D.micro&&A.player&&MO(A).fortin&&(G.fortinN||0)<6&&rng()<1/60&&!G.bAt.has(t)&&canBuild(A,t,'fort')){addBld(t,'fort');G.fortinN=(G.fortinN||0)+1;log('Vos bâtisseurs de guerre dressent un fort sur la ligne de front.','good')}if(D&&fortNear(t,a.tgt))n-=FORT_SLOW-1;
+    G.capOff=(n0-n)/n0*sdt;capture(t,a.att);G.capOff=0;a.lt=t;a.seq++;smoothAround(t,a.att,a.tgt);if(D&&!D.micro&&A.player&&MO(A).fortin&&(G.fortinN||0)<6&&rng()<1/60&&!G.bAt.has(t)&&canBuild(A,t,'fort')){addBld(t,'fort');G.fortinN=(G.fortinN||0)+1;log('Vos bâtisseurs de guerre dressent un fort sur la ligne de front.','good')}if(D&&fortNear(t,a.tgt))n-=FORT_SLOW-1;
     const x=t%W;for(const j of [x>0?t-1:-1,x<W-1?t+1:-1,t-W,t+W]){if(j<0||j>=N||owner[j]!==a.tgt||!G.terrain[j]||G.blocked[j]||a.inSet.has(j))continue;a.inSet.add(j);a.heap.push(prio(a,j),j)}
     n--;
   }
@@ -2860,7 +2860,7 @@ function capTint(i,o,fl){const p=G.capO?G.capO[i]:-2,f=1-fl/.9;if(o===0)return[f
 function capture(t,n){
   const o=G.owner[t];
   if(o>=0){const D=G.nations[o];D.tiles--;if(MO(D).rage&&n!==o)D.rg=Math.min(.35,(D.rg||0)+.006/G.K2);if(D.tiles<=0&&D.alive&&G.phase==='play')kill(D,n)}
-  if(o>=0&&o!==n&&G.phase==='play'){const F=G.fight||(G.fight=[]);if(F.length<600)F.push(t,o,n)}G.owner[t]=n;G.nations[n].tiles++;G.capT[t]=G.time;if(n===0){if(G.nations[0].tiles>(G.peak||0))G.peak=G.nations[0].tiles}else if(o===0){if(G.mods.veng){if(G.time-(G.vgT||-99)>20)G.vg=0;G.vg=Math.min(.3,(G.vg||0)+.02);G.vgT=G.time}G.lostTo=G.lostTo||{};G.lostTo[n]=(G.lostTo[n]||0)+1}if(G.capO)G.capO[t]=o;if(n===0&&o>0&&G.cfg.obj==='pillage')G.loot=(G.loot||0)+(G.nations[o].micro?.5:1);if(n===0){SND.cn=(SND.cn||0)+1;if(o>=0)SND.ce=1;if(!G.auto){G.capN=(G.capN||0)+1;G.capL=t;if(Math.random()<.067)ring(t%G.W+.5,(t/G.W|0)+.5,.6,o>=0?'255,170,110':'255,226,140',.45,1.5)}}
+  if(o>=0&&o!==n&&G.phase==='play'){const F=G.fight||(G.fight=[]);if(F.length<600)F.push(t,o,n)}G.owner[t]=n;G.nations[n].tiles++;G.capO[t]=o;G.capT[t]=G.time-.1*PACE+(G.capOff||0);if(G.capT[t]>(G.capMax||0))G.capMax=G.capT[t];if(n===0){if(G.nations[0].tiles>(G.peak||0))G.peak=G.nations[0].tiles}else if(o===0){if(G.mods.veng){if(G.time-(G.vgT||-99)>20)G.vg=0;G.vg=Math.min(.3,(G.vg||0)+.02);G.vgT=G.time}G.lostTo=G.lostTo||{};G.lostTo[n]=(G.lostTo[n]||0)+1}if(G.capO)G.capO[t]=o;if(n===0&&o>0&&G.cfg.obj==='pillage')G.loot=(G.loot||0)+(G.nations[o].micro?.5:1);if(n===0){SND.cn=(SND.cn||0)+1;if(o>=0)SND.ce=1;if(!G.auto){G.capN=(G.capN||0)+1;G.capL=t;if(Math.random()<.067)ring(t%G.W+.5,(t/G.W|0)+.5,.6,o>=0?'255,170,110':'255,226,140',.45,1.5)}}
   if(o>0&&n!==o&&G.phase==='play'){const D=G.nations[o];D.lastHit=n;D.lastHitT=G.time}
   if(o>0&&n===0&&G.mods.decap&&G.phase==='play'&&G.nations[o].cap===t&&!G.nations[o].decapd){const D=G.nations[o];D.decapd=1;D.troops*=.6;G.nations[0].gold+=120;log('Décapitation ! '+D.name+' perd sa capitale et 40 % de ses troupes : +120 or.','good')}
   if(n===0&&Math.random()<.025)burst(t%G.W+.5,(t/G.W|0)+.5,2,['#ffe08a','#fff6d0'],{sp:4,life:.5,size:.8});
@@ -4504,13 +4504,15 @@ function buildBase(){
 const GOLDPL=(255<<24)|(96<<16)|(208<<8)|255; // liseré doré de vos terres
 function satCol(c,f){const l=(c[0]+c[1]+c[2])/3;return c.map(v=>Math.max(0,Math.min(255,l+(v-l)*f)))}
 // repeinture incrémentale : on ne repeint que les blocs de 8×8 cases dont le propriétaire, la brûlure ou le clignotement de capture ont changé
+function visOwner(){const N=G.N,o=G.owner,cT=G.capT,cO=G.capO;let v=G.vown;if(!v||v.length!==N)v=G.vown=new Int16Array(N);const vt=G.vt==null?1e9:G.vt;
+  if(!(G.capMax>vt)){v.set(o);return v}for(let i=0;i<N;i++)v[i]=cT[i]>vt&&cO[i]>-2?cO[i]:o[i];return v}
 function paintPixels(force){
-  const{W,H,owner}=G,R=SUB,SW=W*R,SH=H*R,N=W*H,ns=G.nations,wa=G.winA||0,win=wa>.02,land=G.sland,sc=G.scorch,now=G.time;
+  const{W,H}=G,owner=visOwner(),R=SUB,SW=W*R,SH=H*R,N=W*H,ns=G.nations,wa=G.winA||0,win=wa>.02,land=G.sland,sc=G.scorch,now=G.time,tv=Math.min(now,G.vt==null?now:G.vt);
   const thick=!!OPT.thick||(VZ.z||1)<1.6,play=G.phase==='play',capT=G.capT,BS=8,BW=Math.ceil(W/BS),BH=Math.ceil(H/BS),key=(thick?1:0)+'|'+(OPT.cb?1:0)+'|'+wa.toFixed(3)+'|'+G.nations.length;
   let sig=G.pxSig;const full=force||!sig||sig.length!==N||key!==G.pxKey||!(now-G.pxFT<4)||now<G.pxFT;
   if(full){sig=G.pxSig=new Int32Array(N);G.pxKey=key;G.pxFT=now}
   const blk=new Uint8Array(BW*BH);let nb=0;
-  for(let i=0;i<N;i++){const v=((owner[i]+2)<<1)|(sc[i]>now?1:0);if(v!==sig[i]||now-capT[i]<1){sig[i]=v;if(!full){const b=((i/W|0)>>3)*BW+((i%W)>>3);if(!blk[b]){blk[b]=1;nb++}}}}
+  for(let i=0;i<N;i++){const v=((owner[i]+2)<<1)|(sc[i]>now?1:0);if(v!==sig[i]||tv-capT[i]<1){sig[i]=v;if(!full){const b=((i/W|0)>>3)*BW+((i%W)>>3);if(!blk[b]){blk[b]=1;nb++}}}}
   const rects=[];
   if(full)rects.push([0,0,SW,SH]);
   else{if(!nb)return null;const b2=new Uint8Array(BW*BH);for(let by=0;by<BH;by++)for(let bx=0;bx<BW;bx++)if(blk[by*BW+bx])for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const X=bx+dx,Y=by+dy;if(X>=0&&Y>=0&&X<BW&&Y<BH)b2[Y*BW+X]=1}
@@ -4530,7 +4532,7 @@ function paintPixels(force){
       if(e2||(thick&&((x>2&&df(q-3))||(x<SW-3&&df(q+3))||(y>2&&df(q-3*SW))||(y<SH-3&&df(q+3*SW))))){px[q]=o===0?GOLDPL:n.pl;continue}
       {const cs=n.cs||(n.cs=satCol(n.col,1.35)),l=(.299*r+.587*g+.114*b)/255,m=.55+.6*l,k=(n.micro?.3:o===0?.6:.72)+(win&&!n.micro?.12:0);r=r*(1-k)+cs[0]*m*k;g=g*(1-k)+cs[1]*m*k;b=b*(1-k)+cs[2]*m*k}
       if(OPT.cb&&o>0&&!n.micro&&cbHatch(o,x,y,5)){r*=.55;g*=.55;b*=.55}
-      const fl=now-capT[i];if(fl<.9&&play){const[a,cr,cg,cb]=capTint(i,o,fl);r=r*(1-a)+cr*a;g=g*(1-a)+cg*a;b=b*(1-a)+cb*a}
+      const fl=tv-capT[i];if(fl<.9&&fl>=0&&play){const[a,cr,cg,cb]=capTint(i,o,fl);r=r*(1-a)+cr*a;g=g*(1-a)+cg*a;b=b*(1-a)+cb*a}
       }
     px[q]=(255<<24)|((b<0?0:b>255?255:b|0)<<16)|((g<0?0:g>255?255:g|0)<<8)|(r<0?0:r>255?255:r|0)}}}
   return[X0,Y0,X1-X0,Y1-Y0]
@@ -4585,7 +4587,7 @@ function dtlBaseRow(T,ty){const{W,H,terrain,TR,TG,TB}=G,dist=G.wdist,D=T.D,PW=T.
         else if(f>.14){const k=(f-.14)/.18;r+=14*k;g+=22*k;b+=20*k}}
       base[q]=(255<<24)|(clamp(b|0,0,255)<<16)|(clamp(g|0,0,255)<<8)|clamp(r|0,0,255)}}}
 // propriétaire lissé : ne mélange que les cases terrestres
-function dtlEo(T,ax,ay,bx,by){const{W,H,owner,terrain}=G,D=T.D,PW=T.PW,eo=T.eo;
+function dtlEo(T,ax,ay,bx,by){const{W,H,terrain}=G,owner=G.vown&&G.vown.length===G.N?G.vown:G.owner,D=T.D,PW=T.PW,eo=T.eo;
   for(let py=ay*D;py<by*D;py++){let gy=T.y0+(py+.5)/D-.5,y0=Math.floor(gy),fy=gy-y0;if(y0<0){y0=0;fy=0}if(y0>=H-1){y0=H-2;fy=1}
     for(let px=ax*D;px<bx*D;px++){let gx=T.x0+(px+.5)/D-.5,x0=Math.floor(gx),fx=gx-x0;if(x0<0){x0=0;fx=0}if(x0>=W-1){x0=W-2;fx=1}
       const i00=y0*W+x0,i10=i00+1,i01=i00+W,i11=i01+1;
@@ -4611,7 +4613,7 @@ function dtlPaint(T,ax,ay,bx,by){const D=T.D,PW=T.PW,PH=T.PH,eo=T.eo,land=T.land
       }
     px[q]=(255<<24)|(clamp(b|0,0,255)<<16)|(clamp(g|0,0,255)<<8)|clamp(r|0,0,255)}}}
 // met à jour le calque : cases dont le propriétaire, la brûlure ou l'éclair de capture a changé
-function dtlUpdate(T,full){const{W,owner}=G,tw=T.tw,th=T.th,own=T.own,st=T.st,now=G.time;let dirty=null,n=0;
+function dtlUpdate(T,full){const{W}=G,owner=G.vown&&G.vown.length===G.N?G.vown:G.owner,tw=T.tw,th=T.th,own=T.own,st=T.st,now=G.time;let dirty=null,n=0;
   if(full){dtlEo(T,0,0,tw,th);dtlPaint(T,0,0,tw,th);for(let y=0;y<th;y++)for(let x=0;x<tw;x++){const i=(T.y0+y)*W+T.x0+x;own[y*tw+x]=owner[i];st[y*tw+x]=(G.scorch[i]>now?1:0)|(now-G.capT[i]<.9?2:0)}T.c.putImageData(T.img,0,0);return}
   dirty=new Uint8Array(tw*th);
   for(let y=0;y<th;y++)for(let x=0;x<tw;x++){const k=y*tw+x,i=(T.y0+y)*W+T.x0+x,fl=now-G.capT[i],s=(G.scorch[i]>now?1:0)|(fl<.9&&G.phase==='play'?(1+Math.floor(fl/.3))<<1:0);
@@ -4640,7 +4642,7 @@ function dtlFrame(){
   const C=DTL.cur;if(!C||C.G!==G)return null;
   if(C.D<w.D*.6||C.D>w.D*1.8)return null;
   if(Math.abs((G.winA||0)-C.winA)>.06){C.winA=G.winA||0;dtlUpdate(C,true)}
-  else if(C.pt!==G.time||G.phase!=='play'){C.pt=G.time;dtlUpdate(C,false)}
+  else if(C.pt!==G.time||G.phase!=='play'||(LQ.lv<1&&G.capMax>(G.vt||0))){C.pt=G.time;dtlUpdate(C,false)}
   dtlFlush(C,4);return C}
 /* ---------- VIE SUR LA CARTE : soldats, oiseaux, nuages, fumée, reflets ---------- */
 const AMB={G:null,t:performance.now(),sol:[],front:null,frT:0,birds:[],nextB:3,clouds:[],smoke:[],glint:[],cs:null};
@@ -5099,7 +5101,7 @@ function render(){
   if(baseFor!==G||!baseC||baseC.length!==W*H*SUB*SUB||!SX0||SX0.length!==W*SUB||SY0.length!==H*SUB){buildBase();pxT=-1}
   {const tw=G.winter?1:0,wa0=G.winA||0;G.winA=RM?tw:wa0+(tw-wa0)*.04;if(Math.abs(G.winA-wa0)>.003)pxT=-1}
   {const rn=performance.now(),gap=LQ.on?0:LQ.lv>=2?250:LQ.lv>=1?160:0;
-  if(pxT<0||offc!==render.oc||(G.phase!=='play'?true:LQ.on?Math.abs(G.time-pxT)>=.19||pxT>G.time:pxT!==G.time&&rn-(render.pr||0)>=gap)){const fu=pxT<0||offc!==render.oc||G.phase!=='play';pxT=G.time;render.pr=rn;render.oc=offc;const rc=paintPixels(fu);if(rc)offc.putImageData(img,0,0,rc[0],rc[1],rc[2],rc[3])}}
+  if(pxT<0||offc!==render.oc||(G.phase!=='play'?true:LQ.on?Math.abs(G.time-pxT)>=.19||pxT>G.time:(pxT!==G.time||(LQ.lv<1&&G.capMax>(G.vt||0)-.9))&&rn-(render.pr||0)>=gap)){const fu=pxT<0||offc!==render.oc||G.phase!=='play';pxT=G.time;render.pr=rn;render.oc=offc;const rc=paintPixels(fu);if(rc)offc.putImageData(img,0,0,rc[0],rc[1],rc[2],rc[3])}}
   ctx.setTransform(dpr,0,0,dpr,0,0);
   ctx.fillStyle='#0a1720';ctx.fillRect(0,0,innerWidth,innerHeight);
   const jnow=performance.now(),jdt=Math.min(.05,(jnow-JU.t)/1000)*(jnow<(JU.slowT||0)?.3:1);JU.t=jnow;
@@ -6489,6 +6491,7 @@ function frameBody(dt){const fb0=performance.now();
     if(G.mpClient){}else if(G.phase==='spawn'&&(G.cfg.mp||$('#modal').classList.contains('hidden'))&&autoOn()&&!G.paused){G.spawnReal-=dt;if(G.spawnReal<=0)beginBattle()}
     mpFrame(dt);
     if(G.phase==='play'&&!G.paused&&!G.over&&!G.mpClient){G.acc+=dt*G.speed;let k=0;while(G.acc>=.1&&k<40){tick();G.acc-=.1;k++}}
+    G.vt=G.mpClient||G.phase!=='play'?1e9:G.time-.1*PACE*(1-clamp((G.acc||0)/.1,0,1));
     render();r3draw();uiTween(dt);hudT-=dt;if(hudT<=0){hud();atkPanel();hudT=.2}
     frameBody.ms=performance.now()-fb0;
   }
