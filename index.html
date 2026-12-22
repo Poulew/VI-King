@@ -980,6 +980,10 @@ body.nov0.spawning #spawnbar>div{visibility:hidden}
 @media (prefers-reduced-motion:reduce){.coachhl{animation:none}}
 body.nov0 #b-routes,body.nov0 [data-sp="2"],body.nov0 [data-sp="3"],body.nov0 #h-pass,body.nov0 #h-mrank{display:none!important}
 @media (max-width:760px),(pointer:coarse){#coach{left:8px;right:8px;width:auto;top:auto;bottom:calc(var(--botH,150px) + 10px);padding:8px 10px 4px;font-size:13px;line-height:1.3}#coach h4{font-size:14px}#coach .tb{margin-top:2px}}
+#mcoach{position:absolute;right:16px;top:16px;z-index:30;width:min(440px,calc(100% - 24px));background:linear-gradient(#2a2117,#1d1711);border:2px solid #f2c14e;border-radius:6px;padding:12px 14px 10px;color:#f3e6cc;box-shadow:0 6px 24px rgba(0,0,0,.6);font-size:calc(var(--fs-m)*var(--uis));line-height:1.4}
+#mcoach .cs{display:flex;gap:4px;margin-bottom:6px}#mcoach .cs i{flex:1;height:4px;border-radius:2px;background:#4a3d2c}#mcoach .cs i.on{background:#f2c14e}#mcoach h4{margin:0 0 4px;color:#f2c14e}#mcoach p{margin:0}
+#mcoach .tb{display:flex;justify-content:space-between;align-items:center;margin-top:8px}#mcoach .tb .sk{background:none!important;border:0!important;box-shadow:none!important;color:#b9a888;text-decoration:underline;font-family:inherit;text-transform:none;letter-spacing:0;cursor:pointer}
+#sc-map{position:relative}#sc-map .node.coachhl{outline-offset:4px;border-radius:50%}
 </style>
 </head>
 <body>
@@ -1835,7 +1839,8 @@ function offerPassives(w,title,sub,done,n=ascOn(7)?2:3,rr){n=Math.min(5,n);
   const ch=w.upOnly?rollUps(n):mixUps(rollPassives(n,w),w);if(w.rareG&&!ch.some(p=>p.r!=='c')){const r=rollPassives(1,{c:0,r:1,l:0})[0];if(r&&!ch.includes(r))ch[0]=r}if(w.upG&&!ch.some(p=>p.up)){const u=rollUps(1)[0];if(u)ch[ch.length-1]=u}
   ksInject(ch,w);
   const rc=15+10*(run.prr|0),canR=!run.camp&&!w.upOnly&&run.silver!=null;
-  showModal(title,`<div class="osub">${sub}</div><div class="choices"></div>`,[...(canR?[{l:'Relancer les cartes ('+rc+' argent)',dis:(run.silver|0)<rc,f:()=>{run.silver=(run.silver|0)-rc;run.prr=(run.prr|0)+1;save();sfx('ui');offerPassives(w,title,sub,done,n)}}]:[]),{l:'Ignorer (+20 gloire)',f:()=>{run.glory+=20;save();done()}}],c=>{
+  const pfirst=!PROF.pasc&&!run.camp&&!OPT.expert&&!w.upOnly;if(pfirst){PROF.pasc=1;saveProf()}
+  showModal(title,`<div class="osub">${sub}</div>${pfirst?'<p class="evn">Votre premier passif ! Choisissez une carte : son effet dure toute la campagne. Les cartes de même thème forment des <b>collections</b> qui donnent un bonus quand vous en réunissez assez. La couleur du bord indique la rareté : gris commun, bleu rare, or légendaire.</p>':''}<div class="choices"></div>`,[...(canR?[{l:'Relancer les cartes ('+rc+' argent)',dis:(run.silver|0)<rc,f:()=>{run.silver=(run.silver|0)-rc;run.prr=(run.prr|0)+1;save();sfx('ui');offerPassives(w,title,sub,done,n)}}]:[]),{l:'Ignorer (+20 gloire)',f:()=>{run.glory+=20;save();done()}}],c=>{
     const box=c.querySelector('.choices');
     for(const p of ch){const b=document.createElement('button');b.className='pc';b.dataset.r=p.r;b.style.borderColor=RAR[p.r].col;b.innerHTML=passiveCard(p);b.onclick=()=>{if(box.dataset.pk)return;box.dataset.pk=1;grant(p);save();if(p.r==='l')sfx('horn');else if(p.r==='r')sfx('coin');b.classList.add('picked');box.classList.add('picking');setTimeout(()=>{hideModal();done()},RM?60:420)};box.appendChild(b)}
   });
@@ -1853,8 +1858,20 @@ function showMap(){if(run&&run.valh){valhHall();return}
   const arts=Object.keys(run.art||{}).filter(k=>ART[k]),artH=arts.map(k=>`<div class="pi" style="border-color:#f0a830"><b>${svgIcon(ART[k].ic,'bi')} ${esc(ART[k].n)}</b><span>${esc(ART[k].d)}</span></div>`).join('');
   const scn=setCounts(run.passives),setH=Object.keys(SETS).filter(t=>scn[t]).sort((a,b)=>scn[b]-scn[a]).map(t=>{const nd=setNeed(t),on=scn[t]>=nd,on2=SET2[t]&&scn[t]>=setNeed2(t),goal=on&&SET2[t]?setNeed2(t):nd;return `<div class="pi set${on?' on':''}" style="border-color:${on2?'#f0a830':on?'#9BD46A':'#5a4630'}"><b>Collection ${esc(TAGS[t][1])} · ${Math.min(scn[t],goal)}/${goal}${on2?' ✓✓':on?' ✓':''}</b><span>${esc(SETS[t].n)} : ${esc(SETS[t].d)}${SET2[t]?' <i>À '+setNeed2(t)+' : '+esc(SET2[t].d)+'</i>':''}</span></div>`}).join('');
   $('#plist').innerHTML=lawH+artH+setH+repH+(run.curse&&MODS[run.curse]?`<div class="pi" style="border-color:#e2533e"><b>${svgIcon('alert','bi')} Prochaine bataille : ${esc(MODS[run.curse].n)}</b><span>${esc(MODS[run.curse].d)}</span></div>`:'')+ups+(pl.length?pl.map(([id,k])=>{const p=PBY[id];return `<div class="pi" style="border-color:${RAR[p.r].col}"><b>${esc(p.n)}${k>1?' ×'+k:''}</b><span>${esc(p.d)}</span>${p.x?`<span class="cx">${esc(p.x)}</span>`:''}</div>`}).join(''):ups?'':'<span style="color:var(--mut);font-size:13px">Aucun pour l\'instant. Gagnez des batailles !</span>');
-  drawMap();campVPaint();
+  drawMap();campVPaint();mapCoach();
 }
+// guide de la carte d'acte : trois écrans la première fois qu'on ouvre une carte de campagne
+const MCOACH=[
+ {h:'La carte de l’acte',t:'Votre campagne avance de bas en haut, d’étape en étape, jusqu’au boss tout en haut. Chaque étape franchie ouvre les suivantes reliées par un trait.'},
+ {h:'Choisissez votre chemin',t:'Les étapes qui brillent sont celles que vous pouvez prendre maintenant. Épées ou drapeau : une bataille. Crâne rouge : une élite, plus dure et mieux payée. Corbeau : une rencontre. Balance : un marchand. Tente : un campement pour souffler. Coffre : un trésor. La légende complète est sur le côté.',hl:'.node.av'},
+ {h:'Bannières et passifs',t:'Chaque victoire vous fait choisir un passif, gardé jusqu’à la fin de la campagne. Une défaite coûte une bannière ; sans bannière, la campagne s’arrête. Vos bannières, vos passifs et vos collections s’affichent sur le côté.',hl:'#side'}];
+function mapCoach(){const old=$('#mcoach');if(old)old.remove();document.querySelectorAll('.coachhl').forEach(e=>e.classList.remove('coachhl'));
+  if(!run||run.story||run.camp||run.valh||run.raid||OPT.expert||PROF.mapc||NET.role)return;let k=0;
+  const el=document.createElement('div');el.id='mcoach';el.setAttribute('role','dialog');el.setAttribute('aria-label','Guide de la carte');$('#sc-map').appendChild(el);
+  const draw=()=>{const S=MCOACH[k];document.querySelectorAll('.coachhl').forEach(e=>e.classList.remove('coachhl'));if(S.hl)document.querySelectorAll(S.hl).forEach(e=>e.classList.add('coachhl'));
+    el.innerHTML=`<div class="cs" aria-hidden="true">${MCOACH.map((_,i)=>`<i class="${i<=k?'on':''}"></i>`).join('')}</div><h4>${S.h}</h4><p>${S.t}</p><div class="tb"><button type="button" class="sk">Passer</button><button type="button" class="main go">${k<MCOACH.length-1?'Suivant':'Choisir ma première étape'}</button></div>`;
+    const end=()=>{PROF.mapc=1;saveProf();el.remove();document.querySelectorAll('.coachhl').forEach(e=>e.classList.remove('coachhl'));const a=document.querySelector('.node.av');if(a)a.focus()};
+    el.querySelector('.sk').onclick=end;el.querySelector('.go').onclick=()=>{if(k<MCOACH.length-1){k++;draw()}else end()};el.querySelector('.go').focus()};draw()}
 function drawMap(){
   const m=run.map,wrap=$('#mapwrap'),inn=$('#mapin');
   const W=Math.min(980,wrap.clientWidth-(wrap.clientWidth>700?40:12)),RH=108,H=(m.ROWS+1)*RH+90;
