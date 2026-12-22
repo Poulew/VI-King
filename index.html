@@ -4906,6 +4906,29 @@ function pxTyphoon(c,x,y,R,P,q){const P2=P*2,g=Math.ceil(R*1.25/P2),fr=Math.floo
     c.fillStyle=w>.6?'rgba(236,243,250,.62)':d>.8?'rgba(90,110,130,.3)':'rgba(170,186,204,.45)';c.fillRect(x+i*P2,y+j*P2,P2,P2)}
   for(let k=0;k<5;k++){const a0=-q*2.2+k*1.256;for(let s=0;s<=28;s++){const u=s/28,rr=R*(.15+u*.95),aa=a0+u*3.2;pxSq(c,x+Math.cos(aa)*rr,y+Math.sin(aa)*rr,P,u<.5?'#f4f9ff':'#bcd2e2',u<.3?2:1)}}
   pxRing(c,x,y,Math.max(3,R*.12),Math.max(3,R*.12),P,'#16222e');c.fillStyle='#0b1622';c.fillRect(pxSnap(x-P,P),pxSnap(y-P,P),P*2,P*2)}
+// cellules d'un segment j de la faille (u1 = part tracée), même règle que pxCrack
+function lmCrackCells(pts,j,u1,X,Y,P,seed,cells){const add=(x,y,v)=>{const k=pxSnap(x,P)+','+pxSnap(y,P);if(!cells.has(k)||cells.get(k)<v)cells.set(k,v)};
+  const[a,b]=pts[j],[cc,d]=pts[j+1],x0=X(a),y0=Y(b),x1=X(a+(cc-a)*u1),y1=Y(b+(d-b)*u1),m=Math.max(1,Math.ceil(Math.hypot(x1-x0,y1-y0)/P));
+  for(let k=0;k<=m;k++){const u=k/m,x=x0+(x1-x0)*u,y=y0+(y1-y0)*u,wob=Math.sin((j*m+k)*1.3+seed)*P*.6;add(x+wob,y,2);add(x+wob+P,y,1);add(x+wob-P,y,1);add(x+wob,y-P,1);
+    if(((j*31+k*7+seed*13)|0)%11===0){let bx=x,by=y;const da=((j+k)%2?1:-1);for(let t=0;t<3;t++){bx+=P*da;by+=P*((t+j)%2?1:-1);add(bx,by,1)}}}return cells}
+// version mise en cache de pxCrack : chaque segment est cuit (bords sombres + 3 images du cœur de lave) dans un repère local ; seul le segment en cours de tracé est calculé en direct
+function pxCrackC(c,pts,n,X,Y,P,q,seed,S){const L=lmGet('ck'+P+'_'+Math.round(S*100)+'_'+seed+'_'+pts.length+'_'+pts[0].join()+'_'+pts[pts.length-1].join(),()=>{
+    const LX=x=>x*S,LY=y=>y*S,segs=[],LC=['#ff5a1a','#ff9a2a','#ffd860'];
+    for(let j=0;j<pts.length-1;j++){const cells=lmCrackCells(pts,j,1,LX,LY,P,seed,new Map());let mx=1e9,my=1e9,Mx=-1e9,My=-1e9;const E=[],Cr=[];
+      for(const[k,v]of cells){const[x,y]=k.split(',').map(Number);mx=Math.min(mx,x);my=Math.min(my,y);Mx=Math.max(Mx,x);My=Math.max(My,y);(v===2?Cr:E).push(x,y)}
+      const bx=Math.floor(mx/(P*3))*P*3,by=Math.floor(my/(P*3))*P*3,w=Mx-bx+P,h=My-by+P,ed=lmCv(w,h),eg=ed.getContext('2d');
+      for(let i=0;i<E.length;i+=2){eg.fillStyle=(E[i]+E[i+1])/P%3?'#2a1810':'#4a2a18';eg.fillRect(E[i]-bx,E[i+1]-by,P,P)}
+      const co=[0,1,2].map(f=>{const cv=lmCv(w,h),g=cv.getContext('2d');for(let i=0;i<Cr.length;i+=2){const x=Cr[i],y=Cr[i+1];g.fillStyle=LC[((f+Math.floor(x*.13+y*.07))%3+3)%3];g.fillRect(x-bx,y-by,P,P)}return cv});
+      segs.push({bx,by,ed,co})}
+    // calques cumulés (bords, puis cœur ×3) : les segments achevés y sont ajoutés une seule fois
+    let mx=1e9,my=1e9,Mx=-1e9,My=-1e9;for(const g of segs){mx=Math.min(mx,g.bx);my=Math.min(my,g.by);Mx=Math.max(Mx,g.bx+g.ed.width);My=Math.max(My,g.by+g.ed.height)}
+    segs.acc={k:0,bx:mx,by:my,e:lmCv(Mx-mx,My-my),c:[0,1,2].map(()=>lmCv(Mx-mx,My-my))};return segs});
+  const nf=Math.floor(n),ax=pxSnap(X(0),P),ay=pxSnap(Y(0),P),f=Math.floor(q*8)%3,m=Math.min(nf,L.length),A=L.acc;
+  if(A.k>m){A.k=0;A.e.getContext('2d').clearRect(0,0,A.e.width,A.e.height);for(const cv of A.c)cv.getContext('2d').clearRect(0,0,cv.width,cv.height)}
+  for(;A.k<m;A.k++){const g=L[A.k];A.e.getContext('2d').drawImage(g.ed,g.bx-A.bx,g.by-A.by);for(let i=0;i<3;i++)A.c[i].getContext('2d').drawImage(g.co[i],g.bx-A.bx,g.by-A.by)}
+  if(m){c.drawImage(A.e,ax+A.bx,ay+A.by);c.drawImage(A.c[f],ax+A.bx,ay+A.by)}
+  if(nf<pts.length-1&&n-nf>0){const cells=lmCrackCells(pts,nf,n-nf,X,Y,P,seed,new Map()),LC=['#ff5a1a','#ff9a2a','#ffd860'];
+    for(const[k,v]of cells){const[x,y]=k.split(',').map(Number);c.fillStyle=v===2?LC[(Math.floor(q*8+x*.13+y*.07)%3+3)%3]:(x+y)/P%3?'#2a1810':'#4a2a18';c.fillRect(x,y,P,P)}}}
 // faille de séisme : cellules de la grille le long de la ligne, cœur de lave qui palpite
 function pxCrack(c,pts,n,X,Y,P,q,seed){const cells=new Map(),add=(x,y,v)=>{const k=pxSnap(x,P)+','+pxSnap(y,P);if(!cells.has(k)||cells.get(k)<v)cells.set(k,v)};
   for(let j=0;j<n&&j<pts.length-1;j++){const[a,b]=pts[j],[cc,d]=pts[j+1],u1=Math.min(1,n-j),x0=X(a),y0=Y(b),x1=X(a+(cc-a)*u1),y1=Y(b+(d-b)*u1),m=Math.max(1,Math.ceil(Math.hypot(x1-x0,y1-y0)/P));
@@ -5180,12 +5203,15 @@ function pxPillar(c,x,y,P,h,col,a,T){const cv=lmPillar(h,col);c.globalAlpha=a;c.
   if(!RM&&LQ.lv<2)for(let k=0;k<6;k++){const u=(T*.45+k/6)%1;c.globalAlpha=u>.75?.5:1;pxSq(c,x+(Math.round(lmH(k,1)*5)-2.5)*P,y-u*h*P,P,u<.5?'#fff3c0':col)}c.globalAlpha=1}
 
 /* --- Le glacier avance --- */
-function lmIceSheet(ya,yb){return lmGet('is'+ya+'_'+yb,()=>{const W=G.W,h=yb-ya+1,cv=lmCv(W,h),g=cv.getContext('2d'),im=g.createImageData(W,h),d=im.data,C=LMI.map(lmRGB),
-  put=(x,y,c,a)=>{if(x<0||y<0||x>=W||y>=h)return;const q=(y*W+x)*4;d[q]=c[0];d[q+1]=c[1];d[q+2]=c[2];d[q+3]=a};
-  for(let y=0;y<h;y++)for(let x=0;x<W;x++){const i=(ya+y)*W+x,e=Math.min(1,(y+1)/4),hh=lmH(x+5,y+ya);if(!G.terrain[i]){put(x,y,C[3],(50*e)|0);continue}put(x,y,hh<.1?C[5]:hh<.55?C[4]:C[3],((hh<.1?165:120)*e)|0)}
-  const n=Math.round(W*h/120);for(let k=0;k<n;k++){let x=Math.floor(lmH(k,1)*W),y=3+Math.floor(lmH(k,2)*(h-3));const dx=lmH(k,3)<.5?1:-1,L=3+Math.floor(lmH(k,4)*5);
-    for(let s=0;s<L;s++){if(x<0||x>=W||y>=h||!G.terrain[(ya+y)*W+x])break;put(x,y,C[2],170);put(x,y-1,C[5],150);x+=dx;if(lmH(k,s+9)<.5)y++}}
-  g.putImageData(im,0,0);return cv})}
+function lmIceSheet(ya,yb){return lmGet('is'+ya+'_'+yb,()=>{const W=G.W,h=yb-ya+1,K=4,w4=W*K,h4=h*K,cv=lmCv(w4,h4),g=cv.getContext('2d'),im=g.createImageData(w4,h4),d=im.data,C=LMI.map(lmRGB),
+  put=(x,y,c,a)=>{if(x<0||y<0||x>=w4||y>=h4)return;const q=(y*w4+x)*4;d[q]=c[0];d[q+1]=c[1];d[q+2]=c[2];d[q+3]=a},land=(x,y)=>G.terrain[(ya+(y/K|0))*W+(x/K|0)];
+  // teinte de base : par case, puis grain sous-case (cristaux, reflets)
+  for(let y=0;y<h4;y++)for(let x=0;x<w4;x++){const ty=y/K|0,e=Math.min(1,(y/K+1)/4),hh=lmH(x+5,y+ya*K),ht=lmH((x/K|0)+5,ty+ya);if(!land(x,y)){put(x,y,C[3],(50*e)|0);continue}
+    put(x,y,hh<.05?C[5]:ht<.12||hh<.12?C[4]:ht<.6?C[4]:C[3],((hh<.05?175:ht<.12?150:115)*e)|0)}
+  // crevasses : marches en sous-pixels (trait sombre, lèvre claire au-dessus)
+  const n=Math.round(W*h/60);for(let k=0;k<n;k++){let x=Math.floor(lmH(k,1)*w4),y=12+Math.floor(lmH(k,2)*(h4-12));const dx=lmH(k,3)<.5?1:-1,L=8+Math.floor(lmH(k,4)*18);
+    for(let s=0;s<L;s++){if(x<0||x>=w4||y>=h4||!land(x,y))break;put(x,y,C[1],185);put(x,y-1,C[5],165);if(s%4===1&&lmH(k,s)<.4)put(x,y+1,C[2],140);x+=dx;const r=lmH(k,s+9);if(r<.45)y++;else if(r>.9)y--}}
+  g.putImageData(im,0,0);cv.K=K;return cv})}
 // front du glacier : croûte claire, face ombrée, crevasses et stalactites (bande de n pixels d'art)
 function lmIceFront(P,n){return lmGet('if'+P+'_'+n,()=>{const cv=lmCv(n,10),g=cv.getContext('2d'),C=LMI,px=(x,y,c)=>{g.fillStyle=c;g.fillRect(x,y,1,1)};
   for(let x=0;x<n;x++){const h1=lmH(x>>1,7),top=h1<.35?0:1,face=4+Math.floor(lmH(x>>2,3)*2.6),crev=lmH(x>>1,11)<.08;
@@ -5197,8 +5223,8 @@ function lmFrostLine(n){return lmGet('fl'+n,()=>{const cv=lmCv(n+16,6),g=cv.getC
     if(m===4||m===5||m===6){px(x,2,C[2]);px(x,3,m===5?C[3]:C[0]);if(m===5){px(x,4,C[2]);px(x,5,C[0])}}}return cv})}
 function pxGlacier(c,S,v,on,q){const P=fxP(S),T=RM?0:q,W=G.W,y0=v.d.y0,y1=v.d.y1,yl=on?y0+(y1-y0)*Math.min(1,(G.time-v.start)/3):y1,n=Math.ceil(W*S/P)+1,pul=RM?.85:.6+.3*Math.sin(T*5);
   c.save();c.imageSmoothingEnabled=false;lmClip(c,S);
-  if(on){const ya=Math.max(0,Math.floor(y0)-3),yb=Math.min(G.H-1,Math.ceil(y1)+1),sh=lmIceSheet(ya,yb),hh=Math.min(sh.height,yl-ya);
-    if(hh>0)c.drawImage(sh,0,0,W,hh,ox,oy+ya*S,W*S,hh*S);
+  if(on){const ya=Math.max(0,Math.floor(y0)-3),yb=Math.min(G.H-1,Math.ceil(y1)+1),sh=lmIceSheet(ya,yb),hh=Math.min(sh.height/sh.K,yl-ya);
+    if(hh>0)c.drawImage(sh,0,0,W*sh.K,hh*sh.K,ox,oy+ya*S,W*S,hh*S);
     const fy=pxSnap(oy+yl*S,P)-P*2;c.drawImage(lmIceFront(P,n),pxSnap(ox,P),fy,n*P,10*P);
     if(LQ.lv<2){const m=LQ.lv>=1?8:16;for(let k=0;k<m;k++){const u=(lmH(k,2)+T*.012*(1+lmH(k,5)))%1;pxPuff(c,ox+u*W*S,fy+P*(8+lmH(k,8)*5)+Math.sin(T*.8+k)*P,P,2+Math.floor(lmH(k,4)*3),'steam',.3)}c.globalAlpha=1}}
   else{const fl=lmFrostLine(n),sx=RM?0:Math.floor(T*8)%16;c.globalAlpha=pul;c.drawImage(fl,pxSnap(ox,P)-sx*P,pxSnap(oy+yl*S,P)-P,fl.width*P,fl.height*P);
@@ -5253,9 +5279,12 @@ function pxSap(c,S,v,on,q){const P=fxP(S),T=RM?0:q,H=G.H,W=G.W,x0=ox+(W/2-.07*H)
 /* --- Le cor de Heimdall (pont béni du Bifröst) --- */
 const LM_RB=['#c4483f','#f08a24','#ffd860','#93c46a','#4f74b8','#8a5fb8'];
 function lmBridge(z){return lmGet('br'+z.length+'_'+z[0],()=>{const W=G.W;let x0=1e9,x1=-1,y0=1e9,y1=-1;for(const i of z){const x=i%W,y=i/W|0;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
-  const bw=x1-x0+1,bh=y1-y0+1,K=3,m=lmCv(bw*K,bh*K),g=m.getContext('2d');for(const i of z){const x=i%W-x0,y=(i/W|0)-y0;for(let j=0;j<K;j++){g.fillStyle=LM_RB[Math.min(5,Math.floor((y*K+j)/(bh*K)*6))];g.fillRect(x*K,y*K+j,K,1)}}
-  const s=lmCv(bw*K+18,bh*K),sg=s.getContext('2d');for(let y=0;y<bh*K;y++)for(let x=0;x<bw*K+18;x++){const d=(x+y)%18;if(d<4){sg.fillStyle=d===1||d===2?'#ffffff':'rgba(255,255,255,.4)';sg.fillRect(x,y,1,1)}}
-  return{m,s,o:lmCv(bw*K,bh*K),x0,y0,bw,bh,ex:(()=>{let b=-1,bx=1e9;for(const i of z){const x=i%W,y=i/W|0;if(Math.abs(y-(y0+y1)/2)<2&&x<bx){bx=x;b=i}}return b<0?z[0]:b})()}})}
+  const bw=x1-x0+1,bh=y1-y0+1,K=4,BW=bw*K,BH=bh*K,m=lmCv(BW,BH),g=m.getContext('2d'),im=g.createImageData(BW,BH),d=im.data,RB=LM_RB.map(lmRGB),inZ=new Uint8Array(bw*bh);for(const i of z)inZ[((i/W|0)-y0)*bw+i%W-x0]=1;
+  for(let y=0;y<BH;y++)for(let x=0;x<BW;x++){if(!inZ[(y/K|0)*bw+(x/K|0)])continue;const f=y/BH*6,b=Math.min(5,f|0),fr=f-b,bb=fr>.82&&((x+y)&1)&&b<5?b+1:b,hl=fr<.18&&((x>>1)+y)%5===0,q=(y*BW+x)*4,cc=RB[bb];
+    d[q]=hl?Math.min(255,cc[0]+60):cc[0];d[q+1]=hl?Math.min(255,cc[1]+60):cc[1];d[q+2]=hl?Math.min(255,cc[2]+60):cc[2];d[q+3]=255}
+  g.putImageData(im,0,0);
+  const s=lmCv(BW+24,BH),sg=s.getContext('2d');for(let y=0;y<BH;y++)for(let x=0;x<BW+24;x++){const dd=(x+y)%24;if(dd<4){sg.fillStyle=dd===1||dd===2?'#ffffff':'rgba(255,255,255,.4)';sg.fillRect(x,y,1,1)}}
+  return{m,s,o:lmCv(BW,BH),x0,y0,bw,bh,ex:(()=>{let b=-1,bx=1e9;for(const i of z){const x=i%W,y=i/W|0;if(Math.abs(y-(y0+y1)/2)<2&&x<bx){bx=x;b=i}}return b<0?z[0]:b})()}})}
 function lmHornCv(){return lmBake('horn',19,13,set=>{for(let i=0;i<=48;i++){const t=i/48,cx=2+t*11,cy=9-5.5*t*t,r=.45+t*1.55;
     for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){if(dx*dx+dy*dy>r*r+.35)continue;const X2=Math.round(cx+dx),Y2=Math.round(cy+dy),bnd=Math.abs(cx-6)<.4||Math.abs(cx-10)<.4;
       set(X2,Y2,bnd?(dy<0?PXP.k:dy>0?PXP.H:PXP.I):dy<-r*.35?'#f4f1e8':dy>r*.3?'#9a8a72':'#cfc2a6')}}
@@ -5263,7 +5292,7 @@ function lmHornCv(){return lmBake('horn',19,13,set=>{for(let i=0;i<=48;i++){cons
   set(1,9,PXP.J);set(1,10,PXP.H)})}
 function pxBifrost(c,S,v,on,q){const z=v.d.z;if(!z||!z.length)return;const P=fxP(S),T=RM?0:q,W=G.W,B=lmBridge(z),pul=RM?.8:.6+.3*Math.sin(T*4);
   c.save();c.imageSmoothingEnabled=false;c.globalAlpha=on?.48+.08*Math.sin(T*3):.16+.14*pul;c.drawImage(B.m,ox+B.x0*S,oy+B.y0*S,B.bw*S,B.bh*S);
-  if(LQ.lv<2){const g=B.o.getContext('2d'),off=RM?0:Math.floor(T*10)%18;g.globalCompositeOperation='copy';g.drawImage(B.s,off-18,0);g.globalCompositeOperation='destination-in';g.drawImage(B.m,0,0);g.globalCompositeOperation='source-over';
+  if(LQ.lv<2){const g=B.o.getContext('2d'),off=RM?0:Math.floor(T*13)%24;if(B.off!==off){B.off=off;g.globalCompositeOperation='copy';g.drawImage(B.s,off-24,0);g.globalCompositeOperation='destination-in';g.drawImage(B.m,0,0);g.globalCompositeOperation='source-over'}
     c.globalAlpha=on?.42:.2;c.drawImage(B.o,ox+B.x0*S,oy+B.y0*S,B.bw*S,B.bh*S)}c.globalAlpha=1;
   if(on&&!RM)for(let k=0;k<8;k++){const cy=Math.floor(T*2+lmH(k,1)),u=(T*2+lmH(k,1))%1;if(u>.55)continue;const t=z[Math.floor(lmH(k,cy)*z.length)];lmGlint(c,ox+(t%W+.5)*S,oy+((t/W|0)+.5)*S,P,u<.3?'#ffffff':'#fff3c0')}
   const age=on?G.time-v.start:0;if(age<4){const hc=lmHornCv(),e=B.ex,hx=ox+(e%W-1)*S-hc.width*P*.5,hy=oy+((e/W|0)+.5)*S;c.globalAlpha=age>3?4-age:1;
@@ -5359,17 +5388,35 @@ function pxFog(c,S,a,q){const T=RM?0:q,W=G.W,H=G.H,F=lmGet('fogo',()=>{const o=l
   c.save();c.imageSmoothingEnabled=false;c.globalAlpha=a*.25;c.drawImage(overlayC(mapMask('sea'),[220,228,232],'fogC'),ox,oy,W*S,H*S);c.globalAlpha=a;c.drawImage(F.o,ox,oy,W*S,H*S);c.restore()}
 
 /* --- Le kraken s'éveille (avertissement) --- */
-const LM_TENT=['.hhg..','h..hg.','...hg.','..hgg.','..hgf.','.hggf.','.hgqf.','.hgqgf','hggqgf','hgqggf','hggqgf'];
-function pxKrakenWarn(c,S,v,q){if(v.d.c==null||v.d.c<0)return;const P=fxP(S),T=RM?0:q,W=G.W,x=ox+(v.d.c%W+.5)*S,y=oy+((v.d.c/W|0)+.5)*S,R=Math.max(22,S*6),f=clamp((G.time-v.warn)/Math.max(.1,v.start-v.warn),0,1);
-  c.save();c.imageSmoothingEnabled=false;const P2=P*2,g=Math.ceil(R*.55/P2);c.fillStyle='rgba(11,22,34,.4)';for(let j=-g;j<=g;j++)for(let i=-g;i<=g;i++)if(i*i+j*j<=g*g&&!((i+j)&1))c.fillRect(pxSnap(x,P)+i*P2,pxSnap(y,P)+j*P2,P2,P2);
-  for(let k=0;k<3;k++){const a0=T*2.4+k*2.094;const ns=Math.ceil(R*3.2/P);for(let s=0;s<=ns;s++){const u=s/ns,rr=R*(.18+u*.85),aa=a0+u*2.8,col=u<.35?'#eefaff':u<.7?'#a9cfe6':'#5f86a8';pxSq(c,x+Math.cos(aa)*rr,y+Math.sin(aa)*rr*.9,P,col);if(u<.6)pxSq(c,x+Math.cos(aa)*(rr+P),y+Math.sin(aa)*(rr+P)*.9,P,'#5f86a8')}}
-  if(!RM&&LQ.lv<2)for(let k=0;k<9;k++){const ph=T*.9+lmH(k,1),u=ph%1,cy=Math.floor(ph),a=lmH(k,cy)*6.283,rd=lmH(cy,k)*R*.8,bx=x+Math.cos(a)*rd,by=y+Math.sin(a)*rd;
-    if(u<.25)pxSq(c,bx,by,P,'#eefaff');else if(u<.7)pxRing(c,bx,by,(u<.5?1:2)*P,(u<.5?1:2)*P,P,'#eefaff');else if(u<.82)for(let s=0;s<4;s++)pxSq(c,bx+Math.cos(s*1.571+.785)*P*3,by+Math.sin(s*1.571+.785)*P*3,P,'#cfe6f2')}
-  const tv=lmRows('tent',LM_TENT,{h:'#c4483f',g:'#8f2f3d',f:'#5a1f2e',q:'#c98a6b'}),th=tv.height,tw=tv.width,TP=Math.round(P*1.5);
-  for(let k=0;k<3+(f>.5?1:0);k++){const a=k*2.3+.6,tx=x+Math.cos(a)*R*.75,ty=y+Math.sin(a)*R*.5+P*2,e=RM?.6:Math.max(0,Math.sin(T*1.3+k*1.9))*(.45+.55*f),rows=Math.round(e*th);if(rows<1)continue;
-    const x0=pxSnap(tx-tw*TP/2,P),y0=pxSnap(ty,P)-rows*TP;if(k%2){c.save();c.translate(x0+tw*TP,y0);c.scale(-1,1);c.drawImage(tv,0,0,tw,rows,0,0,tw*TP,rows*TP);c.restore()}else c.drawImage(tv,0,0,tw,rows,x0,y0,tw*TP,rows*TP);
-    const sy=pxSnap(ty,P);pxRing(c,x0+tw*TP/2,sy,tw*TP*.6,TP*.9,P,'#a9cfe6');c.fillStyle='#eefaff';c.fillRect(x0-P,sy,P*2,P);c.fillRect(x0+tw*TP-P,sy,P*2,P);if(!RM&&(Math.floor(T*6+k)&1)){c.fillStyle='#ffffff';c.fillRect(x0-2*P,sy-P,P,P);c.fillRect(x0+tw*TP+P,sy-P,P,P)}}
-  pxRing(c,x,y,R*1.15,R*1.15,P,(Math.floor(T*4)&1)?'#ff5a32':'rgba(220,246,255,.7)',true);
+// tentacule : ligne d'axe qui s'enroule vers la pointe ; flanc gauche éclairé, ventouses sur l'intérieur de la boucle ; 4 images d'ondulation
+function lmTentCv(fr){return lmBake('tn'+fr,15,21,set=>{const curl=1.5+.55*Math.sin(fr*1.571),N=50,st=.36;let x=6.5,y=19.5,a=-Math.PI/2-.12;const pts=[];
+  for(let i=0;i<=N;i++){const t=i/N;pts.push([x,y,a,.55+2.2*(1-t)*(1-t*.25),t]);a+=curl*t*t*.1;x+=Math.cos(a)*st;y+=Math.sin(a)*st}
+  for(const[cx,cy,aa,w]of pts){const nx=-Math.sin(aa),ny=Math.cos(aa);for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){const dd=dx*dx+dy*dy;if(dd>w*w+.3)continue;const sd=dx*nx+dy*ny;
+    set(cx+dx,cy+dy,sd<-w*.35?'#c4483f':sd>w*.4?'#5a1f2e':'#8f2f3d')}}
+  for(let i=4;i<N*.85;i+=4){const[cx,cy,aa,w]=pts[i],nx=-Math.sin(aa),ny=Math.cos(aa),r=Math.max(.6,w-.7);set(cx+nx*r,cy+ny*r,'#e0a986');if(w>1.6)set(cx+nx*(r-1),cy+ny*(r-1),'#c98a6b')}
+  const[tx,ty]=pts[N];set(tx,ty,'#c4483f')})}
+// n tentacules en couronne autour de (x,y) ; e(k) = part émergée 0..1 ; la pointe sort en premier
+function lmTentacles(c,x,y,R,S,P,T,n,e){const TP=Math.max(2,Math.round(S*.55));
+  for(let k=0;k<n;k++){const a=k/n*6.283+.5,tx=x+Math.cos(a)*R*.72,ty=y+Math.sin(a)*R*.55+P*2,ek=clamp(e(k),0,1),tv=lmTentCv(RM?0:Math.floor(T*3+k)&3),th=tv.height,tw=tv.width,rows=Math.round(ek*th);if(rows<1)continue;
+    const x0=pxSnap(tx-tw*TP/2,P),y0=pxSnap(ty,P)-rows*TP;c.fillStyle='rgba(11,22,34,.45)';c.fillRect(x0+TP*2,pxSnap(ty,P),(tw-4)*TP,TP);
+    if(Math.cos(a)<0){c.save();c.translate(x0+tw*TP,y0);c.scale(-1,1);c.drawImage(tv,0,0,tw,rows,0,0,tw*TP,rows*TP);c.restore()}else c.drawImage(tv,0,0,tw,rows,x0,y0,tw*TP,rows*TP);
+    const sy=pxSnap(ty,P),cx=x0+tw*TP/2,rw=Math.ceil(tw*TP*.5/P)*P,rp=lmGet('kr'+rw+'_'+TP+'_'+P,()=>{const cv=lmCv(rw*2+P,TP*3+P),g=cv.getContext('2d');pxRing(g,rw,Math.ceil(TP*1.5/P)*P,tw*TP*.3,TP*.8,P,'#a9cfe6');return cv});c.drawImage(rp,pxSnap(cx,P)-rw,sy-Math.ceil(TP*1.5/P)*P);c.fillStyle='#eefaff';c.fillRect(pxSnap(cx-tw*TP*.3,P),sy,P*2,P);c.fillRect(pxSnap(cx+tw*TP*.3,P)-P,sy,P*2,P);
+    if(!RM&&(Math.floor(T*6+k)&1)){c.fillStyle='#ffffff';c.fillRect(pxSnap(cx-tw*TP*.38,P),sy-P*2,P,P);c.fillRect(pxSnap(cx+tw*TP*.35,P),sy-P,P,P)}}}
+function pxKraken(c,S,v,on,q){if(v.d.c==null||v.d.c<0)return;const P=fxP(S),T=RM?0:q,W=G.W,x=ox+(v.d.c%W+.5)*S,y=oy+((v.d.c/W|0)+.5)*S,R=Math.max(40,S*8),f=clamp((G.time-v.warn)/Math.max(.1,v.start-v.warn),0,1),age=on?G.time-v.start:0;
+  if(on&&age>1.8)return;c.save();c.imageSmoothingEnabled=false;
+  if(!on){// tourbillon : 16 images pré-rendues pour 1/3 de tour (3 bras)
+    const fr=RM?0:Math.floor(T*2.4/2.094*16)%16,hb=Math.ceil(R*1.2/P)*P,wc=lmGet('kw'+Math.round(R)+'_'+P+'_'+fr,()=>{const cv=lmCv(hb*2+P,hb*2+P),g=cv.getContext('2d'),P2=P*2,gg=Math.ceil(R*.55/P2);
+      g.fillStyle='rgba(11,22,34,.4)';for(let j=-gg;j<=gg;j++)for(let i=-gg;i<=gg;i++)if(i*i+j*j<=gg*gg&&!((i+j)&1))g.fillRect(hb+i*P2,hb+j*P2,P2,P2);
+      const ns=Math.ceil(R*3.2/P);for(let k=0;k<3;k++){const a0=fr/16*2.094+k*2.094;for(let s=0;s<=ns;s++){const u=s/ns,rr=R*(.18+u*.85),aa=a0+u*2.8;pxSq(g,hb+Math.cos(aa)*rr,hb+Math.sin(aa)*rr*.9,P,u<.35?'#eefaff':u<.7?'#a9cfe6':'#5f86a8');if(u<.6)pxSq(g,hb+Math.cos(aa)*(rr+P),hb+Math.sin(aa)*(rr+P)*.9,P,'#5f86a8')}}return cv});
+    c.drawImage(wc,pxSnap(x,P)-hb,pxSnap(y,P)-hb);
+    if(!RM&&LQ.lv<2)for(let k=0;k<9;k++){const ph=T*.9+lmH(k,1),u=ph%1,cy=Math.floor(ph),a=lmH(k,cy)*6.283,rd=lmH(cy,k)*R*.8,bx=x+Math.cos(a)*rd,by=y+Math.sin(a)*rd;
+      if(u<.25)pxSq(c,bx,by,P,'#eefaff');else if(u<.7)pxRing(c,bx,by,(u<.5?1:2)*P,(u<.5?1:2)*P,P,'#eefaff');else if(u<.82)for(let s=0;s<4;s++)pxSq(c,bx+Math.cos(s*1.571+.785)*P*3,by+Math.sin(s*1.571+.785)*P*3,P,'#cfe6f2')}
+    lmTentacles(c,x,y,R,S,P,T,4+(f>.5?1:0),k=>RM?.7:(.6+.4*Math.sin(T*1.3+k*1.9))*(.65+.35*f));
+    pxRing(c,x,y,R*1.15,R*1.15,P,(Math.floor(T*4)&1)?'#ff5a32':'rgba(220,246,255,.7)',true)}
+  else{// surgissement : gerbe d'écume, anneaux qui s'élargissent, tentacules dressées qui retombent
+    const u=age/1.8;for(let k=0;k<2;k++){const r=R*(.35+(u+k*.25)*1.2);c.globalAlpha=Math.max(0,1-u-k*.2);pxRing(c,x,y,r,r*.8,P,k?'#a9cfe6':'#eefaff')}c.globalAlpha=1;
+    lmTentacles(c,x,y,R*1.1,S,P,T,5,k=>{const t=age-k*.06;return t<.9?Math.min(1,t/.25):1-(t-.9)/.9});
+    if(!RM&&LQ.lv<2)for(let k=0;k<20;k++){const a=k/20*6.283+lmH(k,3),sp=R*(.5+lmH(k,5)*.9),t=Math.min(1,u*1.5);if(t>=1)continue;pxSq(c,x+Math.cos(a)*sp*t,y+Math.sin(a)*sp*t*.7-Math.sin(t*Math.PI)*R*.7,P,k%3?'#eefaff':'#a9cfe6',k%4===0?2:1)}}
   c.restore()}
 
 /* --- Rose des vents (archipel) --- */
@@ -5466,7 +5513,7 @@ function evTick(dt){
   if(G.time>=v.end){
     if(v.k==='glace'){const C=mapC(),ml=[];for(const i of (v.d.iz||[])){C[i]=1;if((i/W|0)>=v.d.y0)ml.push(i)}mtemp(ml,.5,10);banner('Le glacier recule !','La moraine est à prendre : moitié prix pendant 10 s.','boon')}
     if(v.k==='runev'||v.k==='cor'||v.k==='avalanche'||v.k==='coffre'){mset(v.d.z||[],1);G.runeH=-1;if(v.k==='coffre'&&!v.d.got)log('Le coffre est emporté par la marée.')}
-    if(v.k==='brumef')log('Le brouillard se lève sur les fjords.');
+    if(v.k==='brumef'){log('Le brouillard se lève sur les fjords.');G.fogFade=G.time}
     if(v.k==='crue'){const C=mapC();C.fill(1);log('La crue se retire.')}
     if(v.k==='lave'){const C=mapC(),tl=[];for(const j of v.d.pts){const x=j%W,y=j/W|0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const i=(y+dy)*W+x+dx;if(i>=0&&i<G.N&&G.terrain[i]){C[i]=.5;tl.push(i)}}}(G.mapT=G.mapT||[]).push({until:G.time+30,t:tl});log('La lave refroidit : ses cendres fertiles se prennent à moitié prix pendant 30 s.','good')}
     if(v.k==='souffle'){G.calmLog=G.calmLog||(log('Le tourbillon se calme : vos flottes y filent 60 % plus vite.','good'),1)}
@@ -5516,7 +5563,11 @@ function evTick(dt){
       strikeTile(y*W+x,1,.004);for(let k=0;k<2;k++)JU.parts.push({x:x+.5,y:y+.5,vx:(Math.random()-.5)*3,vy:-Math.random()*3,g:4,dr:1,l:1,L:1,c:ASH[k],s:1.5,sq:1})}
       if(j%4===0)sfx('boom')}v.d.done=Math.max(v.d.done,n)}
 }
-function drawEvents(c,S){drawMapRules(c,S);const v=G.ev;if(!v)return;const X=x=>ox+x*S,Y=y=>oy+y*S,q=performance.now()/1000,on=G.time>=v.start,W=G.W;
+// opacité du brouillard des fjords : monte en 1,5 s dès l'alerte (≈ 0,6), atteint 0,88 à l'arrivée ; retombe en 2 s après la fin
+function fogA(v,on){const t=G.time-v.warn,w=Math.max(.1,v.start-v.warn);return .88*clamp(t/1.5,0,1)*(on?1:.65+.35*clamp(t/w,0,1))}
+function drawEvents(c,S){drawMapRules(c,S);
+  if(G.fogFade!=null&&(!G.ev||G.ev.k!=='brumef')){const a=.88*(1-(G.time-G.fogFade)/2);if(a<=0||G.time<G.fogFade)G.fogFade=null;else if(pxOn())pxFog(c,S,a,performance.now()/1000);else{c.save();c.globalAlpha=.4*a/.88;c.imageSmoothingEnabled=false;c.drawImage(overlayC(mapMask('sea'),[220,228,232],'fogC'),ox,oy,G.W*S,G.H*S);c.restore()}}
+  const v=G.ev;if(!v)return;const X=x=>ox+x*S,Y=y=>oy+y*S,q=performance.now()/1000,on=G.time>=v.start,W=G.W;
   if(v.k==='lave'&&!pxOn()){const P=v.d.pts,n=on?Math.floor(clamp((G.time-v.start)/4,0,1)*P.length):P.length;c.save();c.lineCap='round';c.lineWidth=Math.max(3,S*2.5);
     c.strokeStyle=on?`rgba(255,${120+60*Math.sin(q*8)|0},40,.9)`:`rgba(230,60,40,${.5+.4*Math.sin(q*6)})`;if(!on)c.setLineDash([6,5]);c.beginPath();for(let j=0;j<n;j++){const x=X(P[j]%W+.5),y=Y((P[j]/W|0)+.5);j?c.lineTo(x,y):c.moveTo(x,y)}c.stroke();c.restore()}
   if(v.k==='souffle'&&!pxOn()){const cx=X(W/2),cy=Y(G.H/2),R=.12*G.H*S;c.save();for(let k=0;k<3;k++){const f=((q*.8+k/3)%1),r=on?R*(1-f):R*(1.6-f*.6);c.strokeStyle=`rgba(158,230,240,${on?.8*(1-f):.6})`;c.lineWidth=2;c.beginPath();c.arc(cx,cy,Math.max(2,r),0,7);c.stroke()}c.restore()}
@@ -5533,9 +5584,9 @@ function drawEvents(c,S){drawMapRules(c,S);const v=G.ev;if(!v)return;const X=x=>
   if(v.k==='harde'&&on&&v.d.x!=null&&!PX){c.save();for(let j=0;j<9;j++){const a=j*2.4,r=(j%3+1)*S*1.1,x=X(v.d.x)+Math.cos(a+q)*r,y=Y(v.d.y)+Math.sin(a*1.3)*r*.6;c.fillStyle=j%3?'#8a6a48':'#e8e0d0';c.fillRect(x|0,y|0,Math.max(2,S*.9),Math.max(2,S*.7))}c.restore()}
   if(v.k==='harde'&&!on&&!PX){c.save();c.strokeStyle=`rgba(200,170,120,${pul})`;c.setLineDash([6,6]);c.lineWidth=2;c.beginPath();c.moveTo(X(v.d.a[0]),Y(v.d.a[1]));c.lineTo(X(v.d.b[0]),Y(v.d.b[1]));c.stroke();c.restore()}
   if(v.k==='coffre'&&PX)pxChest(c,S,v,on,q);else if(v.k==='coffre'&&!v.d.got&&v.d.c>=0){disc(v.d.c,4*Math.max(1,G.K),`rgba(242,193,78,${pul})`,true);drawIcon(c,'coin',X(v.d.c%W+.5),Y((v.d.c/W|0)+.5),Math.max(12,S*4),'#f2c14e')}
-  if(v.k==='kraken'&&!on&&PX)pxKrakenWarn(c,S,v,q);else if(v.k==='kraken'&&!on&&v.d.c>=0)disc(v.d.c,4+3*Math.sin(q*4),'rgba(220,246,255,.85)',false);
+  if(v.k==='kraken'&&PX)pxKraken(c,S,v,on,q);else if(v.k==='kraken'&&!on&&v.d.c>=0)disc(v.d.c,4+3*Math.sin(q*4),'rgba(220,246,255,.85)',false);
   if(v.k==='courant'&&PX)pxCurrents(c,S,v,on,q);
-  if(v.k==='brumef'&&PX&&(on||G.time>v.warn))pxFog(c,S,on?.88:clamp((G.time-v.warn)/Math.max(.1,v.start-v.warn),0,1)*.6,q);else if(v.k==='brumef'&&on){c.save();c.globalAlpha=.4;c.imageSmoothingEnabled=false;c.drawImage(overlayC(mapMask('sea'),[220,228,232],'fogC'),ox,oy,G.W*S,G.H*S);c.restore()}}
+  if(v.k==='brumef'&&PX)pxFog(c,S,fogA(v,on),q);else if(v.k==='brumef'&&on){c.save();c.globalAlpha=.4*fogA(v,on)/.88;c.imageSmoothingEnabled=false;c.drawImage(overlayC(mapMask('sea'),[220,228,232],'fogC'),ox,oy,G.W*S,G.H*S);c.restore()}}
   if(v.k==='crue'){const m=mapMask('bank');c.save();c.imageSmoothingEnabled=false;c.globalAlpha=on?.55+.1*Math.sin(q*2.5):.25+.2*Math.sin(q*5);c.drawImage(overlayC(m,[120,200,245],'bankC'),ox,oy,G.W*S,G.H*S);c.restore()}
   if(v.k==='storm')for(const t of v.d.tw){const x=X(t.x),y=Y(t.y),R=Math.max(12,t.r*S*1.3);
     if(!on){c.strokeStyle='rgba(220,230,240,.7)';c.setLineDash([4,4]);c.beginPath();c.arc(x,y,R,0,7);c.stroke();c.setLineDash([]);continue}
@@ -5560,7 +5611,7 @@ function drawEvents(c,S){drawMapRules(c,S);const v=G.ev;if(!v)return;const X=x=>
     const hx=x-(1-f)*260,hy=y-(1-f)*380;const g=c.createRadialGradient(hx,hy,0,hx,hy,9);g.addColorStop(0,'#fff6c0');g.addColorStop(.5,'#ff9a2a');g.addColorStop(1,'rgba(255,60,0,0)');c.fillStyle=g;c.beginPath();c.arc(hx,hy,9,0,7);c.fill();
     c.strokeStyle='rgba(255,160,60,.5)';c.lineWidth=3;c.beginPath();c.moveTo(hx,hy);c.lineTo(hx-40,hy-58);c.stroke()}
   if((v.k==='quake'||v.k==='echine')&&pxOn()){const pts=v.d.pts,f=clamp((G.time-v.start)/2.5,0,1),n=f*(pts.length-1),FP=fxP(S);c.save();c.globalCompositeOperation='lighter';c.strokeStyle='rgba(255,90,20,.14)';c.lineWidth=Math.max(12,S*4);c.lineJoin='round';c.beginPath();
-    for(let j=0;j<=n&&j<pts.length;j++){const[x,y]=pts[j];j?c.lineTo(X(x),Y(y)):c.moveTo(X(x),Y(y))}c.stroke();c.globalCompositeOperation='source-over';pxCrack(c,pts,n,X,Y,FP,RM?0:q,3);for(let j=0;j<=n&&j<pts.length;j+=3){const[x,y]=pts[j];hdGlow(c,X(x),Y(y),Math.max(18,S*3.5),'255,110,30',.28+.1*Math.sin(q*9+j))}
+    for(let j=0;j<=n&&j<pts.length;j++){const[x,y]=pts[j];j?c.lineTo(X(x),Y(y)):c.moveTo(X(x),Y(y))}c.stroke();c.globalCompositeOperation='source-over';pxCrackC(c,pts,n,X,Y,FP,RM?0:q,3,S);for(let j=0;j<=n&&j<pts.length;j+=3){const[x,y]=pts[j];hdGlow(c,X(x),Y(y),Math.max(18,S*3.5),'255,110,30',.28+.1*Math.sin(q*9+j))}
     if(!RM&&!G.paused&&f<1&&Math.random()<.6){const j=Math.min(pts.length-1,Math.floor(n)),[x,y]=pts[j];(AMB.dust||(AMB.dust=[])).push({x:x+(Math.random()-.5),y:y+(Math.random()-.5),l:0,L:1.2+Math.random(),r:.3})}
     if(!RM&&!G.paused&&Math.random()<.35){const j=Math.floor(Math.random()*Math.max(1,n)),[x,y]=pts[j];JU.parts.push({x,y,vx:(Math.random()-.5)*1.5,vy:-2-Math.random()*2,g:0,dr:.8,l:.9,L:.9,c:Math.random()<.5?'#ffb02a':'#ff5a1a',s:.6,sq:1,add:1})}
     c.restore()}
