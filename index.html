@@ -1919,7 +1919,7 @@ function nodeDetail(n){
     const B=curBoss();
     if(n.type!=='boss'&&!n.style)n.style=pickStyle(run.act);const sty=n.type==='boss'?B.style:n.style;
     let h=`<dl class="kv"><dt>Objectif</dt><dd>${n.type==='boss'?esc(B.d):esc(o.d)}</dd>
-      <dt>Terrain</dt><dd><b>${STYLES[sty]||sty}</b>${(()=>{const bi=BIOMES[pickBiome(n)];return bi&&n.biome!=='toundra'?' · '+bi.n:''})()} — ${STYLE_D[sty]||''}</dd>
+      <dt>Terrain</dt><dd><b>${STYLES[sty]||sty}</b>${(()=>{const bi=BIOMES[pickBiome(n)];return bi&&n.biome!=='toundra'?' · '+bi.n:''})()} — ${STYLE_D[sty]||''}${MAP_R[sty]?'<br><small>'+MAP_R[sty]+'</small>':''}${BIOME_R[n.biome]?'<br><small>'+BIOME_R[n.biome]+'</small>':''}</dd>
       <dt>Difficulté</dt><dd class="stars">${'★'.repeat(st)}${'☆'.repeat(5-st)}</dd>
       ${n.mod?`<dt>Modificateur${n.mod2?'s':''}</dt><dd><b>${MODS[n.mod].n}</b> — ${MODS[n.mod].d}${n.mod2?`<br><b>${MODS[n.mod2].n}</b> — ${MODS[n.mod2].d}`:''}</dd>`:''}
       <dt>Récompense</dt><dd>${n.type==='pillage'?'Gloire selon les cases pillées (jamais plus qu’une bataille) · un passif parmi 2':n.type==='combat'?'Passif (surtout communs) ou amélioration de bâtiment · gloire':n.type==='elite'?'Passif rare ou légendaire garanti, un choix de plus · beaucoup de gloire':'Passif légendaire probable et une amélioration de bâtiment · +1 bannière · acte suivant'}</dd>
@@ -2365,6 +2365,8 @@ const BIOMES={
  cendres:{n:'Cendres de Muspell',pl:[112,98,84],fo:[70,58,50],rk:[56,50,50],sn:[192,84,44],sh:[52,44,52],dp:[26,22,30]},
  marais:{n:'Marais d’Hel',pl:[98,114,80],fo:[50,74,60],rk:[96,98,86],sn:[184,190,174],sh:[36,74,66],dp:[18,42,42]},
  sable:{n:'Côte de sable noir',pl:[124,148,92],fo:[58,98,66],rk:[64,62,66],sn:[204,208,214],sh:[40,90,112],dp:[15,44,66],coast:[50,50,56]}};
+const BIOME_R={automne:'Moisson : +12 % d’or pour tous.',sable:'Grève noire : ports 25 % moins chers, bateaux 10 % plus rapides.',cendres:'Pluie de cendres (dès l’acte II) : des cercles gris annoncés rendent des terres plus dures à prendre.'};
+const MAP_R={fleuve:'Événement : la Crue.',maelstrom:'Les flottes filent 60 % plus vite au cœur du tourbillon, sauf quand Ægir inspire.',chaudron:'Événement : le Chaudron déborde.',hnefatafl:'Tenez le cœur de l’île centrale 25 s pour être couronné : +20 % de croissance.'};
 const STYLE_BIOME={chaudron:'cendres',niflheim:'toundra'};
 function pickBiome(n){if(n.biome)return n.biome;if(n.type==='boss'){const b=bossId();return n.biome=b==='surtr'?'cendres':b==='hel'?'marais':b==='ymir'||b==='frost'?'glacier':'toundra'}
   const f=STYLE_BIOME[n.style];if(f)return n.biome=f;const a=run?run.act:1,w=a===1?{toundra:2.2,automne:1.3,sable:1,glacier:.6,marais:.5}:a===2?{toundra:1,automne:1,marais:1,sable:1,glacier:1,cendres:.5}:{cendres:1.3,glacier:1,marais:1,toundra:.7,automne:.7,sable:.7};
@@ -2392,7 +2394,7 @@ function shapeOf(style,W,H){const A=W/H,P=(x,y)=>[x*A,y],S=[],D=[],add=(a,b,th,a
     for(const w of[[.3,.8],[.7,.8],[.5,.55]])blob(w[0],w[1],.035)}
   if(style==='fleuve'){fill=.42;const ph=rng()*6.28,am=.15+rng()*.1,fr=.8+rng()*.6,pts=[];for(let k=0;k<=32;k++){const t=k/32;pts.push([-.02+1.04*t,.5+am*Math.sin(t*Math.PI*2*fr+ph)+(rng()-.5)*.03])}
     const fords=[];while(fords.length<3){const k=4+ri(25);if(fords.every(f=>Math.abs(f-k)>5))fords.push(k)}
-    for(let k=0;k<pts.length-1;k++)if(!fords.includes(k))cut.push({a:P(...pts[k]),b:P(...pts[k+1]),th:.045});
+    for(let k=0;k<pts.length-1;k++)if(!fords.includes(k))cut.push({a:P(...pts[k]),b:P(...pts[k+1]),th:.045});info.river=pts.map(p=>P(...p));info.fords=fords;
     const tk=8+ri(16),tp=pts[tk],up=rng()<.5;let q=[tp[0],tp[1]];for(let k=0;k<6;k++){const n=[q[0]+(rng()-.5)*.1,q[1]+(up?-1:1)*.07];cut.push({a:P(...q),b:P(...n),th:.026});q=n}
     for(let j=0;j<3;j++)D.push({c:P(.15+rng()*.7,.15+rng()*.7),r:-.05})}
   if(style==='bifrost'){const lr=true;const c1=lr?[.18,.5]:[.5,.2],c2=lr?[.82,.5]:[.5,.8];blob(c1[0],c1[1],.27);blob(c2[0],c2[1],.27);
@@ -2407,7 +2409,7 @@ function shapeOf(style,W,H){const A=W/H,P=(x,y)=>[x*A,y],S=[],D=[],add=(a,b,th,a
   if(style==='chaudron'){info.crisp=1;fill=.42;const ph=rng()*6.28;info.coast=(X,Y)=>Math.hypot(X/A-.5,(Y-.5)*1.15)-.45-.035*Math.sin(Math.atan2(Y-.5,X/A-.5)*5+ph);
     const R=.21,c0=rng()*6.28,cols=[c0,c0+2.1+rng()*.3,c0+4.2+rng()*.3],ang=(a,b)=>{let d=Math.abs(a-b)%6.283;return Math.min(d,6.283-d)};
     for(let k=0;k<48;k++){const a0=k/48*6.283,a1=(k+1)/48*6.283;if(cols.some(c=>ang((a0+a1)/2,c)<.2))continue;ridge.push({a:P(.5+R*Math.cos(a0)/A,.5+R*Math.sin(a0)),b:P(.5+R*Math.cos(a1)/A,.5+R*Math.sin(a1)),th:.032})}
-    D.push({c:P(.5,.5),r:-.035});info.fb=(u,v)=>Math.hypot((u-.5)*A,v-.5)<.18?.16:-.04;
+    D.push({c:P(.5,.5),r:-.035});info.fb=(u,v)=>Math.hypot((u-.5)*A,v-.5)<.18?.16:-.04;info.cols=cols;
     info.spawns=[[.13,.2],[.87,.2],[.13,.8],[.87,.8],[.5,.07],[.5,.93],[.06,.5],[.94,.5]].map(([x,y])=>[.5+(x-.5)*.95,y]);info.land='crater'}
   if(style==='niflheim'){info.crisp=1;fill=.42;const ph=rng()*6.28;info.coast=(X,Y)=>Y-.84-.05*Math.sin(X/A*11+ph);
     const wl=[[0,.36+rng()*.05],[.28,.43],[.52,.32+rng()*.05],[.78,.41],[1,.35]],gaps=[.2+rng()*.1,.6+rng()*.15];
@@ -2794,15 +2796,16 @@ function fortMul(t,o){if(o<0)return 1;const n=G.nations[o],R=bv(n,'fort','fortR'
 const fortNear=(t,o)=>fortMul(t,o)>1;
 function tileCost(a,t){
   const A=G.nations[a.att];let tc=TCOST[G.terrain[t]];if(G.terrain[t]===2&&MO(A).forestFree)tc=1;tc=1+(tc-1)*A.m.rough;
-  if(a.tgt<0)return 4*tc*A.m.neutral/G.K2;
+  const mc=G.mapC?G.mapC[t]:1;
+  if(a.tgt<0)return 4*tc*A.m.neutral/G.K2*mc;
   const D=G.nations[a.tgt];const dens=D.troops/Math.max(1,D.tiles);
   let gk=1;if(A.player&&G.mods.gung&&!D.micro){G.gungS=G.gungS||{};if(G.gungS[a.tgt]==null){G.gungS[a.tgt]=G.time+8;log('Gungnir frappe '+D.name+' : 40 % de pertes en moins pendant 8 s.','good')}if(G.time<G.gungS[a.tgt])gk=.6}
-  return gk*tc*(10/G.K2+dens*1.3)*D.m.defense*(D.frozen>G.time?.6:1)*((D.player||D.human)&&G.time<(D.traitT==null?-99:D.traitT)+30?.7:1)*fortMul(t,a.tgt)*A.m.enemy*(D.micro?MO(A).hamlet:1)*(G.winter?1.15:1)*(G.tide&&G.tide[t]&&floodOn()?3:1)*(A.rg?1-A.rg:1)*(D.mark===A.id&&D.markE>G.time?1.25:1)*(G.navS&&G.navS[t]===a.att+1?.75:1)*((D.player||D.human)&&wallAt(t,D)?1.8:1)*(MO(D).shield?(D.troops>D.max*.5?1.7:.75):1)*(MO(A).under?1-Math.min(.4,Math.max(0,(G.leadT||0)-A.tiles)/G.land):1)*(a.rip&&MO(A).riposte?.6:1);
+  return gk*tc*(10/G.K2+dens*1.3)*D.m.defense*(D.frozen>G.time?.6:1)*((D.player||D.human)&&G.time<(D.traitT==null?-99:D.traitT)+30?.7:1)*fortMul(t,a.tgt)*A.m.enemy*(D.micro?MO(A).hamlet:1)*(G.winter?1.15:1)*(G.tide&&G.tide[t]&&floodOn()?3:1)*(A.rg?1-A.rg:1)*(D.mark===A.id&&D.markE>G.time?1.25:1)*(G.navS&&G.navS[t]===a.att+1?.75:1)*((D.player||D.human)&&wallAt(t,D)?1.8:1)*(MO(D).shield?(D.troops>D.max*.5?1.7:.75):1)*(MO(A).under?1-Math.min(.4,Math.max(0,(G.leadT||0)-A.tiles)/G.land):1)*(a.rip&&MO(A).riposte?.6:1)*mc;
 }
 // front uniforme : les cases sont prises vague par vague le long de toute la frontière (le relief ralentit un peu)
 // priorité d'avancée : vague régulière + coût du terrain + biais vers le point visé (fx,fy) : la conquête progresse surtout dans la direction cliquée
 const FOCUS_W=.55;
-function prio(a,t){let p=a.seq/Math.max(6,a.front)+(TCOST[G.terrain[t]]-1)*1.2+rng()*1.5;
+function prio(a,t){let p=a.seq/Math.max(6,a.front)+(TCOST[G.terrain[t]]-1)*1.2+rng()*1.5+(G.mapC&&G.mapC[t]!==1?Math.log2(G.mapC[t])*2:0);
   if(a.fr){const dx=t%G.W-a.fx,dy=(t/G.W|0)-a.fy;p+=FOCUS_W*Math.min(1,Math.sqrt(dx*dx+dy*dy)/a.fr)}return p}
 function buildHeap(a){
   a.heap=new Heap();a.inSet=new Set();a.seq=0;const{N,owner,terrain,island}=G;const L=[];
@@ -2925,6 +2928,7 @@ function kill(D,by){
 }
 function sendBoat(att,t,troops){
   const A=G.nations[att],{W,N,owner,terrain,island,coast}=G;
+  if(!A.player&&G.ev&&G.ev.k==='souffle')return false;
   if(G.boats.filter(b=>b.owner===att).length>=(A.ports?A.m.boats:1)){if(A.player){G.failWhy=1;log(A.ports?'Trop de bateaux en mer.':'Sans port, un seul bateau à la fois : construisez un port pour lancer plusieurs flottes.','bad')}return false}
   const tgt=owner[t],isl=island[t],tx=t%W,ty=t/W|0;
   if((tgt===0||tgt>0&&G.nations[tgt].human)&&!A.player&&G.time<G.cfg.truce)return false;
@@ -2949,7 +2953,7 @@ const boatEta=b=>Math.max(0,(b.path.length-1-b.k)/(BOATV*G.K*G.nations[b.owner].
 function tileCostAt(o){if(o<0)return 4/G.K2;const D=G.nations[o];return 10/G.K2+D.troops/Math.max(1,D.tiles)*1.3}
 function stepBoat(b,dt){
   const A=G.nations[b.owner];
-  b.k+=BOATV*G.K*A.m.boatSpeed*G.cfg.boatMul*dt*(G.season?SEAS[G.season].b:1)*(G.cfg.maree?1.5:1);
+  b.k+=BOATV*G.K*A.m.boatSpeed*G.cfg.boatMul*dt*(G.season?SEAS[G.season].b:1)*(G.cfg.maree?1.5:1)*(G.cfg.biome==='sable'?1.1:1)*(G.shape&&G.shape.vortex&&!(G.ev&&G.ev.k==='souffle')&&(()=>{const p=b.path[Math.min(b.path.length-1,b.k|0)];return p!=null&&((p%G.W)-G.W/2)**2+((p/G.W|0)-G.H/2)**2<(.16*G.H)**2})()?1.6:1);
   if(b.k<b.path.length-1)return;
   b.dead=true;
   const L=b.land,o=G.owner[L];let tr=b.troops*A.m.boatTroops*(b.np?.85:1);
@@ -3025,7 +3029,7 @@ function bDesc(k,n){const L=blv(n,k);const f=v=>String(v).replace('.',',');
 const siteOf=(n,type)=>G.sites&&G.sites.find(s=>s.o===n.id&&s.type===type);
 const bName=k=>(BLD[k]||ACTN[k]).full||(BLD[k]||ACTN[k]).n;
 const bCount=(n,type)=>{let k=0;for(const b of G.bld)if(b.type===type&&G.owner[b.t]===n.id)k++;return k};
-const bCost=(n,type)=>{const B=BLD[type];return Math.round((n.role==='forge'?.85:1)*B.base*Math.pow(B.mul,bCount(n,type)+(G.sites?G.sites.filter(s=>s.o===n.id&&s.type===type).length:0))*MO(n).build*(type==='port'?MO(n).portCost:type==='fort'?MO(n).fortCost:type==='altar'?MO(n).altarCost:1))};
+const bCost=(n,type)=>{const B=BLD[type];return Math.round((n.role==='forge'?.85:1)*B.base*Math.pow(B.mul,bCount(n,type)+(G.sites?G.sites.filter(s=>s.o===n.id&&s.type===type).length:0))*MO(n).build*(type==='port'&&G.cfg&&G.cfg.biome==='sable'?.75:1)*(type==='port'?MO(n).portCost:type==='fort'?MO(n).fortCost:type==='altar'?MO(n).altarCost:1))};
 const cityCost=n=>bCost(n,'city'),fortCost=n=>bCost(n,'fort');
 const warCount=n=>G.ships.filter(u=>u.kind==='war'&&u.owner===n.id).length;
 const shipCost=n=>Math.round(ACTN.ship.cost*Math.pow(1.25,warCount(n))*bv(n,'port','portShip'));
@@ -4111,7 +4115,7 @@ function bannerS(t,s){if(G&&G.logTo!=null)return;banner(t,s,'fell')}
 // rythme global : 10 pas par seconde, chacun avance la partie de 0,07 s (parties plus longues, sans perdre en fluidité)
 const PACE=.7;
 function tick(){
-  const dt=.1*PACE;G.time+=dt;
+  const dt=.1*PACE;G.time+=dt;mapTick(dt);
   if(!G.landN){let c=0;for(let i=0;i<G.N;i++)if(G.terrain[i])c++;G.landN=c}
   if(G.cfg.seasons){const se=seasonAt(G.time);if(se!==G.season){const first=G.season==null;G.season=se;if(!(G.ev&&G.ev.k==='frost'))G.winter=se==='hiver';if(!first){const S=SEAS[se];if(se==='hiver')sfx('wind');log(S.n+' : '+S.d+'.',se==='hiver'?'bad':'good')}}
     const nx=seasonAt(G.time+8);if(nx!==se&&G.sWarn!==Math.floor(G.time/40)){G.sWarn=Math.floor(G.time/40);if(nx==='hiver')log('L’hiver approche (8 s) : gardez des réserves.','warn')}}
@@ -4129,6 +4133,7 @@ function tick(){
     if(G.season)r*=SEAS[G.season].g;if(G.cfg.fest)r*=1.25;if(G.cfg.nuit)r*=.85;if(n.ravB>G.time)r*=1.15;
     if(n.cursed&&G.phase==='play')n.troops=Math.max(0,n.troops-n.cursed*.3/G.K2*dt);
     if(MN.earlyGrow)r*=1+MN.earlyGrow*Math.max(0,1-n.tiles/(G.landN*.1));
+    if(G.throne&&G.throne.king===n.id)r*=1.2;
     if(n.fren)n.fren=Math.max(0,n.fren-.08*dt);
     if(n.rg)n.rg=Math.max(0,n.rg-.35/15*dt);
     if(MN.intel&&G.phase==='play'&&G.time>=(n.hugT||G.cfg.truce)){n.hugT=G.time+25;const th=[...n.nb.keys()].map(o=>G.nations[o]).filter(e=>e&&e.alive&&!e.micro&&!e.human&&!e.player&&!allied(n.id,e.id)).sort((a,b)=>b.troops-a.troops)[0];if(th){n.mark=th.id;n.markE=G.time+20;th.troops*=.92;if(n.player)log('Huginn démasque '+th.name+' (−8 % de troupes) : vos terres lui résistent 25 % mieux pendant 20 s.','good')}}
@@ -4140,7 +4145,7 @@ function tick(){
     if(n.player&&G.mods.goldT&&G.phase==='play'&&n.gold>400){const g=(n.gold-400)*.1*dt;n.gold-=g;n.troops+=g*1.5}
     n.rate=n.troops<n.max?Math.min(r,(n.max-n.troops)/dt):0;if(n.troops<n.max)n.troops=Math.min(n.max,n.troops+r*dt);else if(n.player&&G.mods.horde){n.troops+=n.max*.032*n.m.growth*.85*.6*dt}else n.troops-=(n.troops-n.max)*.3*dt;
     rTick(n,dt);
-    n.gold+=((1.5+n.tiles*.035/G.K2+n.cities*bv(n,'city','cityGold'))*n.m.gold+((n.posts||0)*bv(n,'post','postGold')+Math.max(0,(n.ports||0)-(n.pBlk||0))*bv(n,'port','portGold'))*(MO(n).trade))*dt*(G.season?SEAS[G.season].o:1);
+    n.gold+=((1.5+n.tiles*.035/G.K2+n.cities*bv(n,'city','cityGold'))*n.m.gold+((n.posts||0)*bv(n,'post','postGold')+Math.max(0,(n.ports||0)-(n.pBlk||0))*bv(n,'port','portGold'))*(MO(n).trade))*dt*(G.season?SEAS[G.season].o:1)*(G.cfg.biome==='automne'?1.12:1);
   }
   for(const a of G.attacks)if(!a.dead)stepAttack(a,dt);
   G.attacks=G.attacks.filter(a=>!a.dead);
@@ -4924,8 +4929,40 @@ const EVT={
  aurora:{n:'Aurore boréale',ic:'sun',d:'Les dieux sourient : la croissance des troupes est multipliée par 1,6 pour tous.',dur:20,w:1.8},
  quake:{n:'Séisme',ic:'axe',d:'La terre se fend : une faille ravage tout sur son passage.',dur:8,w:2},
  frost:{n:'Grand froid',ic:'algiz',d:'Un froid mordant s’abat : croissance divisée par 2,5, attaques plus coûteuses.',dur:22,w:1.8},
+ crue:{map:'fleuve',n:'La Crue',ic:'storm',d:'Le Grand Fleuve sort de son lit : ses berges deviennent trois fois plus dures à prendre, les gués six fois. Elle dure 12 s.',dur:12,w:3,pre:6},
+ souffle:{map:'maelstrom',n:'Le Souffle d’Ægir',ic:'storm',d:'Le tourbillon inspire : dans 5 s, tout navire en son cœur sera englouti. Écartez vos flottes du centre !',dur:7,w:4,pre:5},
+ lave:{map:'chaudron',n:'Le Chaudron déborde',ic:'meteor',d:'La lave du lac de Surtr va dévaler un col (ligne rouge) : évacuez-le ! Les cendres refroidies seront fertiles.',dur:6,w:3,pre:6},
 };
-function evPick(){const w={};for(const[k,e]of Object.entries(EVT)){w[k]=e.w;if(k===G.lastEv)w[k]=0;if(k==='frost'&&(G.cfg.winter||G.winter||G.cfg.seasons))w[k]=0}
+// règles de carte : un seul événement de carte à la fois, jamais en histoire ni au tout premier combat
+function mapEvOK(){return run&&!run.story&&!(G.cfg&&(G.cfg.mp||G.cfg.boss))&&!(run.act===1&&(run.wins|0)===0)&&!((G.nov|0)<1&&G.nov!=null)}
+function mapC(){if(!G.mapC||G.mapC.length!==G.N){G.mapC=new Float32Array(G.N).fill(1)}return G.mapC}
+function mapMask(k){G.mmask=G.mmask||{};if(G.mmask[k])return G.mmask[k];const W=G.W,H=G.H,N=G.N,sh=G.shape||{},m=new Uint8Array(N);
+  if(k==='bank'&&sh.river){const R=sh.river,fd=new Set(sh.fords||[]);for(let i=0;i<N;i++){if(!G.terrain[i])continue;const X=(i%W+.5)/H,Y=((i/W|0)+.5)/H;for(let j=0;j<R.length-1;j++){const d=segD(X,Y,R[j],R[j+1]);if(d<.045+3/H){m[i]=fd.has(j)?2:1;break}}}}
+  return G.mmask[k]=m}
+function lavaPath(col){const W=G.W,H=G.H,pts=[];for(let r=.04;r<=.36;r+=.004){const x=Math.round(W/2+r*Math.cos(col)*H),y=Math.round(H/2+r*Math.sin(col)*H);if(x<1||y<1||x>=W-1||y>=H-1)continue;const j=y*W+x;if(!pts.length||pts[pts.length-1]!==j)pts.push(j)}return pts}
+function mapTick(dt){const sh=G.shape||{},W=G.W;
+  // cendres refroidies, berges, etc. : multiplicateurs temporaires
+  if(G.mapT&&G.mapT.length){const C=mapC();G.mapT=G.mapT.filter(o=>{if(G.time<o.until)return true;for(const j of o.t)C[j]=1;return false})}
+  // Hnefatafl : le trône du roi
+  if(sh.checker&&G.phase==='play'){const T=G.throne||(G.throne={o:-1,t0:0,king:-1,acc:0,isl:-1});T.acc+=dt;if(T.acc<1)return;T.acc=0;
+    if(T.isl<0){const cx=W>>1,cy=G.H>>1,R=Math.round(.1*G.H);T.z=[];for(let y=cy-R;y<=cy+R;y++)for(let x=cx-R;x<=cx+R;x++){const j=y*W+x;if(G.terrain[j]&&(x-cx)**2+(y-cy)**2<=R*R)T.z.push(j)}T.isl=T.z.length?1:-2;T.c=cy*W+cx;T.sz=Math.max(1,T.z.length)}
+    if(T.isl<0)return;const cnt=new Map();for(const i of T.z)if(G.owner[i]>=0){const n=G.nations[G.owner[i]];if(!n.micro)cnt.set(n.id,(cnt.get(n.id)||0)+1)}
+    let dom=-1,dc=0;for(const[o,c]of cnt)if(c>dc){dc=c;dom=o}const part=dc/T.sz;
+    if(part>=.6&&dom!==T.o){T.o=dom;T.t0=G.time;const n=G.nations[dom];log((dom===0?'Vous prenez':n.name+' prend')+' le trône du Tablier : tenez-le 25 s pour être couronné.',dom===0?'good':'warn')}
+    else if(part<.6&&T.o>=0&&T.king!==T.o){T.o=-1}
+    if(T.o>=0&&T.king!==T.o&&G.time-T.t0>=25){T.king=T.o;const n=G.nations[T.king];banner('Couronnement !',(T.king===0?'Vous régnez':n.name+' règne')+' sur le Tablier : +20 % de croissance des troupes tant que le trône est tenu.',T.king===0?'boon':'weather')}
+    if(T.king>=0&&(dom!==T.king||part<.45||!G.nations[T.king].alive)){const n=G.nations[T.king];banner('Le roi est déchu !',(T.king===0?'Vous perdez':n.name+' perd')+' le trône du Tablier.','fell');T.king=-1;T.o=-1}}
+  // cendres de Muspell : petites pluies de cendres annoncées
+  if(G.cfg.biome==='cendres'&&run&&run.act>=2&&G.phase==='play'&&G.time>G.cfg.truce){G.ashT=G.ashT==null?G.time+20:G.ashT;
+    if(!G.ev&&!G.ash&&G.time>=G.ashT){G.ash={at:G.time+3,c:[]};for(let k=0;k<3;k++){const i=randLandTile();if(i>=0)G.ash.c.push(i)}log('Des cendres tombent du ciel (cercles gris) : les terres touchées seront 50 % plus dures à prendre pendant 15 s.','warn')}
+    if(G.ash&&G.time>=G.ash.at){const C=mapC(),tl=[];for(const i of G.ash.c){const cx=i%W,cy=i/W|0,r=Math.round(3*G.K);for(let y=cy-r;y<=cy+r;y++)for(let x=cx-r;x<=cx+r;x++){if(x<0||y<0||x>=W||y>=G.H||(x-cx)**2+(y-cy)**2>r*r)continue;const j=y*W+x;if(!G.terrain[j])continue;C[j]=Math.max(C[j],1.5);G.scorch[j]=Math.max(G.scorch[j],G.time+15);tl.push(j)}burst(cx+.5,cy+.5,16,ASH,{sp:3,life:1.4,sq:1,up:2})}
+      (G.mapT=G.mapT||[]).push({until:G.time+15,t:tl});G.ash=null;G.ashT=G.time+35}}}
+function drawMapRules(c,S){const X=x=>ox+x*S,Y=y=>oy+y*S,W=G.W,q=performance.now()/1000;
+  const T=G.throne;if(T&&T.c>=0){const x=X(T.c%W+.5),y=Y((T.c/W|0)+.5),n=T.king>=0?G.nations[T.king]:T.o>=0?G.nations[T.o]:null,col=n?`rgb(${n.col.join(',')})`:'#f2c14e',s=Math.max(8,S*2.4);
+    c.save();c.translate(x,y-s*.9);c.fillStyle=T.king>=0?col:'rgba(242,193,78,.85)';c.strokeStyle='#2a1a08';c.lineWidth=2;c.beginPath();c.moveTo(-s,s*.5);c.lineTo(-s,-s*.2);c.lineTo(-s*.5,s*.15);c.lineTo(0,-s*.55);c.lineTo(s*.5,s*.15);c.lineTo(s,-s*.2);c.lineTo(s,s*.5);c.closePath();c.fill();c.stroke();
+    if(T.o>=0&&T.king!==T.o){const f=clamp((G.time-T.t0)/25,0,1);c.strokeStyle='#f2c14e';c.lineWidth=3;c.beginPath();c.arc(0,s*.05,s*1.5,-Math.PI/2,-Math.PI/2+f*6.283);c.stroke()}c.restore()}
+  if(G.ash){c.save();c.strokeStyle='rgba(200,196,190,.85)';c.setLineDash([4,4]);c.lineWidth=2;for(const i of G.ash.c){c.beginPath();c.arc(X(i%W+.5),Y((i/W|0)+.5),3*G.K*S,0,7);c.stroke()}c.restore()}}
+function evPick(){const w={},mok=mapEvOK();for(const[k,e]of Object.entries(EVT)){w[k]=e.map?(e.map===G.cfg.style&&mok&&!(G.lastEv&&EVT[G.lastEv]&&EVT[G.lastEv].map)?e.w*1.5:0):e.w;if(k===G.lastEv)w[k]=0;if(k==='frost'&&(G.cfg.winter||G.winter||G.cfg.seasons))w[k]=0}
   let t=rng()*Object.values(w).reduce((a,b)=>a+b,0);for(const[k,v]of Object.entries(w)){t-=v;if(t<0)return k}return'storm'}
 function randLandTile(f){for(let k=0;k<400;k++){const i=ri(G.N);if(G.terrain[i]&&(!f||f(i)))return i}return -1}
 function strikeTile(i,r,kill,cause){ // rase un disque : bâtiments détruits, cases neutralisées, troupes perdues
@@ -4937,7 +4974,9 @@ function strikeTile(i,r,kill,cause){ // rase un disque : bâtiments détruits, c
   G.ships=G.ships.filter(u=>(u.x-cx-.5)**2+(u.y-cy-.5)**2>r*r);
   for(const m of G.mobs)if((m.x-cx)**2+(m.y-cy)**2<=r*r)m.dead=true;G.mobs=G.mobs.filter(m=>!m.dead);
   return lost}
-function evStart(k){const e=EVT[k],W=G.W,H=G.H;const v={k,warn:G.time,start:G.time+3,end:G.time+3+e.dur,d:{}};G.ev=v;G.lastEv=k;
+function evStart(k){const e=EVT[k],W=G.W,H=G.H,pre=e.pre||3;const v={k,warn:G.time,start:G.time+pre,end:G.time+pre+e.dur,d:{}};G.ev=v;G.lastEv=k;
+  if(k==='lave'){const cols=(G.shape&&G.shape.cols)||[rng()*6.28];v.d.col=pick(cols);v.d.pts=lavaPath(v.d.col);v.d.done=0;sfx('boom')}
+  if(k==='crue')mapMask('bank');
   banner(e.n,e.d,k==='aurora'?'boon':'weather');
   if(k==='storm'){v.d.tw=[];for(let j=0;j<2+ri(2)+(G.W>170?1:0);j++){const i=randLandTile();if(i<0)continue;const a=rng()*6.28;v.d.tw.push({x:i%W+.5,y:(i/W|0)+.5,a,r:2.4,sp:3.2+rng()})}sfx('wind')}
   if(k==='typhoon'){const side=ri(4),r=10;let x,y,a;if(side===0){x=-r;y=rng()*H;a=0}else if(side===1){x=W+r;y=rng()*H;a=Math.PI}else if(side===2){x=rng()*W;y=-r;a=Math.PI/2}else{x=rng()*W;y=H+r;a=-Math.PI/2}
@@ -4955,8 +4994,16 @@ function evTick(dt){
   const v=G.ev;
   if(!v){if(G.time>=G.nextEv&&!G.over)evStart(evPick());return}
   const on=G.time>=v.start,W=G.W;
-  if(G.time>=v.end){if(v.k==='frost'&&!G.cfg.winter){G.winter=G.season==='hiver';log('Le grand froid se dissipe.')}G.ev=null;G.nextEv=G.time+(ascOn(5)?38:48)+rng()*25;stats();return}
+  if(G.time>=v.end){if(v.k==='crue'){const C=mapC();C.fill(1);log('La crue se retire.')}
+    if(v.k==='lave'){const C=mapC(),tl=[];for(const j of v.d.pts){const x=j%W,y=j/W|0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const i=(y+dy)*W+x+dx;if(i>=0&&i<G.N&&G.terrain[i]){C[i]=.5;tl.push(i)}}}(G.mapT=G.mapT||[]).push({until:G.time+30,t:tl});log('La lave refroidit : ses cendres fertiles se prennent à moitié prix pendant 30 s.','good')}
+    if(v.k==='souffle'){G.calmLog=G.calmLog||(log('Le tourbillon se calme : vos flottes y filent 60 % plus vite.','good'),1)}
+    if(v.k==='frost'&&!G.cfg.winter){G.winter=G.season==='hiver';log('Le grand froid se dissipe.')}G.ev=null;G.nextEv=G.time+(ascOn(5)?38:48)+rng()*25;stats();return}
   if(!on)return;
+  if(v.k==='crue'&&!v.d.set){v.d.set=1;const C=mapC(),m=mapMask('bank');for(let i=0;i<G.N;i++)if(m[i])C[i]=m[i]===2?6:3;sfx('wind')}
+  if(v.k==='souffle'){const cx=W/2,cy=G.H/2,R2=(.12*G.H)**2,inR=(x,y)=>(x-cx)**2+(y-cy)**2<R2,bp=b=>{const p=b.path[Math.min(b.path.length-1,b.k|0)];return p!=null&&inR(p%W+.5,(p/W|0)+.5)};
+    const sh=G.ships.filter(u=>inR(u.x,u.y)),bo=G.boats.filter(bp);if(sh.length||bo.length){if(sh.some(u=>u.owner===0)||bo.some(b=>b.owner===0))log('Ægir engloutit votre flotte.','bad');burst(cx,cy,24,['#dff6ff','#9ed2df'],{sp:8,life:.8});G.ships=G.ships.filter(u=>!inR(u.x,u.y));G.boats=G.boats.filter(b=>!bp(b))}}
+  if(v.k==='lave'){const caps=G.bld.filter(b=>b.type==='city').map(b=>b.t),f=clamp((G.time-v.start)/4,0,1),n=Math.floor(f*v.d.pts.length);if(!RM)JU.tr=Math.max(JU.tr,.2);
+    for(let j=v.d.done;j<n;j++){const t=v.d.pts[j],x=t%W,y=t/W|0;if(caps.some(c=>(c%W-x)**2+((c/W|0)-y)**2<16))continue;strikeTile(t,1,.004);if(j%5===0)burst(x+.5,y+.5,6,FIRE,{sp:2,life:.7})}v.d.done=Math.max(v.d.done,n)}
   if(v.k==='storm')for(const t of v.d.tw){t.a+=(rng()-.5)*.9*dt*4;let nx=t.x+Math.cos(t.a)*t.sp*dt,ny=t.y+Math.sin(t.a)*t.sp*dt;
     if(nx<2||ny<2||nx>W-3||ny>G.H-3){t.a+=Math.PI*.7;continue}t.x=nx;t.y=ny;
     const i=Math.floor(t.y)*W+Math.floor(t.x);t.acc=(t.acc||0)+dt;if(t.acc>.25){t.acc=0;if(G.terrain[i]){const b=[...G.bld].find(b=>(b.t%W+.5-t.x)**2+((b.t/W|0)+.5-t.y)**2<t.r*t.r);
@@ -4983,7 +5030,11 @@ function evTick(dt){
       strikeTile(y*W+x,1,.004);for(let k=0;k<2;k++)JU.parts.push({x:x+.5,y:y+.5,vx:(Math.random()-.5)*3,vy:-Math.random()*3,g:4,dr:1,l:1,L:1,c:ASH[k],s:1.5,sq:1})}
       if(j%4===0)sfx('boom')}v.d.done=Math.max(v.d.done,n)}
 }
-function drawEvents(c,S){const v=G.ev;if(!v)return;const X=x=>ox+x*S,Y=y=>oy+y*S,q=performance.now()/1000,on=G.time>=v.start,W=G.W;
+function drawEvents(c,S){drawMapRules(c,S);const v=G.ev;if(!v)return;const X=x=>ox+x*S,Y=y=>oy+y*S,q=performance.now()/1000,on=G.time>=v.start,W=G.W;
+  if(v.k==='lave'){const P=v.d.pts,n=on?Math.floor(clamp((G.time-v.start)/4,0,1)*P.length):P.length;c.save();c.lineCap='round';c.lineWidth=Math.max(3,S*2.5);
+    c.strokeStyle=on?`rgba(255,${120+60*Math.sin(q*8)|0},40,.9)`:`rgba(230,60,40,${.5+.4*Math.sin(q*6)})`;if(!on)c.setLineDash([6,5]);c.beginPath();for(let j=0;j<n;j++){const x=X(P[j]%W+.5),y=Y((P[j]/W|0)+.5);j?c.lineTo(x,y):c.moveTo(x,y)}c.stroke();c.restore()}
+  if(v.k==='souffle'){const cx=X(W/2),cy=Y(G.H/2),R=.12*G.H*S;c.save();for(let k=0;k<3;k++){const f=((q*.8+k/3)%1),r=on?R*(1-f):R*(1.6-f*.6);c.strokeStyle=`rgba(158,230,240,${on?.8*(1-f):.6})`;c.lineWidth=2;c.beginPath();c.arc(cx,cy,Math.max(2,r),0,7);c.stroke()}c.restore()}
+  if(v.k==='crue'){const m=mapMask('bank');c.save();c.imageSmoothingEnabled=false;c.globalAlpha=on?.55+.1*Math.sin(q*2.5):.25+.2*Math.sin(q*5);c.drawImage(overlayC(m,[120,200,245],'bankC'),ox,oy,G.W*S,G.H*S);c.restore()}
   if(v.k==='storm')for(const t of v.d.tw){const x=X(t.x),y=Y(t.y),R=Math.max(12,t.r*S*1.3);
     if(!on){c.strokeStyle='rgba(220,230,240,.7)';c.setLineDash([4,4]);c.beginPath();c.arc(x,y,R,0,7);c.stroke();c.setLineDash([]);continue}
     if(pxOn()){const R2=R*1.5,FP=fxP(S);c.save();c.fillStyle='rgba(0,0,0,.3)';c.beginPath();c.ellipse(x,y+R2*.12,R2*1.1,R2*.42,0,0,7);c.fill();pxTornado(c,x,y,R2,FP,RM?0:q,(t.x*7.3)%6.28|0);c.restore();
