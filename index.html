@@ -7588,11 +7588,11 @@ B2.graf={
   e.acc+=dt;if(e.acc>=.5){e.acc=0;let ch=0;for(const[i,u]of e.ch){if(G.time>=u){G.blocked[i]=0;e.ch.delete(i);continue}if(G.owner[i]>=0){neutralize(i);ch=1}}if(ch)stats()}
   while(e.cq.length&&e.cq[0].t<=G.time){const q=e.cq.shift();if(ebChasm(q.i,1,B)&&G.time>(e.lg||0)){e.lg=G.time+b2s(25);b2Log('Le sol s’effondre derrière Grafvitnir : vos terres tombent dans les gouffres !','bad')}}
   const erz=E.z.find(z=>z.k==='er');
-  if(ph===3&&w.st!=='up'&&!erz){E.er-=dt;if(E.er<=0){E.er=b2s(22);b2gErupt(E,B)}}
+  if(ph===3&&w.st!=='up'&&!erz){E.er-=dt;if(E.er<=0){E.er=b2s(14);b2gErupt(E,B)}}
   if(w.st==='up'){if(b2Near(w.x,w.y,6)){w.hold+=dt;if(G.time-(w.hT||0)>b2s(1)){w.hT=G.time;b2Prog()}}else w.hold=Math.max(0,w.hold-dt*.5);
-   if(w.hold>=b2s(5))b2gWound(E,B,0);else if(G.time>=w.stT){w.st='dig';w.a+=Math.PI;w.tgt=-1;w.hold=0;w.nc=G.time+b2s(12);b2Log('Grafvitnir replonge sous terre.','warn')}return}
+   if(w.hold>=b2s(4))b2gWound(E,B,0);else if(G.time>=w.stT){w.st='dig';w.a+=Math.PI;w.tgt=-1;w.hold=0;w.nc=G.time+b2s(7);b2Log('Grafvitnir replonge sous terre.','warn')}return}
   if(erz)w.tgt=erz.t;else if(w.tgt<0||!b2Team(G.owner[w.tgt])){w.tgt=ebTgt();if(w.tgt<0)return}
-  const tx=ebX(w.tgt),ty=ebY(w.tgt);let ga=Math.atan2(ty-w.y,tx-w.x),sp=[2.2,2.5,2.8][ph-1]*K;
+  const tx=ebX(w.tgt),ty=ebY(w.tgt);let ga=Math.atan2(ty-w.y,tx-w.x),sp=[3,3.1,3.3][ph-1]*K;
   // phases I et III : les forts le repoussent ; phase II : ils l'attirent et l'assomment
   let px=0,py=0;const R=bv(P,'fort','fortR')*MO(P).fortR+2;
   for(const b of G.bld){if(b.type!=='fort'||!b2Team(G.owner[b.t]))continue;const dx=w.x-ebX(b.t),dy=w.y-ebY(b.t),d=Math.hypot(dx,dy);if(d>=R+(ph===2?3:0))continue;
@@ -7623,7 +7623,7 @@ B2.graf={
  hint(E){return E.ph===1?'Grafvitnir file vers un de vos bâtiments (ligne pointillée). Quand il jaillit pour le dévorer, ou s’il s’échoue contre une côte, il reste à la surface : cliquez dessus avec assez de troupes, ou cernez-le de vos terres.':
   E.ph===2?'Bâtissez un fort sur la ligne pointillée qui va du dragon à sa cible : il fonce dessus, s’assomme, et vous pouvez le frapper.':'Gardez un fort ou une pierre de garde près de chacun de vos bâtiments : quand le dragon y jaillit, il s’assomme.'},
  draw(c,S,E,air){if(!air)return;const w=G.ebB&&G.ebB.w;if(!w||w.hp<=0)return;const X=x=>ox+x*S,Y=y=>oy+y*S,U=Math.max(9,S*2.1),x=X(w.x),y=Y(w.y);
-  if(w.st==='up'){if(w.hold>0)b2cRing(c,x,y,U*3.4,w.hold/b2s(5),'#ffe08a');return}
+  if(w.st==='up'){if(w.hold>0)b2cRing(c,x,y,U*3.4,w.hold/b2s(4),'#ffe08a');return}
   if(w.tgt>=0&&!E.z.some(z=>z.k==='er')){const tx=X(ebX(w.tgt)),ty=Y(ebY(w.tgt));c.setLineDash([4,6]);c.strokeStyle='rgba(200,150,90,.75)';c.lineWidth=2;c.beginPath();c.moveTo(x,y);c.lineTo(tx,ty);c.stroke();c.setLineDash([]);
    c.strokeStyle='rgba(255,170,90,.85)';c.beginPath();c.arc(tx,ty,Math.max(8,S*1.6),0,7);c.stroke()}},
  ai(E,B,P){const w=G.ebB.w,r=G.ratio;
@@ -7633,7 +7633,7 @@ B2.graf={
 function b2gNeed(E){return Math.round((450+300*(run?run.act:1))*E.mul)}
 function b2gStun(E,B,f,msg){const w=G.ebB.w,W=G.W;G.bld.splice(G.bld.indexOf(f),1);G.bAt.delete(f.t);w.st='up';w.stT=G.time+b2s(E.ph===3?9:11);w.hold=0;w.tgt=-1;E.upN++;
   shake(.6);sfx('boom');flashScr(.1,'200,230,255');burst(f.t%W+.5,(f.t/W|0)+.5,50,ASH.concat(['#cfe6ff','#ffffff']),{sp:10,life:1,sq:1,up:1});ring(w.x,w.y,7,'255,224,138',.9,5);b2Log(msg,'good');b2Prog()}
-function b2gWound(E,B,click){const w=G.ebB.w,left=4-E.pw;E.pw++;w.hp=Math.max(0,w.hp-1);w.st='dig';w.nc=G.time+b2s(20);w.a+=Math.PI;w.tgt=-1;w.hold=0;B.troops*=.85;
+function b2gWound(E,B,click){const w=G.ebB.w,left=4-E.pw;E.pw++;w.hp=Math.max(0,w.hp-1);w.st='dig';w.nc=G.time+b2s(10);w.a+=Math.PI;w.tgt=-1;w.hold=0;B.troops*=.85;
   shake(.6);flashScr(.18,'255,236,190');ring(w.x,w.y,10,'255,224,138',1,6);burst(w.x,w.y,90,['#ffffff','#ffe08a','#5fa040','#c9302a'],{sp:12,life:1.1,size:1.4});G.fx.push({x:w.x,y:w.y-1.6,r:0,t:G.time,col:'255,224,138',txt:'BLESSÉ',sz:1.5});
   if(w.hp<=0){w.dieT=G.time;sfx('fell')}else b2Log('Grafvitnir est blessé'+(click?'':' : vos terres l’ont cerné')+' ! ('+(w.max-w.hp)+'/'+w.max+')','good');b2Hit(b2cD(E,left),w.x,w.y)}
 function b2gErupt(E,B){let t=b2TeamBld();if(t<0)t=b2HumCap();if(t<0)return;const x=t%G.W+.5,y=(t/G.W|0)+.5;
