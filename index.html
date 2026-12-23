@@ -1593,7 +1593,7 @@ const BOSSES={
  jorm:{n:'Jörmungandr, le Serpent-Monde',style:'serpent',d:"Le dernier ennemi du Ragnarök. Ses anneaux surgissent le long de vos côtes et les broient, ses rejetons rôdent en mer, et affaibli il fait pleuvoir le venin sur votre capitale. Frappez ses anneaux d’un clic ou avec vos drakkars.",col:[40,120,95]},
  odin:{n:'Odin Borgne, le Père-de-Tout',style:'bifrost',d:"Le maître d’Ásgard. Ses Valkyries fondent sur vos bâtiments ; affaibli, il retourne vos terres par les ruses qu’il a prises à Loki.",col:[214,186,110]},
  hel:{n:'Hel, Reine des Morts',style:'fleuve',d:"Un hiver sans fin. Ses draugr sortent de son royaume pour ravager vos terres, sans jamais la toucher.",col:[115,125,145]},
- graf:{n:'Grafvitnir, le Ronge-Racines',style:'littoral',d:"Le dragon creuse sous vos terres vers vos bâtiments, et derrière lui le sol s’effondre en gouffres. Sous terre, il est intouchable et ses racines protègent son royaume. Posez des forts sur sa route : ils le freinent et le détournent. S’il heurte une côte, il reste échoué : frappez-le alors d’un clic, ou tenez des terres tout près. Trois blessures le tuent.",col:[150,100,55]},
+ graf:{n:'Grafvitnir, le Ronge-Racines',style:'littoral',d:"Son sanctuaire est imprenable : seules les blessures du dragon le font tomber, en trois phases. D’abord, il creuse vers vos bâtiments : quand il jaillit pour les dévorer ou s’échoue contre une côte, frappez-le d’un clic ou cernez-le de vos terres. Puis il ne remonte plus qu’en heurtant vos forts. Enfin, il jaillit à des points annoncés : un fort dans le cercle l’assomme.",col:[150,100,55]},
  logi:{n:'Logi, le Feu Dévorant',style:'continent',d:"Un mur de flammes entoure son royaume et s’avance sur le monde en brûlant tout. Personne ne le traverse. Prenez les cases de cendres froides (pierres bleues) devant le mur : chacune y ouvre une brèche pour un temps. Passez-y et prenez la case de son épée flamboyante. Trois coups, et Logi s’éteint.",col:[235,110,30]},
  nornes:{n:'Les Nornes, Tisseuses du Destin',style:'lacs',d:"Urd, Verðandi et Skuld règnent sur trois domaines reliés par des fils d’or. Deux royaumes liés partagent leurs troupes et leurs pertes, et le destin les garde : tant qu’un fil la tient, une Norne ne tombe pas. Prenez la case du fuseau au milieu de chaque fil pour le couper.",col:[215,185,115]},
  hrung:{n:'Hrungnir, le Géant de Pierre',style:'vallees',d:"Le géant est invulnérable : il marche sur vos terres et les piétine, et son domaine résiste à tout. Son cœur de pierre est caché sous l’une des trois montagnes qui l’entourent. Prenez la bonne et il s’effondre ; chaque mauvaise montagne s’écroule sur vos guerriers. Les indices viennent avec le temps.",col:[135,128,118]},
@@ -3191,7 +3191,7 @@ function fortMul(t,o){if(o<0)return 1;const n=G.nations[o],R=bv(n,'fort','fortR'
 const fortNear=(t,o)=>fortMul(t,o)>1;
 function tileCost(a,t){
   const A=G.nations[a.att];let tc=TCOST[G.terrain[t]];if(G.terrain[t]===2&&MO(A).forestFree)tc=1;tc=1+(tc-1)*A.m.rough;
-  const mc=(G.mapC?G.mapC[t]:1)*(G.lakeW&&mapMask('lake')[t]?.6:1)*(G.ebB?ebBMul(a,t):1)*(G.b2?b2Mul(a,t):1);
+  const mc=(G.mapC?G.mapC[t]:1)*(G.lakeW&&mapMask('lake')[t]?.6:1)*(G.ebB&&!G.b2?ebBMul(a,t):1)*(G.b2?b2Mul(a,t):1);
   if(a.tgt<0)return 4*tc*A.m.neutral/G.K2*mc*(G.eaOn||G.mqEa?eaCost(a,t,A,null):1);
   const D=G.nations[a.tgt];const dens=D.troops/Math.max(1,D.tiles);
   let gk=1;if(A.player&&G.mods.gung&&!D.micro){G.gungS=G.gungS||{};if(G.gungS[a.tgt]==null){G.gungS[a.tgt]=G.time+8;log('Gungnir frappe '+D.name+' : 40 % de pertes en moins pendant 8 s.','good')}if(G.time<G.gungS[a.tgt])gk=.6}
@@ -5261,7 +5261,7 @@ function tick(){
   if(G.eaOn)eaTick(dt);if(G.mqEa)mqEaTick(dt);if(NET.mqFQ)mqFxFlush();
   portalTick(dt);foeTick(dt);titanTick(dt);
   tradeTick(dt);navTick(dt);
-  bossTick(dt);if(G.ebB)ebBTick(dt);if(G.b2)b2Tick(dt);
+  bossTick(dt);if(G.ebB&&!G.b2)ebBTick(dt);if(G.b2)b2Tick(dt);
   coalTick();
   const P=G.nations[0];
   if(P.alive&&P.tiles<12&&G.sw<G.mods.secondWind&&G.time>8){G.sw++;P.troops=Math.max(P.troops,P.max*.7);sfx('horn');log('Second souffle ! Vos guerriers se relèvent.','good')}
@@ -6968,6 +6968,85 @@ function wsmDraw(c,S){const M=G.wsm;if(!M)return;const t=performance.now()/1000,
     const bw=Math.max(26,L*1.1),by=y+L*.35;c.fillStyle='rgba(10,8,16,.75)';c.fillRect(x-bw/2-1,by-1,bw+2,6);c.fillStyle=hp>.45?'#9fd18a':'#e2533e';c.fillRect(x-bw/2,by,bw*hp,4)}
   c.restore()}
 /* ===== /EA:serpent ===== */
+/* ===== EA:boss2c ===== */
+// Grafvitnir, Logi, les Nornes et Hrungnir sur le socle EA:boss2 : leur ancienne mécanique (EA:bosses, état G.ebB, dessin ebBDraw) est gardée,
+// mais c'est ici qu'elle se joue (ebBTick, ebBClick et ebBMul se taisent quand G.b2 est actif) et ses coups blessent le cœur, en 3 phases.
+function b2cEb(E,B){if(!G.ebB||G.ebB.k!==E.k)ebSetup(B,E.k);return G.ebB}
+// part du cœur qu'enlève un coup quand il en reste n dans la phase (le dernier fait basculer la phase)
+function b2cD(E,n){const lo=E.ph===1?66:E.ph===2?33:0;return Math.max(.5,(E.hp-lo)/Math.max(1,n))+.02}
+function b2cDef(x,y,r){return b2Bld(x,y,r,'ward')||b2Bld(x,y,r,'fort')}
+function b2cRaze(x,y,r,keepF){const W=G.W;let k=0;for(let yy=Math.floor(y-r);yy<=y+r;yy++)for(let xx=Math.floor(x-r);xx<=x+r;xx++){if(xx<0||yy<0||xx>=W||yy>=G.H||Math.hypot(xx+.5-x,yy+.5-y)>r)continue;const i=yy*W+xx,o=G.owner[i];if(!b2Team(o))continue;const D=G.nations[o];
+  const b=G.bAt.get(i);if(b&&!(keepF&&(b.type==='fort'||b.type==='ward'))){G.bld.splice(G.bld.indexOf(b),1);G.bAt.delete(i)}if(D.cap===i||D.tiles<14)continue;neutralize(i);G.scorch[i]=Math.max(G.scorch[i],G.time+b2s(10));k++}if(k)stats();return k}
+function b2cTeamT(f){for(const n of G.nations)if(n.alive&&b2Team(n.id))n.troops*=f}
+function b2cRing(c,x,y,r,k,col){c.strokeStyle=col;c.lineWidth=Math.max(3,r*.12);c.beginPath();c.arc(x,y,r,-Math.PI/2,-Math.PI/2+clamp(k,0,1)*Math.PI*2);c.stroke()}
+// joueur automatique : offensive droit sur une case (si l'on borde déjà son maître), sinon on s'en approche
+function b2cGo(t,f){const P=G.nations[0],E=G.b2,o=G.owner[t];if(!P.alive||b2Team(o)||P.troops<P.max*f||G.time<(E.gT||0))return;E.gT=G.time+b2s(2.5);if(P.nb.has(o)&&launch(0,t,P.troops*.45,{x:t%G.W,y:t/G.W|0}))return;b2Steer(t%G.W+.5,(t/G.W|0)+.5,f)}
+function b2cNear(L,r){const o=[];for(const t of L){const x=t%G.W,y=t/G.W|0;for(let k=0;k<24;k++){const a=k*.9,d=1+k*r/24,i=Math.round(y+Math.sin(a)*d)*G.W+Math.round(x+Math.cos(a)*d);if(i>=0&&i<G.N)o.push(i)}}return o}
+
+// ---------- Grafvitnir, le Ronge-Racines : côtes, forts-enclumes, jaillissements ----------
+B2.graf={
+ ph0:['Le Ronge-Racines s’éveille','Il creuse vers vos bâtiments et les dévore. Repu ou échoué contre une côte, il reste à la surface : frappez-le alors. Vos forts le détournent.'],
+ ph:[['Grafvitnir enrage !','Les côtes ne l’arrêtent plus : il ne remonte qu’en heurtant un fort, qui l’attire et l’assomme. Placez vos forts sur sa route.'],['Grafvitnir jaillit sous vos bâtiments !','Il surgit aux points annoncés : un fort ou une pierre de garde dans le cercle l’assomme, sinon le sol s’effondre.']],
+ setup(E,B){const e=b2cEb(E,B),w=e.w;w.max=w.hp=12;w.st='dig';w.tgt=-1;E.pw=0;E.er=b2s(6);E.upN=0},
+ phase(E,B,ph){const w=G.ebB.w;E.pw=0;w.st='dig';w.tgt=-1;w.hold=0;w.a+=Math.PI;E.er=b2s(4)},
+ why(E){return 'seules les blessures du dragon le font tomber'},
+ mul(E,a,t){if(a.att===E.B)return 1;const o=G.owner[t];return o>=0&&G.nations[o].boss&&G.ebB.w.st!=='up'?1.35:1},
+ tick(E,B,dt){const e=G.ebB,w=e.w,W=G.W,K=G.K,ph=E.ph,P=G.nations[0];
+  // les gouffres se referment peu à peu ; derrière la galerie le sol s'effondre
+  e.acc+=dt;if(e.acc>=.5){e.acc=0;let ch=0;for(const[i,u]of e.ch){if(G.time>=u){G.blocked[i]=0;e.ch.delete(i);continue}if(G.owner[i]>=0){neutralize(i);ch=1}}if(ch)stats()}
+  while(e.cq.length&&e.cq[0].t<=G.time){const q=e.cq.shift();if(ebChasm(q.i,1,B)&&G.time>(e.lg||0)){e.lg=G.time+b2s(25);b2Log('Le sol s’effondre derrière Grafvitnir : vos terres tombent dans les gouffres !','bad')}}
+  const erz=E.z.find(z=>z.k==='er');
+  if(ph===3&&w.st!=='up'&&!erz){E.er-=dt;if(E.er<=0){E.er=b2s(22);b2gErupt(E,B)}}
+  if(w.st==='up'){if(b2Near(w.x,w.y,6)){w.hold+=dt;if(G.time-(w.hT||0)>b2s(1)){w.hT=G.time;b2Prog()}}else w.hold=Math.max(0,w.hold-dt*.5);
+   if(w.hold>=b2s(5))b2gWound(E,B,0);else if(G.time>=w.stT){w.st='dig';w.a+=Math.PI;w.tgt=-1;w.hold=0;w.nc=G.time+b2s(12);b2Log('Grafvitnir replonge sous terre.','warn')}return}
+  if(erz)w.tgt=erz.t;else if(w.tgt<0||!b2Team(G.owner[w.tgt])){w.tgt=ebTgt();if(w.tgt<0)return}
+  const tx=ebX(w.tgt),ty=ebY(w.tgt);let ga=Math.atan2(ty-w.y,tx-w.x),sp=[2.2,2.5,2.8][ph-1]*K;
+  // phases I et III : les forts le repoussent ; phase II : ils l'attirent et l'assomment
+  let px=0,py=0;const R=bv(P,'fort','fortR')*MO(P).fortR+2;
+  for(const b of G.bld){if(b.type!=='fort'||!b2Team(G.owner[b.t]))continue;const dx=w.x-ebX(b.t),dy=w.y-ebY(b.t),d=Math.hypot(dx,dy);if(d>=R+(ph===2?3:0))continue;
+   if(ph===2&&G.time>=(w.nc||0)){if(d<1.4+.4*K){b2gStun(E,B,b,'Grafvitnir se fracasse contre votre fort ! Il est assommé : frappez-le, ou tenez des terres tout près.');return}px-=dx/(d+.1)*2.6;py-=dy/(d+.1)*2.6;sp*=.75}
+   else{px+=dx/(d+.1)*(R-d)/R*2.2;py+=dy/(d+.1)*(R-d)/R*2.2;sp*=.45}}
+  if(px||py){ga=Math.atan2(Math.sin(ga)+py,Math.cos(ga)+px);if(ph!==2&&G.time>(e.fl||0)){e.fl=G.time+b2s(14);b2Log('Un fort détourne Grafvitnir !','good')}}
+  ga+=Math.sin(G.time*.9+9)*.35;let da=ga-w.a;while(da>Math.PI)da-=6.283;while(da<-Math.PI)da+=6.283;w.a+=clamp(da,-2*dt,2*dt);
+  const nx=w.x+Math.cos(w.a)*sp*dt,ny=w.y+Math.sin(w.a)*sp*dt;if(nx<1||ny<1||nx>=W-1||ny>=G.H-1){w.a+=Math.PI;return}
+  const ni=Math.floor(ny)*W+Math.floor(nx);
+  if(!G.terrain[ni]){if(ph===2||G.time<(w.nc||0)||!b2Near(w.x,w.y,10)){w.a+=Math.PI*(.75+rng()*.5);return}
+   w.st='up';w.stT=G.time+b2s(ph===1?13:10);w.hold=0;E.upN++;shake(.5);ring(w.x,w.y,7,'120,200,90',.9,5);burst(w.x,w.y,60,['#6a4a2a','#3a2a18','#bde08a','#ffffff'],{sp:9,life:1.1,up:3,g:6});sfx('growl');sfx('splash');
+   b2Log('Grafvitnir s’échoue contre la côte : frappez-le d’un clic, ou tenez des terres tout près de lui !','good');b2Prog();return}
+  w.x=nx;w.y=ny;if(ni!==w.last){w.last=ni;w.trail.push({i:ni,t:G.time});if(w.trail.length>70)w.trail.shift();if(w.trail.length%3===0)e.cq.push({i:ni,t:G.time+b2s(ph===1?6:4)})}
+  if(!erz&&Math.hypot(tx-w.x,ty-w.y)<1.5){const k=ebChasm(w.tgt,Math.round((ph===1?2:2.4)*K),B);shake(.55);flashScr(.15,'200,150,90');ring(tx,ty,8,'150,110,60',.9,6);burst(tx,ty,80,['#6a4a2a','#2a1a10','#c9a25a','#ffb23a'],{sp:11,life:1.2,up:4,g:7,size:1.4});sfx('boom');
+   b2Log('Grafvitnir jaillit sous vos terres et les engloutit'+(k?' ('+k+' cases)':'')+' !'+(ph===1&&G.time>=(w.nc||0)?' Repu, il reste à la surface : frappez-le !':''),'bad');w.tgt=-1;stats();
+   if(ph===1&&G.time>=(w.nc||0)){w.st='up';w.stT=G.time+b2s(11);w.hold=0;E.upN++}}},
+ strike(E,B,z){if(z.k!=='er')return;const w=G.ebB.w;w.x=z.x;w.y=z.y;w.tgt=-1;const f=b2cDef(z.x,z.y,z.r+1.5);
+  if(f){b2gStun(E,B,f,'Grafvitnir jaillit sous votre '+(f.type==='fort'?'fort':'pierre de garde')+' et s’assomme ! Frappez-le vite.');return}
+  const k=ebChasm(z.t,Math.round(2.6*G.K),B)+b2cRaze(z.x,z.y,z.r*.6);shake(.7);flashScr(.18,'200,150,90');sfx('boom');burst(z.x,z.y,90,['#6a4a2a','#2a1a10','#c9a25a','#ffb23a'],{sp:12,life:1.2,up:4,g:7,size:1.5});
+  b2Log('Grafvitnir jaillit et engloutit vos terres'+(k?' ('+k+' cases)':'')+'. Un fort dans le cercle l’aurait assommé.','bad')},
+ click(E,t){const w=G.ebB.w,x=t%G.W+.5,y=(t/G.W|0)+.5;if(w.hp<=0||Math.hypot(w.x-x,w.y-y)>=3.5)return false;const P=G.nations[0];
+  if(w.st!=='up'){log(E.ph===1?'Grafvitnir creuse sous terre : poussez-le contre une côte avec vos forts pour le frapper.':E.ph===2?'Grafvitnir creuse sous terre : qu’il heurte un de vos forts, il sera assommé.':'Grafvitnir creuse sous terre : un fort dans le cercle annoncé l’assommera.','warn');return true}
+  if(G.time<E.calm)return true;if(!b2Near(w.x,w.y,9)){log('Grafvitnir est trop loin de vos terres pour être frappé.','bad');return true}
+  const need=b2gNeed(E),send=P.troops*G.ratio;if(send<need){log('Il faut au moins '+fmt(need)+' troupes pour blesser le dragon (vous en envoyez '+fmt(send)+').','bad');return true}
+  P.troops-=need;P.gold+=120;b2gWound(E,G.nations[E.B],1);return true},
+ obj(E){const w=G.ebB.w,n=(w.max-w.hp)+'/'+w.max;if(w.st==='up')return 'Le dragon est à terre : frappez-le d’un clic ou tenez des terres près de lui ('+Math.max(0,Math.ceil((w.stT-G.time)/PACE))+' s) · blessures '+n;
+  return (E.ph===1?'Quand il jaillit (repu ou échoué sur une côte), frappez le dragon':E.ph===2?'Placez un fort sur sa route : il s’y assomme':'Un fort dans le cercle annoncé l’assomme')+' · blessures '+n},
+ hint(E){return E.ph===1?'Grafvitnir file vers un de vos bâtiments (ligne pointillée). Quand il jaillit pour le dévorer, ou s’il s’échoue contre une côte, il reste à la surface : cliquez dessus avec assez de troupes, ou cernez-le de vos terres.':
+  E.ph===2?'Bâtissez un fort sur la ligne pointillée qui va du dragon à sa cible : il fonce dessus, s’assomme, et vous pouvez le frapper.':'Gardez un fort ou une pierre de garde près de chacun de vos bâtiments : quand le dragon y jaillit, il s’assomme.'},
+ draw(c,S,E,air){if(!air)return;const w=G.ebB&&G.ebB.w;if(!w||w.hp<=0)return;const X=x=>ox+x*S,Y=y=>oy+y*S,U=Math.max(9,S*2.1),x=X(w.x),y=Y(w.y);
+  if(w.st==='up'){if(w.hold>0)b2cRing(c,x,y,U*3.4,w.hold/b2s(5),'#ffe08a');return}
+  if(w.tgt>=0&&!E.z.some(z=>z.k==='er')){const tx=X(ebX(w.tgt)),ty=Y(ebY(w.tgt));c.setLineDash([4,6]);c.strokeStyle='rgba(200,150,90,.75)';c.lineWidth=2;c.beginPath();c.moveTo(x,y);c.lineTo(tx,ty);c.stroke();c.setLineDash([]);
+   c.strokeStyle='rgba(255,170,90,.85)';c.beginPath();c.arc(tx,ty,Math.max(8,S*1.6),0,7);c.stroke()}},
+ ai(E,B,P){const w=G.ebB.w,r=G.ratio;
+  if(w.st==='up'){if(b2Near(w.x,w.y,8)){if(P.troops*.5>b2gNeed(E)){G.ratio=.5;B2.graf.click(E,Math.floor(w.y)*G.W+Math.floor(w.x));G.ratio=r}}else b2Steer(w.x,w.y,.2);return}
+  if(E.ph===2&&w.tgt>=0){const L=b2Line(Math.floor(w.y)*G.W+Math.floor(w.x),w.tgt);b2AutoFort(L.slice(Math.min(L.length-1,4)).reverse())}
+  else if(E.ph===3){const L=G.bld.filter(b=>b.type!=='fort'&&b.type!=='ward'&&G.owner[b.t]===0&&!b2cDef(b.t%G.W+.5,(b.t/G.W|0)+.5,4.5)).map(b=>b.t);if(L.length)b2AutoFort(b2cNear(L.slice(0,3),3))}}};
+function b2gNeed(E){return Math.round((450+300*(run?run.act:1))*E.mul)}
+function b2gStun(E,B,f,msg){const w=G.ebB.w,W=G.W;G.bld.splice(G.bld.indexOf(f),1);G.bAt.delete(f.t);w.st='up';w.stT=G.time+b2s(E.ph===3?9:11);w.hold=0;w.tgt=-1;E.upN++;
+  shake(.6);sfx('boom');flashScr(.1,'200,230,255');burst(f.t%W+.5,(f.t/W|0)+.5,50,ASH.concat(['#cfe6ff','#ffffff']),{sp:10,life:1,sq:1,up:1});ring(w.x,w.y,7,'255,224,138',.9,5);b2Log(msg,'good');b2Prog()}
+function b2gWound(E,B,click){const w=G.ebB.w,left=4-E.pw;E.pw++;w.hp=Math.max(0,w.hp-1);w.st='dig';w.nc=G.time+b2s(20);w.a+=Math.PI;w.tgt=-1;w.hold=0;B.troops*=.85;
+  shake(.6);flashScr(.18,'255,236,190');ring(w.x,w.y,10,'255,224,138',1,6);burst(w.x,w.y,90,['#ffffff','#ffe08a','#5fa040','#c9302a'],{sp:12,life:1.1,size:1.4});G.fx.push({x:w.x,y:w.y-1.6,r:0,t:G.time,col:'255,224,138',txt:'BLESSÉ',sz:1.5});
+  if(w.hp<=0){w.dieT=G.time;sfx('fell')}else b2Log('Grafvitnir est blessé'+(click?'':' : vos terres l’ont cerné')+' ! ('+(w.max-w.hp)+'/'+w.max+')','good');b2Hit(b2cD(E,left),w.x,w.y)}
+function b2gErupt(E,B){let t=b2TeamBld();if(t<0)t=b2HumCap();if(t<0)return;const x=t%G.W+.5,y=(t/G.W|0)+.5;
+  b2Zone({k:'er',t,x,y,r:Math.max(3,Math.round(3*G.K)),lab:'Grafvitnir va jaillir'},5);b2Log('Le sol gronde sous un de vos bâtiments : Grafvitnir va jaillir dans le cercle. Un fort ou une pierre de garde l’y assommera.','warn')}
+/* ===== /EA:boss2c ===== */
 /* ===== EA:sprites1 ===== */
 // revue des sprites de carte (planches Pixelwright « Bâtiments de carte EA », « Navires EA », « Décor de carte EA ») : pignons et croisillons des halles, palissade en arc, flamme à langues,
 // drakkar à proue de dragon et boucliers, knarr chargé, sapins étagés, feuillu, pics, rochers et pierres runiques ombrés de la gauche ; mêmes cases, mêmes ancres, grille de 24 px et palette PXP.
@@ -9267,7 +9346,7 @@ function act(e,t){if(G.mpClient){mpClientAct(e,t);return}if(G.spec&&G.cfg.mp&&G.
   const tl=trollAt(t);if(tl){assaultTroll(tl);return}
   const ti=titanAt(t);if(ti){fightTitan(ti);return}
   if(G.b2&&b2Click(t))return;
-  if(G.ebB&&ebBClick(t))return;
+  if(G.ebB&&!G.b2&&ebBClick(t))return;
   const fo=foeAt(t);if(fo){fightFoe(fo);return}
   if(G.eaOn&&eaClick(t))return;
   const gm=gameAt(t);if(gm){huntGame(gm);return}

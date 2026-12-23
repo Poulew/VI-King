@@ -212,5 +212,13 @@ const ok=(c,m)=>{console.log((c?'ok     ':'ÉCHEC  ')+m);if(!c)fails.push(m)};
   const f3=await H.evaluate(k=>{const B=window.__bdg,G=B.G,E=G.b2,c=G.nations[k].cap,W=G.W;let s0=c;for(let q=0;q<400;q++){const i=c+Math.round(Math.random()*8-4)+Math.round(Math.random()*8-4)*W;if(i>=0&&i<G.N&&G.owner[i]===k&&Math.hypot(i%W-c%W,(i/W|0)-(c/W|0))>=3){s0=i;break}}const f={k:'rider',x:s0%W+.5,y:(s0/W|0)+.5,tt:c,o:E.B,hp:500,max:500,sp:.01,uid:9e6+Math.floor(Math.random()*1e5),ph:0};G.foes.push(f);E.rd.push({u:f.uid,t:c,x:f.x,y:f.y,k:0});E.wv=99;B.mq.setPaused(false);return s0},k3);
   if(f3==null)fails.push('boss2 : aucune Valkyrie créée');else{await W(500);await A.evaluate(t=>{window.__bdg.G.ratio=1;window.__bdg.act(null,t)},f3);await W(1500);
    const h3=await hp();ok(h3>0&&h3<100,'boss2 : un invité abat une Valkyrie de Sigrún ('+h3+')')}}
+ // --- socle EA:boss2, lot C : Grafvitnir, Logi, les Nornes, Hrungnir ; un invité fait avancer l'objectif
+ {const hp=()=>H.evaluate(()=>window.__bdg.G.b2?window.__bdg.G.b2.hp:-1),kq=()=>H.evaluate(a=>window.__bdg.NET.pmap[a],pA);
+  const prep=k=>H.evaluate(k=>{const B=window.__bdg,G=B.G;G.phase='play';G.time=Math.max(G.time,G.cfg.truce+1);G.b2.calm=0;G.nations[k].troops=Math.max(G.nations[k].troops,4e6);G.nations[k].b2cd=0;return 1},k);
+  await boss('graf',2);let k=await kq();await prep(k);
+  const g=await H.evaluate(k=>{const B=window.__bdg,G=B.G,w=G.ebB.w,c=G.nations[k].cap;w.x=c%G.W+.5;w.y=(c/G.W|0)+.5;w.st='up';w.stT=G.time+99;B.mq.setPaused(false);return c},k);
+  await W(500);await A.evaluate(t=>{window.__bdg.G.ratio=1;window.__bdg.act(null,t)},g);await W(1500);
+  {const h=await hp();ok(h>0&&h<100,'boss2 : un invité blesse Grafvitnir à terre ('+h+')');ok(await A.evaluate(()=>{const G=window.__bdg.G;return !!G.b2&&G.b2.k==='graf'&&!!G.ebB&&G.ebB.w.max===12}),'boss2 : l’invité voit le cœur de Grafvitnir et ses blessures')}
+  }
  for(const e of errs)fails.push('erreur JS : '+e);
  console.log('échecs multijoueur',fails.length,fails);await b.close();process.exitCode=fails.length?1:0})();
