@@ -4743,7 +4743,7 @@ function fightFoe(f){const P=G.nations[0];
   if(!nearOwned(0,f.x,f.y,f.k==='rider'?9:8)){log(f.k==='rider'?'Cette cavalière est trop loin de vos terres.':'Trop loin de vos côtes : envoyez un drakkar de guerre.','bad');return}
   const send=P.troops*G.ratio;if(send<5)return;const need=f.hp/.85;
   if(send>=need){P.troops-=need;foeHit(f,f.hp+1,true)}else{P.troops-=send;foeHit(f,send*.85,true);sfx('attack');log(FOE[f.k]+' blessé'+(f.k==='rider'?'e':'')+' (reste '+fmt(f.hp)+').')}}
-function foeAt(t){if(!G.foes)return null;const W=G.W,x=t%W+.5,y=(t/W|0)+.5;let b=null,bd=7;for(const f of G.foes){if(f.k==='banner'||f.dead)continue;const d=(f.x-x)**2+(f.y-y)**2;if(d<bd){bd=d;b=f}}return b}
+function foeAt(t){if(!G.foes)return null;const W=G.W,x=t%W+.5,y=(t/W|0)+.5;let b=null,bd=g2R(2.65)**2;for(const f of G.foes){if(f.k==='banner'||f.dead)continue;const d=(f.x-x)**2+(f.y-y)**2;if(d<bd){bd=d;b=f}}return b}
 function foeTick(dt){if(!G.foes||!G.foes.length)return;const W=G.W,P=G.nations[0],S=G.bossState,ph2=S.phase>=2;
   for(const f of G.foes){if(f.dead)continue;const B=G.nations[f.o];if(!B||!B.alive){f.dead=true;continue}
     if(f.k==='banner'){
@@ -4778,8 +4778,8 @@ function foeTick(dt){if(!G.foes||!G.foes.length)return;const W=G.W,P=G.nations[0
         if(c>=0)krakenStrike(c);else{const c2=playerCoast(),i=c2>=0?seaRing(c2,1,3):-1;if(i>=0){f.t=i;f.x=i%W+.5;f.y=(i/W|0)+.5;f.born=G.time}}}}}
   G.foes=G.foes.filter(f=>!f.dead)}
 function foeBar(c,x,y,w,p,col){c.fillStyle='rgba(10,8,6,.85)';c.fillRect(x-w/2-1,y-1,w+2,5);c.fillStyle=col;c.fillRect(x-w/2,y,w*clamp(p,0,1),3)}
-function drawFoes(c,S,air){if(!G.foes)return;const q=performance.now()/1000,X=x=>ox+x*S,Y=y=>oy+y*S,u=Math.max(7,S*1.4);
-  for(const f of G.foes){if((f.k==='rider')!==!!air)continue;const x=X(f.x),y=Y(f.y);c.save();if(bfxFoe(c,f,x,y,u,S,q)){c.restore();continue}
+function drawFoes(c,S,air){if(!G.foes)return;const q=performance.now()/1000,X=x=>ox+x*S,Y=y=>oy+y*S,uu=Math.max(7,S*1.4);
+  for(const f of G.foes){if((f.k==='rider')!==!!air)continue;const u=f.k==='rider'?Math.max(uu,10):uu;const x=X(f.x),y=Y(f.y);c.save();if(bfxFoe(c,f,x,y,u,S,q)){c.restore();continue}
     if(f.k==='banner'){const pu=RM?.5:.5+.5*Math.sin(q*3+f.uid);c.strokeStyle=`rgba(226,83,62,${.35+.4*pu})`;c.lineWidth=2;c.beginPath();c.arc(x,y,u*2.2+pu*3,0,7);c.stroke();const h=u*4.2,sw=RM?0:Math.sin(q*3+f.uid)*u*.35;c.fillStyle='rgba(0,0,0,.35)';c.beginPath();c.ellipse(x+u*.6,y+u*.2,u*1.3,u*.45,0,0,7);c.fill();
       c.strokeStyle='#2a1a10';c.lineWidth=Math.max(2,u*.35);c.beginPath();c.moveTo(x,y+u*.3);c.lineTo(x,y-h);c.stroke();c.strokeStyle='#c9a25a';c.lineWidth=Math.max(1,u*.15);c.stroke();
       c.fillStyle='#b3261e';c.strokeStyle='#1a0c08';c.lineWidth=1.5;c.beginPath();c.moveTo(x,y-h);c.quadraticCurveTo(x+u*1.4,y-h-u*.3+sw,x+u*2.8,y-h+u*.1+sw);c.lineTo(x+u*2.2,y-h+u*1.1+sw*.6);c.lineTo(x+u*2.8,y-h+u*2.1+sw);c.quadraticCurveTo(x+u*1.4,y-h+u*1.8+sw,x,y-h+u*2);c.closePath();c.fill();c.stroke();
@@ -6301,7 +6301,7 @@ function b2HumCap(){const H=G.nations.filter(n=>(n.player||n.human)&&n.alive&&n.
 // combat d'une unité au clic : troupes envoyées contre ses PV (comme les cavalières)
 function b2Fight(u,nm,fem,cap,cd){const P=G.nations[0];if(!b2Near(u.x,u.y,8)){log(nm+' est trop loin de vos terres.','bad');return true}if(P.b2cd>G.time)return true;const send=P.troops*G.ratio;if(send<5)return true;const lim=u.max*(cap||1),need=Math.min(u.hp,lim)/.85;
   if(send>=need){P.troops-=need;u.hp-=need*.85;P.b2cd=G.time+b2s(cd||.4)}else{P.troops-=send;u.hp-=send*.85}if(u.hp>1){sfx('attack');log(nm+' blessé'+(fem?'e':'')+' (reste '+fmt(u.hp)+(cap<1&&send>=need?' ; un coup ne peut lui ôter plus de '+Math.round(cap*100)+' %':'')+').')}else u.hp=0;ring(u.x,u.y,2,'255,214,120',.3,2);return true}
-function b2At(x,y,r,f){let b=null,bd=r*r;for(const u of G.b2.u){if(f&&!f(u))continue;const d=(u.x-x)**2+(u.y-y)**2;if(d<bd){bd=d;b=u}}return b}
+function b2At(x,y,r,f){r=g2R(r);let b=null,bd=r*r;for(const u of G.b2.u){if(f&&!f(u))continue;const d=(u.x-x)**2+(u.y-y)**2;if(d<bd){bd=d;b=u}}return b}
 // joueur automatique (tests) : pousse une offensive vers un point
 function b2Steer(x,y,f){const P=G.nations[0],E=G.b2;if(!P.alive||P.troops<P.max*(f||.3)||G.time<(E.sT||0))return;E.sT=G.time+b2s(4);let best=null,bd=1e9;
   for(const[k,v]of P.nb){if(k===0||k>=0&&(allied(0,k)||b2Team(k)))continue;const d=(v.t%G.W-x)**2+((v.t/G.W|0)-y)**2;if(d<bd){bd=d;best=v}}if(best)launch(0,best.t,P.troops*.4,{x,y})}
@@ -6443,7 +6443,7 @@ B2.fenrir={
  click(E,t){const x=t%G.W+.5,y=(t/G.W|0)+.5;
   const g=b2At(x,y,2.4,u=>u.k==='g');if(g){b2Fight(g,'Le loup gardien',0,.34);if(g.hp<=0)b2fGDie(E,g,true);return true}
   if(E.ph<3&&Math.hypot(x-E.cx,y-E.cy)<=E.R+1.5){if(!(E.ch>G.time)){log('Fenrir est libre : tenez les trois pierres de Gleipnir pour l’enchaîner.','warn');return true}return b2fStrike(E,E.cx,E.cy,2.8)}
-  const w=E.w;if(E.ph===3&&w&&Math.hypot(x-w.x,y-w.y)<3){if(!(w.stun>G.time)){log('Fenrir court trop vite : placez un fort sur sa route, il s’y fracassera.','warn');return true}return b2fStrike(E,w.x,w.y,2)}
+  const w=E.w;if(E.ph===3&&w&&Math.hypot(x-w.x,y-w.y)<g2R(3,14)){if(!(w.stun>G.time)){log('Fenrir court trop vite : placez un fort sur sa route, il s’y fracassera.','warn');return true}return b2fStrike(E,w.x,w.y,2)}
   return false},
  obj(E){if(E.ph<3){if(E.ch>G.time)return 'Fenrir est enchaîné : cliquez sur lui pour frapper ! ('+Math.ceil((E.ch-G.time)/PACE)+' s)';const n=E.st.filter(s=>s.on).length,g=E.u.filter(u=>u.k==='g').length;
    return (E.ph===2&&g?'Abattez les loups gardiens ('+g+'), puis tenez':'Tenez')+' les trois pierres de Gleipnir en même temps : '+n+'/3'}
@@ -6527,11 +6527,11 @@ B2.valk={
  draw(c,S,E,air){const q=performance.now()/1000,X=x=>ox+x*S,Y=y=>oy+y*S;
   if(air){for(const s of E.sl){const k=clamp((G.time-s.t)/b2s(1.6),0,1),x=X(s.x+(E.cx-s.x)*k),y=Y(s.y+(E.cy-s.y)*k)-Math.sin(k*Math.PI)*S*6;c.fillStyle=`rgba(230,240,255,${.8*(1-k*.6)})`;c.beginPath();c.arc(x,y,Math.max(2,S*.45),0,7);c.fill()}
    const d=E.dn;if(d&&d.st==='on'){const x=X(d.x),y=Y(d.y),r=d.r*S,f=d.f||0,ok=f>=.6,k=clamp(S*5,50,100)*1.5/46,pu=RM?.5:.5+.5*Math.sin(q*3);
-    c.strokeStyle='rgba(230,235,255,.5)';c.lineWidth=Math.max(2,S*.35);c.beginPath();c.arc(x,y,r,0,7);c.stroke();c.strokeStyle=ok?'#ffe08a':'#9ec8ff';c.lineWidth=Math.max(4,S*.8);c.beginPath();c.arc(x,y,r,-Math.PI/2,-Math.PI/2+f*Math.PI*2);c.stroke();
+    c.strokeStyle='rgba(12,8,6,.8)';c.lineWidth=Math.max(7,S*.8+3);c.beginPath();c.arc(x,y,r,0,7);c.stroke();c.strokeStyle='rgba(230,235,255,.85)';c.lineWidth=Math.max(2.5,S*.35);c.stroke();c.strokeStyle=ok?'#ffe08a':'#9ec8ff';c.lineWidth=Math.max(5,S*.8);c.beginPath();c.arc(x,y,r,-Math.PI/2,-Math.PI/2+f*Math.PI*2);c.stroke();
     c.strokeStyle='rgba(255,90,60,.8)';c.lineWidth=2;const a6=-Math.PI/2+.6*Math.PI*2;c.beginPath();c.moveTo(x+Math.cos(a6)*(r-S),y+Math.sin(a6)*(r-S));c.lineTo(x+Math.cos(a6)*(r+S),y+Math.sin(a6)*(r+S));c.stroke();
     if(!LQ.on){const g=c.createRadialGradient(x,y-k*20,0,x,y-k*20,k*30);g.addColorStop(0,`rgba(240,245,255,${.35+.2*pu})`);g.addColorStop(1,'rgba(240,245,255,0)');c.fillStyle=g;c.beginPath();c.arc(x,y-k*20,k*30,0,7);c.fill()}
     if(pxOn()&&(obPx(),PXS.obx.cells.includes('valk')))pxDraw(c,'obx',RM?'valk':pxFr('obx','valk',q,2.2),x,y,k,null,24,47);else{c.fillStyle='#eef2ff';c.beginPath();c.arc(x,y-k*20,k*10,0,7);c.fill()}
-    b2Txt(c,Math.round(f*100)+'\u202f% · '+Math.max(0,Math.ceil((d.t2-G.time)/PACE))+' s',x,y+r+S*1.4,clamp(S*1.8,12,20),ok?'#ffe9a8':'#dfe9ff')}}},
+    b2Txt(c,Math.round(f*100)+'\u202f% · '+Math.max(0,Math.ceil((d.t2-G.time)/PACE))+' s',x,y+r+Math.max(12,S*1.4),clamp(S*1.8,16,22),ok?'#ffe9a8':'#dfe9ff')}}},
  ai(E,B,P){const r=G.ratio;for(const f of G.foes)if(f.k==='rider'&&!f.dead&&nearOwned(0,f.x,f.y,9)&&P.troops*.3>f.hp/.85){G.ratio=.3;fightFoe(f);G.ratio=r;break}
   for(const z of E.z)if(z.k==='vk'&&G.owner[z.t]===0){const L=[];for(let k=0;k<30;k++){const a=k*.7,d=2+k*.15,t=Math.round(z.y-.5+Math.sin(a)*d)*G.W+Math.round(z.x-.5+Math.cos(a)*d);if(t>=0&&t<G.N)L.push(t)}if(b2AutoFort(L,rng()<.5?'ward':'fort'))break}
   const d=E.dn;if(d&&(d.st==='on'||d.st==='warn'))b2Steer(d.x,d.y,.15);else if(d&&E.z.find(z=>z.k==='land')){const z=E.z.find(z=>z.k==='land');b2Steer(z.x,z.y,.15)}}};
@@ -6599,8 +6599,8 @@ B2.ran={
   else if(z.k==='net'){const f=G.foes.find(o=>o.uid===E.gm&&!o.dead);if(!f)return;b2rCast(E,B,f)}},
  foe(E,f,byP){if(f.k!=='mael')return;if(f.big){if(E.ph===3)b2Hit(E.hp+1,f.x,f.y);return}if(E.ph>2)return;E.mk++;b2Prog();b2Log('Un maelström de Rán est détruit ! ('+E.mk+'/'+E.mq+')','good');b2Hit((E.ph===1?34:33)/E.mq,f.x,f.y)},
  click(E,t){const x=t%G.W+.5,y=(t/G.W|0)+.5,n=E.net;
-  if(n&&Math.hypot(x-n.x,y-n.y)<=n.r+1){b2Fight(n,'Le filet de Rán',0,.34,.6);if(n.hp<=0)b2rCut(E);return true}
-  let f=null,bd=12;for(const o of G.foes)if(o.k==='mael'&&!o.dead){const d=(o.x-x)**2+(o.y-y)**2;if(d<bd){bd=d;f=o}}if(!f)return false;
+  if(n&&Math.hypot(x-n.x,y-n.y)<=g2R(n.r+1)){b2Fight(n,'Le filet de Rán',0,.34,.6);if(n.hp<=0)b2rCut(E);return true}
+  let f=null,bd=g2R(3.46)**2;for(const o of G.foes)if(o.k==='mael'&&!o.dead){const d=(o.x-x)**2+(o.y-y)**2;if(d<bd){bd=d;f=o}}if(!f)return false;
   b2Fight(f,f.big?'Le grand maelström':'Le maelström',0,f.big?.02:.1,2.5);if(f.hp<=0){f.hp=1;foeHit(f,2,true)}return true},
  obj(E){if(E.ph<3)return 'Détruisez les maelströms (drakkars, clic depuis la côte) : '+E.mk+'/'+E.mq+(E.ph===2?' · la marée noie les cercles bleus':'');
   if(E.net)return 'Tranchez le filet de Rán d’un clic : '+Math.max(0,Math.round(E.net.hp/E.net.max*100))+'\u202f% · vos drakkars pris dedans s’usent';
@@ -6690,7 +6690,7 @@ B2.kraken={
    if(j>=0)b2kRise(E,B,j,f?1:0)}},
  foe(E,f,byP){if(f.k!=='tent')return;b2Prog();if(f.g&&E.hd&&!G.foes.some(o=>o.k==='tent'&&o.g&&!o.dead&&o!==f)){b2Log('Les gardiennes sont tombées : la tête du Kraken est à découvert, frappez !','good');ring(E.hd.x,E.hd.y,5,'255,224,138',.7,4)}},
  click(E,t){const x=t%G.W+.5,y=(t/G.W|0)+.5,h=E.hd;
-  if(h&&Math.hypot(x-h.x,y-h.y)<3){if(h.sh){log('La tête du Kraken est gardée : abattez d’abord ses deux gardiennes.','warn');return true}const P=G.nations[0];if(!b2Near(h.x,h.y,7)){log('La tête est trop loin de vos côtes : envoyez vos drakkars de guerre.','bad');return true}
+  if(h&&Math.hypot(x-h.x,y-h.y)<g2R(3)){if(h.sh){log('La tête du Kraken est gardée : abattez d’abord ses deux gardiennes.','warn');return true}const P=G.nations[0];if(!b2Near(h.x,h.y,7)){log('La tête est trop loin de vos côtes : envoyez vos drakkars de guerre.','bad');return true}
    if(P.b2cd>G.time)return true;const need=b2kNeed(E),send=P.troops*G.ratio;if(send<need){log('Il faut au moins '+fmt(need)+' troupes pour frapper la tête (vous en envoyez '+fmt(send)+').','bad');return true}
    P.troops-=need;P.b2cd=G.time+b2s(1.2);b2Hit(h.stun?1.6:1.1,h.x,h.y);return true}
   let f=null,bd=6;for(const o of G.foes)if(o.k==='tent'&&!o.dead){const d=(o.x-x)**2+(o.y-y)**2;if(d<bd){bd=d;f=o}}if(!f)return false;
@@ -6756,7 +6756,7 @@ B2.loki={
    sfx('whoosh');ring(z.x,z.y,z.r+1,'255,214,120',.8,5);burst(z.x,z.y,40,['#ffe08a','#7ff0d8','#ffffff'],{sp:8,life:.9});if(n)b2Log('L’échange vous livre '+n+' cases de Loki.','good');stats()}
   else if(z.k==='mir'){const f=b2Bld(z.x,z.y,z.r+1,'fort')||b2Bld(z.x,z.y,z.r+1.5,'ward');if(f){B.troops*=.92;ring(z.x,z.y,z.r+1,'170,210,255',.8,5);burst(z.x,z.y,36,['#cfe6ff','#ffffff','#7ff0d8'],{sp:8,life:.8});sfx('ward');b2Log('Votre '+(f.type==='fort'?'fort':'pierre de garde')+' brise l’armée-miroir de Loki.','good');return}
    const n=b2Grab(z.x,z.y,z.r,Math.round(18*G.K2),E.B);shake(.45);sfx('boom');burst(z.x,z.y,46,['#7ff0d8','#2fb89c','#2a1a10'],{sp:9,life:.9});const t=b2TeamTile(z.x,z.y,z.r+6);if(t>=0)launch(E.B,t,B.troops*.12,{x:z.x,y:z.y});if(n)b2Log('L’armée-miroir de Loki enfonce vos lignes ('+n+' cases).','bad')}},
- click(E,t){const x=t%G.W+.5,y=(t/G.W|0)+.5;let m=null,bd=6.5;for(const o of E.fc){if(o.dn)continue;const d=(o.x-x)**2+(o.y-y)**2;if(d<bd){bd=d;m=o}}if(!m)return false;const P=G.nations[0];
+ click(E,t){const x=t%G.W+.5,y=(t/G.W|0)+.5;let m=null,bd=g2R(2.55)**2;for(const o of E.fc){if(o.dn)continue;const d=(o.x-x)**2+(o.y-y)**2;if(d<bd){bd=d;m=o}}if(!m)return false;const P=G.nations[0];
   if(!b2Near(m.x,m.y,6)){log('Ce double de Loki est trop loin : étendez vos terres jusqu’à lui (moins de 6 cases).','bad');return true}if(P.b2cd>G.time)return true;
   const need=b2lNeed(E),send=P.troops*G.ratio;if(send<need){log('Il faut au moins '+fmt(need)+' troupes pour frapper Loki (vous en envoyez '+fmt(send)+').','bad');return true}
   P.troops-=need;P.b2cd=G.time+b2s(1);m.dn=1;if(m.tr)b2lTrue(E,G.nations[E.B],m);else b2lFake(E,G.nations[E.B],m);return true},
@@ -7427,7 +7427,7 @@ B2.odin={
    const n=b2Grab(z.x,z.y,z.r,Math.round(12*G.K2),-1);shake(.5);sfx('boom');flashScr(.12,'255,245,200');burst(z.x,z.y,50,['#ffffff','#fff3b0','#e8c870'],{sp:11,life:.8});if(n)b2Log('La foudre d’Odin brûle '+n+' de vos cases et ce qui s’y dressait.','bad')}
   else if(z.k==='gun'){const r=b2qBand(z,null,.85);E.gl={x:z.x,y:z.y,x2:z.x2,y2:z.y2,t:G.time};shake(.8);sfx('boom');flashScr(.15,'255,236,170');for(let k=0;k<10;k++){const f=k/9;burst(z.x+(z.x2-z.x)*f,z.y+(z.y2-z.y)*f,8,['#ffffff','#ffe08a','#e8c870'],{sp:6,life:.7})}
    E.bk=G.time+b2s(10);b2Prog();b2Log('Gungnir transperce '+r[0]+' de vos cases'+(r[1]?' et '+fmt(r[1])+' troupes en marche':'')+'. Ses corbeaux rentrent à lui pour 10 s : frappez ses autels !','bad')}},
- click(E,t){const x=t%G.W+.5,y=(t/G.W|0)+.5;let r=null,bd=2.8*2.8;for(const o of E.rv){if(o.dn>G.time)continue;const d=(o.x-x)**2+(o.y-y)**2;if(d<bd){bd=d;r=o}}if(!r)return false;
+ click(E,t){const x=t%G.W+.5,y=(t/G.W|0)+.5;let r=null,bd=g2R(2.8,24)**2;for(const o of E.rv){if(o.dn>G.time)continue;const d=(o.x-x)**2+(o.y-y)**2;if(d<bd){bd=d;r=o}}if(!r)return false;
   b2Fight(r,r.n,0,.5,.6);if(r.hp<=0){r.dn=G.time+b2s(E.ph===3?15:24);ring(r.x,r.y,5,'255,224,138',.7,4);burst(r.x,r.y,30,['#120d0a','#3a3040','#ffe08a'],{sp:7,life:.8});sfx('clang');G.nations[0].gold+=50;b2Prog();b2Log(r.n+' est abattu ! Odin est aveugle de ce côté pour '+Math.round((r.dn-G.time)/PACE)+' s. +50 or.','good')}return true},
  obj(E){const n=E.cut,w=E.al.filter(l=>!l.dn&&b2oSee(E,l.x,l.y)).length,u=E.al.filter(l=>!l.dn).length;const hl=E.al.find(l=>!l.dn&&l.h>0&&b2Team(G.owner[l.t]));let o='Tenez les autels d’Odin 10 s hors de vue des corbeaux : '+n+'/3';if(hl)o+=' · autel tenu : '+Math.max(0,Math.ceil((b2s(10)-hl.h)/PACE))+' s';
   if(E.ph===3&&E.bk>G.time)return o+' · corbeaux rappelés : '+Math.ceil((E.bk-G.time)/PACE)+' s';if(u)o+=w===u?' · tous sont surveillés : abattez un corbeau':' · '+(u-w)+' autel'+(u-w>1?'s':'')+' sans regard';return o},
@@ -7437,9 +7437,9 @@ B2.odin={
   for(const l of E.al){if(l.dn)continue;const x=X(l.x),y=Y(l.y),pu=RM?.5:.5+.5*Math.sin(q*3+l.id),r=b2oSee(E,l.x,l.y),col=r?'255,110,80':'240,210,120',rr=u0*2.2;
    c.fillStyle=`rgba(${col},${.12+.1*pu})`;c.beginPath();c.arc(x,y,rr,0,7);c.fill();b2qO(c,x,y,rr,col,.6+.3*pu,3);c.fillStyle='#6a6458';c.fillRect(x-u0*.8,y-u0*.9,u0*1.6,u0*1.5);c.fillStyle='#3a362e';c.fillRect(x-u0*1,y+u0*.5,u0*2,u0*.4);
    drawIcon(c,'eye',x,y-u0*.2,u0*1.2,r?'#ffb0a0':'#ffe08a');if(l.h>0&&b2Team(G.owner[l.t])){c.strokeStyle='#ffe08a';c.lineWidth=Math.max(3,S*.6);c.beginPath();c.arc(x,y,rr,-Math.PI/2,-Math.PI/2+Math.min(1,l.h/b2s(10))*Math.PI*2);c.stroke()}b2Txt(c,r?'Vu par '+r.n:'Autel d’Odin',x,y+rr+clamp(S,8,13),clamp(S*1.3,11,15),r?'#ffc0b0':'#ffe9a8')}
-  for(const r of E.rv){if(r.dn>G.time)continue;const x=X(r.x),y=Y(r.y),z=Math.max(12,S*2.6),vr=b2oVr(E)*S,pu=RM?.5:.5+.5*Math.sin(q*2+r.id);
-   if(!LQ.on){c.fillStyle=`rgba(242,193,78,${.06+.04*pu})`;c.beginPath();c.arc(x,y,vr,0,7);c.fill()}c.setLineDash([Math.max(6,S),Math.max(4,S*.7)]);c.lineDashOffset=RM?0:-q*10;b2qO(c,x,y,vr,'242,193,78',.55+.25*pu,2);c.setLineDash([]);
-   const w=RM?0:Math.sin(q*9+r.id),d=r.vx<0?-1:1;c.fillStyle='rgba(0,0,0,.25)';c.beginPath();c.ellipse(x,y+z*1.1,z*.9,z*.25,0,0,7);c.fill();
+  for(const r of E.rv){if(r.dn>G.time)continue;const x=X(r.x),y=Y(r.y),z=Math.max(17,S*2.6),vr=b2oVr(E)*S,pu=RM?.5:.5+.5*Math.sin(q*2+r.id);
+   if(!LQ.on){c.fillStyle=`rgba(242,193,78,${.1+.05*pu})`;c.beginPath();c.arc(x,y,vr,0,7);c.fill()}b2qO(c,x,y,vr,'12,8,6',.7,5);c.setLineDash([Math.max(7,S),Math.max(4,S*.7)]);c.lineDashOffset=RM?0:-q*10;b2qO(c,x,y,vr,'255,210,90',.8+.2*pu,2.6);c.setLineDash([]);
+   const w=RM?0:Math.sin(q*9+r.id),d=r.vx<0?-1:1;c.fillStyle='rgba(0,0,0,.25)';c.beginPath();c.ellipse(x,y+z*1.1,z*.9,z*.25,0,0,7);c.fill();c.fillStyle='rgba(255,238,196,.93)';c.strokeStyle='#120d0a';c.lineWidth=2.5;c.beginPath();c.arc(x,y-z*.12,z*1.2,0,7);c.fill();c.stroke();c.strokeStyle='rgba(255,210,90,.9)';c.lineWidth=1.5;c.beginPath();c.arc(x,y-z*.12,z*1.2+2.5,0,7);c.stroke();
    c.strokeStyle='#120d0a';c.lineWidth=Math.max(3,z*.22);c.lineCap='round';c.beginPath();c.moveTo(x-z,y-w*z*.5);c.quadraticCurveTo(x-z*.4,y-z*.45-w*z*.3,x,y);c.quadraticCurveTo(x+z*.4,y-z*.45-w*z*.3,x+z,y-w*z*.5);c.stroke();
    c.fillStyle='#1a1418';c.beginPath();c.ellipse(x,y,z*.42,z*.26,0,0,7);c.fill();c.beginPath();c.arc(x+d*z*.42,y-z*.1,z*.18,0,7);c.fill();c.fillStyle='#ffd24a';c.beginPath();c.arc(x+d*z*.47,y-z*.13,Math.max(1.5,z*.06),0,7);c.fill();
    b2Txt(c,r.n,x,y-z*1.1,clamp(S*1.4,11,16),'#ffe9a8');foeBar(c,x,y+z*.6,z*2,r.hp/r.max,'#ffd24a')}},
@@ -7657,7 +7657,7 @@ B2.graf={
   if(f){b2gStun(E,B,f,'Grafvitnir jaillit sous votre '+(f.type==='fort'?'fort':'pierre de garde')+' et s’assomme ! Frappez-le vite.');return}
   const k=ebChasm(z.t,Math.round(2.6*G.K),B)+b2cRaze(z.x,z.y,z.r*.6);shake(.7);flashScr(.18,'200,150,90');sfx('boom');burst(z.x,z.y,90,['#6a4a2a','#2a1a10','#c9a25a','#ffb23a'],{sp:12,life:1.2,up:4,g:7,size:1.5});
   b2Log('Grafvitnir jaillit et engloutit vos terres'+(k?' ('+k+' cases)':'')+'. Un fort dans le cercle l’aurait assommé.','bad')},
- click(E,t){const w=G.ebB.w,x=t%G.W+.5,y=(t/G.W|0)+.5;if(w.hp<=0||Math.hypot(w.x-x,w.y-y)>=3.5)return false;const P=G.nations[0];
+ click(E,t){const w=G.ebB.w,x=t%G.W+.5,y=(t/G.W|0)+.5;if(w.hp<=0||Math.hypot(w.x-x,w.y-y)>=g2R(3.5))return false;const P=G.nations[0];
   if(w.st!=='up'){log(E.ph===1?'Grafvitnir creuse sous terre : poussez-le contre une côte avec vos forts pour le frapper.':E.ph===2?'Grafvitnir creuse sous terre : qu’il heurte un de vos forts, il sera assommé.':'Grafvitnir creuse sous terre : un fort dans le cercle annoncé l’assommera.','warn');return true}
   if(G.time<E.calm)return true;if(!b2Near(w.x,w.y,9)){log('Grafvitnir est trop loin de vos terres pour être frappé.','bad');return true}
   const need=b2gNeed(E),send=P.troops*G.ratio;if(send<need){log('Il faut au moins '+fmt(need)+' troupes pour blesser le dragon (vous en envoyez '+fmt(send)+').','bad');return true}
