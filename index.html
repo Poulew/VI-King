@@ -1530,7 +1530,7 @@ function computeMods(pass,clan,art){
 }
 // bonus effectifs d'une nation : joueur local (G.mods), joueurs invités et clans bots (n.mods)
 let MOD0=null;const MO=n=>n.player?G.mods:(n.mods||MOD0||(MOD0=computeMods({},'')));
-function clOk(p){return (!p.cl||(run&&run.clan===p.cl))&&!(p.ea&&run&&(run.camp||run.mp))}
+function clOk(p){return !p.cl||(run&&run.clan===p.cl)}
 function rollPassives(k,w){
   const out=[];
   for(let t=0;t<k;t++){
@@ -3178,7 +3178,7 @@ function beginBattle(){
   P.troops=900*(G.node&&G.node.pact==='or'?.8:1)*G.mods.startT*(G.cfg.boss&&run&&run.scout?1.3:1)*(run&&run.boon==='troops'?1.4:1)*(run&&run.vas&&!G.cfg.mp?1+.05*run.vas:1)*(run&&run.rally&&!G.cfg.mp?1.15:1)*(hallBat()?1+.06*hl('troupes'):1)*(lawOn('sang')?1.1:1)*(run&&run.valh&&run.einh&&!G.cfg.mp?1+.08*run.einh:1);if(G.cfg.obj==='pillage'){P.troops*=1.8;setTimeout(()=>log('Raid : votre armée est déjà levée. Pillez tout ce que vous pouvez en 75 secondes.'),300)}P.mercOff=OPT.merc===false;P.gold=100+(hallBat()?50*hl('coffre'):0)+(G.mods.bank&&run&&run.bank||0)+(run&&run.boon==='gold'?300:0);if(run&&run.bank)delete run.bank;
   if(run&&!G.cfg.mp&&(run.vas||run.rally)){const v=run.vas|0,ra=run.rally;if(ra)P.gold+=100;delete run.vas;delete run.rally;save();setTimeout(()=>{if(v)log('Vos '+v+' vassa'+(v>1?'ux':'l')+' envoie'+(v>1?'nt':'')+' leurs guerriers : +'+5*v+' % de troupes.','good');if(ra)log('Les survivants se regroupent autour de vous : +15 % de troupes et +100 or.','good')},450)}
   if(run&&run.boon){const bn=run.boon;delete run.boon;save();if(bn==='ally'){const c=G.nations.filter(n=>!n.player&&!n.human&&n.alive&&!n.micro&&!n.boss&&!n.lord).sort((a,b)=>b.tiles-a.tiles)[0];if(c){G.allies.push({a:0,b:c.id,until:1e12,perm:1});setTimeout(()=>log(c.name+' tient son serment : allié pour toute la bataille.','good'),400)}}else setTimeout(()=>log(bn==='gold'?'Le tribut promis arrive : +300 or.':'Les guerriers promis rejoignent vos rangs : +40 % de troupes.','good'),400)}P.wood=RSTART.w*(G.mods.startRes||1);P.stone=RSTART.s*(G.mods.startRes||1);if(G.cfg.mp)mpBegin();
-  G.phase='play';try{pveSetup()}catch(e){G.game=[];G.camps=[]}try{mqPve()}catch(e){}try{eaSetup()}catch(e){G.eaOn=false}$('#spawnbar').classList.add('hidden');if((COARSE||innerWidth<700)&&P.tiles&&VZ.z<1.5){VZ.z=1.8;VZ.cx=P.lx+.5;VZ.cy=P.ly+.5;applyView()}
+  G.phase='play';try{pveSetup()}catch(e){G.game=[];G.camps=[]}try{mqPve()}catch(e){}try{eaSetup()}catch(e){G.eaOn=false}try{mqEaSetup()}catch(e){console.error(e)}$('#spawnbar').classList.add('hidden');if((COARSE||innerWidth<700)&&P.tiles&&VZ.z<1.5){VZ.z=1.8;VZ.cx=P.lx+.5;VZ.cy=P.ly+.5;applyView()}
   cxBattle();G.pcd=G.pcd||{};G.power=null;G.titanT=G.cfg.obj==='titan'?20:(!G.cfg.boss&&!(run&&run.story)&&(novBase(G.cfg.boss)>=2||G.node&&G.node.jot)&&rng()<(G.cfg.elite||G.node&&G.node.jot?1:.6))?(G.node&&G.node.jot?70:100)+rng()*60:1e9;powerBuild();
   const bb=$('#bossbanner');bb.style.opacity=0;setTimeout(()=>{if(performance.now()>=(banner.until||0))bb.classList.add('hidden')},1000);
   stats();
@@ -3191,10 +3191,10 @@ const fortNear=(t,o)=>fortMul(t,o)>1;
 function tileCost(a,t){
   const A=G.nations[a.att];let tc=TCOST[G.terrain[t]];if(G.terrain[t]===2&&MO(A).forestFree)tc=1;tc=1+(tc-1)*A.m.rough;
   const mc=(G.mapC?G.mapC[t]:1)*(G.lakeW&&mapMask('lake')[t]?.6:1)*(G.ebB?ebBMul(a,t):1);
-  if(a.tgt<0)return 4*tc*A.m.neutral/G.K2*mc*(G.eaOn?eaCost(a,t,A,null):1);
+  if(a.tgt<0)return 4*tc*A.m.neutral/G.K2*mc*(G.eaOn||G.mqEa?eaCost(a,t,A,null):1);
   const D=G.nations[a.tgt];const dens=D.troops/Math.max(1,D.tiles);
   let gk=1;if(A.player&&G.mods.gung&&!D.micro){G.gungS=G.gungS||{};if(G.gungS[a.tgt]==null){G.gungS[a.tgt]=G.time+8;log('Gungnir frappe '+D.name+' : 40 % de pertes en moins pendant 8 s.','good')}if(G.time<G.gungS[a.tgt])gk=.6}
-  return gk*tc*(10/G.K2+dens*1.3)*D.m.defense*(D.frozen>G.time?.6:1)*((D.player||D.human)&&G.time<(D.traitT==null?-99:D.traitT)+30?.7:1)*fortMul(t,a.tgt)*A.m.enemy*(D.micro?MO(A).hamlet:1)*(G.winter?1.15:1)*(G.tide&&G.tide[t]&&floodOn()?3:1)*(A.rg?1-A.rg:1)*(D.mark===A.id&&D.markE>G.time?1.25:1)*(G.navS&&G.navS[t]===a.att+1?.75:1)*((D.player||D.human)&&wallAt(t,D)?1.8:1)*(MO(D).shield?(D.troops>D.max*.5?1.7:.75):1)*(MO(A).under?1-Math.min(.4,Math.max(0,(G.leadT||0)-A.tiles)/G.land):1)*(a.rip&&MO(A).riposte?.6:1)*mc*(G.eaOn?eaCost(a,t,A,D):1);
+  return gk*tc*(10/G.K2+dens*1.3)*D.m.defense*(D.frozen>G.time?.6:1)*((D.player||D.human)&&G.time<(D.traitT==null?-99:D.traitT)+30?.7:1)*fortMul(t,a.tgt)*A.m.enemy*(D.micro?MO(A).hamlet:1)*(G.winter?1.15:1)*(G.tide&&G.tide[t]&&floodOn()?3:1)*(A.rg?1-A.rg:1)*(D.mark===A.id&&D.markE>G.time?1.25:1)*(G.navS&&G.navS[t]===a.att+1?.75:1)*((D.player||D.human)&&wallAt(t,D)?1.8:1)*(MO(D).shield?(D.troops>D.max*.5?1.7:.75):1)*(MO(A).under?1-Math.min(.4,Math.max(0,(G.leadT||0)-A.tiles)/G.land):1)*(a.rip&&MO(A).riposte?.6:1)*mc*(G.eaOn||G.mqEa?eaCost(a,t,A,D):1);
 }
 // front uniforme : les cases sont prises vague par vague le long de toute la frontière (le relief ralentit un peu)
 // priorité d'avancée : vague régulière + coût du terrain + biais vers le point visé (fx,fy) : la conquête progresse surtout dans la direction cliquée
@@ -3312,7 +3312,7 @@ function capture(t,n){
   // seul le fort est rasé à la prise ; les autres bâtiments changent de mains
   const b=G.bAt.get(t);if(b&&b.type==='fort'&&o!==n&&n===0&&G.mods.setDef&&G.phase==='play'){if(o>0)log('Fort ennemi pris intact : il est à vous.','good')}else if(b&&b.type==='fort'&&o!==n){G.bld.splice(G.bld.indexOf(b),1);G.bAt.delete(t);if(o===0)log('Votre fort est tombé et a été rasé.','bad');else if(n===0)log('Fort ennemi pris et rasé.','good');
     burst(t%G.W+.5,(t/G.W|0)+.5,24,ASH.concat(FIRE.slice(1,3)),{sp:5,life:1,size:1.4,sq:1,up:1});if(o===0||n===0)shake(.15)}
-  if(G.eaOn&&G.phase==='play')eaCap(t,o,n);
+  if(G.eaOn&&G.phase==='play')eaCap(t,o,n);if(G.mqEa&&!G.mqSw&&G.phase==='play')mqEaCap(t,o,n);
 }
 function kill(D,by){
   D.alive=false;D.troops=0;G.allies=G.allies.filter(x=>x.a!==D.id&&x.b!==D.id);if(G.offer&&G.offer.n===D.id)closeOffer();
@@ -4014,7 +4014,7 @@ for(const p of EAP){p.tags=[p.tg];PICON[p.id]=p.ic;if(!PBY[p.id]){PASSIVES.push(
 function hasP(k){return !!(G&&G.eaOn&&G.eaP&&G.eaP[k])}
 const eaXY=t=>[t%G.W+.5,(t/G.W|0)+.5];
 function eaSay(x,y,txt,col,sz){if(G.logTo!=null)return;G.fx.push({x,y:y-.6,r:0,t:G.time,col:col||'255,230,170',txt,sz:sz||1})}
-function eaSetup(){G.eaOn=false;G.eaP={};if(!run||!run.passives||G.cfg.mp||run.camp||run.mp)return;for(const p of EAP)if(run.passives[p.id])G.eaP[p.id]=1;
+function eaSetup(){G.eaOn=false;G.eaP={};if(!run||!run.passives||(G.cfg.mp||run.camp||run.mp)&&!(G.cfg.mp&&NET.role==='host'))return;for(const p of EAP)if(run.passives[p.id])G.eaP[p.id]=1;
   const P=G.nations[0];if(!Object.keys(G.eaP).length||!P||!P.tiles||P.cap==null)return;G.eaOn=true;G.eaT0=G.time;const W=G.W,cx=P.cap%W+.5,cy=(P.cap/W|0)+.5,L=[];
   if(hasP('chevres')){G.eaGr=new Uint8Array(G.N);G.eaGrL=[];G.eaGoat=[0,1].map(k=>({k,x:cx+(k?1.5:-1.5),y:cy+1,tx:null,ty:null,t:0,fl:k?1:-1}));L.push('Les chèvres de Thor broutent vos frontières. Cliquez sur l’une d’elles pour appeler la foudre.')}
   if(hasP('piece')){G.eaCoin={next:G.time+30,end:0,bonus:0,flip:-9,last:''};L.push('Loki lancera sa pièce dans 30 s.')}
@@ -4024,9 +4024,9 @@ function eaSetup(){G.eaOn=false;G.eaP={};if(!run||!run.passives||G.cfg.mp||run.c
   if(hasP('mouton')){G.eaSh=new Map();G.eaShG=0}
   if(hasP('bavard')){G.eaSk={};G.eaSkL=0}
   if(hasP('fourmi'))L.push('Les fourmis se mettent en marche : vos frontières avancent seules, mais aucune attaque contre un clan avant 60 s.');
-  setTimeout(()=>{for(const x of L)log(x,'good')},1400)}
+  {const lt=G.logTo;setTimeout(()=>{const s=G.logTo;G.logTo=lt;try{for(const x of L)log(x,'good')}finally{G.logTo=s}},1400)}}
 // coût d'une case : un seul point d'entrée pour tous les passifs
-function eaCost(a,t,A,D){let k=1;const h=G.eaHam;if(h&&G.owner[h.t]===a.att)k*=.5;
+function eaCost(a,t,A,D){let k=G.mqEa&&!G.mqSw?mqEaCostX(a,t,A,D):1;const h=G.eaHam;if(h&&G.owner[h.t]===a.att)k*=.5;
   if(!A.player){if(D&&D.player&&G.eaHy&&G.eaHy[t]>G.time)k*=1.6;return k}
   if(G.eaGr&&G.terrain[t]===2&&G.eaGr[t]&&!MO(A).forestFree)k/=1+.6*A.m.rough;
   if(D&&!D.micro&&G.eaP.corbx){if(D.eaBusy>G.time)k*=.65;if(D.eaWarn>G.time)k*=1.3}
@@ -5221,7 +5221,7 @@ function tick(){
     n.max=(900+n.tiles*(n.boss?15:22)/G.K2+n.cities*bv(n,'city','cityMax')+(n.forts||0)*bv(n,'fort','fortMax'))*n.m.maxT*(G.cfg.fest?1.2:1);
     const p=Math.min(1,n.troops/n.max);
     let r=n.max*.032*n.m.growth*(n.player&&G.mods.thing?1+Math.min(.3,.1*G.allies.filter(x=>x.a===n.id||x.b===n.id).length):1)*(1+bv(n,'city','cityGrow')*(n.cities||0))*(n.player&&G.mods.setGrow&&p>.5?.97:.12+3.4*p*(1-p))*(n.player&&G.mods.allIn&&p<.2?3:1)*(n.player&&G.mods.rush?(G.time<G.cfg.truce?1.6:.85):1);
-    if(n.player&&G.eaOn)r=eaGrow(n,r);
+    if(n.player&&G.eaOn)r=eaGrow(n,r);else if(n.eaS&&n.eaS.eaOn&&!G.mqSw)r=mqEaGrow(n,r);
     const MN=MO(n);if(G.winter)r*=MN.winterImmune?1+MN.winterGrow:(G.cfg.seasons?.65:.4);
     if(G.season)r*=SEAS[G.season].g;if(G.cfg.fest)r*=1.25;if(G.cfg.nuit)r*=.85;if(n.ravB>G.time)r*=1.15;if(n.huntB>G.time)r*=1.2;
     if(n.cursed&&G.phase==='play')n.troops=Math.max(0,n.troops-n.cursed*.3/G.K2*dt);
@@ -5256,7 +5256,7 @@ function tick(){
   siteTick();
   evTick(dt);
   monsterTick(dt);beastTick(dt);pveTick(dt);
-  if(G.eaOn)eaTick(dt);
+  if(G.eaOn)eaTick(dt);if(G.mqEa)mqEaTick(dt);
   portalTick(dt);foeTick(dt);titanTick(dt);
   tradeTick(dt);navTick(dt);
   bossTick(dt);if(G.ebB)ebBTick(dt);
@@ -6076,10 +6076,10 @@ function bqScan(){BQ.t=G.time;const W=G.W,own=G.owner,B=G.bld.filter(b=>own[b.t]
   for(const g of gs.values()){if(g.length<2)continue;const o=own[g[0].t],N=G.nations[o],city=g.some(b=>b.type==='city'),m=g.length,tier=m>=8||(m>=5&&city)?4:m>=5?3:m>=3?2:1,T=BQT[tier];
     let cx=0,cy=0,gold=0,lum=0,min=0,by=0;for(const b of g){cx+=b.t%W+.5;cy+=(b.t/W|0)+.5;by=Math.max(by,(b.t/W|0)+1);gold+=bqGold(N,b);if(b.type==='lumber')lum++;else if(b.type==='mine')min++}
     const c={o,tier,m,city,b:g,cx:cx/m,cy:cy/m,by,lum,min,gold};cl.push(c);for(const b of g){at.set(b.t,c);bt.set(b.t,tier)}
-    const ep=o===0&&G.eaP?G.eaP:{},ai=G.nations[o]&&!G.nations[o].player&&!G.nations[o].human?.5:1,ks=(ep.nomade?0:ep.cite?1.6:1)*ai,kg=(ep.nomade?0:ep.cite?1.5:1)*ai;
+    const ep=mqEP(o),ai=G.nations[o]&&!G.nations[o].player&&!G.nations[o].human?.5:1,ks=(ep.nomade?0:ep.cite?1.6:1)*ai,kg=(ep.nomade?0:ep.cite?1.5:1)*ai;
     N.bqW+=lum*RPROD.lumber.w*T.s*ks;N.bqS+=min*RPROD.mine.s*T.s*ks;N.bqO+=gold*T.s*ks;N.bqG+=T.g*kg}
-  if(G.eaP&&G.eaP.nomade&&G.nations[0]){const N=G.nations[0];let iso=0;for(const g of gs.values())if(g.length===1&&own[g[0].t]===0)iso++;N.bqIso=iso;N.bqO+=1.5*iso;N.bqG+=.03*iso}
-  for(const N of G.nations)N.bqG=Math.min(N.id===0&&G.eaP&&(G.eaP.nomade||G.eaP.cite)?(G.eaP.nomade?.3:.4):.25,N.bqG);
+  for(const N of G.nations){if(!mqEP(N.id).nomade)continue;let iso=0;for(const g of gs.values())if(g.length===1&&own[g[0].t]===N.id)iso++;N.bqIso=iso;N.bqO+=1.5*iso;N.bqG+=.03*iso}
+  for(const N of G.nations){const ep=mqEP(N.id);N.bqG=Math.min(ep.nomade||ep.cite?(ep.nomade?.3:.4):.25,N.bqG)}
   // annonce quand une grappe du joueur monte de rang (une annonce par passage)
   if(G.phase==='play'&&G.logTo==null)for(const c of cl){if(c.o!==0)continue;const was=Math.max(0,...c.b.map(b=>BQ.bt.get(b.t)||0));
     if(c.tier>was&&c.tier>=2){BQ.ann=G.time;const T=BQT[c.tier];G.fx.push({x:c.cx,y:c.cy-1.5,r:0,t:G.time,col:'255,226,150',txt:T.n[0].toUpperCase()+T.n.slice(1)+' !',sz:1.2});ring(c.cx,c.cy,6*G.K,'255,214,120',.8,4);sfx('ui');
@@ -6088,9 +6088,9 @@ function bqScan(){BQ.t=G.time;const W=G.W,own=G.owner,B=G.bld.filter(b=>own[b.t]
 function bqTick(){if(BQ.G!==G){BQ.G=G;BQ.t=-9;BQ.cl=[];BQ.at=new Map();BQ.bt=new Map();BQ.ann=-9}if(G.time-BQ.t>=1||G.time<BQ.t)bqScan()}
 // mise à sac : l'ennemi prend un bâtiment d'un village, d'un bourg ou d'une ville
 function bqSack(t,o,n){const c=BQ.at.get(t);if(!c||c.o!==o||c.tier<2||G.phase!=='play')return;if(G.time<(c.sk||0))return;c.sk=G.time+8;
-  const D=G.nations[o],A=G.nations[n],W=G.W,T=BQT[c.tier],loot=Math.round((Math.min(D.gold,20+30*c.tier)+15*c.tier)*(o===0&&G.eaP&&G.eaP.cite?2:1));D.gold=Math.max(0,D.gold-loot);A.gold+=loot;
-  const ch=Math.min(.3,.075*c.tier)*(o===0&&G.eaP&&G.eaP.cite?1.4:1);let burnt=0;
-  const cap=c.tier-1+(o===0&&G.eaP&&G.eaP.cite?1:0);for(const b of c.b){if(burnt>=cap)break;if(b.t===t||G.owner[b.t]!==o||!G.bAt.has(b.t)||rng()>=ch)continue;G.bld.splice(G.bld.indexOf(b),1);G.bAt.delete(b.t);burnt++;
+  const D=G.nations[o],A=G.nations[n],W=G.W,T=BQT[c.tier],loot=Math.round((Math.min(D.gold,20+30*c.tier)+15*c.tier)*(mqEP(o).cite?2:1));D.gold=Math.max(0,D.gold-loot);A.gold+=loot;
+  const ch=Math.min(.3,.075*c.tier)*(mqEP(o).cite?1.4:1);let burnt=0;
+  const cap=c.tier-1+(mqEP(o).cite?1:0);for(const b of c.b){if(burnt>=cap)break;if(b.t===t||G.owner[b.t]!==o||!G.bAt.has(b.t)||rng()>=ch)continue;G.bld.splice(G.bld.indexOf(b),1);G.bAt.delete(b.t);burnt++;
     const x=b.t%W+.5,y=(b.t/W|0)+.5;burst(x,y,30,FIRE.concat(ASH),{sp:6,life:1.2,up:4,size:1.3});G.scorch&&(G.scorch[b.t]=Math.max(G.scorch[b.t],G.time+25))}
   if((G.bqLog=G.bqLog||[]).length<200)G.bqLog.push({vic:o,by:n,tier:c.tier,burnt,loot});
   ring(c.cx,c.cy,5*G.K,'255,120,60',.9,5);G.fx.push({x:c.cx,y:c.cy-1,r:0,t:G.time,col:'255,140,90',txt:'Mis à sac',sz:1.1});BQ.t=-9;
@@ -6285,6 +6285,7 @@ function mqView(I){if(G&&I.fsp){G.fsp=1;setTimeout(()=>{if(G&&G.fsp&&!G.spec)$('
     $('#sp-t').textContent='Cliquez sur une terre libre pour choisir votre point de départ, puis déclarez-vous prêt. La bataille part quand toute l’équipe est prête.';
     document.querySelectorAll('#b-pause,[data-sp]').forEach(x=>{x.disabled=false;x.hidden=false})}}
 function mqC(o){if(!G||!G.mpClient)return;
+  if(o.k==='ea'){mqEaC(o.S||{});return}
   if(o.k==='eam'){G.eam=o.e?mqUp(o.e):null;if(o.w){G.wsm=mqUp(o.w);G.wsm.B=NET.f(G.wsm.B)}G.mqEw=-9e9;return}
   if(o.k==='tit'&&TITAN[o.n]){run.titans=run.titans||{};run.titans[o.n]=true;PROF.tk=PROF.tk||{};PROF.tk[o.n]=1;saveProf();unlockAch('titan');powerBuild();return}
   if(o.k==='rd'){G.mqN=[o.r|0,o.n|0];mqStartLbl();return}
@@ -6329,7 +6330,7 @@ function mqCShop(){const S=NET.mqShop;if(!S)return;const done=()=>{NET.mqShop=nu
     svc('Relancer l’étal','Le marchand déballe d’autres marchandises.',S.rr+' argent',S.silver<S.rr,()=>{sfx('ui');mpSend({t:'svc',k:'rr'})});
     const ks=Object.keys(S.mine).filter(k=>PBY[k]);if(S.rm&&ks.length)svc('Oublier un passif','Retirez un de vos passifs de la campagne.','25 argent',S.silver<25,()=>showModal('Oublier un passif','<p>Lequel abandonner ? (25 argent)</p><div class="choices"></div>',[{l:'Retour',f:mqCShop}],c2=>{const bx=c2.querySelector('.choices');
       for(const k of ks){const p=PBY[k],b=document.createElement('button');b.className='pc';b.dataset.r=p.r;b.style.borderColor=RAR[p.r].col;b.innerHTML=passiveCard(p,S.mine[k]>1?'×'+S.mine[k]:'');b.onclick=()=>{mpSend({t:'svc',k:'rm',id:k});sfx('ui');hideModal();setTimeout(mqCShop,0)};bx.appendChild(b)}}))})}
-setTimeout(()=>{if(window.__bdg)Object.assign(window.__bdg,{mq:{MQ,mqVote,mqCast,mqSurrVote,mqFire,mqShopOffer,mqArt,mqThing,mqPact,mqVolva,mqBlv,mqPve,pveOn,blv,thingOffer,pactOffer,surrOk,surrAsk,campOffer,enterNode,levelEnd,huntGame,assaultCamp,withPlayer,gameAt,campAt,mpRemote,setPaused,act,volvaMenu,relicOffer,artOffer,mpBattleOn,beginBattle,mqZMine,mqTeam,titanAt,mqSurr,mqSurrOk,mqAbandon,mqHum,hasPower,castPower,setPower,mqOwnsPw,POWER,mqT0,BQ,pdOK,evStart,addBld,mqPer,mqLA,banner,mqHostAband,mqSurrVote,mqRetry,relicOffer,mqSurrC,mqFateTo,mqFsp,fspTarget,fateOf,fateHTML,surrSet,levelEnd:typeof levelEnd==='function'?levelEnd:null}})},0);
+setTimeout(()=>{if(window.__bdg)Object.assign(window.__bdg,{mq:{MQ,mqVote,mqCast,mqSurrVote,mqFire,mqShopOffer,mqArt,mqThing,mqPact,mqVolva,mqBlv,mqPve,pveOn,blv,thingOffer,pactOffer,surrOk,surrAsk,campOffer,enterNode,levelEnd,huntGame,assaultCamp,withPlayer,gameAt,campAt,mpRemote,setPaused,act,volvaMenu,relicOffer,artOffer,mpBattleOn,beginBattle,mqZMine,mqTeam,titanAt,mqSurr,mqSurrOk,mqAbandon,mqHum,hasPower,castPower,setPower,mqOwnsPw,POWER,mqT0,BQ,pdOK,evStart,addBld,mqPer,mqLA,banner,mqHostAband,mqSurrVote,mqRetry,relicOffer,mqSurrC,mqFateTo,mqEP,EAP,mqFsp,fspTarget,fateOf,fateHTML,surrSet,levelEnd:typeof levelEnd==='function'?levelEnd:null}})},0);
 // --- cartes de l'accès anticipé et thèmes d'acte : mêmes cartes en multijoueur, leur état part chez les invités
 const MQ_CV={L:1,D:1,V:1,cv:1,ccv:1};
 function mqPk(v){if(ArrayBuffer.isView(v))return packV(v);if(v instanceof Map)return{__m:[...v].map(mqPk)};if(Array.isArray(v))return v.map(mqPk);if(v&&typeof v==='object'){const o={};for(const k in v)if(!MQ_CV[k])o[k]=mqPk(v[k]);return o}return v}
@@ -6395,6 +6396,31 @@ function mqFsp(){const T=fspTarget();if(!G.fsp||!T)return;const W=G.W,S=[];for(l
   for(const n of G.nations){if(!n||!n.human||!n.pid||n.player||n.tiles)continue;const H=G.nations.filter(m=>(m.player||m.human)&&m.tiles&&m.cap!=null).map(m=>m.cap);let b=-1,bd=-1;
     for(const i of band){if(spawnWhy(i))continue;const d=Math.min(1e9,...H.map(c=>(c%W-i%W)**2+((c/W|0)-(i/W|0))**2));if(d>bd){bd=d;b=i}}
     if(b>=0)withPlayer(n.id,n.pid,()=>{placePlayer.f=1;try{placePlayer(b)}finally{placePlayer.f=0}})}}
+// passifs « accès anticipé » en multijoueur : chaque invité garde ses propres passifs ; leur état vit dans n.eaS et passe dans G le temps d'agir pour lui
+function mqEaSw(S){const ks=new Set(['peak']);for(const k in G)if(/^ea[A-Z0-9]/.test(k))ks.add(k);for(const k in S)ks.add(k);for(const k of ks){const v=G[k];G[k]=S[k];S[k]=v}}
+function mqEP(o){if(o===0||G.mpClient)return o===0&&G.eaP||{};const n=G.nations[o];return !G.mqSw&&n&&n.eaS&&n.eaS.eaP||{}}
+function mqEaSetup(){G.mqEa=0;G.mqSw=0;G.mqEaL=[];G.mqEaDt=0;G.mqEaS=0;if(!(G.cfg.mp&&NET.role==='host'&&run))return;G.mqEa=1;
+  for(const n of G.nations){if(!n||!n.human||!n.pid||n.player||NET.pmap[n.pid]!==n.id||!n.tiles)continue;const ps=run.mpPass&&run.mpPass[n.pid]||{};if(!EAP.some(p=>ps[p.id]))continue;
+    n.eaS={};withPlayer(n.id,n.pid,()=>{const kp=run.passives;run.passives=ps;try{eaSetup()}finally{run.passives=kp}});if(n.eaS.eaOn)G.mqEaL.push(n)}
+  if(!G.mqEaL.length)G.mqEa=0}
+function mqEaTick(dt){G.mqEaDt+=dt;if(G.mqEaDt<.2)return;const d=G.mqEaDt;G.mqEaDt=0;G.mqEaS-=d;const snd=G.mqEaS<=0;if(snd)G.mqEaS=.3;
+  for(const n of G.mqEaL){if(!n.alive||!n.eaS||!n.eaS.eaOn||NET.pmap[n.pid]!==n.id)continue;n.eaS.peak=Math.max(n.eaS.peak||0,n.tiles);withPlayer(n.id,n.pid,()=>eaTick(d));if(snd)mpSendTo(n.pid,{t:'mpeq',k:'ea',S:mqEaPk(n)})}}
+function mqEaCostX(a,t,A,D){let k=1;for(const n of G.mqEaL){const S=n.eaS;if(!S||!S.eaOn)continue;const h=S.eaHam;if(h&&G.owner[h.t]===a.att)k*=.5;
+    if(n===A){if(S.eaGr&&G.terrain[t]===2&&S.eaGr[t]&&!MO(A).forestFree)k/=1+.6*A.m.rough;if(D&&!D.micro&&S.eaP.corbx){if(D.eaBusy>G.time)k*=.65;if(D.eaWarn>G.time)k*=1.3}}
+    else if(n===D&&S.eaHy&&S.eaHy[t]>G.time)k*=1.6}return k}
+function mqEaGrow(n,r){const S=n.eaS;if(S.eaP.envers)r*=eaEnvK(n);if(S.eaSh&&n.troops>=n.max*.7)r=0;return r}
+// conquêtes vues par un invité qui a des passifs : moutons, skald, hydre
+function mqEaCap(t,o,n){for(const N of G.mqEaL){const S=N.eaS,k=N.id;if(!S||!S.eaOn||o!==k&&n!==k)continue;const f=v=>v===0?k:v===k?0:v;
+  if(n===k){if(o!==k&&S.eaSh&&S.eaSh.size<Math.round(16*G.K2)&&rng()<.03){const W=G.W,x=t%W,y=t/W|0,d2=(7*G.K)**2;let near=false;for(const u of S.eaSh.keys())if((u%W-x)**2+((u/W|0)-y)**2<d2){near=true;break}if(!near)S.eaSh.set(t,G.time)}
+    if(S.eaSk&&o>=0&&o!==k&&G.nations[o]&&!G.nations[o].micro){S.eaSk[o]=(S.eaSk[o]||0)+1;if(S.eaSk[o]>=40*G.K2&&G.time>=(S.eaSkT||0)){S.eaSk[o]=0;S.eaSkT=G.time+12;const q=f(o);withPlayer(k,N.pid,()=>eaSong(q))}}}
+  else{if(S.eaSh&&S.eaSh.has(t)){S.eaSh.delete(t);const A=G.nations[n];if(A)A.gold+=10}
+    if(S.eaHy){const W=G.W,x=t%W;let c=0;for(const j of[x>0?t-1:-1,x<W-1?t+1:-1,t-W,t+W]){if(j<0||j>=G.N||G.owner[j]!==k)continue;S.eaHy[j]=G.time+6;const L=S.eaHyL||(S.eaHyL=[]);if(L.length<240)L.push(j);if(++c>=2)break}}
+    if(S.eaSk&&n>=0&&G.nations[n]&&!G.nations[n].micro){S.eaSkL=(S.eaSkL|0)+1;if(S.eaSkL>=40*G.K2&&G.time>=(S.eaSkB||0)){S.eaSkL=0;S.eaSkB=G.time+12;const q=f(n);withPlayer(k,N.pid,()=>eaSongBad(q))}}}}}
+// état envoyé à l'invité pour qu'il voie ses chèvres, son loup, sa pièce, ses moutons…
+function mqEaPk(n){const S=n.eaS,o={};for(const k in S){if(k==='eaGr'||k==='eaHy'||k==='eaHyL'||k==='eaSk'||k==='peak')continue;const v=S[k];if(v===undefined||typeof v==='function')continue;o[k]=v instanceof Map?{mqM:[...v.keys()]}:v}
+  if(S.eaHy&&S.eaHyL)o.mqHy=S.eaHyL.filter(i=>S.eaHy[i]>G.time).slice(-240).map(i=>[i,S.eaHy[i]]);if(o.eaHam)o.eaHam=Object.assign({},o.eaHam);if(o.eaGrL)o.eaGrL=o.eaGrL.slice(-700);return o}
+function mqEaC(S){if(!G||!G.mpClient)return;for(const k in S){if(!/^ea[A-Z0-9]/.test(k))continue;const v=S[k];G[k]=v&&v.mqM?new Map(v.mqM.map(t=>[t|0,0])):v}
+  if(G.eaHam)G.eaHam.h=NET.f(G.eaHam.h);if(S.mqHy){G.eaHy=new Float32Array(G.N);G.eaHyL=[];for(const[i,e]of S.mqHy){G.eaHy[i]=e;G.eaHyL.push(i)}}G.eaOn=!!S.eaOn}
 /* ===== /EA:mpeq ===== */
 /* ===== EA:actes ===== */
 // Un thème par acte : I forêts et rivières, II la mer et les drakkars, III-IV le royaume choisi (Grand Froid, Destruction, Hommes, Calamités),
@@ -9237,8 +9263,8 @@ function swapIds(a,b){if(a===b)return;const f=v=>v===a?b:v===b?a:v,o=G.owner;for
   for(const n of ns)if(n.nb){const m=new Map();for(const[k,v]of n.nb)m.set(f(k),v);n.nb=m}
   if(G.zone&&G.zone.own){const m=new Map();for(const[k,v]of G.zone.own)m.set(f(k),v);G.zone.own=m}}
 function withPlayer(k,pid,fn){if(k===0){fn();return}const sv={build:G.build,ratio:G.ratio,power:G.power,selShip:G.selShip,mods:G.mods,logTo:G.logTo};
-  swapIds(0,k);const A=G.nations[0],B=G.nations[k];A.player=true;A.human=false;B.player=false;B.human=!B.mqAb;if(A.mods)G.mods=A.mods;G.logTo=pid;G.power=null;G.selShip=null;
-  try{fn()}catch(e){console.error(e)}finally{swapIds(0,k);const H=G.nations[0],C=G.nations[k];H.player=!H.mqAb;H.human=false;C.player=false;C.human=true;Object.assign(G,sv)}
+  swapIds(0,k);const A=G.nations[0],B=G.nations[k];A.player=true;A.human=false;B.player=false;B.human=!B.mqAb;if(A.mods)G.mods=A.mods;G.logTo=pid;G.power=null;G.selShip=null;if(G.mqEa&&!G.mqSw){A.eaS=A.eaS||{};mqEaSw(A.eaS);G.mqSw=1}
+  try{fn()}catch(e){console.error(e)}finally{if(G.mqSw){G.mqSw=0;mqEaSw(G.nations[0].eaS)}swapIds(0,k);const H=G.nations[0],C=G.nations[k];H.player=!H.mqAb;H.human=false;C.player=false;C.human=true;Object.assign(G,sv)}
   document.querySelectorAll('#builds .bb').forEach(b=>b.classList.toggle('on',G.build===b.dataset.b))}
 function mpRemote(pid,k,o){withPlayer(k,pid,()=>{G.ratio=clamp(+o.r||.3,.05,1);G.build=(BLD[o.b]||ACTN[o.b])?o.b:null;
   if(o.a==='act'&&o.i>=0&&o.i<G.N)act({shiftKey:!!o.s},o.i|0);else if(o.a==='atk')atkAction(String(o.k),+o.u);else if(o.a==='ship')spawnWarship(G.nations[0]);else if(o.a==='pw'&&POWER[o.k]&&POWER[o.k].role)castPower(o.k,clamp(o.i|0,0,G.N-1));else if(o.a==='mv'&&o.i>=0&&o.i<G.N){const w=G.ships.find(u=>u.kind==='war'&&u.uid===o.u&&u.owner===0);if(w)orderShip(w,o.i|0)}
