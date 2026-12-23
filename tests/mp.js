@@ -86,6 +86,11 @@ const ok=(c,m)=>{console.log((c?'ok     ':'ÉCHEC  ')+m);if(!c)fails.push(m)};
  {const m=await H.evaluate(([a,k])=>{const B=window.__bdg,G=B.G,m=G.nations.find(x=>!x.player&&!x.human&&x.alive&&!x.micro&&!x.boss&&!x.lord&&!B.allied(k,x.id));const f=v=>v===0?k:v===k?0:v;G.mqOf={[a]:{n:f(m.id),until:G.time+15}};B.NET.conns.find(c=>c.pid===a).send({t:'mpeq',k:'off',n:f(m.id),s:15});return m.id},[pA,kA]);
   await W(400);ok(await A.evaluate(()=>!document.querySelector('#offer').classList.contains('hidden')),'diplomatie : l’invité reçoit les offres d’alliance des bots');
   await A.evaluate(()=>document.querySelector('#offer button.main').click());await W(400);ok(await H.evaluate(([k,m])=>!!window.__bdg.allied(k,m),[kA,m]),'diplomatie : l’alliance acceptée lie le bot au clan de l’invité')}
+ // --- messages vus du point de vue de chacun : « Vous tenez… » ne concerne que le bon joueur
+ await H.evaluate(([a,b])=>{const M=window.__bdg.mq;M.mqPer(me=>M.banner('Perspective',me===0?'hôte':me===a?'invitéA':me===b?'invitéB':'?','weather'));M.mqLA('Annonce commune de test.','warn')},[kA,kB]);await W(500);
+ {const dl=P=>P.evaluate(()=>(window.__bdg.G.dlog||[]).map(x=>x.x).filter(x=>/Perspective/.test(x)).join('|'));const h=await dl(H),a=await dl(A),bb=await dl(B);
+  ok(/hôte/.test(h)&&!/invité/.test(h)&&/invitéA/.test(a)&&!/hôte|invitéB/.test(a)&&/invitéB/.test(bb)&&!/hôte|invitéA/.test(bb),'messages : chaque joueur reçoit la bannière écrite pour lui'+(' ['+h+' / '+a+' / '+bb+']'));
+  ok(await A.evaluate(()=>/Annonce commune de test/.test(document.querySelector('#log').textContent)),'messages : les annonces des cartes et prodiges arrivent chez les invités')}
  // --- bourgs : les grappes de bâtiments d'un invité sont reconnues et affichées chez lui
  {const ts=await H.evaluate(a=>{const B=window.__bdg,G=B.G,W=G.W,out=[];for(let i=0;i<G.N&&out.length<3;i++){if(G.owner[i]!==a||G.bAt.has(i)||G.blocked[i])continue;const x=i%W,y=i/W|0;if(out.every(j=>{const d=(j%W-x)**2+((j/W|0)-y)**2;return d>=9*G.K2&&d<=30*G.K2})&&G.bld.every(b=>((b.t%W)-x)**2+((b.t/W|0)-y)**2>=9*G.K2))out.push(i)}for(const i of out)B.mq.addBld(i,'city');return out.length},kA);
   await W(1600);ok(ts<3||await A.evaluate(()=>window.__bdg.mq.BQ.cl.some(c=>c.o===0&&c.tier>=2)),'bourgs : l’invité voit ses bâtiments former un village')}

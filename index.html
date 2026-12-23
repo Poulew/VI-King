@@ -2640,24 +2640,24 @@ function eamIce(g,lost){const W=G.W,H=G.H,M=G.eam.mine,xi=g.xi,fr=[];for(let y=0
 function eamIceStep(g){const W=G.W,H=G.H,M=G.eam.mine,C=[],lost={},old=g.xi;g.xi+=g.dir;
   for(let y=0;y<H;y++){const xo=old+g.off[y],x=g.dir>0?xo:xo+g.wB-1;if(x<0||x>=W)continue;const j=y*W+x;if(M[j]&&eamFree(j)){G.blocked[j]=0;M[j]=0;C.push(j)}else if(M[j])M[j]=0}
   eamIce(g,lost);if(C.length)mtemp(C,.5,20);
-  for(const o in lost){const n=G.nations[o];if(!n)continue;if(+o===0)G.eam.pl=(G.eam.pl||0)+lost[o]}
-  if(G.eam.pl&&G.time>=(G.eam.plT||0)){log('La glace broie '+G.eam.pl+' de vos terres : reculez devant elle.','bad');G.eam.pl=0;G.eam.plT=G.time+6}
+  for(const o in lost){const n=G.nations[o];if(!n)continue;n.eamPl=(n.eamPl||0)+lost[o]}
+  mqPer(me=>{const n=G.nations[me];if(n&&n.eamPl&&G.time>=(n.eamPlT||0)){log('La glace broie '+n.eamPl+' de vos terres : reculez devant elle.','bad');n.eamPl=0;n.eamPlT=G.time+6}})
   g.cv=null}
 /* ---------- règles en bataille ---------- */
 function eamHold(z,f=.5){const m=new Map();for(const i of z){const o=G.owner[i];if(o>=0&&!G.nations[o].micro)m.set(o,(m.get(o)||0)+1)}let b=-1,bc=0;for(const[o,c]of m)if(c>bc){bc=c;b=o}return bc>=z.length*f?b:-1}
 function eamTick(dt){const E=G.eam;if(!E||G.phase!=='play'||G.over)return;if(E.t0<0)E.t0=G.time;const t=G.time-E.t0,W=G.W;E.acc+=dt;const sec=E.acc>=1;if(sec)E.acc=0;
-  if(E.k==='crane'&&sec){let ch=0;for(const e of E.eyes){const h=eamHold(e.z);if(h!==e.h){if(h>=0)log(nmOf(h)+(h===0?' tenez':' tient')+' une orbite d’Ymir : +40\u202f% de croissance.',h===0?'good':e.h===0?'bad':'');else if(e.h===0)log('Vous perdez une orbite d’Ymir.','bad');e.h=h;ch=1}}
-    if(ch){for(const n of G.nations)n.eamG=1;const c={};for(const e of E.eyes)if(e.h>=0)c[e.h]=(c[e.h]|0)+1;for(const o in c){G.nations[o].eamG=c[o]>=2?2:1.4;if(c[o]>=2){banner('Le regard d’Ymir',(+o===0?'Vous tenez':G.nations[o].name+' tient')+' les deux orbites : croissance doublée.',+o===0?'boon':'weather');sfx('horn')}}}}
-  if(E.k==='aurore'){if(!E.said&&t>2){E.said=1;log('Les ponts d’Aurore s’éteignent tour à tour : ce que vous tenez sur un pont qui s’éteint est perdu. Gardez vos forces sur les îles.','warn')}
+  if(E.k==='crane'&&sec){let ch=0;for(const e of E.eyes){const h=eamHold(e.z);if(h!==e.h){const eh=e.h;mqPer(me=>{if(h>=0)log((h===me?'Vous tenez':G.nations[h].name+' tient')+' une orbite d’Ymir : +40\u202f% de croissance.',h===me?'good':eh===me?'bad':'');else if(eh===me)log('Vous perdez une orbite d’Ymir.','bad')});e.h=h;ch=1}}
+    if(ch){for(const n of G.nations)n.eamG=1;const c={};for(const e of E.eyes)if(e.h>=0)c[e.h]=(c[e.h]|0)+1;for(const o in c){G.nations[o].eamG=c[o]>=2?2:1.4;if(c[o]>=2){mqPer(me=>banner('Le regard d’Ymir',(+o===me?'Vous tenez':G.nations[o].name+' tient')+' les deux orbites : croissance doublée.',+o===me?'boon':'weather'));sfx('horn')}}}}
+  if(E.k==='aurore'){if(!E.said&&t>2){E.said=1;mqLA('Les ponts d’Aurore s’éteignent tour à tour : ce que vous tenez sur un pont qui s’éteint est perdu. Gardez vos forces sur les îles.','warn')}
     for(const b of E.br){const tt=(t+b.ph)%20,on=tt<14;b.warn=tt>=10.5&&tt<14;if(on===!!b.on)continue;b.on=on?1:0;const M=E.mine;
-      if(!on){let mine=0;for(const i of b.z){const o=G.owner[i];if(o>=0){if(o===0)mine++;neutralize(i)}if(!G.blocked[i]){G.blocked[i]=1;M[i]=1}}if(mine)log('Un pont d’Aurore s’éteint : '+mine+' de vos terres retombent dans la brume.','bad')}
+      if(!on){const L={};for(const i of b.z){const o=G.owner[i];if(o>=0){L[o]=(L[o]|0)+1;neutralize(i)}if(!G.blocked[i]){G.blocked[i]=1;M[i]=1}}mqPer(me=>{if(L[me])log('Un pont d’Aurore s’éteint : '+L[me]+' de vos terres retombent dans la brume.','bad')})}
       else for(const i of b.z)if(M[i]&&eamFree(i)){G.blocked[i]=0;M[i]=0}else M[i]=0}}
-  if(E.k==='glacier'){const g=E.g;if(!E.said){E.said=1;log('Le glacier s’ébranle à l’ouest : il avance vers l’est et broie tout sur son passage.','warn')}
+  if(E.k==='glacier'){const g=E.g;if(!E.said){E.said=1;mqLA('Le glacier s’ébranle à l’ouest : il avance vers l’est et broie tout sur son passage.','warn')}
     if(t>6){g.x+=g.dir*g.sp*dt;let k=0;while(k++<3&&(g.dir>0?Math.floor(g.x)>g.xi:Math.ceil(g.x)<g.xi))eamIceStep(g);
       if(g.dir>0&&g.xi+g.wB>=W*.97){g.dir=-1;g.x=g.xi;banner('Le glacier se retire','La langue de glace repart vers l’ouest. Derrière elle, la moraine se prend à moitié prix.','weather');sfx('wind');shake(.2)}
       else if(g.dir<0&&g.xi<=W*.03){g.dir=1;g.x=g.xi;banner('Le glacier repart','La glace avance de nouveau vers l’est.','weather');sfx('wind')}}}
   if(E.k==='hekla'){if(E.next>1e8)E.next=G.time+Math.max(15,G.cfg.truce*.6);
-    if(sec){const h=eamHold(E.sum);if(h!==E.hold){if(h>=0)log(nmOf(h)+(h===0?' tenez':' tient')+' la Bouche d’Hekla : 3 or par seconde.',h===0?'good':'');E.hold=h}
+    if(sec){const h=eamHold(E.sum);if(h!==E.hold){if(h>=0)mqPer(me=>log((h===me?'Vous tenez':G.nations[h].name+' tient')+' la Bouche d’Hekla : 3 or par seconde.',h===me?'good':''));E.hold=h}
       if(h>=0){const n=G.nations[h];n.gold+=3*n.m.gold}
       if(E.coolN){const c={};for(let i=0;i<G.N;i++)if(E.cool[i]&&G.owner[i]>=0)c[G.owner[i]]=(c[G.owner[i]]|0)+1;for(const o in c){const n=G.nations[o];n.gold+=c[o]*.035/G.K2*n.m.gold}}}
     const F=E.flow;
@@ -2666,9 +2666,9 @@ function eamTick(dt){const E=G.eam;if(!E||G.phase!=='play'||G.over)return;if(E.t
     else if(F&&G.time>=F.start){const u=clamp((G.time-F.start)/4.5,0,1),r=Math.max(1,Math.round(2*G.K));let more=0;
       F.ks.forEach((k,j)=>{const P=E.vals[k],n=Math.floor(u*P.length);for(;F.hit[j]<n;F.hit[j]+=2){const c=P[F.hit[j]];strikeTile(c,r,.012,'lave');for(const z of mdisc(c,r))F.tl.push(z)}if(F.hit[j]<P.length)more=1;
         if(!RM&&n>0&&Math.random()<.5){const c=P[Math.min(P.length-1,n)];burst(c%W+.5,(c/W|0)+.5,6,FIRE,{sp:3,life:.7,up:2})}});
-      if(!more&&G.time>=F.start+6){for(const z of F.tl)if(!E.cool[z]){E.cool[z]=1;E.coolN++}mtemp(F.tl,.6,25);E.ccv=null;E.flow=null;E.n++;E.next=G.time+26+rng()*10;log('La lave refroidit : ces terres noires rapportent le double d’or, et se prennent moins cher pendant 25 s.','good')}}}
+      if(!more&&G.time>=F.start+6){for(const z of F.tl)if(!E.cool[z]){E.cool[z]=1;E.coolN++}mtemp(F.tl,.6,25);E.ccv=null;E.flow=null;E.n++;E.next=G.time+26+rng()*10;mqLA('La lave refroidit : ces terres noires rapportent le double d’or, et se prennent moins cher pendant 25 s.','good')}}}
   if(E.k==='myrk'&&sec){for(const s of E.sec){if(s.open||s.rune<0)continue;const o=G.owner[s.rune];if(o<0)continue;s.open=1;s.ot=G.time;for(const i of s.t)if(E.mine[i]&&eamFree(i)){G.blocked[i]=0;E.mine[i]=0}
-      const c=s.t[s.t.length>>1]||s.rune;ring(c%W+.5,(c/W|0)+.5,8,'190,140,255',1.2,4);sfx('horn');banner('Un sentier secret s’ouvre',(o===0?'Vous prenez':G.nations[o].name+' prend')+' une pierre runique : les ronces s’écartent.',o===0?'boon':'weather')}
+      const c=s.t[s.t.length>>1]||s.rune;ring(c%W+.5,(c/W|0)+.5,8,'190,140,255',1.2,4);sfx('horn');mqPer(me=>banner('Un sentier secret s’ouvre',(o===me?'Vous prenez':G.nations[o].name+' prend')+' une pierre runique : les ronces s’écartent.',o===me?'boon':'weather'))}
     if((E.ra=(E.ra|0)+1)%3===0)for(const i of E.wall)if(!G.blocked[i]){if(G.owner[i]>=0)neutralize(i);G.blocked[i]=1}}}
 /* ---------- rendu (calques mis en cache, seules les touches animées sont redessinées) ---------- */
 function eamCv(w,h){const c=document.createElement('canvas');c.width=Math.max(1,w|0);c.height=Math.max(1,h|0);return c}
@@ -4906,7 +4906,7 @@ function titanHit(f,dmg,byP){if(f.dead)return;if(byP&&f.k==='draugr'&&ttnNight()
   f.hp-=dmg;f.aggro=G.time+18;f.lastP=G.time;if(f.hp>0)return;titanSlain(f)}
 function titanSlain(f){f.dead=true;G.titan=null;G.tWarn=[];G.titanSlain=f.k;const P=G.nations[0],T=TITAN[f.k],pw=POWER[T.pw];const R=mqTitR(),had=R[f.k];R[f.k]=true;if(G.logTo==null){chron('Abat '+T.n+' et s’empare de son pouvoir.');save();PROF.tk[f.k]=1;saveProf();unlockAch('titan');ttnAch()}else mqTitTo(f.k);
   P.gold+=250;P.troops=Math.min(P.max,P.troops+P.max*.15);shake(.8);flashScr(.3,T.col);ring(f.x,f.y,16,T.col,1.3,8);ring(f.x,f.y,9,'255,240,190',.8,4);burst(f.x,f.y,160,['#ffffff','#ffe08a','rgb('+T.col+')','#3a2a1a'],{sp:16,life:1.6,size:1.7});sfx('victory');
-  banner(T.s+' est terrassé !',had?'Son pouvoir est déjà vôtre : +250 or.':'Nouveau pouvoir pour toute la campagne : '+pw.n+' (touche '+pw.key+').');log(had?T.s+' est terrassé : +250 or.':'Pouvoir gagné : '+pw.n+'. '+pw.d,'good');powerBuild();stats()}
+  mqTitBn(T,P,()=>banner(T.s+' est terrassé !',had?'Son pouvoir est déjà vôtre : +250 or.':'Nouveau pouvoir pour toute la campagne : '+pw.n+' (touche '+pw.key+').'));log(had?T.s+' est terrassé : +250 or.':'Pouvoir gagné : '+pw.n+'. '+pw.d,'good');powerBuild();stats()}
 function fightTitan(f){const P=G.nations[0];if(f.hide){log('Lindormr est sous terre : attendez qu’il jaillisse pour le frapper.','bad');return}if(!nearOwned(0,f.x,f.y,10)){log(f.k==='hydra'?'L’Hydre est trop loin de vos côtes : envoyez un drakkar de guerre ou attendez qu’elle approche.':TITAN[f.k].s+' est trop loin de vos terres : attendez qu’il approche.','bad');return}
   if(G.time<(f.pCd||0)){log(TITAN[f.k].s+' encaisse encore votre dernier assaut : attendez '+Math.ceil(f.pCd-G.time)+' s.','bad');return}
   const send=Math.min(P.troops*G.ratio,f.max*.25/.85);if(send<5)return;P.troops-=send;titanHit(f,send*.85,true);f.pCd=G.time+5;sfx('attack');ring(f.x,f.y,6,'255,224,138',.5,3);
@@ -5192,7 +5192,7 @@ function fenrirLairs(B){
     G.lairs.push({t:y*W+x,x,y,hp,max:hp,alive:true,fen:true,next:G.cfg.truce+5+rng()*10});n++;
   }
 }
-function banner(t,s,tn){tn=tn||'boss';if(NET.role==='host')mpBroadcast({t:'bn',a:t,b:s,tn});if(G){G.dlog=G.dlog||[];G.dlog.push({x:t+(s?' — '+s:''),c:tn==='boon'||tn==='fell'?'good':'bad',t:G.time||0})}
+function banner(t,s,tn){tn=tn||'boss';if(NET.role==='host'){if(G&&G.logTo!=null&&G.cfg&&G.cfg.mp){mpSendTo(G.logTo,{t:'bn',a:t,b:s,tn});return}if(!NET.mqNb)mpBroadcast({t:'bn',a:t,b:s,tn})}if(G){G.dlog=G.dlog||[];G.dlog.push({x:t+(s?' — '+s:''),c:tn==='boon'||tn==='fell'?'good':'bad',t:G.time||0})}
   const q=banner.q||(banner.q=[]),busy=performance.now()<(banner.until||0);
   if(busy){const it={t,s,tn};if(tn==='boss')q.unshift(it);else q.push(it);while(q.length>3){const i=q.findIndex(x=>x.tn!=='boss');q.splice(i<0?q.length-1:i,1)}return}
   bannerShow(t,s,tn)}
@@ -6327,7 +6327,7 @@ function mqCShop(){const S=NET.mqShop;if(!S)return;const done=()=>{NET.mqShop=nu
     svc('Relancer l’étal','Le marchand déballe d’autres marchandises.',S.rr+' argent',S.silver<S.rr,()=>{sfx('ui');mpSend({t:'svc',k:'rr'})});
     const ks=Object.keys(S.mine).filter(k=>PBY[k]);if(S.rm&&ks.length)svc('Oublier un passif','Retirez un de vos passifs de la campagne.','25 argent',S.silver<25,()=>showModal('Oublier un passif','<p>Lequel abandonner ? (25 argent)</p><div class="choices"></div>',[{l:'Retour',f:mqCShop}],c2=>{const bx=c2.querySelector('.choices');
       for(const k of ks){const p=PBY[k],b=document.createElement('button');b.className='pc';b.dataset.r=p.r;b.style.borderColor=RAR[p.r].col;b.innerHTML=passiveCard(p,S.mine[k]>1?'×'+S.mine[k]:'');b.onclick=()=>{mpSend({t:'svc',k:'rm',id:k});sfx('ui');hideModal();setTimeout(mqCShop,0)};bx.appendChild(b)}}))})}
-setTimeout(()=>{if(window.__bdg)Object.assign(window.__bdg,{mq:{MQ,mqVote,mqCast,mqSurrVote,mqFire,mqShopOffer,mqArt,mqThing,mqPact,mqVolva,mqBlv,mqPve,pveOn,blv,thingOffer,pactOffer,surrOk,surrAsk,campOffer,enterNode,levelEnd,huntGame,assaultCamp,withPlayer,gameAt,campAt,mpRemote,setPaused,act,volvaMenu,relicOffer,artOffer,mpBattleOn,beginBattle,mqZMine,mqTeam,titanAt,mqSurr,mqSurrOk,mqAbandon,mqHum,hasPower,castPower,setPower,mqOwnsPw,POWER,mqT0,BQ,pdOK,evStart,addBld,mqHostAband,mqSurrVote}})},0);
+setTimeout(()=>{if(window.__bdg)Object.assign(window.__bdg,{mq:{MQ,mqVote,mqCast,mqSurrVote,mqFire,mqShopOffer,mqArt,mqThing,mqPact,mqVolva,mqBlv,mqPve,pveOn,blv,thingOffer,pactOffer,surrOk,surrAsk,campOffer,enterNode,levelEnd,huntGame,assaultCamp,withPlayer,gameAt,campAt,mpRemote,setPaused,act,volvaMenu,relicOffer,artOffer,mpBattleOn,beginBattle,mqZMine,mqTeam,titanAt,mqSurr,mqSurrOk,mqAbandon,mqHum,hasPower,castPower,setPower,mqOwnsPw,POWER,mqT0,BQ,pdOK,evStart,addBld,mqPer,mqLA,banner,mqHostAband,mqSurrVote}})},0);
 // --- cartes de l'accès anticipé et thèmes d'acte : mêmes cartes en multijoueur, leur état part chez les invités
 const MQ_CV={L:1,D:1,V:1,cv:1,ccv:1};
 function mqPk(v){if(ArrayBuffer.isView(v))return packV(v);if(v instanceof Map)return{__m:[...v].map(mqPk)};if(Array.isArray(v))return v.map(mqPk);if(v&&typeof v==='object'){const o={};for(const k in v)if(!MQ_CV[k])o[k]=mqPk(v[k]);return o}return v}
@@ -6348,7 +6348,7 @@ function mqMapC(X){if(!X)return;const B=G.blocked,f=NET.f,id=h=>h<0?-1:f(h);for(
     if(m.ho!=null){E.hold=id(m.ho);E.flow=m.fl||null}if(m.op)m.op.forEach((v,j)=>{if(E.sec[j])E.sec[j].open=v})}
   if(X.eb){const E=mqUp(X.eb);E.B=f(E.B);if(E.sis)E.sis=E.sis.map(f);if(E.th)for(const h of E.th){h.a=f(h.a);h.b=f(h.b)}G.ebB=E}else G.ebB=null;
   if(X.ws&&G.wsm)G.wsm.segs=X.ws;
-  G.pdH=X.ph?Object.assign(X.ph,{tgt:X.ph.tgt>=0?f(X.ph.tgt):X.ph.tgt}):null;if(X.pr)X.pr.forEach((v,c)=>{const n=G.nations[f(c)];if(n)n.pdDr=v});try{bqTick()}catch(e){}
+  G.pdH=X.ph?Object.assign(X.ph,{tgt:X.ph.tgt>=0?f(X.ph.tgt):X.ph.tgt}):null;if(X.pr)X.pr.forEach((v,c)=>{const n=G.nations[f(c)];if(n)n.pdDr=v});try{if(G.bld.length!==G.mqBn){G.mqBn=G.bld.length;BQ.t=-9}bqTick()}catch(e){}
   const dk=X.dk||null;if(dk&&dk.at!==G.mqDk){G.mqDk=dk.at;if(f(dk.tg)===0){log('Des drakkars ennemis approchent de vos côtes ! Ils débarquent dans 8 s : renforcez la côte marquée.','bad');sfx('warhorn')}}G.drk=dk;
   if(X.vd){if(!G.vd)voidSetup();const V=G.vd;if(V.R!==X.vd){V.R=X.vd;const W=G.W,R2=V.R*V.R;V.lst=[];for(let i=0;i<G.N;i++)if(G.terrain[i]&&G.blocked[i]&&(i%W-V.cx)**2+((i/W|0)-V.cy)**2>=R2)V.lst.push(i)}}}
 // --- titans : chaque joueur garde les pouvoirs des titans qu'il abat (run.mpTit[pid]) et peut les lancer
@@ -6365,6 +6365,14 @@ function mqSackTo(D,A,T,loot,burnt){if(NET.role!=='host'||!G.cfg.mp)return;const
   if(A.human&&A.pid&&!A.player)mpSendTo(A.pid,{t:'log',x:'Vous mettez à sac '+(T.f?'la ':'le ')+T.n+' de '+D.name+' : +'+fmt(loot)+' or'+fl+'.',c:'good'})}
 // prodiges : identifiants de clans remis dans le repère de l'invité
 function mqEvC(S){const f=NET.f,d=S.ev&&S.ev.d;if(!d||S.ev.mq)return;S.ev.mq=1;if(typeof d.o==='number'&&d.o>=0)d.o=f(d.o);if(d.fl&&d.fl.o>=0)d.fl.o=f(d.fl.o)}
+// messages vus par chacun : fn(me) est rejouée pour l'hôte (me=0) puis pour chaque invité (me = id de son clan), log et bannière partent vers lui
+function mqPer(fn){if(!(G&&G.cfg&&G.cfg.mp&&NET.role==='host')||G.logTo!=null){fn(0);return}NET.mqNb=1;try{fn(0)}finally{NET.mqNb=0}
+  const sv=G.logTo;for(const n of G.nations){if(!n||!n.human||!n.pid||n.player||NET.pmap[n.pid]!==n.id)continue;G.logTo=n.pid;try{fn(n.id)}catch(e){console.error(e)}finally{G.logTo=sv}}}
+function mqLA(t,c){log(t,c);if(G&&G.cfg&&G.cfg.mp&&NET.role==='host'&&G.logTo==null)mpBroadcast({t:'log',x:t,c})}
+function mqBnL(t,s,tn){NET.mqNb=1;try{banner(t,s,tn)}finally{NET.mqNb=0}}
+// titan abattu : le tueur lit son gain, les autres apprennent qui l'a abattu
+function mqTitBn(T,P,own){if(!(G.cfg.mp&&NET.role==='host')){own();return}const sv=G.logTo,o={t:'bn',a:T.s+' est terrassé !',b:P.name+' l’abat et s’empare de son pouvoir.',tn:'weather'};
+  if(sv==null){NET.mqNb=1;try{own()}finally{NET.mqNb=0}}else{own();G.logTo=null;try{mqBnL(o.a,o.b,o.tn)}finally{G.logTo=sv}}for(const c of NET.conns)if(c.pid!==sv)c.send(o)}
 // chacun-pour-soi : l'hôte aussi peut abandonner seul ; un chef de clan reprend son clan, il regarde la suite et reste l'hôte réseau
 function mqHostAband(){if(!G||G.over||G.mpClient||!G.cfg.mp||G.phase!=='play')return;const P=G.nations[0];P.player=false;P.human=false;P.mqAb=1;P.ai.next=G.time+1;G.spec=true;G.power=null;setBuild(null);
   surrVis();const t=P.name+' abandonne la bataille : un chef de clan reprend son clan.';log('Vous avez abandonné : un chef de clan mène votre clan. Vous regardez la suite et gardez la partie ouverte pour vos amis.','warn');mpBroadcast({t:'log',x:t,c:'warn'})}
@@ -6971,10 +6979,10 @@ function mapTick(dt){const sh=G.shape||{},W=G.W;
     if(T.isl<0){const cx=W>>1,cy=G.H>>1,R=Math.round(.1*G.H);T.z=[];for(let y=cy-R;y<=cy+R;y++)for(let x=cx-R;x<=cx+R;x++){const j=y*W+x;if(G.terrain[j]&&(x-cx)**2+(y-cy)**2<=R*R)T.z.push(j)}T.isl=T.z.length?1:-2;T.c=cy*W+cx;T.sz=Math.max(1,T.z.length)}
     if(T.isl<0)return;const cnt=new Map();for(const i of T.z)if(G.owner[i]>=0){const n=G.nations[G.owner[i]];if(!n.micro)cnt.set(n.id,(cnt.get(n.id)||0)+1)}
     let dom=-1,dc=0;for(const[o,c]of cnt)if(c>dc){dc=c;dom=o}const part=dc/T.sz;
-    if(part>=.6&&dom!==T.o){T.o=dom;T.t0=G.time;const n=G.nations[dom];log((dom===0?'Vous prenez':n.name+' prend')+' le trône du Tablier : tenez-le 25 s pour être couronné.',dom===0?'good':'warn')}
+    if(part>=.6&&dom!==T.o){T.o=dom;T.t0=G.time;const n=G.nations[dom];mqPer(me=>log((dom===me?'Vous prenez':n.name+' prend')+' le trône du Tablier : tenez-le 25 s pour être couronné.',dom===me?'good':'warn'))}
     else if(part<.6&&T.o>=0&&T.king!==T.o){T.o=-1}
-    if(T.o>=0&&T.king!==T.o&&G.time-T.t0>=25){T.king=T.o;const n=G.nations[T.king];banner('Couronnement !',(T.king===0?'Vous régnez':n.name+' règne')+' sur le Tablier : +20 % de croissance des troupes tant que le trône est tenu.',T.king===0?'boon':'weather')}
-    if(T.king>=0&&(dom!==T.king||part<.45||!G.nations[T.king].alive)){const n=G.nations[T.king];banner('Le roi est déchu !',(T.king===0?'Vous perdez':n.name+' perd')+' le trône du Tablier.','fell');T.king=-1;T.o=-1}})();
+    if(T.o>=0&&T.king!==T.o&&G.time-T.t0>=25){T.king=T.o;const n=G.nations[T.king];mqBnL('Couronnement !',(T.king===0?'Vous régnez':n.name+' règne')+' sur le Tablier : +20 % de croissance des troupes tant que le trône est tenu.',T.king===0?'boon':'weather')}
+    if(T.king>=0&&(dom!==T.king||part<.45||!G.nations[T.king].alive)){const n=G.nations[T.king];{const k=T.king;mqPer(me=>banner('Le roi est déchu !',(k===me?'Vous perdez':n.name+' perd')+' le trône du Tablier.','fell'))};T.king=-1;T.o=-1}})();
   // cendres de Muspell : petites pluies de cendres annoncées
   if(G.cfg.biome==='cendres'&&run&&run.act>=2&&G.phase==='play'&&G.time>G.cfg.truce){G.ashT=G.ashT==null?G.time+20:G.ashT;
     if(!G.ev&&!G.ash&&G.time>=G.ashT){G.ash={at:G.time+3,c:[]};for(let k=0;k<3;k++){const i=randLandTile();if(i>=0)G.ash.c.push(i)}log('Des cendres tombent du ciel (cercles gris) : les terres touchées seront 50 % plus dures à prendre pendant 15 s.','warn')}
@@ -7513,21 +7521,21 @@ function pdNm(o){return o===0?'Vous':G.nations[o].name}
 function pdStart(k,v){G.pdDone=G.pdDone||{};G.pdDone[k]=1;cxSeen('v:'+k);const W=G.W,H=G.H,K=Math.max(1,G.K),d=v.d;
   if(k==='chasse'){const ms=pdMajor(),tn=rng()<.4?mqHum():ms[ri(ms.length)];let c=tn&&tn.alive?pdRandOwned(tn.id):-1;if(c<0)c=randLandTile(i=>G.isz[G.island[i]]>200);if(c<0)c=randLandTile();const a=rng()*6.283,dx=Math.cos(a),dy=Math.sin(a),cx=c%W+.5,cy=(c/W|0)+.5,cl=pdClip(cx,cy,dx,dy,6)||[-20,20];
     d.ax=cx+dx*cl[0];d.ay=cy+dy*cl[0];d.bx=cx+dx*cl[1];d.by=cy+dy*cl[1];d.hw=Math.max(2,2.4*K);d.len=Math.hypot(d.bx-d.ax,d.by-d.ay);d.T=clamp(d.len/30,6,10);v.end=v.start+d.T+9;d.z=pdLineZ(d.ax,d.ay,d.bx,d.by,d.hw);d.p=0;d.cnt=[];
-    log('La Chasse sauvage arrive dans 4 s par la traînée pâle : retirez-vous du couloir, puis reprenez-le. Le clan qui en tiendra le plus à la fin recevra la faveur d’Odin.','warn');sfx('warhorn')}
+    mqLA('La Chasse sauvage arrive dans 4 s par la traînée pâle : retirez-vous du couloir, puis reprenez-le. Le clan qui en tiendra le plus à la fin recevra la faveur d’Odin.','warn');sfx('warhorn')}
   if(k==='naglfar'){const L=pdMajor().sort((a,b)=>b.tiles-a.tiles)[0];if(!L){v.end=G.time;return}d.o=L.id;const t0=pdTileOf(L),isl=t0>=0?G.island[t0]:-1,cs=[];
     for(let i=0;i<G.N;i++)if(G.coast[i]&&G.island[i]===isl&&!G.blocked[i])cs.push([(i%W-L.cx)**2+((i/W|0)-L.cy)**2+rng()*400,i]);cs.sort((a,b)=>a[0]-b[0]);
     const lt=cs.length?cs[Math.min(cs.length-1,ri(Math.min(12,cs.length)))][1]:-1;if(lt<0){v.end=G.time;return}d.lt=lt;const lx=lt%W+.5,ly=(lt/W|0)+.5;let sx=0,sy=0;
     for(let y=-4;y<=4;y++)for(let x=-4;x<=4;x++){const xx=Math.floor(lx)+x,yy=Math.floor(ly)+y;if(xx<0||yy<0||xx>=W||yy>=H)continue;if(!G.terrain[yy*W+xx]){sx+=x;sy+=y}}const l=Math.hypot(sx,sy)||1;d.nx=sx/l;d.ny=sy/l;
     d.sx=clamp(lx+d.nx*30,-4,W+4);d.sy=clamp(ly+d.ny*30,-4,H+4);d.ex=lx+d.nx*2;d.ey=ly+d.ny*2;
-    log((L.player?'Naglfar fait voile vers VOS côtes':'Naglfar fait voile vers '+L.name+', le clan le plus puissant')+' : ses draugr débarquent dans 6 s. Qui achève la horde gagne gloire et or.',L.player?'bad':'warn');sfx('warhorn')}
+    mqPer(me=>log((L.id===me?'Naglfar fait voile vers VOS côtes':'Naglfar fait voile vers '+L.name+', le clan le plus puissant')+' : ses draugr débarquent dans 6 s. Qui achève la horde gagne gloire et or.',L.id===me?'bad':'warn'));sfx('warhorn')}
   if(k==='pontg'){const B=pdBridgeFind();if(!B){v.end=G.time;return}d.ax=B.a%W+.5;d.ay=(B.a/W|0)+.5;d.bx=B.b%W+.5;d.by=(B.b/W|0)+.5;d.hw=Math.max(2,2.4*K);d.z=pdLineZ(d.ax,d.ay,d.bx,d.by,d.hw,1).map(q=>q[1]);
-    log('La mer va geler entre deux rivages (contour blanc) : pendant 25 s vous pourrez marcher sur la glace. Au dégel, elle redeviendra mer.','warn')}
-  if(k==='festin'){d.bar=[];log('Ægir impose la trêve : pendant 15 s, aucun clan ne peut en attaquer un autre. Cliquez les barils d’hydromel près de vos terres. Ensuite, l’ivresse fera dévier les attaques.','warn')}
+    mqLA('La mer va geler entre deux rivages (contour blanc) : pendant 25 s vous pourrez marcher sur la glace. Au dégel, elle redeviendra mer.','warn')}
+  if(k==='festin'){d.bar=[];mqLA('Ægir impose la trêve : pendant 15 s, aucun clan ne peut en attaquer un autre. Cliquez les barils d’hydromel près de vos terres. Ensuite, l’ivresse fera dévier les attaques.','warn')}
   if(k==='hareng'){d.cs=[];for(let i=0;i<G.N;i++)if(G.coast[i])d.cs.push(i);d.piles=[];for(let j=0;j<Math.min(70,d.cs.length);j++)d.piles.push({t:d.cs[ri(d.cs.length)],at:v.start+rng()*(EVT.hareng.dur-3)});d.fall=[];d.mine=0;d.acc=0;
-    log('Une pluie de harengs approche : tenez des côtes ! Chaque case côtière rapporte de l’or pendant 18 s.','good')}
+    mqLA('Une pluie de harengs approche : tenez des côtes ! Chaque case côtière rapporte de l’or pendant 18 s.','good')}
   if(k==='jorm'){const R=pdRingFind();if(!R){v.end=G.time;return}G.pdRg=null;d.cx=R.cx;d.cy=R.cy;d.R=R.R;d.hw=Math.max(1.1,1.15*K);d.h=rng()*6.283;d.z=[];
     for(let i=0;i<G.N;i++){if(!G.terrain[i])continue;const dd=Math.hypot(i%W+.5-d.cx,(i/W|0)+.5-d.cy);if(Math.abs(dd-d.R)<=d.hw)d.z.push(i)}
-    log('Jörmungandr remonte des abysses (anneau d’écume) : dans 5 s, son corps rasera et bloquera les terres sous lui. Quand il replongera, une vague frappera les côtes de l’anneau.','warn');sfx('growl')}
+    mqLA('Jörmungandr remonte des abysses (anneau d’écume) : dans 5 s, son corps rasera et bloquera les terres sous lui. Quand il replongera, une vague frappera les côtes de l’anneau.','warn');sfx('growl')}
 }
 // ---- trêve et ivresse (branchées dans launch et sendBoat)
 function pdLaunch(att,t,focus){const v=G.ev;if(!v||v.k!=='festin'||G.time<v.start)return t;const A=G.nations[att],o=G.owner[t];
@@ -7541,7 +7549,7 @@ function pdNoBoat(att,tgt){const v=G.ev;return !!(v&&v.k==='festin'&&G.time>=v.s
 function pdTick(v,dt,on){const d=v.d,W=G.W,H=G.H,K=Math.max(1,G.K),k=v.k;
   if(k==='chasse'&&on){const f=(G.time-v.start)/d.T,hx=d.ax+(d.bx-d.ax)*Math.min(1,f),hy=d.ay+(d.by-d.ay)*Math.min(1,f);d.hx=hx;d.hy=hy;
     if(f<=1.05){const lim=f+d.hw/Math.max(1,d.len),loss=new Map();let n=0;while(d.p<d.z.length&&d.z[d.p][0]<=lim){const i=d.z[d.p++][1],o=G.owner[i];if(o>=0){const D=G.nations[o];if(D.tiles>12&&!D.boss){neutralize(i);loss.set(o,(loss.get(o)||0)+1)}}n++}
-      pdLoss(loss);if(loss.has(0)&&!d.hitMe){d.hitMe=1;log('La Chasse sauvage fauche vos terres !','bad');shake(.3)}const r2=d.hw*d.hw*1.5;
+      pdLoss(loss);mqPer(me=>{if(loss.has(me)&&!(d.hitMe||{})[me]){(d.hitMe=d.hitMe||{})[me]=1;log('La Chasse sauvage fauche vos terres !','bad');if(me===0)shake(.3)}});const r2=d.hw*d.hw*1.5;
       G.mobs=G.mobs.filter(m=>(m.x-hx)**2+(m.y-hy)**2>r2);G.ships=G.ships.filter(u=>(u.x-hx)**2+(u.y-hy)**2>r2);G.boats=G.boats.filter(b=>{const p=b.path[Math.min(b.path.length-1,b.k|0)];return p==null||(p%W+.5-hx)**2+((p/W|0)+.5-hy)**2>r2});
       if(G.game)G.game=G.game.filter(g=>(g.x-hx)**2+(g.y-hy)**2>r2);if(n&&!RM)JU.tr=Math.max(JU.tr,.12);if(rng()<.25)sfx('thud')}
     if(f>=1&&!d.past){d.past=1;mset(d.z.map(q=>q[1]),.6);banner('La Chasse est passée !','Le couloir est libre et se prend moins cher : tenez-en le plus possible avant la fin.','weather')}
@@ -7549,14 +7557,14 @@ function pdTick(v,dt,on){const d=v.d,W=G.W,H=G.H,K=Math.max(1,G.K),k=v.k;
   if(k==='naglfar'&&on&&!d.set){d.set=1;const L=G.nations[d.o],act=run&&run.act||1,base=(520+230*G.cfg.d)*1.6*(.7+.3*act),str=Math.round(Math.max(base,(L&&L.alive?L.troops:0)*.45));
     const lx=d.lt%W,ly=d.lt/W|0;G.pdH={x:lx+.5,y:ly+.5,str,max:str,path:mobPath(lx,ly,-9,d.o)||[d.lt],k:0,phase:'walk',tgt:-1,sp:1.9*K,acc:0,ai:0,by:-1,vx:0,vy:0};
     burst(lx+.5,ly+.5,40,['#9fb3c8','#4f6b62','#b8ffcf'],{sp:6,life:1.2});ring(lx+.5,ly+.5,6,'150,255,190',.9,4);shake(.35);sfx('boom');setTimeout(()=>sfx('growl'),250);
-    log('Les draugr de Naglfar débarquent ('+fmt(str)+') et marchent sur '+(d.o===0?'vous':L.name)+' !',d.o===0?'bad':'warn')}
+    mqPer(me=>log('Les draugr de Naglfar débarquent ('+fmt(str)+') et marchent sur '+(d.o===me?'vous':L.name)+' !',d.o===me?'bad':'warn'))}
   if(k==='naglfar'&&G.pdH)pdHorde(G.pdH,dt);
   if(k==='pontg'&&on&&!d.set){d.set=1;pdFreeze(v)}
   if(k==='pontg'&&d.set&&!d.warn&&v.end-G.time<=5){d.warn=1;banner('Le pont de glace craque !','Dans 5 s il redevient mer : ceux qui s’y trouvent couleront. Quittez la glace.','weather');sfx('clang')}
   if(k==='festin'&&on){if(!d.set){d.set=1;d.dk=v.start+15;for(const a of G.attacks)if(!a.dead&&a.tgt>=0&&!G.nations[a.tgt].micro)endAttack(a);for(const n of pdMajor())n.pdDr=0;pdBarrels(2);sfx('horn')}
     d.acc=(d.acc||0)+dt;if(!d.drk&&d.acc>=1){d.acc=0;if(((G.time-v.start)|0)%4===3)pdBarrels(1);
       for(const n of pdMajor()){if(n.player||n.human||rng()>.45)continue;const b=d.bar.find(b=>!b.got&&(G.owner[b.t]===n.id||nearOwned(n.id,b.t%W+.5,(b.t/W|0)+.5,3)));if(b)pdDrink(b,n)}}
-    if(!d.drk&&G.time>=d.dk){d.drk=1;d.bar=d.bar.filter(b=>b.got);const me=G.nations[0].pdDr|0;banner('Tous les clans sont ivres !','Pendant 10 s, les attaques partent de travers'+(me?' : vous avez bu '+me+' baril'+(me>1?'s':'')+', vous titubez d’autant.':'. Vous êtes resté sobre, vous visez juste… ou presque.'),'weather');sfx('horn')}}
+    if(!d.drk&&G.time>=d.dk){d.drk=1;d.bar=d.bar.filter(b=>b.got);mqPer(o=>{const me=G.nations[o].pdDr|0;banner('Tous les clans sont ivres !','Pendant 10 s, les attaques partent de travers'+(me?' : vous avez bu '+me+' baril'+(me>1?'s':'')+', vous titubez d’autant.':'. Vous êtes resté sobre, vous visez juste… ou presque.'),'weather')});sfx('horn')}}
   if(k==='hareng'&&on){d.acc+=dt;if(d.acc>=1){d.acc=0;const m=new Map();for(const i of d.cs){const o=G.owner[i];if(o>=0&&!G.nations[o].micro)m.set(o,(m.get(o)||0)+1)}const F=d.fl;
       for(const[o,c]of m){const n=G.nations[o];let g=c*.5/G.K2;if(F&&F.o===o&&F.on)g*=.5;n.gold+=g;if(o===0){d.mine+=g;if(g>=1&&G.logTo==null){const t=pdRandOwned(0,i=>G.coast[i]);if(t>=0)G.fx.push({x:t%W+.5,y:(t/W|0)-.3,r:0,t:G.time,col:'255,224,138',txt:'+'+Math.round(g)+' or',sz:.8})}}}
       if(!d.set){d.set=1;mtemp(d.cs.filter(i=>G.owner[i]<0),.5,EVT.hareng.dur)}
@@ -7565,23 +7573,23 @@ function pdTick(v,dt,on){const d=v.d,W=G.W,H=G.H,K=Math.max(1,G.K),k=v.k;
   if(k==='jorm'&&on&&!d.set){d.set=1;const loss=new Map();d.bl=[];for(const i of d.z){const o=G.owner[i];if(o>=0){const D=G.nations[o];if(D.tiles>12&&!D.boss){neutralize(i);loss.set(o,(loss.get(o)||0)+1)}}if(!G.blocked[i]){G.blocked[i]=1;d.bl.push(i)}}pdLoss(loss);
     const r2=(d.R+d.hw+1)**2,r1=Math.max(0,d.R-d.hw-1)**2,inB=(x,y)=>{const q=(x-d.cx)**2+(y-d.cy)**2;return q<r2&&q>r1};G.ships=G.ships.filter(u=>!inB(u.x,u.y));G.mobs=G.mobs.filter(m=>!inB(m.x,m.y));
     for(const a of G.attacks)if(!a.dead){a.rebuilt=false;buildHeap(a)}shake(.6);sfx('boom');setTimeout(()=>sfx('growl'),200);flashScr(.15,'190,255,230');
-    if(loss.has(0))log('Les anneaux de Jörmungandr écrasent une partie de vos terres !','bad');log('Le Serpent-Monde coupe les terres : son corps est infranchissable pendant 18 s.','warn')}
+    mqPer(me=>{if(loss.has(me))log('Les anneaux de Jörmungandr écrasent une partie de vos terres !','bad')});mqLA('Le Serpent-Monde coupe les terres : son corps est infranchissable pendant 18 s.','warn')}
   if(k==='jorm'&&d.set&&!d.warn&&v.end-G.time<=4){d.warn=1;banner('Jörmungandr va replonger !','Dans 4 s, une vague frappera les côtes de l’anneau (cercle bleu).','weather');sfx('wind')}
 }
 // ---- fin
 function pdEnd(v){const d=v.d,W=G.W,k=v.k;
   if(k==='chasse'){mset(d.z.map(q=>q[1]),1);const c=d.cnt&&d.cnt[0];if(c&&c[1]>=5){const D=G.nations[c[0]];if(D&&D.alive){const g=Math.round(80+Math.min(140,c[1]*1.5));D.troops+=D.max*.3;D.gold+=g;ring(D.lx+.5,D.ly+.5,10,'190,240,255',1,4);
-      if(D.player){banner('La faveur d’Odin !','Vous tenez '+c[1]+' cases du couloir : +30 % de troupes et '+g+' or.','boon');lootAt(D.lx,D.ly,'#bff0ff',1,'Faveur d’Odin');chron('Reçoit la faveur d’Odin après la Chasse sauvage.')}
-      else banner('La faveur d’Odin',D.name+' tient le couloir de la Chasse ('+c[1]+' cases) et reçoit les dons du Père-de-tout.','weather')}}else log('La Chasse sauvage s’évanouit : personne ne tient son couloir.')}
-  if(k==='naglfar'&&G.pdH){G.pdH=null;log('Les draugr survivants retournent à la brume de Naglfar.')}
+      if(D.player){lootAt(D.lx,D.ly,'#bff0ff',1,'Faveur d’Odin');chron('Reçoit la faveur d’Odin après la Chasse sauvage.')}
+      mqPer(me=>{if(D.id===me)banner('La faveur d’Odin !','Vous tenez '+c[1]+' cases du couloir : +30 % de troupes et '+g+' or.','boon');else banner('La faveur d’Odin',D.name+' tient le couloir de la Chasse ('+c[1]+' cases) et reçoit les dons du Père-de-tout.','weather')})}}else mqLA('La Chasse sauvage s’évanouit : personne ne tient son couloir.')}
+  if(k==='naglfar'&&G.pdH){G.pdH=null;mqLA('Les draugr survivants retournent à la brume de Naglfar.')}
   if(k==='pontg'&&d.set)pdThaw(v);
-  if(k==='festin'){for(const n of G.nations)n.pdDr=0;log('Le festin d’Ægir s’achève : les têtes se dégrisent.')}
-  if(k==='hareng'){const g=Math.round(d.mine||0);log(g?'La pluie de harengs cesse : vos côtes vous ont rapporté '+g+' or.':'La pluie de harengs cesse.',g?'good':'')}
+  if(k==='festin'){for(const n of G.nations)n.pdDr=0;mqLA('Le festin d’Ægir s’achève : les têtes se dégrisent.')}
+  if(k==='hareng'){const g=Math.round(d.mine||0);mqPer(me=>log(g&&me===0?'La pluie de harengs cesse : vos côtes vous ont rapporté '+g+' or.':'La pluie de harengs cesse.',g&&me===0?'good':''))}
   if(k==='jorm'&&d.set){for(const i of d.bl||[])G.blocked[i]=0;const R=d.R+5*Math.max(1,G.K),loss=new Map();
     for(let i=0;i<G.N;i++){if(!G.coast[i])continue;const x=i%W+.5,y=(i/W|0)+.5,q=(x-d.cx)**2+(y-d.cy)**2;if(q>R*R||rng()>.65)continue;const o=G.owner[i];if(o>=0){const D=G.nations[o];if(D.tiles>12&&!D.boss){neutralize(i);loss.set(o,(loss.get(o)||0)+1);if(rng()<.15)burst(x,y,6,['#dff6ff','#9ed2df','#ffffff'],{sp:4,life:.8})}}}
     pdLoss(loss);G.ships=G.ships.filter(u=>(u.x-d.cx)**2+(u.y-d.cy)**2>R*R);for(const a of G.attacks)if(!a.dead){a.rebuilt=false;buildHeap(a)}
     for(let j=0;j<3;j++)setTimeout(()=>ring(d.cx,d.cy,R*(.6+j*.25),'158,220,240',1.1,5-j),j*180);burst(d.cx,d.cy,60,['#dff6ff','#9ed2df','#ffffff'],{sp:10,life:1.2});shake(.5);sfx('splash');
-    log(loss.has(0)?'Le Serpent replonge : la vague emporte une partie de vos côtes.':'Le Serpent replonge dans les abysses : la vague balaie les côtes.',loss.has(0)?'bad':'')}
+    mqPer(me=>log(loss.has(me)?'Le Serpent replonge : la vague emporte une partie de vos côtes.':'Le Serpent replonge dans les abysses : la vague balaie les côtes.',loss.has(me)?'bad':''))}
 }
 // ---- Pont de glace : la mer devient terre, puis redevient mer
 function pdFreeze(v){const d=v.d,W=G.W,N=G.N,z=d.z;if(!z.length)return;const A=G.island[Math.floor(d.ay)*W+Math.floor(d.ax)],B=G.island[Math.floor(d.by)*W+Math.floor(d.bx)];
@@ -7590,14 +7598,14 @@ function pdFreeze(v){const d=v.d,W=G.W,N=G.N,z=d.z;if(!z.length)return;const A=G
   if(B>=0&&B!==ia){for(let i=0;i<N;i++)if(G.island[i]===B)G.island[i]=ia;G.isz[ia]+=G.isz[B]}G.isz[ia]+=z.length;
   pdCoast();d.ice=new Uint8Array(N);for(const i of z)d.ice[i]=1;G.ships=G.ships.filter(u=>!d.ice[Math.floor(u.y)*W+Math.floor(u.x)]);
   if(G.mmask)delete G.mmask.sea;baseFor=null;burst((d.ax+d.bx)/2,(d.ay+d.by)/2,40,['#ffffff','#dff6ff','#bfe6f5'],{sp:7,life:1.2});sfx('wind');
-  log('La mer est gelée : étendez-vous sur le pont de glace avant le dégel !','good')}
+  mqLA('La mer est gelée : étendez-vous sur le pont de glace avant le dégel !','good')}
 function pdThaw(v){const d=v.d,W=G.W,z=d.z,loss=new Map();
   for(let j=0;j<z.length;j++){const i=z[j],o=G.owner[i];if(o>=0){const D=G.nations[o];G.owner[i]=-1;D.tiles--;loss.set(o,(loss.get(o)||0)+1);const b=G.bAt.get(i);if(b){G.bld.splice(G.bld.indexOf(b),1);G.bAt.delete(i)}}
     G.terrain[i]=0;G.TR[i]=d.col[j][0];G.TG[i]=d.col[j][1];G.TB[i]=d.col[j][2];if(rng()<.2)burst(i%W+.5,(i/W|0)+.5,4,['#dff6ff','#9ed2df'],{sp:3,life:.7})}
   G.island=d.isl;G.coast=d.cst;G.isz=d.isz;G.sites=G.sites.filter(s=>G.terrain[s.t]);G.mobs=G.mobs.filter(m=>G.terrain[Math.floor(m.y)*W+Math.floor(m.x)]);
   for(const[o,k]of loss){const D=G.nations[o];if(!D.alive)continue;D.troops*=1-Math.min(.35,k/Math.max(1,D.tiles+k)*1.2);if(D.tiles<=0)kill(D,-1)}
   for(const a of G.attacks)if(!a.dead){a.rebuilt=false;buildHeap(a)}if(G.mmask)delete G.mmask.sea;baseFor=null;sfx('splash');shake(.3);
-  banner('Le dégel !','Le pont de glace redevient mer'+(loss.has(0)?' : vos guerriers restés dessus se noient.':'.'),loss.has(0)?'weather':'weather')}
+  mqPer(me=>banner('Le dégel !','Le pont de glace redevient mer'+(loss.has(me)?' : vos guerriers restés dessus se noient.':'.'),'weather'))}
 function pdCoast(){const{W,N,terrain}=G,c=G.coast=new Uint8Array(N);for(let i=0;i<N;i++){if(!terrain[i])continue;const x=i%W;if((x>0&&!terrain[i-1])||(x<W-1&&!terrain[i+1])||(i>=W&&!terrain[i-W])||(i<N-W&&!terrain[i+W]))c[i]=1}}
 // ---- Festin : barils
 function pdBarrels(per){const v=G.ev,d=v.d,W=G.W;if(d.bar.length>44)return;for(const n of pdMajor()){for(let j=0;j<per+(n.player?1:0);j++){const t=pdRandOwned(n.id,i=>!G.bAt.has(i));if(t>=0)d.bar.push({t,b:G.time})}
@@ -7611,7 +7619,7 @@ function pdGulls(d,from){const L=pdMajor().filter(n=>n.id!==from).map(n=>[n,d.cs
 // ---- Naglfar : la horde marche sur le plus fort, puis ravage ses terres
 function pdHorde(h,dt){const W=G.W,K=Math.max(1,G.K);
   if(h.phase==='walk'){h.k+=h.sp*dt;const i=Math.min(h.path.length-1,Math.floor(h.k)),t=h.path[i];h.x=t%W+.5;h.y=(t/W|0)+.5;
-    if(h.k>=h.path.length-1){const o=G.owner[t];if(o>=0&&G.nations[o].alive){h.phase='raid';h.tgt=o;if(o===0){sfx('growl');log('La horde de Naglfar ravage vos terres ! Cliquez dessus pour la combattre.','bad')}}else{const p=mobPath(Math.floor(h.x),Math.floor(h.y),-9,G.ev&&G.ev.d.o)||mobPath(Math.floor(h.x),Math.floor(h.y),-9);if(p){h.path=p;h.k=0}else h.str=0}}}
+    if(h.k>=h.path.length-1){const o=G.owner[t];if(o>=0&&G.nations[o].alive){h.phase='raid';h.tgt=o;if(o===0)sfx('growl');mqPer(me=>{if(o===me)log('La horde de Naglfar ravage vos terres ! Cliquez dessus pour la combattre.','bad')})}else{const p=mobPath(Math.floor(h.x),Math.floor(h.y),-9,G.ev&&G.ev.d.o)||mobPath(Math.floor(h.x),Math.floor(h.y),-9);if(p){h.path=p;h.k=0}else h.str=0}}}
   else{const D=G.nations[h.tgt];if(!D||!D.alive){h.phase='walk';h.path=mobPath(Math.floor(h.x),Math.floor(h.y),-9)||[Math.floor(h.y)*W+Math.floor(h.x)];h.k=0;return}
     h.ang=(h.ang==null?Math.atan2(h.y-D.cy,h.x-D.cx):h.ang)+dt*.25;let dx=D.cx+Math.cos(h.ang)*4.5*K-h.x,dy=D.cy+Math.sin(h.ang)*4.5*K-h.y;const l=Math.hypot(dx,dy)||1;if(l<1){dx=rng()-.5;dy=rng()-.5}h.vx=h.vx*.8+dx/l*.2;h.vy=h.vy*.8+dy/l*.2;const vv=Math.hypot(h.vx,h.vy)||1,nx=h.x+h.vx/vv*h.sp*.6*dt,ny=h.y+h.vy/vv*h.sp*.6*dt,nt=Math.floor(ny)*W+Math.floor(nx);
     if(nx>0&&ny>0&&nx<W&&ny<G.H&&G.terrain[nt]&&!G.blocked[nt]){h.x=nx;h.y=ny}else{h.vx=rng()-.5;h.vy=rng()-.5}
@@ -7621,7 +7629,7 @@ function pdHorde(h,dt){const W=G.W,K=Math.max(1,G.K);
     h.ai+=dt;if(h.ai>=1&&!D.player&&!D.human){h.ai=0;const f=Math.min(D.troops*.12,h.str/.85+1);D.troops-=f;h.str-=f*.85;h.by=D.id}}
   if(h.str<=0)pdHordeDown(h,h.by)}
 function pdHordeDown(h,by){G.pdH=null;const W=G.W;burst(h.x,h.y,50,['#b8ffcf','#9fb3c8','#ffffff'],{sp:8,life:1.2});ring(h.x,h.y,8,'150,255,190',1,4);
-  const n=by>=0?G.nations[by]:null;if(!n){log('La horde de Naglfar se disperse.');return}
+  const n=by>=0?G.nations[by]:null;if(!n){mqLA('La horde de Naglfar se disperse.');return}
   if(n.player){run.glory+=25;n.gold+=150;sfx('victory');lootAt(Math.floor(h.x),Math.floor(h.y),'#8affb0',1,'Naglfar repoussé');banner('Naglfar est repoussé !','Vous achevez la horde des morts : +25 gloire, +150 or.','boon');chron('Repousse la horde de Naglfar.')}
   else{n.gold+=150;banner('Naglfar est repoussé',n.name+' achève la horde des morts et pille ses ossements : +150 or.','weather')}
   if(G.ev&&G.ev.k==='naglfar')G.ev.end=Math.min(G.ev.end,G.time+3)}
