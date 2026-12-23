@@ -1593,10 +1593,10 @@ const BOSSES={
  jorm:{n:'Jörmungandr, le Serpent-Monde',style:'serpent',d:"Le dernier ennemi du Ragnarök. Ses anneaux surgissent le long de vos côtes et les broient, ses rejetons rôdent en mer, et affaibli il fait pleuvoir le venin sur votre capitale. Frappez ses anneaux d’un clic ou avec vos drakkars.",col:[40,120,95]},
  odin:{n:'Odin Borgne, le Père-de-Tout',style:'bifrost',d:"Le maître d’Ásgard. Son sanctuaire est imprenable : seul son cœur peut tomber, en trois phases. Ses corbeaux Huginn et Muninn veillent sur ses autels : sous leur regard, vos attaques sont repoussées et il reprend tout autel vu. Prenez un autel et tenez-le 10 s hors de leur vue ; attirez-les ailleurs, ou abattez-les d’un clic. Puis la foudre suit Muninn sur vos terres : une pierre de garde la détourne. Enfin, il lance Gungnir sur une ligne annoncée : retirez vos offensives, et frappez pendant que ses corbeaux rentrent.",col:[214,186,110]},
  hel:{n:'Hel, Reine des Morts',style:'fleuve',d:"Son sanctuaire est imprenable : seul son cœur peut tomber, en trois phases. Le jour, tenez ses quatre lanternes autour de son domaine : plus vous en tenez, plus elle saigne. La nuit, elle est intouchable, elle éteint les lanternes sans fort, et ses draugr se lèvent de vos cases perdues. Chaque case qu’elle vous prend la soigne. Puis sa main s’abat sur vos bâtiments à la tombée de la nuit. Enfin, la nuit ne finit plus : tenez les quatre lanternes ensemble pour faire lever l’aube.",col:[115,125,145]},
- graf:{n:'Grafvitnir, le Ronge-Racines',style:'littoral',d:"Le dragon creuse sous vos terres vers vos bâtiments, et derrière lui le sol s’effondre en gouffres. Sous terre, il est intouchable et ses racines protègent son royaume. Posez des forts sur sa route : ils le freinent et le détournent. S’il heurte une côte, il reste échoué : frappez-le alors d’un clic, ou tenez des terres tout près. Trois blessures le tuent.",col:[150,100,55]},
- logi:{n:'Logi, le Feu Dévorant',style:'continent',d:"Un mur de flammes entoure son royaume et s’avance sur le monde en brûlant tout. Personne ne le traverse. Prenez les cases de cendres froides (pierres bleues) devant le mur : chacune y ouvre une brèche pour un temps. Passez-y et prenez la case de son épée flamboyante. Trois coups, et Logi s’éteint.",col:[235,110,30]},
- nornes:{n:'Les Nornes, Tisseuses du Destin',style:'lacs',d:"Urd, Verðandi et Skuld règnent sur trois domaines reliés par des fils d’or. Deux royaumes liés partagent leurs troupes et leurs pertes, et le destin les garde : tant qu’un fil la tient, une Norne ne tombe pas. Prenez la case du fuseau au milieu de chaque fil pour le couper.",col:[215,185,115]},
- hrung:{n:'Hrungnir, le Géant de Pierre',style:'vallees',d:"Le géant est invulnérable : il marche sur vos terres et les piétine, et son domaine résiste à tout. Son cœur de pierre est caché sous l’une des trois montagnes qui l’entourent. Prenez la bonne et il s’effondre ; chaque mauvaise montagne s’écroule sur vos guerriers. Les indices viennent avec le temps.",col:[135,128,118]},
+ graf:{n:'Grafvitnir, le Ronge-Racines',style:'littoral',d:"Son sanctuaire est imprenable : seules les blessures du dragon le font tomber, en trois phases. D’abord, il creuse vers vos bâtiments : quand il jaillit pour les dévorer ou s’échoue contre une côte, frappez-le d’un clic ou cernez-le de vos terres. Puis il ne remonte plus qu’en heurtant vos forts. Enfin, il jaillit à des points annoncés : un fort dans le cercle l’assomme.",col:[150,100,55]},
+ logi:{n:'Logi, le Feu Dévorant',style:'continent',d:"Son sanctuaire est imprenable. Un mur de flammes entoure son royaume : prenez les cendres froides (pierres bleues) devant le mur pour ouvrir une brèche, puis prenez la case de son épée flamboyante. Trois coups par phase. Ensuite, la brèche ne tient que tant que vous gardez les cendres. Enfin, il souffle des traînées de feu annoncées : prenez la cendre froide sur leur trajet pour les éteindre.",col:[235,110,30]},
+ nornes:{n:'Les Nornes, Tisseuses du Destin',style:'lacs',d:"Urd, Verðandi et Skuld sont reliées par des fils d’or ; seuls les fils tranchés les blessent. Prenez la case du fuseau au milieu d’un fil pour le couper ; après chaque coupe, les fils se tendent un moment. Ensuite, il faut tenir un fuseau 8 s, et des clans rivaux sont liés aux Nornes. Enfin, coupez les fils dans l’ordre marqué, et tranchez d’un clic les fils noirs que Skuld lance sur vos bâtiments.",col:[215,185,115]},
+ hrung:{n:'Hrungnir, le Géant de Pierre',style:'vallees',d:"Le géant est invulnérable et piétine vos terres. Un éclat de son cœur de pierre se cache sous l’une des montagnes : prenez la bonne et tenez-la pour le briser, mais une mauvaise s’écroule sur vos guerriers. À mi-chemin, l’éclat s’enfuit sous une autre. Ensuite, il change de montagne : guettez son battement rouge. Enfin, Hrungnir jette sa pierre à aiguiser sur la montagne que vous tenez : une pierre de garde tout près la brise.",col:[135,128,118]},
 };
 const BPOOL=[['jarl','fenrir','valk'],['ran','kraken','loki','ymir','graf','nornes'],['hydra','surtr','hel','ymir','logi','hrung']];
 function bossId(){const b=run&&run.valh&&run.valhB||run&&run.map&&run.map.boss&&run.map.boss.b||typeof G!=='undefined'&&G&&G.node&&G.node.b;return BOSSES[b]?b:BPOOL[clamp((run?run.act:1)-1,0,2)][0]}
@@ -3191,7 +3191,7 @@ function fortMul(t,o){if(o<0)return 1;const n=G.nations[o],R=bv(n,'fort','fortR'
 const fortNear=(t,o)=>fortMul(t,o)>1;
 function tileCost(a,t){
   const A=G.nations[a.att];let tc=TCOST[G.terrain[t]];if(G.terrain[t]===2&&MO(A).forestFree)tc=1;tc=1+(tc-1)*A.m.rough;
-  const mc=(G.mapC?G.mapC[t]:1)*(G.lakeW&&mapMask('lake')[t]?.6:1)*(G.ebB?ebBMul(a,t):1)*(G.b2?b2Mul(a,t):1);
+  const mc=(G.mapC?G.mapC[t]:1)*(G.lakeW&&mapMask('lake')[t]?.6:1)*(G.ebB&&!G.b2?ebBMul(a,t):1)*(G.b2?b2Mul(a,t):1);
   if(a.tgt<0)return 4*tc*A.m.neutral/G.K2*mc*(G.eaOn||G.mqEa?eaCost(a,t,A,null):1);
   const D=G.nations[a.tgt];const dens=D.troops/Math.max(1,D.tiles);
   let gk=1;if(A.player&&G.mods.gung&&!D.micro){G.gungS=G.gungS||{};if(G.gungS[a.tgt]==null){G.gungS[a.tgt]=G.time+8;log('Gungnir frappe '+D.name+' : 40 % de pertes en moins pendant 8 s.','good')}if(G.time<G.gungS[a.tgt])gk=.6}
@@ -5261,7 +5261,7 @@ function tick(){
   if(G.eaOn)eaTick(dt);if(G.mqEa)mqEaTick(dt);if(NET.mqFQ)mqFxFlush();
   portalTick(dt);foeTick(dt);titanTick(dt);
   tradeTick(dt);navTick(dt);
-  bossTick(dt);if(G.ebB)ebBTick(dt);if(G.b2)b2Tick(dt);
+  bossTick(dt);if(G.ebB&&!G.b2)ebBTick(dt);if(G.b2)b2Tick(dt);
   coalTick();
   const P=G.nations[0];
   if(P.alive&&P.tiles<12&&G.sw<G.mods.secondWind&&G.time>8){G.sw++;P.troops=Math.max(P.troops,P.max*.7);sfx('horn');log('Second souffle ! Vos guerriers se relèvent.','good')}
@@ -7236,6 +7236,277 @@ function wsmDraw(c,S){const M=G.wsm;if(!M)return;const t=performance.now()/1000,
     const bw=Math.max(26,L*1.1),by=y+L*.35;c.fillStyle='rgba(10,8,16,.75)';c.fillRect(x-bw/2-1,by-1,bw+2,6);c.fillStyle=hp>.45?'#9fd18a':'#e2533e';c.fillRect(x-bw/2,by,bw*hp,4)}
   c.restore()}
 /* ===== /EA:serpent ===== */
+/* ===== EA:boss2c ===== */
+// Grafvitnir, Logi, les Nornes et Hrungnir sur le socle EA:boss2 : leur ancienne mécanique (EA:bosses, état G.ebB, dessin ebBDraw) est gardée,
+// mais c'est ici qu'elle se joue (ebBTick, ebBClick et ebBMul se taisent quand G.b2 est actif) et ses coups blessent le cœur, en 3 phases.
+function b2cEb(E,B){if(!G.ebB||G.ebB.k!==E.k)ebSetup(B,E.k);return G.ebB}
+// part du cœur qu'enlève un coup quand il en reste n dans la phase (le dernier fait basculer la phase)
+function b2cD(E,n){const lo=E.ph===1?66:E.ph===2?33:0;return Math.max(.5,(E.hp-lo)/Math.max(1,n))+.02}
+function b2cDef(x,y,r){return b2Bld(x,y,r,'ward')||b2Bld(x,y,r,'fort')}
+function b2cRaze(x,y,r,keepF){const W=G.W;let k=0;for(let yy=Math.floor(y-r);yy<=y+r;yy++)for(let xx=Math.floor(x-r);xx<=x+r;xx++){if(xx<0||yy<0||xx>=W||yy>=G.H||Math.hypot(xx+.5-x,yy+.5-y)>r)continue;const i=yy*W+xx,o=G.owner[i];if(!b2Team(o))continue;const D=G.nations[o];
+  const b=G.bAt.get(i);if(b&&!(keepF&&(b.type==='fort'||b.type==='ward'))){G.bld.splice(G.bld.indexOf(b),1);G.bAt.delete(i)}if(D.cap===i||D.tiles<14)continue;neutralize(i);G.scorch[i]=Math.max(G.scorch[i],G.time+b2s(10));k++}if(k)stats();return k}
+function b2cTeamT(f){for(const n of G.nations)if(n.alive&&b2Team(n.id))n.troops*=f}
+function b2cRing(c,x,y,r,k,col){c.strokeStyle=col;c.lineWidth=Math.max(3,r*.12);c.beginPath();c.arc(x,y,r,-Math.PI/2,-Math.PI/2+clamp(k,0,1)*Math.PI*2);c.stroke()}
+// joueur automatique : offensive droit sur une case (si l'on borde déjà son maître), sinon on s'en approche
+function b2cGo(t,f){const P=G.nations[0],E=G.b2,o=G.owner[t];if(!P.alive||b2Team(o)||P.troops<P.max*f||G.time<(E.gT||0))return;E.gT=G.time+b2s(2.5);if(P.nb.has(o)&&launch(0,t,P.troops*.45,{x:t%G.W,y:t/G.W|0}))return;b2Steer(t%G.W+.5,(t/G.W|0)+.5,f)}
+function b2cNear(L,r){const o=[];for(const t of L){const x=t%G.W,y=t/G.W|0;for(let k=0;k<24;k++){const a=k*.9,d=1+k*r/24,i=Math.round(y+Math.sin(a)*d)*G.W+Math.round(x+Math.cos(a)*d);if(i>=0&&i<G.N)o.push(i)}}return o}
+
+// ---------- Grafvitnir, le Ronge-Racines : côtes, forts-enclumes, jaillissements ----------
+B2.graf={
+ ph0:['Le Ronge-Racines s’éveille','Il creuse vers vos bâtiments et les dévore. Repu ou échoué contre une côte, il reste à la surface : frappez-le alors. Vos forts le détournent.'],
+ ph:[['Grafvitnir enrage !','Les côtes ne l’arrêtent plus : il ne remonte qu’en heurtant un fort, qui l’attire et l’assomme. Placez vos forts sur sa route.'],['Grafvitnir jaillit sous vos bâtiments !','Il surgit aux points annoncés : un fort ou une pierre de garde dans le cercle l’assomme, sinon le sol s’effondre.']],
+ setup(E,B){const e=b2cEb(E,B),w=e.w;w.max=w.hp=12;w.st='dig';w.tgt=-1;E.pw=0;E.er=b2s(6);E.upN=0},
+ phase(E,B,ph){const w=G.ebB.w;E.pw=0;w.st='dig';w.tgt=-1;w.hold=0;w.a+=Math.PI;E.er=b2s(4)},
+ why(E){return 'seules les blessures du dragon le font tomber'},
+ mul(E,a,t){if(a.att===E.B)return 1;const o=G.owner[t];return o>=0&&G.nations[o].boss&&G.ebB.w.st!=='up'?1.35:1},
+ tick(E,B,dt){const e=G.ebB,w=e.w,W=G.W,K=G.K,ph=E.ph,P=G.nations[0];
+  // les gouffres se referment peu à peu ; derrière la galerie le sol s'effondre
+  e.acc+=dt;if(e.acc>=.5){e.acc=0;let ch=0;for(const[i,u]of e.ch){if(G.time>=u){G.blocked[i]=0;e.ch.delete(i);continue}if(G.owner[i]>=0){neutralize(i);ch=1}}if(ch)stats()}
+  while(e.cq.length&&e.cq[0].t<=G.time){const q=e.cq.shift();if(ebChasm(q.i,1,B)&&G.time>(e.lg||0)){e.lg=G.time+b2s(25);b2Log('Le sol s’effondre derrière Grafvitnir : vos terres tombent dans les gouffres !','bad')}}
+  const erz=E.z.find(z=>z.k==='er');
+  if(ph===3&&w.st!=='up'&&!erz){E.er-=dt;if(E.er<=0){E.er=b2s(22);b2gErupt(E,B)}}
+  if(w.st==='up'){if(b2Near(w.x,w.y,6)){w.hold+=dt;if(G.time-(w.hT||0)>b2s(1)){w.hT=G.time;b2Prog()}}else w.hold=Math.max(0,w.hold-dt*.5);
+   if(w.hold>=b2s(5))b2gWound(E,B,0);else if(G.time>=w.stT){w.st='dig';w.a+=Math.PI;w.tgt=-1;w.hold=0;w.nc=G.time+b2s(12);b2Log('Grafvitnir replonge sous terre.','warn')}return}
+  if(erz)w.tgt=erz.t;else if(w.tgt<0||!b2Team(G.owner[w.tgt])){w.tgt=ebTgt();if(w.tgt<0)return}
+  const tx=ebX(w.tgt),ty=ebY(w.tgt);let ga=Math.atan2(ty-w.y,tx-w.x),sp=[2.2,2.5,2.8][ph-1]*K;
+  // phases I et III : les forts le repoussent ; phase II : ils l'attirent et l'assomment
+  let px=0,py=0;const R=bv(P,'fort','fortR')*MO(P).fortR+2;
+  for(const b of G.bld){if(b.type!=='fort'||!b2Team(G.owner[b.t]))continue;const dx=w.x-ebX(b.t),dy=w.y-ebY(b.t),d=Math.hypot(dx,dy);if(d>=R+(ph===2?3:0))continue;
+   if(ph===2&&G.time>=(w.nc||0)){if(d<1.4+.4*K){b2gStun(E,B,b,'Grafvitnir se fracasse contre votre fort ! Il est assommé : frappez-le, ou tenez des terres tout près.');return}px-=dx/(d+.1)*2.6;py-=dy/(d+.1)*2.6;sp*=.75}
+   else{px+=dx/(d+.1)*(R-d)/R*2.2;py+=dy/(d+.1)*(R-d)/R*2.2;sp*=.45}}
+  if(px||py){ga=Math.atan2(Math.sin(ga)+py,Math.cos(ga)+px);if(ph!==2&&G.time>(e.fl||0)){e.fl=G.time+b2s(14);b2Log('Un fort détourne Grafvitnir !','good')}}
+  ga+=Math.sin(G.time*.9+9)*.35;let da=ga-w.a;while(da>Math.PI)da-=6.283;while(da<-Math.PI)da+=6.283;w.a+=clamp(da,-2*dt,2*dt);
+  const nx=w.x+Math.cos(w.a)*sp*dt,ny=w.y+Math.sin(w.a)*sp*dt;if(nx<1||ny<1||nx>=W-1||ny>=G.H-1){w.a+=Math.PI;return}
+  const ni=Math.floor(ny)*W+Math.floor(nx);
+  if(!G.terrain[ni]){if(ph===2||G.time<(w.nc||0)||!b2Near(w.x,w.y,10)){w.a+=Math.PI*(.75+rng()*.5);return}
+   w.st='up';w.stT=G.time+b2s(ph===1?13:10);w.hold=0;E.upN++;shake(.5);ring(w.x,w.y,7,'120,200,90',.9,5);burst(w.x,w.y,60,['#6a4a2a','#3a2a18','#bde08a','#ffffff'],{sp:9,life:1.1,up:3,g:6});sfx('growl');sfx('splash');
+   b2Log('Grafvitnir s’échoue contre la côte : frappez-le d’un clic, ou tenez des terres tout près de lui !','good');b2Prog();return}
+  w.x=nx;w.y=ny;if(ni!==w.last){w.last=ni;w.trail.push({i:ni,t:G.time});if(w.trail.length>70)w.trail.shift();if(w.trail.length%3===0)e.cq.push({i:ni,t:G.time+b2s(ph===1?6:4)})}
+  if(!erz&&Math.hypot(tx-w.x,ty-w.y)<1.5){const k=ebChasm(w.tgt,Math.round((ph===1?2:2.4)*K),B);shake(.55);flashScr(.15,'200,150,90');ring(tx,ty,8,'150,110,60',.9,6);burst(tx,ty,80,['#6a4a2a','#2a1a10','#c9a25a','#ffb23a'],{sp:11,life:1.2,up:4,g:7,size:1.4});sfx('boom');
+   b2Log('Grafvitnir jaillit sous vos terres et les engloutit'+(k?' ('+k+' cases)':'')+' !'+(ph===1&&G.time>=(w.nc||0)?' Repu, il reste à la surface : frappez-le !':''),'bad');w.tgt=-1;stats();
+   if(ph===1&&G.time>=(w.nc||0)){w.st='up';w.stT=G.time+b2s(11);w.hold=0;E.upN++}}},
+ strike(E,B,z){if(z.k!=='er')return;const w=G.ebB.w;w.x=z.x;w.y=z.y;w.tgt=-1;const f=b2cDef(z.x,z.y,z.r+1.5);
+  if(f){b2gStun(E,B,f,'Grafvitnir jaillit sous votre '+(f.type==='fort'?'fort':'pierre de garde')+' et s’assomme ! Frappez-le vite.');return}
+  const k=ebChasm(z.t,Math.round(2.6*G.K),B)+b2cRaze(z.x,z.y,z.r*.6);shake(.7);flashScr(.18,'200,150,90');sfx('boom');burst(z.x,z.y,90,['#6a4a2a','#2a1a10','#c9a25a','#ffb23a'],{sp:12,life:1.2,up:4,g:7,size:1.5});
+  b2Log('Grafvitnir jaillit et engloutit vos terres'+(k?' ('+k+' cases)':'')+'. Un fort dans le cercle l’aurait assommé.','bad')},
+ click(E,t){const w=G.ebB.w,x=t%G.W+.5,y=(t/G.W|0)+.5;if(w.hp<=0||Math.hypot(w.x-x,w.y-y)>=3.5)return false;const P=G.nations[0];
+  if(w.st!=='up'){log(E.ph===1?'Grafvitnir creuse sous terre : poussez-le contre une côte avec vos forts pour le frapper.':E.ph===2?'Grafvitnir creuse sous terre : qu’il heurte un de vos forts, il sera assommé.':'Grafvitnir creuse sous terre : un fort dans le cercle annoncé l’assommera.','warn');return true}
+  if(G.time<E.calm)return true;if(!b2Near(w.x,w.y,9)){log('Grafvitnir est trop loin de vos terres pour être frappé.','bad');return true}
+  const need=b2gNeed(E),send=P.troops*G.ratio;if(send<need){log('Il faut au moins '+fmt(need)+' troupes pour blesser le dragon (vous en envoyez '+fmt(send)+').','bad');return true}
+  P.troops-=need;P.gold+=120;b2gWound(E,G.nations[E.B],1);return true},
+ obj(E){const w=G.ebB.w,n=(w.max-w.hp)+'/'+w.max;if(w.st==='up')return 'Le dragon est à terre : frappez-le d’un clic ou tenez des terres près de lui ('+Math.max(0,Math.ceil((w.stT-G.time)/PACE))+' s) · blessures '+n;
+  return (E.ph===1?'Quand il jaillit (repu ou échoué sur une côte), frappez le dragon':E.ph===2?'Placez un fort sur sa route : il s’y assomme':'Un fort dans le cercle annoncé l’assomme')+' · blessures '+n},
+ hint(E){return E.ph===1?'Grafvitnir file vers un de vos bâtiments (ligne pointillée). Quand il jaillit pour le dévorer, ou s’il s’échoue contre une côte, il reste à la surface : cliquez dessus avec assez de troupes, ou cernez-le de vos terres.':
+  E.ph===2?'Bâtissez un fort sur la ligne pointillée qui va du dragon à sa cible : il fonce dessus, s’assomme, et vous pouvez le frapper.':'Gardez un fort ou une pierre de garde près de chacun de vos bâtiments : quand le dragon y jaillit, il s’assomme.'},
+ draw(c,S,E,air){if(!air)return;const w=G.ebB&&G.ebB.w;if(!w||w.hp<=0)return;const X=x=>ox+x*S,Y=y=>oy+y*S,U=Math.max(9,S*2.1),x=X(w.x),y=Y(w.y);
+  if(w.st==='up'){if(w.hold>0)b2cRing(c,x,y,U*3.4,w.hold/b2s(5),'#ffe08a');return}
+  if(w.tgt>=0&&!E.z.some(z=>z.k==='er')){const tx=X(ebX(w.tgt)),ty=Y(ebY(w.tgt));c.setLineDash([4,6]);c.strokeStyle='rgba(200,150,90,.75)';c.lineWidth=2;c.beginPath();c.moveTo(x,y);c.lineTo(tx,ty);c.stroke();c.setLineDash([]);
+   c.strokeStyle='rgba(255,170,90,.85)';c.beginPath();c.arc(tx,ty,Math.max(8,S*1.6),0,7);c.stroke()}},
+ ai(E,B,P){const w=G.ebB.w,r=G.ratio;
+  if(w.st==='up'){if(b2Near(w.x,w.y,8)){if(P.troops*.5>b2gNeed(E)){G.ratio=.5;B2.graf.click(E,Math.floor(w.y)*G.W+Math.floor(w.x));G.ratio=r}}else b2Steer(w.x,w.y,.2);return}
+  if(E.ph===2&&w.tgt>=0){const L=b2Line(Math.floor(w.y)*G.W+Math.floor(w.x),w.tgt);b2AutoFort(L.slice(Math.min(L.length-1,4)).reverse())}
+  else if(E.ph===3){const L=G.bld.filter(b=>b.type!=='fort'&&b.type!=='ward'&&G.owner[b.t]===0&&!b2cDef(b.t%G.W+.5,(b.t/G.W|0)+.5,4.5)).map(b=>b.t);if(L.length)b2AutoFort(b2cNear(L.slice(0,3),3))}}};
+function b2gNeed(E){return Math.round((450+300*(run?run.act:1))*E.mul)}
+function b2gStun(E,B,f,msg){const w=G.ebB.w,W=G.W;G.bld.splice(G.bld.indexOf(f),1);G.bAt.delete(f.t);w.st='up';w.stT=G.time+b2s(E.ph===3?9:11);w.hold=0;w.tgt=-1;E.upN++;
+  shake(.6);sfx('boom');flashScr(.1,'200,230,255');burst(f.t%W+.5,(f.t/W|0)+.5,50,ASH.concat(['#cfe6ff','#ffffff']),{sp:10,life:1,sq:1,up:1});ring(w.x,w.y,7,'255,224,138',.9,5);b2Log(msg,'good');b2Prog()}
+function b2gWound(E,B,click){const w=G.ebB.w,left=4-E.pw;E.pw++;w.hp=Math.max(0,w.hp-1);w.st='dig';w.nc=G.time+b2s(20);w.a+=Math.PI;w.tgt=-1;w.hold=0;B.troops*=.85;
+  shake(.6);flashScr(.18,'255,236,190');ring(w.x,w.y,10,'255,224,138',1,6);burst(w.x,w.y,90,['#ffffff','#ffe08a','#5fa040','#c9302a'],{sp:12,life:1.1,size:1.4});G.fx.push({x:w.x,y:w.y-1.6,r:0,t:G.time,col:'255,224,138',txt:'BLESSÉ',sz:1.5});
+  if(w.hp<=0){w.dieT=G.time;sfx('fell')}else b2Log('Grafvitnir est blessé'+(click?'':' : vos terres l’ont cerné')+' ! ('+(w.max-w.hp)+'/'+w.max+')','good');b2Hit(b2cD(E,left),w.x,w.y)}
+function b2gErupt(E,B){let t=b2TeamBld();if(t<0)t=b2HumCap();if(t<0)return;const x=t%G.W+.5,y=(t/G.W|0)+.5;
+  b2Zone({k:'er',t,x,y,r:Math.max(3,Math.round(3*G.K)),lab:'Grafvitnir va jaillir'},5);b2Log('Le sol gronde sous un de vos bâtiments : Grafvitnir va jaillir dans le cercle. Un fort ou une pierre de garde l’y assommera.','warn')}
+
+// ---------- Logi, le Feu Dévorant : cendres froides, brèches, épée, souffles ----------
+B2.logi={
+ ph0:['Le mur de flammes se lève','Prenez les cendres froides (pierres bleues) devant le mur : une brèche s’ouvre. Passez-y et prenez la case de l’épée de Logi.'],
+ ph:[['Logi rugit !','Le mur s’emballe et l’épée change de place. Une brèche ne reste ouverte que tant que vous tenez ses cendres.'],['Le feu dévore le monde !','Logi souffle des traînées de feu annoncées vers vos terres : prenez la cendre froide sur leur trajet pour les éteindre, ou perdez tout sur la bande.']],
+ setup(E,B){const e=b2cEb(E,B);e.hits=0;e.br=[];e.ash=[];e.rM=Math.min(e.rM,e.r0+Math.round(12*G.K));E.sh=0;E.swT=0;E.bl=b2s(10);b2lSword(E,B)},
+ phase(E,B,ph){const e=G.ebB;E.sh=0;e.hits=0;e.br=[];for(const o of e.ash)o.hb=0;E.swT=G.time+b2s(45);E.bl=b2s(8)},
+ why(E){return 'seule son épée flamboyante peut l’éteindre'},
+ mul(E,a,t){const e=G.ebB,d=ebD(t,e.cx,e.cy);if(a.att===E.B)return d>e.r+1?25:1;if(Math.abs(d-e.r)<=1.6)return ebBreach(t)?1:1e4;return d<e.r&&!e.br.some(b=>b.until>G.time)?1e4:1},
+ tick(E,B,dt){const e=G.ebB,K=G.K,W=G.W,ph=E.ph;
+  e.r+=e.dir*[.24,.4,.3][ph-1]*K*dt;if(e.r>=e.rM){e.r=e.rM;e.dir=-1}else if(e.r<=e.r0){e.r=e.r0;e.dir=1;if(!e.lw||G.time-e.lw>b2s(40)){e.lw=G.time;b2Log('Le mur de flammes repart vers le monde.','bad')}}
+  e.br=e.br.filter(b=>b.until>G.time);
+  // cendres froides : de quoi ouvrir une brèche
+  e.ashT-=dt;if(e.ashT<=0&&e.ash.filter(o=>!o.q).length<3){e.ashT=b2s([13,11,13][ph-1]);let s=-1;const hc=b2HumCap(),ha=hc>=0?Math.atan2(ebY(hc)-e.cy,ebX(hc)-e.cx):0;for(let tr=0;tr<50&&s<0;tr++){const a=tr<25&&hc>=0?ha+(rng()-.5)*2.4:rng()*6.283,d=e.r+(4+rng()*8)*K,i=ebLand(e.cx+Math.cos(a)*d,e.cy+Math.sin(a)*d,3,tr<35?j=>G.owner[j]===-1&&b2Near(ebX(j),ebY(j),9):j=>G.owner[j]!==E.B&&!b2Team(G.owner[j]));if(i>=0&&!e.ash.some(o=>ebD(i,o.x,o.y)<14))s=i}
+   if(s>=0){e.ash.push({t:s,x:ebX(s),y:ebY(s),born:G.time});ring(ebX(s),ebY(s),5,'170,220,255',.8,4);if(!e.ah){e.ah=1;b2Log('Des cendres froides apparaissent devant le mur : prenez leur case pour ouvrir une brèche.','warn')}}}
+  for(const o of e.ash){const own=b2Team(G.owner[o.t]),a=Math.atan2(o.y-e.cy,o.x-e.cx);
+   if(o.hb){if(own&&G.time-o.hb<b2s(60)){const b=e.br.find(b=>b.a===a);if(b)b.until=G.time+b2s(1.5);else e.br.push({a,until:G.time+b2s(1.5)})}else{o.dead=1;if(!own)b2Log('Vous lâchez les cendres froides : la brèche se referme.','warn')}continue}
+   if(own){e.br.push({a,until:G.time+b2s(ph===2?1.5:ph===1?40:30)});b2lSword(E,B,a);if(ph===2){o.hb=G.time}else o.dead=1;sfx('ward');shake(.3);ring(o.x,o.y,8,'170,220,255',.9,5);burst(o.x,o.y,60,['#e6f6ff','#9ed2df','#6a8aa0'],{sp:9,life:1});b2Prog();
+    if(o.q){const z=E.z.find(z=>z.id===o.q);if(z){E.z=E.z.filter(q=>q!==z);b2Log('Les cendres froides éteignent le souffle de Logi, et ouvrent une brèche !','good')}}
+    else b2Log(ph===2?'Une brèche s’ouvre vers Logi : tenez les cendres froides pour la garder ouverte !':'Les cendres froides éteignent le mur : une brèche s’ouvre vers Logi !','good');
+    if(!e.bh){e.bh=1;banner('Une brèche dans le mur !','Passez-y vite et marchez sur l’épée de Logi.','boon')}}
+   else if(G.owner[o.t]>=0){o.dead=1;e.ashT=Math.min(e.ashT,b2s(3))}
+   else if(ebD(o.t,e.cx,e.cy)<e.r-1.5||o.q&&!E.z.some(z=>z.id===o.q)||!o.q&&G.time-o.born>b2s(50))o.dead=1}
+  e.ash=e.ash.filter(o=>!o.dead);
+  // le mur brûle tout ce qu'il traverse
+  e.acc+=dt;if(e.acc>=.5){e.acc=0;const seen=new Set(),n=Math.ceil(e.r*6.3);let k=0;
+   for(let s=0;s<n;s++){const a=s/n*6.283;for(let dr=-1;dr<=1;dr++){const x=Math.floor(e.cx+Math.cos(a)*(e.r+dr)),y=Math.floor(e.cy+Math.sin(a)*(e.r+dr));if(x<0||y<0||x>=W||y>=G.H)continue;const i=y*W+x;if(seen.has(i)||!G.terrain[i])continue;seen.add(i);
+     if(ebBreach(i)||e.ash.some(o=>o.t===i))continue;G.scorch[i]=Math.max(G.scorch[i],G.time+18);const o=G.owner[i];if(o<0||o===E.B)continue;
+     if(G.nations[o].tiles<16)continue;if(rng()<.55){neutralize(i);if(b2Team(o))k++}}}
+   if(k){stats();if(G.time>(e.lb||0)){e.lb=G.time+b2s(20);b2Log('Le mur de flammes dévore vos terres ('+k+' cases) !','bad')}}}
+  if(e.sw>=0&&G.owner[e.sw]!==E.B){if(b2Team(G.owner[e.sw]))b2lHit(E,B,G.nations[G.owner[e.sw]]);else b2lSword(E,B);if(E.won||E.ph!==ph)return}
+  if(ph>1&&G.time>=E.swT){E.swT=G.time+b2s(45);if(!e.br.length){b2lSword(E,B);b2Log('L’épée de Logi change de place dans son royaume.','warn')}}
+  if(ph===3){E.bl-=dt;if(E.bl<=0){E.bl=b2s(28);b2lBlast(E,B)}}},
+ strike(E,B,z){if(z.k!=='bl')return;const e=G.ebB,W=G.W;for(const o of e.ash)if(o.q===z.id)o.dead=1;e.ash=e.ash.filter(o=>!o.dead);
+  const L=Math.hypot(z.x2-z.x,z.y2-z.y),ux=(z.x2-z.x)/L,uy=(z.y2-z.y)/L;let k=0,kb=0;const seen=new Set();
+  for(let s=0;s<=L;s+=.5)for(let o=-z.w;o<=z.w;o+=.5){const x=Math.floor(z.x+ux*s-uy*o),y=Math.floor(z.y+uy*s+ux*o);if(x<0||y<0||x>=W||y>=G.H)continue;const i=y*W+x;if(seen.has(i)||!G.terrain[i])continue;seen.add(i);G.scorch[i]=Math.max(G.scorch[i],G.time+b2s(14));
+   const ow=G.owner[i];if(!b2Team(ow))continue;const b=G.bAt.get(i);if(b){G.bld.splice(G.bld.indexOf(b),1);G.bAt.delete(i);kb++}const D=G.nations[ow];if(D.cap===i||D.tiles<14)continue;neutralize(i);k++}
+  if(k)stats();shake(.7);flashScr(.2,'255,150,60');sfx('boom');for(let s=0;s<L;s+=Math.max(3,L/12))burst(z.x+ux*s,z.y+uy*s,14,['#ffb23a','#ff6a20','#ffe08a'],{sp:6,life:.8});
+  b2Log('Le souffle de Logi brûle '+k+' de vos cases'+(kb?' et '+kb+' bâtiment'+(kb>1?'s':''):'')+'. Prenez sa cendre froide à temps pour l’éteindre.','bad')},
+ obj(E){const e=G.ebB,n=E.sh+'/3';if(e.br.length)return 'Une brèche est ouverte : prenez la case de l’épée de Logi ! · coups '+n+(E.ph===2?' · gardez les cendres':'');
+  return (E.ph===2?'Prenez et tenez des cendres froides pour ouvrir une brèche':'Prenez des cendres froides pour ouvrir une brèche')+', puis l’épée · coups '+n+(E.ph===3&&E.z.some(z=>z.k==='bl')?' · éteignez le souffle : prenez sa cendre !':'')},
+ hint(E){return E.ph===2?'Prenez une cendre froide (pierre bleue) et gardez sa case : la brèche reste ouverte tant que vous la tenez. Envoyez alors une offensive par la brèche vers l’épée.':
+  E.ph===3?'Quand Logi annonce un souffle (bande rouge), une cendre froide apparaît sur son trajet, hors du mur : prenez-la avant la fin du compte à rebours pour l’éteindre.':'Prenez la case d’une cendre froide (pierre bleue) devant le mur : une brèche s’ouvre en face. Attaquez par là jusqu’à la case de l’épée flamboyante.'},
+ draw(c,S,E,air){const e=G.ebB;if(!e||!air)return;if(E.won){e.free=1;e.r=Math.max(0,e.r-.6)}const X=x=>ox+x*S,Y=y=>oy+y*S,u=Math.max(7,S*1.4),q=performance.now()/1000;
+  for(const o of e.ash){if(!o.q&&!o.hb)continue;const x=X(o.x),y=Y(o.y),pu=RM?.5:.5+.5*Math.sin(q*6);c.strokeStyle=o.q?`rgba(255,140,60,${.6+.4*pu})`:'rgba(170,220,255,.9)';c.lineWidth=2.5;c.beginPath();c.arc(x,y,u*2.2+pu*2,0,7);c.stroke();
+   b2Txt(c,o.q?'Éteint le souffle':'Tenez-la',x,y-u*2.8,clamp(S*1.4,11,16),o.q?'#ffd0a0':'#cfeaff')}},
+ ai(E,B,P){const e=G.ebB;const z=E.z.find(z=>z.k==='bl'),qa=z&&e.ash.find(o=>o.q===z.id);if(qa){b2cGo(qa.t,.15);return}
+  if(e.br.length&&e.sw>=0){b2cGo(e.sw,.15);return}const L=e.ash.filter(o=>!o.q&&!o.hb).sort((a,b)=>Math.hypot(a.x-P.cx,a.y-P.cy)-Math.hypot(b.x-P.cx,b.y-P.cy));if(L[0])b2cGo(L[0].t,.2)}};
+function b2lSword(E,B,an){const e=G.ebB,W=G.W,H=G.nations.filter(n=>b2Team(n.id)&&n.alive&&n.tiles);let s=-1,bd=-1;
+  // l'épée se dresse face à la brèche : sur la case la plus avancée du royaume dans cette direction
+  if(an!=null){for(let d=E.R+1.5;d<e.r;d+=.5)for(const da of[0,.05,-.05,.1,-.1]){const i=Math.round(e.cy-.5+Math.sin(an+da)*d)*W+Math.round(e.cx-.5+Math.cos(an+da)*d);if(i>=0&&i<G.N&&G.owner[i]===B.id&&G.terrain[i]&&!G.b2m[i])s=i}if(s>=0){e.sw=s;return}}
+  for(let tr=0;tr<400;tr++){const a=rng()*6.283,d=E.R+1.5+rng()*Math.max(1,e.r-E.R-3),i=Math.round(e.cy-.5+Math.sin(a)*d)*W+Math.round(e.cx-.5+Math.cos(a)*d);if(i<0||i>=G.N||G.owner[i]!==B.id||!G.terrain[i]||G.b2m[i]||i===e.sw)continue;
+   const pd=-(H.length?Math.min(...H.map(n=>ebD(i,n.cx,n.cy))):0)*(.4+rng()*1.2);if(pd>bd||s<0){bd=pd;s=i}}
+  if(s<0)for(let i=0;i<G.N;i++)if(G.owner[i]===B.id&&!G.b2m[i]){s=i;break}e.sw=s}
+function b2lHit(E,B,P){const e=G.ebB,left=3-E.sh;E.sh++;e.hits=E.sh;e.ash=e.ash.filter(o=>o.q);e.ashT=b2s(12);const x=ebX(e.sw),y=ebY(e.sw);shake(.7);flashScr(.22,'255,200,120');ring(x,y,12,'255,180,80',1,6);burst(x,y,120,['#ffffff','#ffe08a','#ff8a3d','#c9302a'],{sp:13,life:1.2,size:1.5});sfx('clang');
+  G.fx.push({x,y:y-1.6,r:0,t:G.time,col:'255,200,120',txt:'COUP '+E.sh+' / 3',sz:1.6});P.gold+=150;B.troops*=.7;e.br=[];for(const o of e.ash)if(o.hb)o.dead=1;
+  let kn=0;for(let i=0;i<G.N;i++){const o=G.owner[i];if(b2Team(o)&&G.terrain[i]&&ebD(i,e.cx,e.cy)<e.r-1.5&&G.nations[o].tiles>16&&G.nations[o].cap!==i){neutralize(i);G.scorch[i]=G.time+15;kn++}}
+  if(kn){stats();b2Log('L’épée de Logi embrase son royaume : vos '+kn+' cases derrière le mur partent en fumée.','bad')}e.r=Math.min(e.rM,e.r+6*G.K);e.dir=1;b2lSword(E,B);E.swT=G.time+b2s(45);
+  b2Log('Logi est frappé à l’épée ! ('+E.sh+'/3)','good');b2Hit(b2cD(E,left),x,y);if(E.won){e.free=1}}
+function b2lBlast(E,B){const e=G.ebB,W=G.W,t=b2HumCap();if(t<0)return;const tx=ebX(t),ty=ebY(t),a=Math.atan2(ty-e.cy,tx-e.cx)+(rng()-.5)*.35,L=Math.max(Math.hypot(tx-e.cx,ty-e.cy)+6,e.r+12*G.K);
+  const z=b2Zone({k:'bl',x:e.cx,y:e.cy,x2:e.cx+Math.cos(a)*L,y2:e.cy+Math.sin(a)*L,w:Math.max(1.6,2.2*G.K),lab:'Souffle de Logi'},6.5);
+  let s=-1;for(let d=e.r+4*G.K;d<L&&s<0;d+=2)s=ebLand(e.cx+Math.cos(a)*d,e.cy+Math.sin(a)*d,2,j=>!b2Team(G.owner[j])&&G.owner[j]!==E.B&&!G.b2m[j]);
+  if(s<0)for(let d=e.r+3;d<L&&s<0;d+=2)s=ebLand(e.cx+Math.cos(a)*d,e.cy+Math.sin(a)*d,2,j=>G.owner[j]!==E.B&&!G.b2m[j]&&!(G.owner[j]>=0&&G.nations[G.owner[j]].cap===j));
+  if(s>=0){if(b2Team(G.owner[s]))neutralize(s);e.ash.push({t:s,x:ebX(s),y:ebY(s),born:G.time,q:z.id});ring(ebX(s),ebY(s),5,'255,170,90',.8,4)}
+  b2Log('Logi inspire : son souffle va brûler la bande rouge. Prenez la cendre froide sur son trajet pour l’éteindre !','warn')}
+
+// ---------- Les Nornes, Tisseuses du Destin : fils, fuseaux, fil noir ----------
+B2.nornes={
+ ph0:['Les Nornes tissent le destin','Des fils d’or relient les trois Nornes. Prenez la case du fuseau au milieu d’un fil pour le couper : chaque fil coupé blesse le destin.'],
+ ph:[['Verðandi retisse le présent !','Quatre fils neufs, liés aussi à des clans rivaux. Tenez un fuseau 8 s pour couper son fil ; les fuseaux laissés seuls glissent ailleurs.'],['Skuld tranche l’avenir !','Coupez les fils dans l’ordre du destin : le fil marqué d’abord. Skuld lance des fils noirs sur vos bâtiments : cliquez dessus pour les trancher.']],
+ setup(E,B){const e=b2cEb(E,B);for(const h of e.th){const n=b2nNode(G.nations[h.a],G.nations[h.b]);if(n>=0)h.n=n;h.hd=0;h.mv=0;h.ord=0;b2nCoc(h.n,G.nations[h.a])}E.ct=0;E.lk=0;E.nt=e.th.length;E.bk=b2s(12)},
+ phase(E,B,ph){const e=G.ebB,s=e.sis.map(i=>G.nations[i]);E.ct=0;for(const h of e.th)if(!h.cut)h.cut=G.time;const pr=[[0,1],[1,2],[0,2]].sort(()=>rng()-.5);
+  if(ph===2){const rv=G.nations.filter(n=>n.alive&&!n.player&&!n.human&&!n.micro&&!n.boss&&!n.lord&&!b2Team(n.id)&&n.tiles>8).sort((a,b)=>b.troops-a.troops).slice(0,2);
+   for(let k=0;k<2;k++)b2nWeave(s[pr[k][0]],s[pr[k][1]],0,0);rv.forEach((n,k)=>b2nWeave(s[k%3],n,1,0));if(rv.length<2)b2nWeave(s[pr[2][0]],s[pr[2][1]],0,0)}
+  else{pr.forEach((p,k)=>b2nWeave(s[p[0]],s[p[1]],0,k+1));E.bk=b2s(6)}E.nt=e.th.filter(h=>!h.cut).length},
+ why(E){return 'seuls les fils du destin tranchés font tomber les Nornes'},
+ mul(E,a,t){const e=G.ebB,o=G.owner[t];if(a.att===E.B)return 1;if(e.th.some(h=>!h.cut&&h.n===t))return G.time<(E.lk||0)?1e4:1;if(o<0)return 1;if(e.th.some(h=>!h.cut&&(h.a===o||h.b===o))){const D=G.nations[o];return D.tiles<=8?1e6:3.5}return 1},
+ tick(E,B,dt){const e=G.ebB,ph=E.ph;
+  e.acc+=dt;if(e.acc>=b2s(1)){e.acc=0;for(const h of e.th){if(h.cut)continue;const A=G.nations[h.a],Bn=G.nations[h.b];if(!A.alive||!Bn.alive)continue;const m=(A.troops+Bn.troops)/2,f=h.late?.12:.3;A.troops+=(m-A.troops)*f;Bn.troops+=(m-Bn.troops)*f}}
+  const act=b2nAct(E);
+  for(const h of e.th){if(h.cut)continue;if(G.time<(E.lk||0)){h.hd=0;continue}const own=b2Team(G.owner[h.n]),o=G.owner[h.n];
+   // un fuseau tenu longtemps par un autre clan glisse ailleurs : l'objectif ne reste jamais bloqué
+   h.ot=!own&&o>=0&&o!==h.a&&o!==h.b&&!G.nations[o].boss?(h.ot||0)+dt:0;if(h.ot>b2s(40)){h.ot=0;b2nSlide(E,h)}
+   if(ph===1){if(own)b2nCut(E,B,h)}
+   else if(own&&(ph===2||h===act)){if(!h.hd)b2Prog();h.hd+=dt;if(h.hd>=b2s(ph===2?8:5))b2nCut(E,B,h)}
+   else if(own){b2nSlide(E,h);if(G.time-(E.slL||-99)>b2s(10)){E.slL=G.time;b2Log('Skuld avait prévu ce coup : le fuseau glisse plus loin. Coupez d’abord le fil marqué.','warn')}}
+   else{h.hd=Math.max(0,h.hd-dt*.5);if(ph===2&&!h.hd&&G.time>=h.mv){h.mv=G.time+b2s(30);b2nSlide(E,h)}}
+   if(E.won||E.ph!==ph)return}
+  e.th=e.th.filter(h=>!h.cut||G.time-h.cut<b2s(5));
+  if(ph===3){if(!E.u.some(u=>u.k==='bt')){E.bk-=dt;if(E.bk<=0){E.bk=b2s(26);b2nBlack(E,B)}}}},
+ strike(E,B,z){if(z.k!=='bt')return;const u=E.u.find(u=>u.k==='bt'&&u.z===z.id);if(!u)return;E.u=E.u.filter(o=>o!==u);const s=G.nations[G.ebB.sis[2]],S=s&&s.alive?s:B,x=u.tx,y=u.ty,ow=G.owner[u.t];
+  const b=G.bAt.get(u.t);if(b&&b2Team(ow)){G.bld.splice(G.bld.indexOf(b),1);G.bAt.delete(u.t)}const n=b2Grab(x,y,Math.max(3,3*G.K),Math.round(16*G.K2),S.id);if(b2Team(ow))G.nations[ow].troops*=.85;
+  shake(.6);sfx('boom');burst(x,y,60,['#2a1a30','#7a5aa0','#e8dcc4'],{sp:10,life:1});ring(x,y,6,'120,80,160',.9,5);b2Log('Le fil noir de Skuld se noue sur vos terres : '+n+' cases passent aux Nornes. Tranchez-le d’un clic la prochaine fois !','bad')},
+ click(E,t){const x=t%G.W+.5,y=(t/G.W|0)+.5,u=b2At(x,y,2.8,u=>u.k==='bt');if(!u)return false;b2Fight(u,'Le fil noir',0,1,.4);
+  if(u.hp<=0){E.u=E.u.filter(o=>o!==u);E.z=E.z.filter(z=>z.id!==u.z);G.nations[0].gold+=40;sfx('clang');ring(u.x,u.y,5,'255,224,138',.8,4);burst(u.x,u.y,40,['#ffffff','#ffe08a','#7a5aa0'],{sp:8,life:.8});b2Log('Vous tranchez le fil noir de Skuld ! +40 or.','good');b2Prog()}return true},
+ obj(E){const e=G.ebB,n=E.ct+'/'+E.nt,h=e.th.find(h=>!h.cut&&h.hd>0),bt=E.u.some(u=>u.k==='bt');
+  if(G.time<(E.lk||0))return 'Les fils se tendent : aucun fuseau ne cède avant '+Math.ceil((E.lk-G.time)/PACE)+' s · fils coupés '+n+(bt?' · tranchez le fil noir !':'');
+  if(E.ph===1)return 'Prenez les fuseaux pour couper les fils du destin : '+n;
+  if(E.ph===2)return 'Tenez un fuseau 8 s pour couper son fil : '+n+(h?' · '+Math.max(0,Math.ceil((b2s(8)-h.hd)/PACE))+' s':'');
+  return (bt?'Tranchez le fil noir d’un clic ! · ':'')+'Coupez le fil marqué (tenez son fuseau 5 s) : '+n+(h?' · '+Math.max(0,Math.ceil((b2s(5)-h.hd)/PACE))+' s':'')},
+ hint(E){return E.ph===1?'Chaque fil d’or a un fuseau en son milieu (« Fuseau »). Prenez cette case : le fil est coupé et les Nornes saignent.':
+  E.ph===2?'Prenez la case d’un fuseau et gardez-la 8 s, sans la reperdre. Un fuseau laissé seul glisse ailleurs sur son fil.':'Seul le fil marqué « Coupez-le » peut être tranché : tenez son fuseau 5 s. Quand un fil noir file vers vos bâtiments, cliquez sur son nœud avec assez de troupes.'},
+ draw(c,S,E,air){const e=G.ebB;if(!e||!air)return;const X=x=>ox+x*S,Y=y=>oy+y*S,u0=Math.max(7,S*1.4),q=performance.now()/1000,act=E.ph===3?b2nAct(E):null;
+  for(const h of e.th){if(h.cut)continue;const x=X(ebX(h.n)),y=Y(ebY(h.n));if(h.hd>0)b2cRing(c,x,y,u0*2.4,h.hd/b2s(E.ph===2?8:5),'#ffe08a');
+   if(E.ph===3){const on=h===act,pu=RM?.5:.5+.5*Math.sin(q*5);if(on){c.strokeStyle=`rgba(255,240,170,${.6+.4*pu})`;c.lineWidth=3;c.beginPath();c.arc(x,y,u0*3+pu*3,0,7);c.stroke()}b2Txt(c,on?'Coupez-le !':'Plus tard',x,y-u0*2.6,clamp(S*1.4,11,16),on?'#fff2b0':'#b8a890')}}
+  for(const u of E.u){if(u.k!=='bt')continue;const x=X(u.x),y=Y(u.y),s=Math.max(10,S*1.8),pu=RM?.5:.5+.5*Math.sin(q*7);c.fillStyle='rgba(30,16,40,.9)';c.strokeStyle=`rgba(190,150,255,${.6+.4*pu})`;c.lineWidth=2.5;c.beginPath();c.arc(x,y,s,0,7);c.fill();c.stroke();
+   b2Txt(c,'✂',x,y,s*1.2,'#e8dcff');b2Txt(c,'Fil noir',x,y-s*1.9,clamp(S*1.4,11,16),'#d8c8ff');foeBar(c,x,y+s*1.4,s*2.4,u.hp/u.max,'#b89aff')}},
+ ai(E,B,P){const e=G.ebB,r=G.ratio;const bt=E.u.find(u=>u.k==='bt');if(bt&&b2Near(bt.x,bt.y,7)&&P.troops*.4>Math.min(bt.hp,bt.max)/.85){G.ratio=.4;B2.nornes.click(E,Math.floor(bt.y)*G.W+Math.floor(bt.x));G.ratio=r}
+  const L=e.th.filter(h=>!h.cut&&(E.ph<3||h===b2nAct(E))).sort((a,b)=>Math.hypot(ebX(a.n)-P.cx,ebY(a.n)-P.cy)-Math.hypot(ebX(b.n)-P.cx,ebY(b.n)-P.cy));if(L[0])b2Steer(ebX(L[0].n),ebY(L[0].n),.25)}};
+function b2nNode(A,Bn){const mx=(A.cap%G.W+Bn.cap%G.W)/2+(rng()-.5)*4,my=((A.cap/G.W|0)+(Bn.cap/G.W|0))/2+(rng()-.5)*4;let n=ebLand(mx,my,14,i=>!b2Team(G.owner[i])&&G.owner[i]!==A.id&&G.owner[i]!==Bn.id&&!G.b2m[i]&&!G.bAt.has(i));
+  if(n<0)n=ebLand(mx,my,18,i=>!b2Team(G.owner[i])&&!G.b2m[i]);
+  // tout est à vous : les Nornes arrachent une case à vos terres pour y planter le fuseau
+  if(n<0){n=ebLand(mx,my,40,i=>!G.b2m[i]&&!G.bAt.has(i)&&!(G.owner[i]>=0&&(G.nations[G.owner[i]].cap===i||G.nations[G.owner[i]].tiles<=20)));if(n>=0&&G.owner[n]>=0)neutralize(n)}return n}
+function b2nCoc(n,A){const W=G.W,x=n%W,y=n/W|0;for(let yy=y-2;yy<=y+2;yy++)for(let xx=x-2;xx<=x+2;xx++){const i=yy*W+xx;if(i<0||i>=G.N||(xx-x)**2+(yy-y)**2>4||!G.terrain[i]||G.blocked[i]||b2Team(G.owner[i])||G.b2m[i])continue;const o=G.owner[i];if(o>=0&&(G.nations[o].cap===i||G.nations[o].tiles<=8))continue;if(A.alive)capture(i,A.id)}}
+function b2nWeave(A,Bn,late,ord){if(!A||!Bn||A===Bn)return;const n=b2nNode(A,Bn);if(n<0)return;b2nCoc(n,A.alive?A:Bn);G.ebB.th.push({a:A.id,b:Bn.id,n,cut:0,born:G.time,late:!!late,hd:0,mv:G.time+b2s(30),ord});ring(ebX(n),ebY(n),5,late?'200,170,255':'255,224,138',.8,4)}
+function b2nAct(E){let b=null;for(const h of G.ebB.th)if(!h.cut&&(!b||h.ord<b.ord))b=h;return b}
+function b2nSlide(E,h){const A=G.nations[h.a],Bn=G.nations[h.b],k=.3+rng()*.4,ax=A.cap%G.W,ay=A.cap/G.W|0,bx=Bn.cap%G.W,by=Bn.cap/G.W|0;
+  const n=ebLand(ax+(bx-ax)*k,ay+(by-ay)*k,8,i=>!b2Team(G.owner[i])&&!G.b2m[i]&&!G.bAt.has(i)&&i!==h.n);if(n<0)return;burst(ebX(h.n),ebY(h.n),16,['#ffe08a','#fff6d0'],{sp:5,life:.6});h.n=n;h.hd=0;ring(ebX(n),ebY(n),4,'255,224,138',.7,3)}
+function b2nCut(E,B,h){const e=G.ebB,left=e.th.filter(o=>!o.cut).length,x=ebX(h.n),y=ebY(h.n);h.cut=G.time;E.ct++;E.lk=G.time+b2s(E.ph===2?24:30);for(const n of[G.nations[h.a],G.nations[h.b]])if(n&&n.alive)n.troops*=.85;
+  shake(.4);ring(x,y,8,'255,224,138',.9,5);burst(x,y,70,['#fff6d0','#ffe08a','#c9a25a'],{sp:10,life:1});sfx('clang');b2Log('Un fil du destin est tranché !'+(left>1?' Il en reste '+(left-1)+'.':''),'good');b2Hit(b2cD(E,left),x,y)}
+function b2nBlack(E,B){const e=G.ebB,s=G.nations[e.sis[2]],S=s&&s.alive?s:B;let t=b2TeamBld();if(t<0)t=b2HumCap();if(t<0||S.cap==null)return;const p=b2Line(S.cap,t);if(p.length<4)return;
+  const z=b2Zone({k:'bt',p:b2Samp(p,2),lab:'Fil noir de Skuld',col:'150,90,220'},7),m=p[Math.floor(p.length*.8)],hp=Math.round((260+140*(run?run.act:1))*E.mul*G.K2);
+  E.u.push({k:'bt',x:ebX(m),y:ebY(m),t,tx:ebX(t),ty:ebY(t),hp,max:hp,z:z.id,id:++E.n});b2Log('Skuld lance un fil noir vers un de vos bâtiments : cliquez sur son nœud pour le trancher avant qu’il ne se noue !','warn')}
+
+// ---------- Hrungnir, le Géant de Pierre : montagnes, cœur errant, pierre à aiguiser ----------
+B2.hrung={
+ ph0:['Hrungnir se met en marche','Un éclat de son cœur de pierre se cache sous l’une des trois montagnes. Prenez la bonne et tenez-la pour le briser ; une mauvaise s’écroule sur vous.'],
+ ph:[['Le cœur de Hrungnir s’enfuit !','Quatre montagnes neuves : l’éclat saute de l’une à l’autre. Guettez son battement rouge, puis prenez et tenez la bonne.'],['Hrungnir lance sa pierre à aiguiser !','Il défend la montagne que vous tenez et y jette sa pierre : une pierre de garde ou un fort tout près la brise.']],
+ setup(E,B){const e=b2cEb(E,B);E.hk=Math.max(0,e.mt.findIndex(m=>m.h));for(const m of e.mt){m.h=false;m.ph=1}E.pt=0;E.hn=0;E.hv=b2s(45);E.ws=b2s(10);E.dm=0},
+ phase(E,B,ph){const e=G.ebB,m0=e.mt[E.hk];if(m0){m0.st=3;ring(m0.x,m0.y,14,'255,120,80',1.2,7);burst(m0.x,m0.y,140,['#ff6a4a','#ffe08a','#8a8a8a','#ffffff'],{sp:14,life:1.5,size:1.6});sfx('fell')}
+  for(const m of e.mt)if(m.st!==1&&m.st!==3){m.st=1;burst(m.x,m.y,40,['#8a8070','#5a5048','#c9c0b0'],{sp:8,life:1})}
+  b2Log('L’éclat du cœur se brise ! '+(ph===2?'Hrungnir chancelle : un autre éclat fuit sous de nouvelles montagnes.':'Il ne reste qu’un éclat, le dernier.'),'good');b2hMounts(E,B,ph===2?4:3);E.pt=G.time+b2s(5);E.rise=G.time+b2s(28);E.hn=0;E.hv=b2s(45);E.ws=b2s(8);E.beat=E.pt},
+ why(E){return 'seul son cœur de pierre, caché sous une montagne, peut le faire tomber'},
+ mul(E,a,t){const e=G.ebB,near=e.mt.some(m=>(m.st===0||m.st===2||m.st===4)&&ebD(t,m.x,m.y)<3.2);if(a.att===E.B)return ebD(t,e.cx,e.cy)>e.R+3&&!near?25:1;if(G.owner[t]!==E.B)return 1;if(G.time<(E.rise||0)&&e.mt.some(m=>m.ph===E.ph&&m.st!==1&&m.st!==3&&ebD(t,m.x,m.y)<2.3))return 1e4;return !near?7:e.mt.some(m=>(m.st===0||m.st===2||m.st===4)&&ebD(t,m.x,m.y)<2.3)?4:1},
+ tick(E,B,dt){const e=G.ebB,g=e.g,K=G.K,W=G.W,ph=E.ph;if(!E.pt)E.pt=G.time;const tp=G.time-E.pt;if(!e.mt.some(m=>m.ph===ph&&(m.st===0||m.st===2||m.st===4)))b2hMounts(E,B,ph===2?4:3);if(G.time<(E.rise||0))return;
+  for(let j=0;j<e.mt.length;j++){const m=e.mt[j];if(m.ph!==ph||m.st===1||m.st===3)continue;const own=b2Team(G.owner[m.t]);
+   if(j===E.hk){const fr=own?b2hFr(m):0;m.f=fr;if(own&&fr>=.7){if(G.time>=(E.cA||0)){E.cA=G.time+b2s(7);launch(E.B,m.t,B.troops*.3,{x:m.x,y:m.y})}if(m.st!==4){m.st=4;sfx('horn');shake(.4);ring(m.x,m.y,8,'255,120,80',.9,5);b2Log('Le cœur de pierre bat sous '+m.nm+' ! Tenez la montagne pour briser l’éclat.','good');banner('Le cœur bat sous '+m.nm+' !','Tenez la montagne : l’éclat se brise peu à peu.','boon')}
+     b2Prog();E.dm+=b2Hit(34/b2s(60)*dt,m.x,m.y,1);if(G.time-(E.dmT||0)>b2s(1.5)&&E.dm>0){E.dmT=G.time;G.fx.push({x:m.x,y:m.y-1.6,r:0,t:G.time,col:'255,170,120',txt:'−'+E.dm.toFixed(1)+'\u202f%',sz:1.1});E.dm=0;sfx('clang');burst(m.x,m.y,12,['#ff6a4a','#ffe08a'],{sp:5,life:.5})}
+     if(E.won){g.st='fall';g.fallT=G.time;m.st=3;return}if(E.ph!==ph)return;
+     // à mi-phase, l'éclat s'enfuit sous une autre montagne
+     const lo=ph===1?66:ph===2?33:0;if(E.half!==ph&&E.hp<=lo+(ph===1?17:16.5)){E.half=ph;b2hFlee(E,B,j);return}}
+    continue}
+   if(own){m.st=1;const r=Math.round(5*K),x=m.x,y=m.y,ow=G.owner[m.t];const k=b2cRaze(x,y,r,1);if(b2Team(ow))G.nations[ow].troops*=.85;
+    shake(.8);ring(x,y,r,'160,150,140',1,7);burst(x,y,120,['#8a8070','#5a5048','#c9c0b0','#2a2420'],{sp:12,life:1.4,up:4,g:9,size:1.6});sfx('boom');b2Log('Éboulement ! Ce n’était pas '+m.nm+' : la montagne s’écroule sur vos guerriers'+(k?' ('+k+' cases)':'')+'.','bad')}}
+  // indices : les corbeaux désignent une mauvaise montagne ; en phase II le cœur change de montagne
+  const wrong=e.mt.filter((m,j)=>m.ph===ph&&j!==E.hk&&m.st===0),lim=ph===1?[50,120]:ph===2?[90]:[40,90];
+  if(E.hn<lim.length&&wrong.length&&tp>b2s(lim[E.hn])){E.hn++;const m=pick(wrong);m.st=2;sfx('ward');ring(m.x,m.y,6,'158,210,223',.9,4);banner(E.hn===1?'Les corbeaux murmurent':'Un skalde se souvient','Le cœur ne bat pas sous '+m.nm+'.','boss');b2Log('Les corbeaux le disent : le cœur ne bat pas sous '+m.nm+'.','warn')}
+  if(ph===2){const hm=e.mt[E.hk];E.hv-=dt;if(E.hv<=0&&hm&&hm.st!==4){E.hv=b2s(45);const L=e.mt.map((m,j)=>j).filter(j=>j!==E.hk&&e.mt[j].ph===2&&e.mt[j].st===0);if(L.length){E.hk=pick(L);E.beat=G.time;sfx('growl');b2Log('Le sol tremble : l’éclat du cœur a changé de montagne. Guettez son battement !','warn')}}
+   if(G.time-(E.beat||0)>b2s(18))E.beat=G.time}
+  if(ph===3){E.ws-=dt;if(E.ws<=0&&!E.z.some(z=>z.k==='ws')){E.ws=b2s(24);b2hStone(E,B)}}
+  // le géant marche sur vos bâtiments ; en phase III il défend la montagne que vous tenez
+  if(g.st==='fall')return;if(g.st==='idle'){g.st='walk';g.tgt=-1}const hm=e.mt[E.hk];
+  if(hm&&hm.st===4&&(ph===3||rng()<.02))g.tgt=hm.t;else if(g.tgt<0||!b2Team(G.owner[g.tgt])){g.tgt=ebTgt();if(g.tgt<0)return}
+  const tx=ebX(g.tgt),ty=ebY(g.tgt),d=Math.hypot(tx-g.x,ty-g.y),sp=[.75,1,1.1][ph-1]*K;g.a=Math.atan2(ty-g.y,tx-g.x);
+  if(d>1){g.x+=Math.cos(g.a)*Math.min(d,sp*dt);g.y+=Math.sin(g.a)*Math.min(d,sp*dt)}g.step+=dt*(ph>1?2.4:1.8);
+  g.stomp-=dt;if(g.stomp<=0||d<1.2){const big=d<1.2&&!(ph===3&&hm&&g.tgt===hm.t);g.stomp=b2s(ph>1?2.6:3.4);const r=big?Math.round(4*K):ph>1?3:2,cx=Math.floor(g.x),cy=Math.floor(g.y);let k=0;
+   for(let y=cy-r;y<=cy+r;y++)for(let x=cx-r;x<=cx+r;x++){if(x<0||y<0||x>=W||y>=G.H||(x-cx)**2+(y-cy)**2>r*r)continue;const i=y*W+x,o=G.owner[i];if(o>=0&&o!==E.B&&!G.nations[o].boss&&G.nations[o].cap!==i&&!(b2Team(o)&&G.nations[o].tiles<k+14)){neutralize(i);k++}}
+   if(k)stats();shake(big?.6:.25);ring(g.x,g.y,r+1,'190,180,160',.6,big?6:3);burst(g.x,g.y,big?70:18,['#8a8070','#5a5048','#c9c0b0'],{sp:big?10:5,life:.8,up:2,g:6});if(big){sfx('boom');b2Log('Hrungnir piétine vos terres'+(k?' ('+k+' cases)':'')+' !','bad');g.tgt=-1}}},
+ strike(E,B,z){if(z.k!=='ws')return;const f=b2cDef(z.x,z.y,z.r+1.5);
+  if(f){shake(.4);sfx('ward');ring(z.x,z.y,z.r+1,'170,210,255',.8,5);burst(z.x,z.y,50,['#cfe6ff','#ffffff','#8a8070'],{sp:9,life:.8});b2Log('Votre '+(f.type==='fort'?'fort':'pierre de garde')+' brise la pierre à aiguiser de Hrungnir en éclats !','good');return}
+  const k=b2cRaze(z.x,z.y,z.r);shake(.8);flashScr(.15,'190,180,160');sfx('boom');burst(z.x,z.y,90,['#8a8070','#5a5048','#c9c0b0','#2a2420'],{sp:12,life:1.2,up:4,g:9,size:1.5});
+  const hm=G.ebB.mt[E.hk];let hl='';if(hm&&hm.st===4&&Math.hypot(hm.x-z.x,hm.y-z.y)<=z.r+1){hm.st=0;b2Heal(5,hm.x,hm.y);hl=' L’éclat du cœur se referme.'}
+  b2Log('La pierre à aiguiser de Hrungnir écrase vos terres'+(k?' ('+k+' cases)':'')+'.'+hl+' Une pierre de garde tout près l’aurait brisée.','bad')},
+ click(E,t){const g=G.ebB.g,x=t%G.W+.5,y=(t/G.W|0)+.5;if(g.st==='fall'||Math.hypot(g.x-x,g.y-y)>=3.5)return false;log('Hrungnir est invulnérable : prenez la montagne qui cache son cœur de pierre, et tenez-la.','warn');return true},
+ obj(E){const e=G.ebB,hm=e.mt[E.hk],n=e.mt.filter(m=>m.ph===E.ph&&(m.st===0||m.st===4)).length;
+  if(G.time<(E.rise||0))return 'Les montagnes se dressent : elles sont imprenables encore '+Math.ceil((E.rise-G.time)/PACE)+' s · cherchez la bonne';
+  if(hm&&hm.st===4)return 'Tenez la montagne du cœur ('+Math.round((hm.f||0)*100)+' %, 70 % requis) : l’éclat se brise'+(b2Team(G.owner[hm.t])?'':' · reprenez-la !')+(E.ph===3?' · gare à la pierre à aiguiser':'');
+  return (E.ph===1?'Trouvez la montagne du cœur (il rougeoie peu à peu)':E.ph===2?'Guettez le battement rouge : le cœur change de montagne':'Trouvez la montagne du cœur ; une pierre de garde tout près brise sa pierre')+' · '+n+' montagne'+(n>1?'s':'')},
+ hint(E){return E.ph===1?'La montagne du cœur rougeoie de plus en plus. Les corbeaux désignent les mauvaises (croix bleue). Prenez la bonne et gardez-la : l’éclat se brise.':
+  E.ph===2?'Une montagne bat en rouge par instants : c’est elle qui cache l’éclat. Il en change toutes les 45 s tant que vous ne le tenez pas.':'Bâtissez une pierre de garde près de la montagne que vous visez : la pierre à aiguiser de Hrungnir s’y brisera. Le géant viendra la reprendre : tenez bon.'},
+ draw(c,S,E,air){const e=G.ebB;if(!e||!air)return;const X=x=>ox+x*S,Y=y=>oy+y*S,u=Math.max(7,S*1.4),q=performance.now()/1000,hm=e.mt[E.hk];if(!hm||hm.st===1||hm.st===3)return;const x=X(hm.x),y=Y(hm.y);
+  let k=0;if(hm.st===4)k=1;else if(E.ph===1)k=clamp((G.time-E.pt)/b2s(200),0,1)*(RM?.6:.5+.5*Math.max(0,Math.sin(q*4.2)));else if(E.ph===2){const s=(G.time-(E.beat||0))/PACE;k=s<3.5?(RM?.8:.5+.5*Math.abs(Math.sin(q*7))):0}
+  if(k>.02&&!LQ.on){const g=c.createRadialGradient(x,y-u,0,x,y-u,u*4.5);g.addColorStop(0,`rgba(255,80,50,${.55*k})`);g.addColorStop(1,'rgba(255,80,50,0)');c.fillStyle=g;c.beginPath();c.arc(x,y-u,u*4.5,0,7);c.fill()}
+  else if(k>.02){c.strokeStyle=`rgba(255,90,60,${.8*k})`;c.lineWidth=3;c.beginPath();c.arc(x,y-u*.5,u*2.6,0,7);c.stroke()}
+  if(hm.st===4){b2cRing(c,x,y-u*.5,u*3.2,1-(E.hp-(E.ph===1?66:E.ph===2?33:0))/(E.ph===1?34:33),'#ff9a6a');b2Txt(c,'Cœur de pierre',x,y-u*4.2,clamp(S*1.5,11,17),'#ffd0b0')}},
+ ai(E,B,P){const e=G.ebB,hm=e.mt[E.hk],tp=G.time-E.pt;
+  if(E.ph===3&&hm){const L=b2cNear([hm.t],5).filter(t=>G.owner[t]===0);if(L.length&&!b2cDef(hm.x,hm.y,5))b2AutoFort(L,'ward')}
+  if(hm&&(hm.st===4||E.ph===1&&tp>b2s(140)||E.ph===2&&G.time-(E.beat||0)<b2s(4)||E.ph===3&&tp>b2s(70))){E.aiK=E.hk;b2Steer(hm.x,hm.y,.2);return}
+  const m=E.aiK!=null&&e.mt[E.aiK]&&e.mt[E.aiK].st===0&&e.mt[E.aiK].ph===E.ph?e.mt[E.aiK]:e.mt.filter(m=>m.ph===E.ph&&m.st===0).sort((a,b)=>Math.hypot(a.x-P.cx,a.y-P.cy)-Math.hypot(b.x-P.cx,b.y-P.cy))[0];if(m&&tp>b2s(25))b2Steer(m.x,m.y,.3)}};
+function b2hMounts(E,B,n){const e=G.ebB,W=G.W,K=G.K,a0=rng()*6.28,i0=e.mt.length,ok=m=>(m.st===0||m.st===2||m.st===4);
+  for(let k=0;k<n;k++){let s=-1;for(let tr=0;tr<60&&s<0;tr++){const a=a0+k*6.283/n+(rng()-.5)*.7,d=e.R+(8+rng()*9)*K,f=tr<30?i=>G.owner[i]===-1:i=>!b2Team(G.owner[i])&&!G.b2m[i]&&!(G.owner[i]>=0&&G.nations[G.owner[i]].cap===i);
+    const c=ebLand(e.cx+Math.cos(a)*d,e.cy+Math.sin(a)*d,tr<50?5:9,tr<50?f:i=>!G.b2m[i]&&!G.bAt.has(i)&&!(G.owner[i]>=0&&(G.nations[G.owner[i]].cap===i||G.nations[G.owner[i]].tiles<=30)));if(c>=0&&!e.mt.some(m=>ok(m)&&ebD(c,m.x,m.y)<6))s=c}
+   if(s<0)continue;const sx=s%W,sy=s/W|0;for(let y=sy-2;y<=sy+2;y++)for(let x=sx-2;x<=sx+2;x++){const i=y*W+x;if(i<0||i>=G.N||(x-sx)**2+(y-sy)**2>4||!G.terrain[i]||G.blocked[i]||G.b2m[i])continue;const o=G.owner[i];if(o>=0&&(G.nations[o].cap===i||G.nations[o].tiles<=8))continue;const b=G.bAt.get(i);if(b&&o!==B.id){G.bld.splice(G.bld.indexOf(b),1);G.bAt.delete(i)}capture(i,B.id)}
+   e.mt.push({t:s,x:sx+.5,y:sy+.5,nm:'',h:false,st:0,ph:E.ph})}
+  const used=new Set(e.mt.filter(m=>m.ph!==E.ph).map(m=>m.nm));for(const m of e.mt.slice(i0)){const d=ebDir(m.x,m.y),b='le mont '+({est:'de l’est',ouest:'de l’ouest'}[d]||'du '+d);m.nm=used.has(b)?b.replace('le mont','le pic'):b;used.add(m.nm)}
+  const L=e.mt.map((m,j)=>j).filter(j=>j>=i0);E.hk=L.length?pick(L):E.hk;for(const m of e.mt.slice(i0))ring(m.x,m.y,5,'190,180,160',.8,4)}
+function b2hFr(m){const W=G.W,x=m.t%W,y=m.t/W|0;let a=0,k=0;for(let yy=y-2;yy<=y+2;yy++)for(let xx=x-2;xx<=x+2;xx++){const i=yy*W+xx;if(i<0||i>=G.N||(xx-x)**2+(yy-y)**2>4||!G.terrain[i]||G.blocked[i])continue;a++;if(b2Team(G.owner[i]))k++}return a?k/a:0}
+function b2hFlee(E,B,j){const e=G.ebB,m=e.mt[j];m.st=1;shake(.5);sfx('growl');ring(m.x,m.y,8,'255,120,80',.9,5);burst(m.x,m.y,60,['#8a8070','#ff6a4a','#c9c0b0'],{sp:9,life:1});
+  let L=e.mt.map((o,k)=>k).filter(k=>k!==j&&e.mt[k].ph===E.ph&&e.mt[k].st===0);if(!L.length){b2hMounts(E,B,2);L=e.mt.map((o,k)=>k).filter(k=>k!==j&&e.mt[k].ph===E.ph&&e.mt[k].st===0)}
+  if(L.length)E.hk=pick(L);E.beat=G.time;E.rise=G.time+b2s(22);E.pt=G.time-b2s(E.ph===1?60:30);b2Log('L’éclat du cœur s’enfuit sous une autre montagne ! Retrouvez-le.','warn');banner('L’éclat s’enfuit !','Il se cache sous une autre montagne : retrouvez-le.','boss')}
+function b2hStone(E,B){const e=G.ebB,g=e.g,hm=e.mt[E.hk];let x,y;if(hm&&hm.st===4){x=hm.x;y=hm.y}else{let t=b2TeamBld();if(t<0)t=b2HumCap();if(t<0)return;x=ebX(t);y=ebY(t)}
+  b2Zone({k:'ws',x,y,r:Math.max(3,Math.round(3.2*G.K)),lab:'Pierre à aiguiser',fx:g.x,fy:g.y},5.5);sfx('growl');b2Log('Hrungnir lève sa pierre à aiguiser : elle va s’abattre dans le cercle. Une pierre de garde ou un fort tout près la brisera.','warn')}
+/* ===== /EA:boss2c ===== */
 /* ===== EA:sprites1 ===== */
 // revue des sprites de carte (planches Pixelwright « Bâtiments de carte EA », « Navires EA », « Décor de carte EA ») : pignons et croisillons des halles, palissade en arc, flamme à langues,
 // drakkar à proue de dragon et boucliers, knarr chargé, sapins étagés, feuillu, pics, rochers et pierres runiques ombrés de la gauche ; mêmes cases, mêmes ancres, grille de 24 px et palette PXP.
@@ -9535,7 +9806,7 @@ function act(e,t){if(G.mpClient){mpClientAct(e,t);return}if(G.spec&&G.cfg.mp&&G.
   const tl=trollAt(t);if(tl){assaultTroll(tl);return}
   const ti=titanAt(t);if(ti){fightTitan(ti);return}
   if(G.b2&&b2Click(t))return;
-  if(G.ebB&&ebBClick(t))return;
+  if(G.ebB&&!G.b2&&ebBClick(t))return;
   const fo=foeAt(t);if(fo){fightFoe(fo);return}
   if(G.eaOn&&eaClick(t))return;
   const gm=gameAt(t);if(gm){huntGame(gm);return}
