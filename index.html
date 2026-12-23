@@ -1530,7 +1530,7 @@ const ACH={
  gods:{n:'Chasseur de dieux',d:'Vaincre 5 boss différents.'},
  asc5:{n:'Ascendant',d:'Achever une campagne en Ascension 5 ou plus.'},
  story:{n:'Libérateur du Nord',d:'Achever la Saga des Titans (mode histoire).'},
- etoiles:{n:'Skalde d’Eyra',d:'Obtenir les 33 étoiles de la Saga des Titans.'},
+ etoiles:{n:'Skalde d’Eyra',d:'Obtenir 33 étoiles dans la Saga des Titans.'},
  conteur:{n:'Conteur',d:'Vivre 6 événements (sur l’ensemble de vos parties).'},
  elites:{n:'Briseur d’élites',d:'Vaincre 8 batailles d’élite (sur l’ensemble de vos parties).'},
  pacte:{n:'Pacte de sang',d:'Gagner une bataille en portant au moins 2 passifs à inconvénient.'},
@@ -4763,7 +4763,7 @@ function tRage(f){const T=TITAN[f.k],r=f.hp<f.max*.34?2:f.hp<f.max*.67?1:0;if(r>
 function twRiposte(f){const W=G.W,rr=Math.ceil(12*Math.max(1,G.K||1));let c=-1,bd=1e9;for(let y=Math.max(0,Math.floor(f.y-rr));y<=Math.min(G.H-1,f.y+rr);y++)for(let x=Math.max(0,Math.floor(f.x-rr));x<=Math.min(W-1,f.x+rr);x++){const i=y*W+x;if(G.owner[i]!==0)continue;const d=(x+.5-f.x)**2+(y+.5-f.y)**2;if(d<bd){bd=d;c=i}}
   if(c<0)return;twAdd(c%W+.5,(c/W|0)+.5,tR(f)+1,1,.08+.02*(f.rage||0),f.k,TITAN[f.k].col,null);log(TITAN[f.k].s+' riposte : sa colère s’abat sur vos terres !','bad')}
 function titanAt(t){const f=G.titan;if(!f||f.dead)return null;const W=G.W,x=t%W+.5,y=(t/W|0)+.5;return(f.x-x)**2+(f.y-y)**2<20?f:null}
-function titanHit(f,dmg,byP){if(f.dead)return;if(byP&&f.k==='draugr'&&ttnNight())dmg*=.6;if(!byP){if(f.hp>f.max*.15)f.hp=Math.max(f.max*.15,f.hp-dmg);return}
+function titanHit(f,dmg,byP){if(f.dead)return;if(byP&&f.k==='draugr'&&ttnNight())dmg*=.6;if(!byP){if(f.hp>f.max*.76)f.hp=Math.max(f.max*.76,f.hp-dmg);return}
   f.hp-=dmg;f.aggro=G.time+18;f.lastP=G.time;if(f.hp>0)return;titanSlain(f)}
 function titanSlain(f){f.dead=true;G.titan=null;G.tWarn=[];G.titanSlain=f.k;const P=G.nations[0],T=TITAN[f.k],pw=POWER[T.pw];run.titans=run.titans||{};const had=run.titans[f.k];chron('Abat '+T.n+' et s’empare de son pouvoir.');run.titans[f.k]=true;save();PROF.tk[f.k]=1;saveProf();unlockAch('titan');ttnAch();
   P.gold+=250;P.troops=Math.min(P.max,P.troops+P.max*.15);shake(.8);flashScr(.3,T.col);ring(f.x,f.y,16,T.col,1.3,8);ring(f.x,f.y,9,'255,240,190',.8,4);burst(f.x,f.y,160,['#ffffff','#ffe08a','rgb('+T.col+')','#3a2a1a'],{sp:16,life:1.6,size:1.7});sfx('victory');
@@ -4893,7 +4893,7 @@ function ttnGust(x,y,r){const W=G.W,R2=(r+1)**2;let mine=0;
 // draugar : une petite horde de morts-vivants (système des monstres) qui ravage les terres du clan visé
 function ttnRaise(x,y,o,f){const D=G.nations[o];if(!D||!D.alive||G.mobs.filter(m=>m.dra).length>=6)return;
   const str=Math.round((150+D.max*.06+D.troops*.05)*(1+.3*(f.rage||0)));
-  if(o===0)G.ttnPM=(G.ttnPM||0)+str;G.mobs.push({uid:++uidc,x,y,str,max:str,path:[Math.floor(y)*G.W+Math.floor(x)],k:0,phase:'raid',lair:null,sp:2.1*G.K,vx:0,vy:0,tgt:o,life:0,dra:1});
+  if(o===0)G.ttnPM=(G.ttnPM||0)+str;G.mobs.push({uid:++uidc,x,y,str,max:str,path:[Math.floor(y)*G.W+Math.floor(x)],k:1,phase:'raid',lair:null,sp:2.1*G.K,vx:0,vy:0,tgt:o,life:0,dra:1});
   burst(x,y,40,['#b4cbb6','#4f6b62','#2c3a36','#e8f1fa'],{sp:7,life:1.1,up:3,size:1.2});sfx('growl');if(o===0)log('Des draugar sortent de terre sur vos domaines ! Cliquez dessus pour les combattre.','bad')}
 function ttnSurface(f){if(f.dead)return;f.st='up';f.hide=false;f.upT=G.time+8;f.aiT=.5;f.bit=0;f.trail=[];shake(.5);sfx('growl');ring(f.x,f.y,8,'190,140,80',.9,5);
   burst(f.x,f.y,70,['#b98250','#5e3a22','#3a2418','#cfc2a6'],{sp:11,life:1.2,up:5,size:1.5,sq:1});
@@ -4952,11 +4952,11 @@ function ttnDraw(c,S,layer,PP,P,f){const q=performance.now()/1000,T=TITAN[f.k],[
     else{c.fillStyle='rgba(20,24,40,.85)';c.beginPath();c.arc(x,hy,u*1.2,0,7);c.fill();drawIcon(c,'eagle',x,hy,u*2.2,'#dfe9f5')}
     c.restore();ttnLbl(c,f,x,y-u*5.4,u);return}
   const u=Math.max(11,S*2.1);if(layer<0)return;
-  if(f.k==='draugr'){if(layer===1){ttnLbl(c,f,x,y-u*(px?4.4:3.4),u);return}
+  if(f.k==='draugr'){if(layer===1){ttnLbl(c,f,x,y-u*(px?5.6:3.4),u);return}
     const st=f.sT&&G.time<f.sT,wk=RM?1:Math.sin((f.wk||0)*2.4),fl=Math.cos(f.ang)<0?-1:1;c.save();
     c.fillStyle='rgba(10,18,16,.3)';c.beginPath();c.ellipse(x+u*.6,y+u*1.2,u*2.4,u*1,0,0,7);c.fill();
-    hdGlow(c,x,y-u*1.2,u*(ttnNight()?3.2:2.2),'130,220,190',ttnNight()?.3:.16);
-    if(px)pxDraw(c,ttnPx(),st?'draugrS':wk>0?'draugrA':'draugrB',x,y+u*1.2,u*4.8/48,null,24,45,fl);
+    hdGlow(c,x,y-u*1.6,u*(ttnNight()?3.8:3),'150,235,205',ttnNight()?.42:.3);
+    if(px)pxDraw(c,ttnPx(),st?'draugrS':wk>0?'draugrA':'draugrB',x,y+u*1.2,u*6.4/48,null,24,45,fl);
     else{c.fillStyle='#2c3a36';c.strokeStyle='#b4cbb6';c.lineWidth=2;c.beginPath();c.arc(x,y,u*1.3,0,7);c.fill();c.stroke();drawIcon(c,'draugr',x,y,u*1.8,'#b4cbb6')}
     if(ttnNight()&&!RM){c.strokeStyle='rgba(160,230,210,.55)';c.lineWidth=2;c.setLineDash([3,5]);c.beginPath();c.ellipse(x,y+u*1.1,u*2.2,u*.8,0,0,7);c.stroke();c.setLineDash([])}
     c.restore();return}
@@ -8701,8 +8701,20 @@ const STORY=[
  {a:3,t:'Fáfnir, le dragon',obj:'titan',style:'continent',type:'elite',titan:'dragon',tyr:1.8,boss:1,
   txt:['Le ciel s’obscurcit. Fáfnir quitte son trésor et vole vers vous, crachant le feu sur chaque région qu’il survole.','C’est le dernier tyran. Ses flammes ne connaissent pas d’amis. Forts et pierres de garde le blessent au passage, mais le coup fatal doit venir de vous.'],
   who:'« Pour Eyra. Pour le Nord. » — Eyvor',
-  out:'Fáfnir s’écrase dans un dernier rugissement. Son or est rendu aux peuples, et son feu brûle désormais pour vous.'}];
-const STORY_END=['Les trois titans sont tombés. Le Nord respire.','On raconte que le petit peuple d’Eyra, celui des trois barques, siège désormais au conseil des jarls, et que les skaldes chantent le nom d’Eyvor de fjord en fjord.','<b>La Saga des Titans est achevée.</b>'];
+  out:'Fáfnir s’écrase dans un dernier rugissement. Son or est rendu aux peuples, et son feu brûle désormais pour vous.'},
+ {a:4,t:'Le sillon sous la neige',obj:'titan',style:'vallees',type:'elite',titan:'wyrm',tyr:1.6,boss:1,
+  txt:['On croyait le Nord libre. Mais les tyrans n’étaient que trois parmi six : sous les vallées, un sillon de terre remuée avance chaque nuit vers les villages d’Eyra.','C’est Lindormr, le ver des profondeurs. Sous terre, rien ne le blesse. Guettez la terre qui tremble : quand il jaillit, frappez avant qu’il ne replonge.'],
+  who:'« Ce qui se cache sous la terre finit toujours par sortir respirer. » — Eyvor',
+  out:'Le ver retombe dans son propre sillon et ne bouge plus. La terre des vallées redevient sûre, et sa Morsure souterraine obéit désormais à votre clan.'},
+ {a:4,t:'Hræsvelgr, l’aigle des tempêtes',obj:'titan',style:'fjords',type:'elite',titan:'eagle',tyr:1.7,boss:1,
+  txt:['Au bout du monde, assis sur un rocher, l’aigle Hræsvelgr bat des ailes, et c’est de lui que naissent tous les vents. Depuis la chute de Fáfnir, ses tempêtes ne cessent plus.','Ses rafales dispersent les armées en marche. N’attaquez pas dans le vent : attendez qu’il passe, puis frappez.'],
+  who:'« Même le vent doit se poser un jour. » — Eyvor',
+  out:'L’aigle s’abat dans les fjords et le vent tombe d’un coup. Pour la première fois, les voiles d’Eyra choisissent leur route : le Vent du Nord souffle pour vous.'},
+ {a:4,t:'Haugbúi, le roi des tertres',obj:'titan',style:'rune',type:'elite',titan:'draugr',tyr:1.8,mod:'hiver',boss:1,
+  txt:['Le dernier des six ne dort pas : il est mort depuis longtemps. Haugbúi, le roi des tertres, sort de son tumulus avec la nuit polaire et lève les morts de chaque champ de bataille.','En hiver, il encaisse vos coups sans broncher. Tenez bon contre ses draugar, et frappez-le quand la nuit recule.'],
+  who:'« Nos morts ont assez combattu. Laissons-les dormir. » — Eyvor',
+  out:'Le roi des tertres retombe en poussière, et ses draugar avec lui. Les morts du Nord reposent enfin, et l’Armée des morts répond désormais à votre appel.'}];
+const STORY_END=['Les six titans sont tombés. Le Nord respire enfin.','On raconte que le petit peuple d’Eyra, celui des trois barques, siège désormais au conseil des jarls, et que les skaldes chantent le nom d’Eyvor de fjord en fjord.','<b>La Saga des Titans est achevée.</b>'];
 // trois étoiles par chapitre : la victoire, du premier coup, et une épreuve propre à l'objectif
 const STPAR={conquete:300,zone:240,course:210,regicide:240,titan:330};
 function stKind(c){const i=STORY.indexOf(c);return c.obj==='survie'?'surv':c.obj==='titan'?(i%2?'land':'time'):['time','land','kills'][i%3]}
@@ -8728,7 +8740,7 @@ function storyMenu(){const ch=PROF.story||0,cur=load(),inStory=cur&&cur.story;
   const btns=[];if(inStory)btns.push({l:'Reprendre au chapitre '+(cur.ch+1),main:1,f:()=>{run=cur;storyIntro()}});
   btns.push({l:inStory?'Recommencer la saga':'Commencer la saga',main:!inStory,f:()=>{if(cur&&!cur.story)showModal('Commencer la saga ?','<p>Votre campagne en cours sera perdue.</p>',[{l:'Oui',main:1,f:()=>pickClan(newStory)},{l:'Annuler'}]);else pickClan(newStory)}});
   btns.push({l:'Retour'});
-  showModal('La Saga des Titans',`<div id="stc"><p>Un mode histoire en ${STORY.length} chapitres et trois actes. Suivez le petit peuple d’Eyra dans sa conquête des terres du Nord, et faites tomber les trois titans qui y règnent en tyrans.</p><p class="who">Les passifs gagnés vous suivent tout au long de la saga. Une défaite ne met pas fin à l’histoire : vous retentez simplement le chapitre.</p>${ch?`<p class="sttot">Étoiles : <b>${stTotal()}</b> sur ${STORY.length*3}. Chaque chapitre en donne trois : la victoire, du premier coup, et une épreuve. Les paliers de 11, 22 et 33 étoiles rapportent des éclats de runes. Rejouer un chapitre ne touche pas à votre saga en cours.</p>`:''}<ul id="stl">${L}</ul></div>`,btns,c=>{c.querySelectorAll('.strp').forEach(b=>b.onclick=()=>{hideModal();stReplay(+b.dataset.i)})})}
+  showModal('La Saga des Titans',`<div id="stc"><p>Un mode histoire en ${STORY.length} chapitres et quatre actes. Suivez le petit peuple d’Eyra dans sa conquête des terres du Nord, et faites tomber les titans qui y règnent en tyrans.</p><p class="who">Les passifs gagnés vous suivent tout au long de la saga. Une défaite ne met pas fin à l’histoire : vous retentez simplement le chapitre.</p>${ch?`<p class="sttot">Étoiles : <b>${stTotal()}</b> sur ${STORY.length*3}. Chaque chapitre en donne trois : la victoire, du premier coup, et une épreuve. Les paliers de 11, 22 et 33 étoiles rapportent des éclats de runes. Rejouer un chapitre ne touche pas à votre saga en cours.</p>`:''}<ul id="stl">${L}</ul></div>`,btns,c=>{c.querySelectorAll('.strp').forEach(b=>b.onclick=()=>{hideModal();stReplay(+b.dataset.i)})})}
 function newStory(clan){run={clan:CLAN[clan]?clan:'',asc:0,act:1,map:null,pos:null,passives:{},bup:{},banners:3,glory:0,wins:0,kills:0,levels:0,story:true,ch:0,titans:{}};save();storyIntro()}
 function storyNode(){const c=STORY[run.ch];return{type:c.type,obj:c.obj,r:Math.min(5,1+(run.ch%4)*1.4),c:0,next:[],style:c.style,mod:c.mod||null,titan:c.titan,tyr:c.tyr,story:run.ch}}
 function storyIntro(){const c=STORY[run.ch];run.act=c.a;save();
