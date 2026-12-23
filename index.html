@@ -1937,7 +1937,7 @@ function holmgang(D){if(!G||G.over||!D.alive)return;const P=G.nations[0],wasP=G.
      if(w){G.allies.push({a:0,b:D.id,until:1e12,perm:1});D.sworn=0;D.friend=1;D.trust=100;if(run.rep)delete run.rep[D.clan];chron('Holmgang gagné contre '+D.name+'.');sfx('win');banner('Holmgang gagné !',D.name+' se soumet et combat à vos côtés.')}
      else{if(run.banners>1){run.banners--;run.lostB=(run.lostB||0)+1;einhFall('en holmgang');}chron('Holmgang perdu contre '+D.name+'.');sfx('lose');banner('Holmgang perdu',run.banners>=1?'Votre champion tombe : une bannière est perdue.':'Votre champion tombe.')}save()}},
    {l:'Refuser (la bataille continue)',f:()=>{G.paused=wasP;log('Vous refusez le holmgang. '+D.name+' vous traite de lâche.','bad')}}])}
-function thingOffer(go){if(!run||run.story||run.valh||run.raid||run.act>4||(run.camp&&NET.role!=='host')){go();return}
+function thingOffer(go){if(!run||run.story||run.valh||run.raid||run.act>4||(run.camp&&NET.role!=='host')){go();return}if(mqThing(go))return;
   const fr=repBest(2),ks=Object.keys(LAWS).sort(()=>rng()-.5).slice(0,(fr?4:3)+(run.act===3&&run.realm==='midgard'?1:0));
   showModal('Le Thing',`<p>À la pierre de loi, les jarls se réunissent avant l’acte ${ROMAN[run.act-1]}. Le diseur de lois récite trois coutumes : laquelle vaudra pour l’acte qui vient ?</p>${fr?`<p class="evn">Le ${esc(CLAN[fr].n)}, qui vous estime, appuie votre voix : une quatrième loi est mise au vote.</p>`:''}${run.camp?'<p class="st">La loi vaudra pour toute l’équipe.</p>':''}<div class="choices"></div>`,[{l:'Garder les vieilles coutumes',f:()=>{delete run.law;save();go()}}],c=>{const box=c.querySelector('.choices');
     for(const k of ks){const L=LAWS[k],b=document.createElement('button');b.className='pc';b.dataset.r='r';b.innerHTML=`<span class="med">${svgIcon(L.ic)}</span><em style="color:#8FCBD8">Loi · acte ${ROMAN[run.act-1]}</em><b>${esc(L.n)}</b><span>${esc(L.d)}</span>`;
@@ -2143,9 +2143,9 @@ function enterNode(n){
   if(run&&run.daily&&n.type==='combat'&&!n.mod&&MODS[run.daily.mod])n.mod=run.daily.mod;
   if(run&&run.week&&n.type==='combat'&&!n.mod&&MODS[run.week.mod]){n.mod=run.week.mod;if(wkR('double')&&!n.mod2)n.mod2=pick(Object.keys(MODS).filter(k=>k!==n.mod))}
   if(run&&run.curse&&(n.type==='combat'||n.type==='elite')&&n.mod!==run.curse&&n.mod2!==run.curse){if(!n.mod)n.mod=run.curse;else n.mod2=run.curse;delete run.curse;save()}
-  if(run&&run.camp&&NET.role==='host'){campStatus({combat:'Une bataille commence…',elite:'Une bataille d’élite commence…',boss:'Le boss de l’acte vous attend…',event:'Un événement : chacun fait son propre choix.',shop:'L’hôte visite le marchand.',camp:'Le clan se repose au campement.',treasure:'Le clan ouvre un trésor : chacun choisit sa part.',volva:'La völva bénit chacun de vous : un choix de passif de plus à la prochaine victoire. L’hôte lit les fils du destin sur la carte.',pillage:'Un raid de pillage commence…',mariage:'L’hôte négocie un mariage d’alliance.',mystery:'L’hôte s’aventure dans l’inconnu.'}[n.type]||'');if(n.type==='combat'||n.type==='elite'||n.type==='boss'||n.type==='pillage'){const L=()=>mpLaunch(Object.assign(n,{mp:'coop',mpN:NET.players.length}));if((n.type==='combat'||n.type==='elite')&&!n.pactAsked&&!n.done&&run.levels>=1&&rng()<.3){pactOffer(n,L);return}L();return}}
+  if(run&&run.camp&&NET.role==='host'){campStatus({combat:'Une bataille commence…',elite:'Une bataille d’élite commence…',boss:'Le boss de l’acte vous attend…',event:'Un événement : chacun fait son propre choix.',shop:'L’hôte visite le marchand.',camp:'Le clan se repose au campement.',treasure:'Le clan ouvre un trésor : chacun choisit sa part.',volva:'La völva bénit chacun de vous : un choix de passif de plus à la prochaine victoire. L’équipe vote pour changer le destin.',pillage:'Un raid de pillage commence…',mariage:'L’hôte négocie un mariage d’alliance.',mystery:'L’hôte s’aventure dans l’inconnu.'}[n.type]||'');if(n.type==='combat'||n.type==='elite'||n.type==='boss'||n.type==='pillage'){const L=()=>mpLaunch(Object.assign(n,{mp:'coop',mpN:NET.players.length}));if((n.type==='combat'||n.type==='elite')&&!n.pactAsked&&!n.done&&run.levels>=1&&rng()<.3){pactOffer(n,L);return}L();return}}
   if(run&&run.camp&&NET.role==='host'&&n.type==='volva'&&!n.blessed){n.blessed=1;run.mpBless=run.mpBless||{};for(const c of NET.conns)run.mpBless[c.pid]=1}
-  if(run&&run.camp&&NET.role==='host'){if(n.type==='shop')campShopOffer();else if(n.type==='treasure')campGift(3,{c:.15,r:.7,l:.15},'Trésor enfoui','Le tumulus renferme aussi des reliques pour vous. Choisissez un passif.');else if(n.type==='camp')campGift(2,{c:.55,r:.45,l:0},'Campement','Autour du feu, vos guerriers s’entraînent. Choisissez un passif.')}
+  if(run&&run.camp&&NET.role==='host'){if(n.type==='shop')campShopOffer();else if(n.type==='treasure')campGift(3,{c:.15,r:.7,l:.15},'Trésor enfoui','Le tumulus renferme aussi des reliques pour vous. Choisissez un passif.');else if(n.type==='camp')mqFire()}
   if((n.type==='combat'||n.type==='elite')&&!n.pactAsked&&!n.done&&run&&!run.camp&&!run.mp&&!run.story&&run.levels>=1&&rng()<.3){pactOffer(n,()=>startLevel(n));return}
   if(n.type==='combat'||n.type==='elite'||n.type==='boss'||n.type==='pillage')startLevel(n);
   else if(n.type==='mariage')mariageMenu(n);
@@ -2165,13 +2165,13 @@ function enterNode(n){
   else if(n.type==='volva')volvaMenu(n);
 }
 function artCard(k){const a=ART[k];return `<span class="med">${svgIcon(a.ic)}</span><em style="color:#f0a830">Relique · permanente</em><b>${esc(a.n)}</b><span>${esc(a.d)}</span>`}
-function artOffer(n,title,sub,done){if(COX.pid){offerPassives({c:0,r:0,l:1},title,sub,done);return}const ks=Object.keys(ART).filter(k=>!hasArt(k)).sort(()=>rng()-.5).slice(0,n);if(!ks.length){done();return}
+function artOffer(n,title,sub,done){if(COX.pid){offerPassives({c:0,r:0,l:1},title,sub,done);return}if(mqArt(n,title,sub,done))return;const ks=Object.keys(ART).filter(k=>!hasArt(k)).sort(()=>rng()-.5).slice(0,n);if(!ks.length){done();return}
   showModal(title,`<p>${sub}</p><div class="choices"></div>`,[{l:'Laisser les reliques (+15 gloire)',f:()=>{run.glory+=15;save();done()}}],c=>{const box=c.querySelector('.choices');
   for(const k of ks){const b=document.createElement('button');b.className='pc';b.dataset.r='l';b.innerHTML=artCard(k);b.onclick=()=>{if(box.dataset.pk)return;box.dataset.pk=1;run.art=run.art||{};run.art[k]=1;save();sfx('horn');b.classList.add('picked');box.classList.add('picking');setTimeout(()=>{hideModal();done()},RM?60:420)};box.appendChild(b)}})}
 function rollType(n,r,act){const w=[['combat',50],['elite',r>=2?18:0],['event',23],['shop',9],['treasure',7],['camp',r>=2?6:0],['volva',r>=1?5:0],['pillage',r>=1?6:0],['mariage',r>=1&&!run.camp&&!(run.spouse&&run.spouse.act===act)&&!run.map.rows.flat().some(x=>x&&x.type==='mariage'&&!x.done)?3:0]];
   delete n.obj;delete n.mod;delete n.mod2;delete n.loot;delete n.style;let t=rng()*w.reduce((a,x)=>a+x[1],0);n.type='combat';for(const[k,v]of w){t-=v;if(t<0){n.type=k;break}}
   if(n.type==='combat'||n.type==='elite'){n.obj=pick(objPick());n.loot=pick(['gl','ch','ch','up'])}if(n.type==='elite')n.mod=pick(Object.keys(MODS));if(n.type==='pillage')n.obj='pillage'}
-function volvaMenu(n){const R=run.map.rows,ahead=[R[n.r+1],R[n.r+2]].filter(Boolean).flat().filter(x=>x&&!x.done),last=run.map.ROWS-1,nm=ahead.filter(x=>x.mod||x.mod2).length;
+function volvaMenu(n){if(mqVolva(n))return;const R=run.map.rows,ahead=[R[n.r+1],R[n.r+2]].filter(Boolean).flat().filter(x=>x&&!x.done),last=run.map.ROWS-1,nm=ahead.filter(x=>x.mod||x.mod2).length;
   showModal('Le sanctuaire de la völva',`<p>Sous un frêne couvert de givre, une voyante jette les os et lit votre destin. Elle accepte de le changer, une seule fois.</p>`,[
    {l:'Purifier le chemin'+(nm?' ('+nm+' modificateur'+(nm>1?'s':'')+' retiré'+(nm>1?'s':'')+')':' (aucun modificateur devant vous)'),main:1,dis:!nm,f:()=>{for(const x of ahead){delete x.mod;delete x.mod2}save();log('La völva dissipe les malédictions des deux prochaines rangées.','good');completeNode(n)}},
    {l:'Relancer le destin (les deux prochaines rangées changent)',f:()=>{for(const x of ahead)if(x.r<last)rollType(x,x.r,run.act);save();completeNode(n)}},
@@ -2187,10 +2187,10 @@ function mariageMenu(n){const ks=CLANS.map(c=>c.k).filter(k=>k!==run.clan).sort(
   showModal('Un mariage d’alliance',`<p>Un jarl voisin propose d’unir vos maisons. Le clan choisi combat à vos côtés pendant toutes les batailles de cet acte, mais réclame un quart de la gloire de chaque victoire.</p><div class="choices"></div>`,[{l:'Rester libre (+15 gloire)',f:()=>{run.glory+=15;save();completeNode(n)}}],c=>{const box=c.querySelector('.choices');
     for(const k of ks){const C=CLAN[k],b=document.createElement('button');b.className='pc';b.dataset.r='r';b.innerHTML=`<span class="med" style="color:rgb(${C.col})">${svgIcon(C.ic||'ring')}</span><em style="color:#F0A830">Allié · tout l’acte</em><b>${esc(C.n)}</b><span>${esc(C.t)}</span><span class="cx">${svgIcon('alert')} −25 % de gloire par victoire</span>`;
       b.onclick=()=>{if(box.dataset.pk)return;box.dataset.pk=1;run.spouse={k,act:run.act};chron('Scelle un mariage d’alliance avec le '+(CLAN[k]?CLAN[k].n:'clan voisin')+'.');repAdd(k,2);save();sfx('horn');b.classList.add('picked');box.classList.add('picking');setTimeout(()=>{hideModal();log('Les noces sont célébrées : le '+C.n+' combattra à vos côtés jusqu’à la fin de l’acte.','good');completeNode(n)},RM?60:420)};box.appendChild(b)}})}
-function pactOffer(n,go){n.pactAsked=1;const ks=Object.keys(PACTS).filter(k=>!(k==='or'&&run.camp)&&!(k==='givre'&&(n.mod==='hiver'||n.mod2==='hiver'))&&!(k==='seul'&&run.spouse&&run.spouse.act===run.act)).sort(()=>rng()-.5).slice(0,2);
+function pactOffer(n,go){if(mqPact(n,go))return;n.pactAsked=1;const ks=Object.keys(PACTS).filter(k=>!(k==='or'&&run.camp)&&!(k==='givre'&&(n.mod==='hiver'||n.mod2==='hiver'))&&!(k==='seul'&&run.spouse&&run.spouse.act===run.act)).sort(()=>rng()-.5).slice(0,2);
   showModal('Les Nornes tissent',`<p>Trois fileuses vous barrent la route. « Un fil de plus à ta saga, guerrier ? » Acceptez un pacte pour cette bataille seulement, ou passez votre chemin.${run.camp?' Le pacte vaudra pour toute l’équipe : vos alliés en seront prévenus.':''}</p><div class="choices"></div>`,[{l:'Refuser les pactes',f:()=>{if(run.camp)campStatus('Les Nornes passent : aucun pacte pour cette bataille.');go()}}],c=>{const box=c.querySelector('.choices');
     for(const k of ks){const P=PACTS[k],b=document.createElement('button');b.className='pc';b.dataset.r='r';b.innerHTML=`<span class="med">${svgIcon('knot')}</span><em style="color:#8FCBD8">Pacte · cette bataille</em><b>${esc(P.n)}</b><span class="cx">${svgIcon('alert')} ${esc(P.d)}</span><span>${esc(P.r)}</span>`;b.onclick=()=>{n.pact=k;save();sfx('ui');hideModal();if(run.camp)campStatus('Pacte des Nornes pour cette bataille : '+P.n+'. '+P.d+' '+P.r);go()};box.appendChild(b)}})}
-function relicOffer(done){const arts=Object.keys(ART).filter(k=>!hasArt(k)).sort(()=>rng()-.5).slice(0,2);const ks=Object.keys(POWER).filter(k=>!hasPower(k)).sort(()=>rng()-.5).slice(0,arts.length?1:2);if(!ks.length&&!arts.length){done();return}
+function relicOffer(done){if(mqArt(2,'Relique du seigneur vaincu','Dans les ruines de sa forteresse, des reliques attendent un porteur.',done))return;const arts=Object.keys(ART).filter(k=>!hasArt(k)).sort(()=>rng()-.5).slice(0,2);const ks=Object.keys(POWER).filter(k=>!hasPower(k)).sort(()=>rng()-.5).slice(0,arts.length?1:2);if(!ks.length&&!arts.length){done();return}
   showModal('Relique du seigneur vaincu',`<p>Dans les ruines de sa forteresse, vous trouvez des reliques. Choisissez-en une : un pouvoir à déclencher en bataille, ou un objet permanent.</p><div class="choices"></div>`,[{l:'Laisser les reliques',f:done}],c=>{const box=c.querySelector('.choices');
   for(const k of ks){const p=POWER[k],b=document.createElement('button');b.className='pc';b.dataset.r='l';b.innerHTML=`<span class="med">${svgIcon(p.ic)}</span><em>Pouvoir · touche ${p.key}</em><b>${esc(p.n)}</b><span>${esc(p.d)} Recharge ${p.cd} s.</span>`;b.onclick=()=>{run.relics=run.relics||{};run.relics[k]=1;save();sfx('horn');hideModal();done()};box.appendChild(b)}
   for(const k of arts){const b=document.createElement('button');b.className='pc';b.dataset.r='l';b.innerHTML=artCard(k);b.onclick=()=>{run.art=run.art||{};run.art[k]=1;save();sfx('horn');hideModal();done()};box.appendChild(b)}})}
@@ -2349,7 +2349,7 @@ function evPaint(){return;const E=NET.evb;if(!E||$('#mtitle')?.textContent!==E.t
   const p=$('#evv');if(p){const nm=Object.entries(NET.evv||{}).map(([pid,i])=>{const q=NET.players.find(x=>x.pid===pid);return q?esc(q.name)+' → '+esc(E.ch[i]||'?'):''}).filter(Boolean);p.innerHTML=nm.length?'Votes : '+nm.join(' · '):'Vos alliés votent : leurs voix s’affichent sur les choix, c’est vous qui tranchez.'}}
 // marchand : chaque invité a son propre étal, payé sur la gloire commune
 const CSP=p=>({c:35,r:70,l:130})[p.r]||50;
-function campShopOffer(){NET.shop={};const keep=run.passives;
+function campShopOffer(){if(mqShopOffer())return;NET.shop={};const keep=run.passives;
   for(const c of NET.conns){run.passives=run.mpPass[c.pid]||(run.mpPass[c.pid]={});const opts=[...rollPassives(2,{c:1,r:0,l:0}),...rollPassives(1,{c:0,r:.7,l:.3})].map(p=>p.id);run.passives=keep;NET.shop[c.pid]=opts;c.send({t:'camp',s:'shop',opts,glory:run.glory})}
   run.passives=keep}
 function campBuy(c,id){const off=(NET.shop||{})[c.pid],p=PBY[id];if(!off||!p||!off.includes(id))return;const pr=CSP(p);if(run.glory<pr){c.send({t:'camp',s:'shopg',glory:run.glory,no:1,id});return}
@@ -3187,7 +3187,7 @@ function beginBattle(){
   P.troops=900*(G.node&&G.node.pact==='or'?.8:1)*G.mods.startT*(G.cfg.boss&&run&&run.scout?1.3:1)*(run&&run.boon==='troops'?1.4:1)*(run&&run.vas&&!G.cfg.mp?1+.05*run.vas:1)*(run&&run.rally&&!G.cfg.mp?1.15:1)*(hallBat()?1+.06*hl('troupes'):1)*(lawOn('sang')?1.1:1)*(run&&run.valh&&run.einh&&!G.cfg.mp?1+.08*run.einh:1);if(G.cfg.obj==='pillage'){P.troops*=1.8;setTimeout(()=>log('Raid : votre armée est déjà levée. Pillez tout ce que vous pouvez en 75 secondes.'),300)}P.mercOff=OPT.merc===false;P.gold=100+(hallBat()?50*hl('coffre'):0)+(G.mods.bank&&run&&run.bank||0)+(run&&run.boon==='gold'?300:0);if(run&&run.bank)delete run.bank;
   if(run&&!G.cfg.mp&&(run.vas||run.rally)){const v=run.vas|0,ra=run.rally;if(ra)P.gold+=100;delete run.vas;delete run.rally;save();setTimeout(()=>{if(v)log('Vos '+v+' vassa'+(v>1?'ux':'l')+' envoie'+(v>1?'nt':'')+' leurs guerriers : +'+5*v+' % de troupes.','good');if(ra)log('Les survivants se regroupent autour de vous : +15 % de troupes et +100 or.','good')},450)}
   if(run&&run.boon){const bn=run.boon;delete run.boon;save();if(bn==='ally'){const c=G.nations.filter(n=>!n.player&&!n.human&&n.alive&&!n.micro&&!n.boss&&!n.lord).sort((a,b)=>b.tiles-a.tiles)[0];if(c){G.allies.push({a:0,b:c.id,until:1e12,perm:1});setTimeout(()=>log(c.name+' tient son serment : allié pour toute la bataille.','good'),400)}}else setTimeout(()=>log(bn==='gold'?'Le tribut promis arrive : +300 or.':'Les guerriers promis rejoignent vos rangs : +40 % de troupes.','good'),400)}P.wood=RSTART.w*(G.mods.startRes||1);P.stone=RSTART.s*(G.mods.startRes||1);if(G.cfg.mp)mpBegin();
-  G.phase='play';try{pveSetup()}catch(e){G.game=[];G.camps=[]}try{eaSetup()}catch(e){G.eaOn=false}$('#spawnbar').classList.add('hidden');if((COARSE||innerWidth<700)&&P.tiles&&VZ.z<1.5){VZ.z=1.8;VZ.cx=P.lx+.5;VZ.cy=P.ly+.5;applyView()}
+  G.phase='play';try{pveSetup()}catch(e){G.game=[];G.camps=[]}try{mqPve()}catch(e){}try{eaSetup()}catch(e){G.eaOn=false}$('#spawnbar').classList.add('hidden');if((COARSE||innerWidth<700)&&P.tiles&&VZ.z<1.5){VZ.z=1.8;VZ.cx=P.lx+.5;VZ.cy=P.ly+.5;applyView()}
   cxBattle();G.pcd=G.pcd||{};G.power=null;G.titanT=G.cfg.obj==='titan'?20:(!G.cfg.boss&&!(run&&run.story)&&(novBase(G.cfg.boss)>=2||G.node&&G.node.jot)&&rng()<(G.cfg.elite||G.node&&G.node.jot?1:.6))?(G.node&&G.node.jot?70:100)+rng()*60:1e9;powerBuild();
   const bb=$('#bossbanner');bb.style.opacity=0;setTimeout(()=>{if(performance.now()>=(banner.until||0))bb.classList.add('hidden')},1000);
   stats();
@@ -3423,7 +3423,7 @@ const BV={cityMax:[2500,3500,5000],cityGrow:[.12,.16,.2],cityGold:[2,2,8],
  wardR:[16,22,28],wardCd:[12,8,5],wardPm:[.9,.95,1],wardPr:[.5,.7,.9],
  altCost:[1,.75,.6],altCd:[15,10,6],altR:[0,0,2]};
 const BT={city:9,fort:5,post:7,port:8,ward:7,altar:14,lumber:4,mine:6}; // durée de chantier (s)
-function blv(n,type){return n&&n.player?Math.min(3,(run&&run.bup&&run.bup[type])||1):((G&&G.cfg.aiBl)||1)}
+function blv(n,type){{const q=mqBlv(n,type);if(q)return q}return n&&n.player?Math.min(3,(run&&run.bup&&run.bup[type])||1):((G&&G.cfg.aiBl)||1)}
 const BVR={fortR:1,wardR:1,altR:1};const bv=(n,type,key)=>{const v=BV[key][blv(n,type)-1];return BVR[key]&&typeof G!=='undefined'&&G&&G.K?v*G.K:v};
 function bDesc(k,n){const L=blv(n,k);const f=v=>String(v).replace('.',',');
   switch(k){
@@ -3864,7 +3864,7 @@ function monsterTick(dt){
 }
 /* ---------- début de partie vivant : gibier et camps de pillards ---------- */
 const GAME_K=[{k:'renne',n:'Troupeau de rennes',c:'#8a6a4a',a:'#e8dcc4'},{k:'sang',n:'Harde de sangliers',c:'#4a3a2e',a:'#d8c8a8'},{k:'elan',n:'Élan des marais',c:'#6a4e32',a:'#cbb48a'}];
-function pveOn(){const c=G.cfg;return monstersOn()&&!c.mp&&c.obj!=='pillage'&&c.obj!=='survie'}
+function pveOn(){const c=G.cfg;return monstersOn()&&c.obj!=='pillage'&&c.obj!=='survie'}
 function pveFree(i){return G.terrain[i]&&G.owner[i]===-1&&!G.blocked[i]}
 function pveSpot(dmin,dmax,isl,cx=G.pcx,cy=G.pcy,ign=0){const W=G.W;for(let k=0;k<600;k++){const a=rng()*6.283,d=dmin+rng()*(dmax-dmin),x=Math.round(cx+Math.cos(a)*d),y=Math.round(cy+Math.sin(a)*d);
   if(x<2||y<2||x>=W-2||y>=G.H-2)continue;const i=y*W+x;if(!pveFree(i)||G.island[i]!==isl)continue;if(!farFromOwners(i,Math.round(3*G.K),ign))continue;return i}return -1}
@@ -3905,14 +3905,14 @@ function campFall(c,by){c.alive=false;const W=G.W;
 function pveTick(dt){if(!G.game||G.phase!=='play')return;const W=G.W;
   for(const g of G.game){g.t+=dt;g.a+=(rng()-.5)*dt*1.4;const v=.55*G.K*dt,nx=g.x+Math.cos(g.a)*v,ny=g.y+Math.sin(g.a)*v,j=Math.floor(ny)*W+Math.floor(nx);
     if(nx<1||ny<1||nx>W-1||ny>G.H-1||!pveFree(j))g.a+=Math.PI*(.5+rng());else{g.x=nx;g.y=ny}
-    const o=G.owner[Math.floor(g.y)*W+Math.floor(g.x)];if(o>0&&G.nations[o]&&!G.nations[o].player&&rng()<dt*.3){const N=G.nations[o];if(aiHunter(N))aiHunt(N,g);else g.dead=true}}
+    const o=G.owner[Math.floor(g.y)*W+Math.floor(g.x)];if(o>0&&G.nations[o]&&!G.nations[o].player&&rng()<dt*.3){const N=G.nations[o];if(aiHunter(N))aiHunt(N,g);else if(!N.human)g.dead=true}}
   // les clans IA chassent le gibier à portée de leurs frontières, comme le joueur
   if(Math.floor(G.time*10)%10===0)for(const g of G.game){if(g.dead)continue;for(const N of G.nations){if(!aiHunter(N)||N.troops<g.c*3+20||rng()>.35)continue;if(nearOwned(N.id,g.x,g.y,3*G.K)){aiHunt(N,g);break}}}
   G.game=G.game.filter(g=>!g.dead);
   if(G.time<160&&G.game.filter(g=>!g.h).length<3){G.gameT=(G.gameT||0)-dt;if(G.gameT<=0){G.gameT=9;gameSpawn()}}
   if(G.time<160){G.gameAT=(G.gameAT||0)-dt;if(G.gameAT<=0){G.gameAT=9;const L=G.nations.filter(n=>aiHunter(n)&&G.game.filter(g=>g.h===n.id).length<1);if(L.length)gameSpawn(L[ri(L.length)])}}
   for(const c of G.camps){if(!c.alive)continue;c.hp=Math.min(c.max,c.hp+c.max*.01*dt);c.next-=dt;
-    if(c.next<=0){c.next=26+rng()*10;if(!G.mobs.some(m=>m.camp===c)){const p=mobPath(c.x,c.y,-9,0);if(p&&p.length<60*G.K){const act=run&&run.act||1,str=Math.round((70+45*(act-1))*G.K2*(.85+rng()*.3));
+    if(c.next<=0){c.next=26+rng()*10;if(!G.mobs.some(m=>m.camp===c)){const p=mobPath(c.x,c.y,-9,mqCT(c));if(p&&p.length<60*G.K){const act=run&&run.act||1,str=Math.round((70+45*(act-1))*G.K2*(.85+rng()*.3));
       G.mobs.push({uid:++uidc,x:c.x+.5,y:c.y+.5,str,max:str,path:p,k:0,phase:'walk',lair:null,camp:c,pil:1,sp:2.4*G.K,vx:0,vy:0,tgt:-1,life:0});log('Des pillards quittent leur camp et marchent sur vos terres !','bad')}}}}
   if(Math.floor(G.time*10)%30===0)for(const n of G.nations){if(n.player||!n.alive||n.micro||n.human)continue;
     for(const c of G.camps)if(c.alive&&n.troops*.4>c.hp*1.5&&nearOwned(n.id,c.x,c.y,3*G.K)&&rng()<.2){n.troops-=c.hp*1.1;campFall(c,n)}}}
@@ -5257,7 +5257,7 @@ function tick(){
   G.boats=G.boats.filter(b=>!b.dead);
   for(const n of G.nations)if(n.alive&&!n.player&&!n.human&&G.time>=n.ai.next&&!(n.frozen>G.time)){if(G.tutHold&&!n.micro&&rng()<.7){n.ai.next=G.time+.8;continue}aiThink(n)}
   if(G.auto&&G.nations[0].alive&&G.time>=G.nations[0].ai.next)aiThink(G.nations[0]);
-  diploTick(dt);
+  diploTick(dt);if(G.cfg.mp)mqTick(dt);
   G.annexT=(G.annexT||0)-dt;if(G.annexT<=0){annexPass();G.annexT=1}
   G.statT-=dt;if(G.statT<=0){stats();G.statT=.5}
   siteTick();
@@ -6140,6 +6140,192 @@ function sp4Dom(){try{if(!sp4Ok())return;sp4Css();
  }catch(e){}}
 if(typeof document!=='undefined'){if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',sp4Dom);else setTimeout(sp4Dom,0)}
 /* ===== /EA:sprites4 ===== */
+/* ===== EA:mpeq ===== */
+// Mêmes droits pour tous en multijoueur : votes d'équipe pour les choix communs, choix personnels en parallèle
+// (feu de camp, marchand, améliorations), actions de bataille des invités (prêt, pause, vitesse, capitulation, offres d'alliance), PvE pour chaque clan.
+const MQ={v:null,c:null,iv:null,seq:0};
+const mqCamp=()=>!!(run&&run.camp&&NET.role==='host'&&NET.conns.length);
+function mqName(pid){const q=NET.players.find(x=>x.pid===pid);return q?q.name:(pid==='h'?myName():'Un allié')}
+{const s=document.createElement('style');s.textContent=`#mqv{position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:60;width:min(580px,94vw);background:var(--pan);border:1px solid var(--amber2);border-radius:12px;padding:12px 14px;box-shadow:0 0 0 2px #120c07,0 8px 30px rgba(0,0,0,.5);color:var(--cream)}#mqv[hidden]{display:none}#mqv h3{margin:0 0 4px;font-size:calc(var(--fs-l)*var(--uis))}#mqv p{margin:0 0 8px;font-size:calc(var(--fs-s)*var(--uis));opacity:.9}#mqv .o{display:flex;flex-wrap:wrap;gap:6px}#mqv .o button{flex:1 1 160px;text-align:left;padding:7px 10px}#mqv .o button.me{outline:2px solid var(--gold)}#mqv .o small{display:block;opacity:.85}#mqv .t{margin-top:6px;font-size:calc(var(--fs-s)*var(--uis));opacity:.85}#mcard .mqh{margin:10px 0 4px;font-size:calc(var(--fs-s)*var(--uis));letter-spacing:.06em;text-transform:uppercase;opacity:.8}`;document.head.appendChild(s)}
+// --- vote d'équipe : une voix par joueur, la majorité l'emporte, les Nornes tranchent les égalités ; délai max puis choix par défaut
+function mqVoters(){return NET.players.filter(p=>!p.away&&!p.spec).map(p=>p.pid)}
+function mqVote(ti,d,opts,done,o){o=o||{};const id=++MQ.seq,T=o.t||30000;MQ.v={id,ti,d,o:opts.map(x=>({k:String(x.k),l:String(x.l),s:String(x.s||'')})),v:{},end:performance.now()+T,done,def:String(o.def!=null?o.def:opts[0].k),tie:!!o.tie};
+  mpBroadcast({t:'camp',s:'xv',id,ti,d,o:MQ.v.o,left:T,n:mqVoters().length,tie:MQ.v.tie?1:0});mqPaint(MQ.v,true);clearInterval(MQ.iv);MQ.iv=setInterval(mqCheck,400);sfx('horn')}
+function mqCast(pid,id,k){const V=MQ.v;if(!V||V.id!==id||!V.o.some(x=>x.k===k))return;V.v[pid]=k;mpBroadcast({t:'camp',s:'xvt',id,v:V.v,n:mqVoters().length,left:Math.max(0,V.end-performance.now())});mqPaint(V,true);mqCheck()}
+function mqCheck(){const V=MQ.v;if(!V){clearInterval(MQ.iv);return}const ids=mqVoters();if(!ids.every(id=>V.v[id])&&performance.now()<V.end){mqPaint(V,true);return}
+  const tally={};for(const id of ids){const k=V.v[id];if(k)tally[k]=(tally[k]||0)+1}const ks=Object.keys(tally);let k=V.def,nor=false;
+  if(ks.length){const mx=Math.max(...ks.map(x=>tally[x])),c=ks.filter(x=>tally[x]===mx).sort();if(c.length>1){if(V.tie)k=V.def;else{k=c[ri(c.length)];nor=true}}else k=c[0]}
+  MQ.v=null;clearInterval(MQ.iv);const L=(V.o.find(x=>x.k===k)||{}).l||'',nv=tally[k]|0;
+  const txt=V.ti+' : « '+L+' »'+(ks.length?' ('+nv+' voix'+(nor?', les Nornes ont tranché l’égalité':'')+')':' (aucune voix : choix par défaut)')+'.';
+  mpBroadcast({t:'camp',s:'xvr',id:V.id,k,txt});mqHide();log(txt,'good');try{V.done(k)}catch(e){console.error(e)}}
+function mqPaint(V,host){let e=$('#mqv');if(!e){e=document.createElement('div');e.id='mqv';e.setAttribute('role','dialog');e.setAttribute('aria-label','Vote de l’équipe');document.body.appendChild(e)}
+  const mine=host?V.v.h:V.mine,cnt={};for(const k of Object.values(V.v||{}))cnt[k]=(cnt[k]||0)+1;const tot=host?mqVoters().length:(V.n|0),left=Math.max(0,Math.ceil((V.end-performance.now())/1000)),key=V.id+'|'+mine+'|'+JSON.stringify(cnt);
+  if(e.dataset.k!==key){e.dataset.k=key;e.innerHTML=`<h3>${svgIcon('flag')} ${esc(V.ti)}</h3><p>${esc(V.d||'')}</p><div class="o"></div><div class="t"></div>`;const box=e.querySelector('.o');
+    for(const x of V.o){const b=document.createElement('button');b.type='button';if(x.k===mine)b.className='me main';b.setAttribute('aria-pressed',x.k===mine?'true':'false');b.innerHTML=`<b>${esc(x.l)}</b>${x.s?'<small>'+esc(x.s)+'</small>':''}<small>${cnt[x.k]?cnt[x.k]+' voix':'\u00a0'}</small>`;
+      b.onclick=()=>{sfx('pick');if(host)mqCast('h',V.id,x.k);else{V.mine=x.k;mpSend({t:'xv',id:V.id,k:x.k});mqPaint(V,false)}};box.appendChild(b)}}
+  e.querySelector('.t').textContent=Object.keys(V.v||{}).length+'/'+(tot||'?')+' voix · '+left+' s · la majorité l’emporte'+(V.tie?' ; à égalité, rien ne change':', les Nornes tranchent les égalités')+'.';e.hidden=false}
+function mqHide(){const e=$('#mqv');if(e){e.hidden=true;e.dataset.k=''}}
+// --- choix communs passés au vote
+function mqThing(go){if(!mqCamp())return false;const fr=repBest(2),ks=Object.keys(LAWS).sort(()=>rng()-.5).slice(0,fr?4:3);campStatus('Le Thing se réunit : votez pour la loi de l’acte '+ROMAN[run.act-1]+'.');
+  mqVote('Le Thing — loi de l’acte '+ROMAN[run.act-1],'À la pierre de loi, chaque jarl a une voix. La loi votée vaut pour toute l’équipe pendant l’acte.',[...ks.map(k=>({k,l:LAWS[k].n,s:LAWS[k].d})),{k:'-',l:'Garder les vieilles coutumes',s:'Aucune loi pour cet acte.'}],
+    k=>{const L=LAWS[k];if(L){run.law=k;run.lawA=run.act;lawApply();chron('Au Thing, la '+L.n.toLowerCase()+' est votée.');campStatus('Au Thing, la loi votée est : '+L.n+'. '+L.d)}else delete run.law;save();go()},{def:'-'});return true}
+function mqPact(n,go){if(!mqCamp())return false;n.pactAsked=1;const ks=Object.keys(PACTS).filter(k=>k!=='or'&&!(k==='givre'&&(n.mod==='hiver'||n.mod2==='hiver'))).sort(()=>rng()-.5).slice(0,2);campStatus('Les Nornes barrent la route : votez pour un pacte.');
+  mqVote('Les Nornes tissent','Trois fileuses barrent la route. Le pacte voté vaut pour toute l’équipe, pour cette bataille seulement.',[...ks.map(k=>({k,l:PACTS[k].n,s:PACTS[k].d+' '+PACTS[k].r})),{k:'-',l:'Refuser les pactes',s:'Une bataille ordinaire.'}],
+    k=>{const P=PACTS[k];if(P){n.pact=k;save();campStatus('Pacte des Nornes pour cette bataille : '+P.n+'. '+P.d+' '+P.r)}else campStatus('Les Nornes passent : aucun pacte pour cette bataille.');go()},{def:'-'});return true}
+function mqVolva(n){if(!mqCamp())return false;const R=run.map.rows,ahead=[R[n.r+1],R[n.r+2]].filter(Boolean).flat().filter(x=>x&&!x.done),last=run.map.ROWS-1,nm=ahead.filter(x=>x.mod||x.mod2).length;
+  if(run.mpBless)for(const k in run.mpBless)delete run.mpBless[k];run.bless=1;// la bénédiction vaut pour tous : +1 choix à la prochaine victoire, hôte compris
+  mqVote('Le sanctuaire de la völva','La voyante vous bénit tous (un choix de passif de plus à la prochaine victoire) et accepte de changer le destin une fois. L’équipe décide comment.',
+    [...(nm?[{k:'p',l:'Purifier le chemin',s:nm+' modificateur'+(nm>1?'s':'')+' retiré'+(nm>1?'s':'')+' sur les deux prochaines rangées.'}]:[]),{k:'r',l:'Relancer le destin',s:'Les deux prochaines rangées changent.'},{k:'-',l:'Laisser les fils tels quels',s:'La carte ne change pas.'}],
+    k=>{if(k==='p'){for(const x of ahead){delete x.mod;delete x.mod2}}else if(k==='r'){for(const x of ahead)if(x.r<last)rollType(x,x.r,run.act)}save();completeNode(n)},{def:nm?'p':'-'});return true}
+// reliques communes (run.art vaut pour tous les clans) : vote ; les pouvoirs-reliques, propres au clan local, ne sont plus tirés en coop
+function mqArt(n,ti,sub,done){if(!mqCamp())return false;const ks=Object.keys(ART).filter(k=>!hasArt(k)).sort(()=>rng()-.5).slice(0,n);if(!ks.length){done();return true}
+  mqVote(plainTxt(ti),plainTxt(sub)+' La relique vaut pour toute l’équipe.',[...ks.map(k=>({k,l:ART[k].n,s:ART[k].d})),{k:'-',l:'Laisser les reliques',s:'+15 gloire commune.'}],
+    k=>{if(ART[k]){run.art=run.art||{};run.art[k]=1;chron('L’équipe choisit la relique '+ART[k].n+'.')}else run.glory+=15;save();done()},{def:ks[0]});return true}
+// --- capitulation : vote en campagne ; en partie libre, chaque invité peut abandonner pour lui-même et regarder la suite
+function mqSurrOk(){if(run&&run.camp)return NET.role==='host'||!!G.mpClient;return !!G.mpClient}
+function mqSurr(){const camp=run&&run.camp;if(!G.mpClient&&!(camp&&NET.role==='host'))return false;if(MQ.v||MQ.c){log('Un vote est déjà en cours.','bad');return true}
+  const go=()=>G.mpClient?mpSend({t:'surr'}):mqSurrVote('h');
+  showModal(camp?'Proposer de capituler ?':'Abandonner la bataille ?',camp?'<p>Toute l’équipe vote. Si la majorité accepte, la bataille est perdue pour tous, avec ses conséquences habituelles. À égalité, le combat continue.</p>':'<p>Un chef de clan reprend votre clan. Vous regardez la suite de la bataille et serez de la prochaine.</p>',[{l:camp?'Proposer le vote':'Abandonner',f:go},{l:'Annuler',main:1}]);return true}
+function mqSurrVote(pid){if(MQ.v||!G||G.over||!G.cfg.mp)return;mqVote('Capituler ?',mqName(pid)+' propose de déposer les armes. Si la majorité accepte, la bataille est perdue pour toute l’équipe.',[{k:'n',l:'Continuer le combat'},{k:'y',l:'Capituler'}],
+  k=>{if(k==='y'&&G&&!G.over&&G.cfg.mp){log('L’équipe dépose les armes.','warn');finish(false,'L’équipe a capitulé.')}},{def:'n',t:20000,tie:1})}
+function mqAbandon(c){const k=NET.pmap[c.pid],n=k!=null&&G.nations[k];if(!n||!n.human)return;n.human=false;n.ai.next=G.time+1;const p=NET.players.find(x=>x.pid===c.pid);if(p)p.spec=1;
+  c.send({t:'mpeq',k:'spec'});const t=mqName(c.pid)+' abandonne la bataille : un chef de clan reprend son clan.';log(t,'warn');mpBroadcast({t:'log',x:t,c:'warn'})}
+// --- améliorations de bâtiments propres à chaque invité (run.mpBup[pid])
+function mqBlv(n,type){if(!n||!G||!G.cfg||!G.cfg.mp||NET.role!=='host'||!run)return 0;const pid=n.player?G.logTo:(n.human?n.pid:null);if(!pid||pid==='h')return 0;const b=run.mpBup&&run.mpBup[pid];return b?Math.min(3,b[type]||1):1}
+function mqBupOf(pid){run.mpBup=run.mpBup||{};return run.mpBup[pid]||(run.mpBup[pid]={})}
+function mqBupTo(c){c.send({t:'camp',s:'bup',b:mqBupOf(c.pid)})}
+function mqUpCard(id,lv){const t=String(id).slice(3),U=BUP[t]&&BUP[t][lv-2];return U&&BLD[t]?{up:t,lv,r:lv===2?'r':'l',n:U.n,d:U.d,id}:null}
+function mqCard(id,U){return /^up_/.test(id)?mqUpCard(id,(U||{})[id]|0):PBY[id]||null}
+function mqAs(pid,fn){const kp=run.passives,kb=run.bup;run.mpPass=run.mpPass||{};run.passives=run.mpPass[pid]||(run.mpPass[pid]={});run.bup=mqBupOf(pid);try{return fn()}finally{run.passives=kp;run.bup=kb}}
+// cartes d'amélioration dans les récompenses de victoire des invités (comme pour l'hôte)
+function mqUps(ro,w,pid){mqAs(pid,()=>{mixUps(ro,w);if(w.upG&&!ro.some(p=>p&&p.up)){const u=rollUps(1)[0];if(u)ro[ro.length-1]=u}});for(let i=ro.length-1;i>=0;i--)if(!ro[i])ro.splice(i,1);
+  const U={};for(const p of ro)if(p.up)U[p.id]=p.lv;NET.mqU=NET.mqU||{};NET.mqU[pid]=U;const c=NET.conns.find(x=>x.pid===pid);if(c&&Object.keys(U).length)c.send({t:'camp',s:'ups',u:U})}
+function mqGrantUp(c,id,lv){const t=id.slice(3),b=mqBupOf(c.pid);b[t]=Math.max(b[t]||1,lv);const U=BUP[t][lv-2];log(mqName(c.pid)+' améliore : « '+U.n+' ».','good');mqBupTo(c);save()}
+// --- feu de camp des invités : s'entraîner, charpenter, forger ou recoudre les bannières, comme l'hôte
+function mqFire(){NET.offers={};NET.mqF={};for(const c of NET.conns){const pid=c.pid;const F=mqAs(pid,()=>({P:rollPassives(2,{c:.55,r:.45,l:0}).map(p=>p.id),U:Object.fromEntries(rollUps(2).map(u=>[u.id,u.lv])),F:forgeable().slice(0,6)}));
+    F.ban=run.banners<4?1:0;NET.mqF[pid]=F;c.send({t:'camp',s:'fire',P:F.P,U:F.U,F:F.F,ban:F.ban,mine:run.mpPass[pid]||{}})}}
+function mqFirePick(c,o){const pid=c.pid,F=NET.mqF[pid],id=String(o.id||'');if(!F)return;delete NET.mqF[pid];const ps=run.mpPass[pid]||(run.mpPass[pid]={});
+  if(o.k==='p'&&F.P.includes(id)&&PBY[id]){ps[id]=(ps[id]||0)+1;log(mqName(pid)+' s’entraîne : « '+PBY[id].n+' ».','good')}
+  else if(o.k==='u'&&F.U[id])mqGrantUp(c,id,F.U[id]);
+  else if(o.k==='f'&&F.F.includes(id)&&(ps[id]|0)>=2){ps[id]-=2;if(ps[id]<=0)delete ps[id];const ro=mqAs(pid,()=>rollPassives(3,{c:0,r:1,l:0}));NET.offers=NET.offers||{};NET.offers[pid]=ro.map(p=>p.id);log(mqName(pid)+' fait reforger « '+PBY[id].n+' ».','good');c.send({t:'camp',s:'pick',opts:NET.offers[pid],ti:'Lame reforgée',why:'Le forgeron fond deux « '+PBY[id].n+' ».'})}
+  else if(o.k==='b'&&F.ban&&run.banners<4){run.banners++;const t=mqName(pid)+' recoud les bannières : +1 bannière commune ('+run.banners+').';log(t,'good');campStatus(t)}
+  save()}
+// --- marchand des invités : le même étal que l'hôte (4 passifs, 1 amélioration) et les mêmes services
+function mqShopOffer(){NET.shop={};NET.mqS={};for(const c of NET.conns)mqShopRoll(c);return true}
+function mqShopRoll(c){const pid=c.pid,it=mqAs(pid,()=>[...rollPassives(2,{c:1,r:0,l:0}),...rollPassives(1,{c:0,r:1,l:0}),...rollPassives(1,{c:0,r:0,l:1}),...rollUps(1)]),U={};for(const p of it)if(p.up)U[p.id]=p.lv;
+  const S=NET.mqS[pid]||(NET.mqS[pid]={rr:10,rm:0,bb:0});S.U=U;NET.shop[pid]=it.map(p=>p.id);mqShopSend(c)}
+function mqShopSend(c){const pid=c.pid,S=NET.mqS&&NET.mqS[pid];if(!S||S.out)return;c.send({t:'camp',s:'mshop',opts:NET.shop[pid]||[],U:S.U,glory:run.glory,silver:run.silver|0,banners:run.banners,rr:S.rr,rm:S.rm?0:1,bb:S.bb<2&&run.banners<5?[35,60,90,120][Math.min(3,run.bBuy|0)]:0,mine:run.mpPass[pid]||{}})}
+function mqShopAll(){for(const c of NET.conns)mqShopSend(c)}
+function mqSvc(c,o){const pid=c.pid,S=NET.mqS&&NET.mqS[pid];if(!S)return;const ag=run.silver|0;
+  if(o.k==='x'){S.out=1;return}
+  if(o.k==='rr'&&ag>=S.rr){run.silver=ag-S.rr;S.rr=S.rr?S.rr+5:10;mqShopRoll(c);mqShopAll();return}
+  if(o.k==='rm'&&!S.rm&&ag>=25){const ps=run.mpPass[pid]||{},id=String(o.id||'');if(ps[id]){run.silver=ag-25;S.rm=1;ps[id]--;if(ps[id]<=0)delete ps[id];log(mqName(pid)+' oublie « '+(PBY[id]?PBY[id].n:id)+' ».')}}
+  if(o.k==='ban'){const bp=[35,60,90,120][Math.min(3,run.bBuy|0)];if(S.bb<2&&run.banners<5&&ag>=bp){run.silver=ag-bp;run.banners++;run.bBuy=(run.bBuy|0)+1;S.bb++;log(mqName(pid)+' achète une bannière neuve ('+run.banners+').','good')}}
+  save();mqShopAll()}
+function mqBuyUp(c,id){const off=(NET.shop||{})[c.pid],S=NET.mqS&&NET.mqS[c.pid],lv=S&&S.U&&S.U[id],p=lv&&mqUpCard(id,lv);if(!off||!p||!off.includes(id))return;const pr=({c:35,r:70,l:130})[p.r];
+  if(run.glory<pr){c.send({t:'camp',s:'shopg',glory:run.glory,no:1,id});return}run.glory-=pr;off.splice(off.indexOf(id),1);mqGrantUp(c,id,lv);mpBroadcast({t:'camp',s:'shopg',glory:run.glory})}
+// --- messages reçus par l'hôte
+function mqHost(c,o){
+  if(o.t==='xv'){mqCast(c.pid,o.id|0,String(o.k));return true}
+  if(o.t==='pick'&&run&&run.camp&&/^up_/.test(String(o.id))){const id=String(o.id),off=(NET.offers||{})[c.pid],lv=NET.mqU&&NET.mqU[c.pid]&&NET.mqU[c.pid][id];if(off&&off.includes(id)&&lv&&mqUpCard(id,lv)){delete NET.offers[c.pid];mqGrantUp(c,id,lv)}return true}
+  if(o.t==='fire'&&run&&run.camp&&NET.mqF){mqFirePick(c,o);return true}
+  if(o.t==='buy'&&run&&run.camp){const id=String(o.id);if(/^up_/.test(id))mqBuyUp(c,id);else campBuy(c,id);mqShopSend(c);return true}
+  if(o.t==='svc'&&run&&run.camp){mqSvc(c,o);return true}
+  if(o.t==='surr'&&G&&G.cfg&&G.cfg.mp&&!G.over&&G.phase==='play'){if(run&&run.camp)mqSurrVote(c.pid);else mqAbandon(c);return true}
+  const now=performance.now();
+  if((o.t==='pz'||o.t==='spd')&&mpBattleOn()&&G.phase==='play'){if(now-(c.mqAt||0)<500)return true;c.mqAt=now;let t;
+    if(o.t==='pz'){setPaused(!G.paused);G.awayPause=0;t=mqName(c.pid)+(G.paused?' met la bataille en pause.':' relance la bataille.')}else{const v=+o.v;if(![.5,1,2,3].includes(v))return true;setSpeed(v);t=mqName(c.pid)+' règle la vitesse sur ×'+(v===.5?'½':v)+'.'}
+    log(t);mpBroadcast({t:'log',x:t,c:''});return true}
+  if(o.t==='rdy2'&&G&&G.cfg&&G.cfg.mp&&G.phase==='spawn'&&!G.mpClient){G.mqRd=G.mqRd||{};G.mqRd[c.pid]=o.v?1:0;mqReadyPush();return true}
+  if(o.t==='in'&&o.a==='acc'&&G&&G.cfg&&G.cfg.mp&&!G.over){const k=NET.pmap[c.pid],O=G.mqOf&&G.mqOf[c.pid];if(k==null||!O||O.n!==(o.n|0)||G.time>O.until)return true;delete G.mqOf[c.pid];
+    withPlayer(k,c.pid,()=>{const m=G.nations[O.n];if(!m)return;if(o.y){if(m.alive&&!allied(0,m.id)&&canDeal(m))alliedWithPlayer(m)}else m.trust=Math.max(0,m.trust-5)});return true}
+  return false}
+// --- lancement : chacun se déclare prêt ; la bataille part quand tous le sont (ou au départ automatique)
+function mqGuests(){return NET.players.filter(p=>!p.host&&!p.away&&!p.spec&&NET.pmap[p.pid]!=null)}
+function mqReadyN(){const g=mqGuests();return[g.filter(p=>G.mqRd&&G.mqRd[p.pid]).length+(G.mqHR?1:0),g.length+1]}
+function mqReadyPush(){if(!G||G.phase!=='spawn')return;const[r,t]=mqReadyN();mpBroadcast({t:'mpeq',k:'rd',r,n:t});mqStartLbl();if(r>=t)setTimeout(()=>{if(G&&G.phase==='spawn')beginBattle()},300)}
+function mqStartLbl(){const b=$('#b-start');if(!b||!G||!G.cfg||!G.cfg.mp)return;
+  if(G.mpClient){b.textContent=(G.mqR?'Je ne suis plus prêt':'Je suis prêt')+(G.mqN?' ('+G.mqN[0]+'/'+G.mqN[1]+')':'');return}
+  const[r,t]=mqReadyN();b.textContent=(G.mqHR?'Lancer sans attendre':'Je suis prêt')+' ('+r+'/'+t+')'}
+$('#b-start').addEventListener('click',e=>{if(!G||!G.cfg||!G.cfg.mp||G.phase!=='spawn')return;
+  if(G.mpClient){e.stopImmediatePropagation();if(G.spec)return;G.mqR=!G.mqR;mpSend({t:'rdy2',v:G.mqR?1:0});mqStartLbl();return}
+  if(NET.role==='host'&&mqGuests().length&&!G.mqHR){e.stopImmediatePropagation();G.mqHR=1;mqReadyPush()}},true);
+// pause et vitesse : un invité peut les demander, l'hôte applique pour tous
+$('#b-pause').addEventListener('click',e=>{if(G&&G.mpClient){e.stopImmediatePropagation();if(!G.spec&&G.phase==='play')mpSend({t:'pz'})}},true);
+document.querySelectorAll('[data-sp]').forEach(b=>b.addEventListener('click',e=>{if(G&&G.mpClient){e.stopImmediatePropagation();if(!G.spec&&G.phase==='play')mpSend({t:'spd',v:+b.dataset.sp})}},true));
+$('#b-pause').addEventListener('click',()=>{if(NET.role==='host'&&mpBattleOn()&&G.phase==='play'){const t=mqName('h')+(G.paused?' met la bataille en pause.':' relance la bataille.');mpBroadcast({t:'log',x:t,c:''})}});
+// --- tick de l'hôte : offres d'alliance des IA aux invités, gibier renouvelé près de chaque invité
+function mqTick(dt){if(NET.role!=='host'||!G||G.phase!=='play'||G.over)return;
+  for(const n of G.nations){if(!n.human||!n.pid||!n.alive||n.player)continue;
+    if(n.mqOff==null)n.mqOff=G.time+40;
+    if(G.time>=n.mqOff&&!(G.mqOf&&G.mqOf[n.pid]&&G.time<G.mqOf[n.pid].until)){n.mqOff=G.time+25+rng()*20;const pid=n.pid,k=n.id;let off=-1;
+      withPlayer(k,pid,()=>{const P=G.nations[0];if(!P.alive)return;const c=[...P.nb.keys()].map(o=>G.nations[o]).filter(m=>m&&canDeal(m)&&!allied(0,m.id)&&!(m.intent&&m.intent.o===k)&&m.trust>=50&&G.time>=(P.traitT==null?-99:P.traitT)+60);if(c.length&&rng()<.6)off=pick(c).id});
+      if(off>=0){(G.mqOf=G.mqOf||{})[pid]={n:off,until:G.time+15};mpSendTo(pid,{t:'mpeq',k:'off',n:off,s:15})}}
+    if(G.time<160&&G.game&&n.mqC&&G.game.filter(g=>g.pid===n.pid).length<2){n.mqGT=(n.mqGT||0)-dt;if(n.mqGT<=0){n.mqGT=9;mqGame(n)}}}}
+// --- PvE en multijoueur : chaque clan humain a son gibier et ses deux camps de pillards
+function mqPve(){if(!G.cfg.mp||G.mpClient||!G.game||!pveOn())return;const W=G.W,act=run&&run.act||1;
+  for(const n of G.nations){if(!n.human||!n.pid||!n.tiles)continue;let sx=0,sy=0,m=0;for(let i=0;i<G.N;i++)if(G.owner[i]===n.id){sx+=i%W;sy+=i/W|0;m++}if(!m)continue;
+    const cx=sx/m,cy=sy/m;let best=-1,bd=1e9;for(let i=0;i<G.N;i++)if(G.owner[i]===n.id){const d=(i%W-cx)**2+((i/W|0)-cy)**2;if(d<bd){bd=d;best=i}}const isl=G.island[best];if(isl==null||isl<0)continue;n.mqC=[cx,cy,isl];
+    for(let k=0;k<3;k++)mqGame(n);let nc=0;
+    for(let k=0;k<2;k++){const i=pveSpot(9*G.K,19*G.K,isl,cx,cy,n.id);if(i<0)continue;const x=i%W,y=i/W|0;if(G.camps.some(c=>(c.x-x)**2+(c.y-y)**2<64*G.K2))continue;const hp=Math.round((210+110*(act-1))*G.K2*(.85+rng()*.3));G.camps.push({x,y,hp,max:hp,alive:true,next:16+k*9+rng()*6,pid:n.pid});nc++}
+    const pid=n.pid;setTimeout(()=>{mpSendTo(pid,{t:'log',x:'Du gibier rôde près de vos terres : cliquez dessus pour chasser (quelques guerriers contre des vivres et de l’or).',c:'good'});if(nc)mpSendTo(pid,{t:'log',x:nc>1?'Deux camps de pillards se cachent non loin : ils vont razzier vos terres. Rasez-les pour leur butin.':'Un camp de pillards se cache non loin : il va razzier vos terres. Rasez-le pour son butin.',c:'warn'})},1200)}}
+function mqGame(n){const c=n.mqC;if(!c||!G.game)return;const i=pveSpot(5*G.K,15*G.K,c[2],c[0],c[1],n.id);if(i<0)return;const T=GAME_K[ri(GAME_K.length)],act=run&&run.act||1,co=Math.round((28+12*(act-1))*G.K2),v=Math.round((co*2.6+40)*(.9+rng()*.2));
+  G.game.push({uid:++uidc,x:i%G.W+.5,y:(i/G.W|0)+.5,a:rng()*6.28,T,c:co,v,n:T.k==='sang'?2:3,t:0,dead:false,h:-1,pid:n.pid})}
+// les pillards d'un camp marchent sur le clan près duquel il est né
+function mqCT(c){if(!c.pid||!NET.pmap)return 0;const k=NET.pmap[c.pid];return k!=null&&G.nations[k]&&G.nations[k].alive?k:0}
+// --- côté invité
+// gibier : le type part en clé (un même objet partagé serait coupé par safeRep)
+function mqGs(g){return Object.assign({},g,{T:g.T&&g.T.k})}
+function mqApply(S){G.game=Array.isArray(S.gm)?S.gm.map(g=>Object.assign(g,{T:GAME_K.find(x=>x.k===g.T)||GAME_K[0]})):null;G.camps=Array.isArray(S.cp)?S.cp:[];
+  const b=$('#b-pause');if(b&&!b.hidden&&b.dataset.mq!==String(!!S.pa)){b.dataset.mq=String(!!S.pa);b.innerHTML=svgIcon(S.pa?'play':'pause');b.setAttribute('aria-label',S.pa?'Reprendre':'Pause')}
+  if(S.sp&&S.sp!==G.mqSp){G.mqSp=S.sp;document.querySelectorAll('[data-sp]').forEach(x=>{x.classList.toggle('on',+x.dataset.sp===S.sp);x.setAttribute('aria-pressed',+x.dataset.sp===S.sp)})}}
+function mqView(I){if(run)run.bup=I.bup||{};NET.mbup=I.bup||{};if(!G)return;G.mqR=0;G.mqN=null;
+  if(!G.spec){const b=$('#b-start');b.classList.remove('hidden');b.disabled=false;b.title='Prévenez l’équipe que vous êtes prêt : la bataille part quand tout le monde l’est.';mqStartLbl();
+    $('#sp-t').textContent='Cliquez sur une terre libre pour choisir votre point de départ, puis déclarez-vous prêt. La bataille part quand toute l’équipe est prête.';
+    document.querySelectorAll('#b-pause,[data-sp]').forEach(x=>{x.disabled=false;x.hidden=false})}}
+function mqC(o){if(!G||!G.mpClient)return;
+  if(o.k==='rd'){G.mqN=[o.r|0,o.n|0];mqStartLbl();return}
+  if(o.k==='spec'){G.spec=true;$('#spawnbar').classList.add('hidden');surrVis();log('Vous avez abandonné : un chef de clan mène votre clan. Vous serez de la prochaine bataille.','warn');return}
+  if(o.k==='off'){const n=G.nations[o.n|0];if(!n||G.spec)return;const box=$('#offer');box.innerHTML=`<span><b>${esc(n.name)}</b> propose une alliance.</span>`;const ans=y=>{mpSend({t:'in',a:'acc',n:o.n|0,y:y?1:0});box.classList.add('hidden');clearTimeout(MQ.ot)};
+    const yes=document.createElement('button');yes.className='main';yes.textContent='Accepter';yes.onclick=()=>ans(1);const no=document.createElement('button');no.textContent='Refuser';no.onclick=()=>ans(0);box.append(yes,no);box.classList.remove('hidden');sfx('ui');
+    clearTimeout(MQ.ot);MQ.ot=setTimeout(()=>box.classList.add('hidden'),(o.s||15)*1000)}}
+// file d'attente des fenêtres de choix chez l'invité (même logique que le choix de passif)
+function mqBusy(){return !!($('#mcard .choices .pc')&&!$('#modal').classList.contains('hidden'))}
+function mqNext(){const q=(NET.pq||[]).shift();if(q){setTimeout(()=>campClient(q),0);return true}if(VOTE.pend){const v=VOTE.pend;VOTE.pend=null;setTimeout(()=>campClientMap(v),0);return true}return false}
+function mqPickTxt(p){return p.up?'Amélioration choisie : '+p.n+'.':'Passif choisi : '+p.n+'.'}
+function mqCampC(o){
+  if(o.s==='xv'){MQ.c={id:o.id,ti:String(o.ti||''),d:String(o.d||''),o:(o.o||[]).slice(0,8).map(x=>({k:String(x.k),l:String(x.l),s:String(x.s||'')})),v:{},end:performance.now()+(+o.left||30000),n:o.n|0,mine:null,tie:!!o.tie};
+    mqPaint(MQ.c,false);clearInterval(MQ.iv);MQ.iv=setInterval(()=>{if(MQ.c)mqPaint(MQ.c,false);else clearInterval(MQ.iv)},500);sfx('horn');return true}
+  if(o.s==='xvt'){if(MQ.c&&MQ.c.id===o.id){MQ.c.v=o.v||{};MQ.c.n=o.n|0;MQ.c.end=performance.now()+(+o.left||0);mqPaint(MQ.c,false)}return true}
+  if(o.s==='xvr'){MQ.c=null;clearInterval(MQ.iv);mqHide();log(String(o.txt||''),'good');return true}
+  if(o.s==='ups'){NET.mqU=o.u||{};return true}
+  if(o.s==='bup'){NET.mbup=o.b||{};return true}
+  if(o.s==='shopg'&&NET.mqShop){NET.mqShop.glory=o.glory|0;if(o.no)log('Pas assez de gloire dans la bourse commune.','bad');if($('#mtitle')?.textContent==='Votre étal')mqCShop();return true}
+  if(o.s==='mshop'){NET.cshop=null;NET.mqShop={opts:(o.opts||[]).map(String),U:o.U||{},glory:o.glory|0,silver:o.silver|0,banners:o.banners|0,rr:o.rr|0,rm:!!o.rm,bb:o.bb|0,mine:o.mine||{}};if(run)run.passives=Object.assign({},NET.mqShop.mine);
+    if(mqBusy()&&$('#mtitle')?.textContent!=='Votre étal'){(NET.pq=NET.pq||[]).push(o);return true}if($('#mtitle')?.textContent==='Oublier un passif')return true;mqCShop();return true}
+  if((o.s==='fire'||o.s==='pick'&&(o.opts||[]).some(id=>/^up_/.test(id)))&&mqBusy()){(NET.pq=NET.pq||[]).push(o);log('Un autre choix vous attend.','good');return true}
+  if(o.s==='pick'&&(o.opts||[]).some(id=>/^up_/.test(id))){const U=NET.mqU||{},ch=o.opts.map(id=>mqCard(id,U)).filter(Boolean);
+    showModal(o.ti?esc(String(o.ti)):'Victoire !',`<p>${esc(o.why||'')} Choisissez votre passif ou votre amélioration pour le reste de la campagne.</p><div class="choices"></div>`,[{l:'Ignorer',f:()=>{mqNext()}}],c=>{const box=c.querySelector('.choices');
+      for(const p of ch){const b=document.createElement('button');b.className='pc';b.dataset.r=p.r;b.style.borderColor=RAR[p.r].col;b.innerHTML=passiveCard(p);b.onclick=()=>{mpSend({t:'pick',id:p.id});if(p.up){NET.mbup=NET.mbup||{};NET.mbup[p.up]=p.lv}else if(run)run.passives[p.id]=(run.passives[p.id]||0)+1;sfx('pick');hideModal();if(mqNext())return;campWait(mqPickTxt(p)+' En attente des autres joueurs…')};box.appendChild(b)}});return true}
+  if(o.s==='fire'){const U=o.U||{},P=(o.P||[]).map(id=>PBY[id]).filter(Boolean),Us=Object.keys(U).map(id=>mqUpCard(id,U[id]|0)).filter(Boolean),F=(o.F||[]).filter(id=>PBY[id]),mine=o.mine||{};if(run)run.passives=Object.assign({},mine);
+    const send=(k,id,txt)=>{mpSend({t:'fire',k,id});sfx('pick');hideModal();if(mqNext())return;campWait(txt+' En attente des autres joueurs…')};
+    showModal('Campement',`<p>Les guerriers se reposent autour du feu. Que faites-vous de la nuit ? Vous choisissez pour votre clan, comme chacun de vos alliés.</p><div class="choices"></div>`,[...(o.ban?[{l:'Recoudre les bannières (+1 bannière commune)',f:()=>send('b','','Vous recousez les bannières.')}]:[]),{l:'Ignorer',f:()=>{mpSend({t:'fire',k:'-'});mqNext()||campWait('Vous veillez près du feu.')}}],c=>{const box=c.querySelector('.choices');
+      const hd=t=>{const h=document.createElement('p');h.className='mqh';h.textContent=t;box.appendChild(h)};
+      if(P.length){hd('S’entraîner : un passif');for(const p of P){const b=document.createElement('button');b.className='pc';b.dataset.r=p.r;b.style.borderColor=RAR[p.r].col;b.innerHTML=passiveCard(p);b.onclick=()=>{if(run)run.passives[p.id]=(run.passives[p.id]||0)+1;send('p',p.id,mqPickTxt(p))};box.appendChild(b)}}
+      if(Us.length){hd('Charpenter : une amélioration de bâtiment');for(const p of Us){const b=document.createElement('button');b.className='pc';b.dataset.r=p.r;b.style.borderColor=RAR[p.r].col;b.innerHTML=passiveCard(p);b.onclick=()=>{NET.mbup=NET.mbup||{};NET.mbup[p.up]=p.lv;send('u',p.id,mqPickTxt(p))};box.appendChild(b)}}
+      if(F.length){hd('Forger : deux passifs communs identiques → un rare');for(const id of F){const p=PBY[id],b=document.createElement('button');b.className='pc';b.dataset.r='c';b.innerHTML=passiveCard(p,'×'+(mine[id]|0)+' → −2');b.onclick=()=>{if(run&&run.passives[id]){run.passives[id]-=2;if(run.passives[id]<=0)delete run.passives[id]}send('f',id,'La forge chauffe : votre passif rare arrive.')};box.appendChild(b)}}});return true}
+  return false}
+function mqCShop(){const S=NET.mqShop;if(!S)return;const done=()=>{NET.mqShop=null;mpSend({t:'svc',k:'x'});if(!mqNext())campWait('Vos alliés terminent leurs achats…')};
+  showModal('Votre étal',`<p>Le marchand vous réserve le même étal qu’à vos alliés. Bourse commune : <b style="color:var(--gold)">${S.glory}</b> gloire · <b style="color:#d8dde6">${S.silver}</b> argent · bannières : <b>${S.banners}</b>.</p><div class="choices"></div>`,[{l:'Quitter le marchand',f:done}],c=>{const box=c.querySelector('.choices');
+    for(const id of S.opts){const p=mqCard(id,S.U);if(!p)continue;const pr=({c:35,r:70,l:130})[p.r]||50,b=document.createElement('button');b.className='pc';b.dataset.r=p.r;b.style.borderColor=RAR[p.r].col;b.innerHTML=passiveCard(p,pr+' gloire');b.disabled=S.glory<pr;
+      b.onclick=()=>{b.disabled=true;mpSend({t:'buy',id});if(p.up){NET.mbup=NET.mbup||{};NET.mbup[p.up]=p.lv}sfx('coin')};box.appendChild(b)}
+    const svc=(t,d,pr,dis,f)=>{const b=document.createElement('button');b.className='pc';b.innerHTML=`<em>Service</em><b>${t}</b><span>${d}</span><small>${pr}</small>`;b.disabled=dis;b.onclick=f;box.appendChild(b)};
+    if(S.bb)svc('Bannière neuve','+1 bannière commune (max 5). Le prix monte à chaque achat.',S.bb+' argent',S.silver<S.bb,()=>{sfx('coin');mpSend({t:'svc',k:'ban'})});
+    svc('Relancer l’étal','Le marchand déballe d’autres marchandises.',S.rr+' argent',S.silver<S.rr,()=>{sfx('ui');mpSend({t:'svc',k:'rr'})});
+    const ks=Object.keys(S.mine).filter(k=>PBY[k]);if(S.rm&&ks.length)svc('Oublier un passif','Retirez un de vos passifs de la campagne.','25 argent',S.silver<25,()=>showModal('Oublier un passif','<p>Lequel abandonner ? (25 argent)</p><div class="choices"></div>',[{l:'Retour',f:mqCShop}],c2=>{const bx=c2.querySelector('.choices');
+      for(const k of ks){const p=PBY[k],b=document.createElement('button');b.className='pc';b.dataset.r=p.r;b.style.borderColor=RAR[p.r].col;b.innerHTML=passiveCard(p,S.mine[k]>1?'×'+S.mine[k]:'');b.onclick=()=>{mpSend({t:'svc',k:'rm',id:k});sfx('ui');hideModal();setTimeout(mqCShop,0)};bx.appendChild(b)}}))})}
+setTimeout(()=>{if(window.__bdg)Object.assign(window.__bdg,{mq:{MQ,mqVote,mqCast,mqSurrVote,mqFire,mqShopOffer,mqArt,mqThing,mqPact,mqVolva,mqBlv,mqPve,pveOn,blv,thingOffer,pactOffer,surrOk,surrAsk,campOffer,enterNode,levelEnd,huntGame,assaultCamp,withPlayer,gameAt,campAt,mpRemote,setPaused,act,volvaMenu,relicOffer,artOffer,mpBattleOn,beginBattle}})},0);
+/* ===== /EA:mpeq ===== */
 /* ===== EA:actes ===== */
 // Un thème par acte : I forêts et rivières, II la mer et les drakkars, III-IV le royaume choisi (Grand Froid, Destruction, Hommes, Calamités),
 // V le Serpent-Monde (terres volantes au-dessus du néant). Le destin de la campagne choisit le boss final et ouvre ou ferme des routes.
@@ -8726,9 +8912,9 @@ function openCodex(tab){tab=tab||'p';const L=lvInfo(),all=lockable(),un=all.filt
   showModal('Chroniques du clan',html,[{l:'Fermer',main:1}],c=>c.querySelectorAll('.ctab').forEach(b=>b.onclick=()=>{sfx('ui');openCodex(b.dataset.k)}))}
 $('#b-codex').onclick=()=>openCodex();newUnlocks();
 /* capitulation : abandonner une bataille perdue d'avance (solo, ou hôte de la coop) */
-function surrOk(){return!!(G&&!G.over&&!G.spec&&G.logTo==null&&(G.phase==='play'||G.phase==='spawn')&&(!G.cfg.mp||run&&run.camp&&NET.role==='host'))}
+function surrOk(){return!!(G&&!G.over&&!G.spec&&G.logTo==null&&(G.phase==='play'||G.phase==='spawn')&&(!G.cfg.mp||mqSurrOk()))}
 function surrVis(){const b=$('#b-surr');if(b)b.hidden=!surrOk()}
-function surrAsk(){if(!surrOk())return;const wasP=G.paused;setPaused(true);const coop=G.cfg.mp;
+function surrAsk(){if(!surrOk())return;if(G.cfg.mp&&mqSurr())return;const wasP=G.paused;setPaused(true);const coop=G.cfg.mp;
   showModal('Capituler ?',`<p>La bataille est comptée comme une défaite, avec ses conséquences habituelles${G.cfg.boss?' : vous perdez une bannière':''}.${coop?' Toute la troupe coopérative quitte la bataille avec vous.':''}</p>`,[{l:'Capituler',f:()=>{hideModal();if(!surrOk())return;G.paused=false;setPaused(false);log('Vous déposez les armes.','warn');finish(false,'Vous avez capitulé.')}},{l:'Annuler',main:1,f:()=>setPaused(wasP)}])}
 $('#b-surr').onclick=surrAsk;
 $('#b-quit').onclick=()=>run&&run.camp&&NET.role?showModal('Quitter la campagne ?','<p>Vous quittez la partie en coopération : vos alliés continuent sans vous.</p>',[{l:'Quitter',f:()=>{netLeave();run=null;toTitle()}},{l:'Annuler',main:1}]):showModal('Abandonner la campagne ?','<p>Toute la progression de cette campagne sera perdue.</p>',[{l:'Abandonner',f:()=>{run=null;save();toTitle()}},{l:'Annuler',main:1}]);
@@ -8842,7 +9028,7 @@ function mpOnConn(c){c.pid='p'+(++NET.uid);NET.conns.push(c);
     NET.players=NET.players.filter(x=>x.pid!==c.pid);
     if(G&&G.cfg&&G.cfg.mp&&NET.pmap[c.pid]!=null){const n=G.nations[NET.pmap[c.pid]];if(n){n.human=false;n.ai.next=G.time+1;log((p?p.name:'Un joueur')+' a quitté la partie : un chef de clan prend sa place.','bad')}}
     else if(p)mpLobbyPush()}}
-function mpHostMsg(c,o){
+function mpHostMsg(c,o){if(mqHost(c,o))return;
   if(o.t==='rdy'){const p=NET.players.find(x=>x.pid===c.pid);if(p&&!NET.inGame){p.ready=!!o.v;mpLobbyPush()}return}
   if(o.t==='hello'){let p=NET.players.find(x=>x.pid===c.pid);let tok=String(o.tok||'').slice(0,40);
     if(!p&&tok){const q=NET.players.find(x=>!x.host&&x.tok===tok);if(q){if(NET.inGame||q.away){mpResume(c,q,o);return}tok=(tok.slice(0,30)+'-'+c.pid).slice(0,40);c.send({t:'tok',tok})}}
@@ -8894,10 +9080,10 @@ async function mpRetry(code,i){if(NET.role!=='client')return;const MAX=10;netDro
   awayOv(`<h2 id="awayov-t">Connexion perdue</h2><p>La liaison avec l’hôte est coupée. La partie est en pause de son côté : votre clan vous attend.</p><p class="st wait"><span class="spin"></span>Reconnexion… (essai ${i} sur ${MAX})</p>`,[{l:'Quitter la partie',f:()=>{awayOvHide();netLeave();toTitle()}}]);$('#awayov').dataset.k='net';
   try{const c=await netJoin(code);if(NET.role!=='client'){try{c.close()}catch(e){}return}mpHook(c)}
   catch(e){if(NET.role!=='client')return;if(i<MAX){setTimeout(()=>mpRetry(code,i+1),2500)}else{awayOvHide();netLeave();showModal('Partie interrompue','<p>Impossible de joindre l’hôte : il a peut-être fermé sa page. Rouvrez le lien d’invitation pour réessayer plus tard.</p>',[{l:'Menu',main:1,f:toTitle}])}}}
-function mpClientMsg(o){
+function mpClientMsg(o){if(o.t==='mpeq'){mqC(o);return}
   if(o.t==='lobby'){NET.cIn=0;const first=!NET.lob;NET.lob=o;NET.set=o.set;if(first||!$('#lob .pl'))mpLobby();else mpLobbyPaint(o);return}
   if(o.t==='full'){netLeave();showModal('Salon indisponible',`<p>${esc(o.why)}</p>`,[{l:'Menu',main:1,f:toTitle}]);return}
-  if(o.t==='init'){NET.cIn=1;mpView(o);mercSync();return}
+  if(o.t==='init'){NET.cIn=1;mpView(o);mqView(o);mercSync();return}
   if(o.t==='away'){mpAwayClient(o.names||[]);return}
   if(o.t==='tok'){mpTok(String(o.tok));return}
   if(o.t==='fx'&&G&&G.mpClient){const a=o.a||[];if(o.f==='loot'){lootFx(+a[0],+a[1],String(a[2]),!!a[3]);sfx(a[3]?'victory':'coin')}else if(o.f==='toast')lootToast(String(a[0]),String(a[1]),(a[2]||[]).map(String),String(a[3]));return}
@@ -8933,7 +9119,7 @@ function mpInitPack(){const T={};for(const k of G._tk)T[k]=packV(G[k]);
   const ns=G.nations.map(n=>{const o={};for(const k in n){if(k==='nb'||k==='ai')continue;o[k]=n[k]}return o});
   const cfg=Object.assign({},G.cfg);delete cfg.hasM;return{T,ns,cfg}}
 function mpInitTo(c,ini,kv,spec){const k=kv!=null?kv:NET.pmap[c.pid];if(k==null)return;ini=ini||mpInitPack();
-  c.send({t:'init',you:k,spec:spec?1:0,W:G.W,H:G.H,T:ini.T,blocked:packV(G.blocked),cfg:ini.cfg,node:G.node,ns:ini.ns,mobKind:G.mobKind,cu:G.curse?packV(G.curse):null,td:G.tide?packV(G.tide):null,zone:G.zone?{x:G.zone.x,y:G.zone.y,r:G.zone.r,tot:G.zone.tot,mine:0}:null,act:run.act,camp:run.camp||null,bb:run.map&&run.map.boss&&run.map.boss.b,pass:run.mpPass&&run.mpPass[c.pid]||{},clan:G.nations[k]&&G.nations[k].clan||'',banners:run.banners})}
+  c.send({t:'init',you:k,spec:spec?1:0,W:G.W,H:G.H,T:ini.T,blocked:packV(G.blocked),cfg:ini.cfg,node:G.node,ns:ini.ns,mobKind:G.mobKind,cu:G.curse?packV(G.curse):null,td:G.tide?packV(G.tide):null,zone:G.zone?{x:G.zone.x,y:G.zone.y,r:G.zone.r,tot:G.zone.tot,mine:0}:null,act:run.act,camp:run.camp||null,bb:run.map&&run.map.boss&&run.map.boss.b,pass:run.mpPass&&run.mpPass[c.pid]||{},clan:G.nations[k]&&G.nations[k].clan||'',banners:run.banners,bup:run.mpBup&&run.mpBup[c.pid]||{}})}
 // --- déconnexions en cours de partie : pause, alerte, retour du joueur
 const mpBattleOn=()=>!!(G&&G.cfg&&G.cfg.mp&&!G.over&&!G.mpClient&&$('#sc-game').classList.contains('show'));
 const mpAwayList=()=>NET.players.filter(p=>p.away&&!p.dropped);
@@ -9006,7 +9192,7 @@ function mpSnap(full){const o=G.owner,L=NET.lo;let of=null,od=null;if(full||!L){
     n:G.nations.map(n=>[Math.round(n.troops),Math.round(n.gold),Math.round(n.max),Math.round((n.rate||0)*10)/10,n.alive?1:0,n.frozen||0,n.metCd||0,Math.round(n.wood||0),Math.round(n.stone||0),Math.round(n.trust||0),n.askCd||0,n.traitT==null?-99:n.traitT]),
     a:G.attacks.filter(a=>!a.dead).map(a=>({att:a.att,tgt:a.tgt,troops:a.troops,fx:a.fx,fy:a.fy,uid:a.uid,island:a.island,t0:a.t0})),
     bo:G.boats,sh:G.ships,ca:G.caravans,me:G.meteors,b:G.bld,si:G.sites,mo:G.mobs.map(m=>Object.assign({},m,{lair:m.lair?G.lairs.indexOf(m.lair):-1})),la:G.lairs,
-    fx:G.fx.filter(f=>f.t>G.time-3),ev:G.ev||null,fo:G.foes||[],po:G.portals,bs:G.bossState,al:G.allies,co:G.coal?[...G.coal]:null,zp:G.zoneP,tr:G.traitor,zn:G.zone&&G.cfg.obj==='errant'?{x:G.zone.x,y:G.zone.y,r:G.zone.r,tot:G.zone.tot,mv:G.zoneMv}:0,ts:G.tres?[G.tres.me,G.tres.best,G.tres.goal]:0,cv:G.convoy||0,lt:G.loot||0,tl:G.trolls||0,se:G.serps||0,rv:G.ravens||0,wl:(G.walls||[]).map(w=>[w.x,w.y,w.r,w.until]),wi:G.wind||0,lw:G.lakeW||0,th:G.throne?{o:G.throne.o,king:G.throne.king,t0:G.throne.t0,c:G.throne.c}:0,as:G.ash||0}}
+    fx:G.fx.filter(f=>f.t>G.time-3),ev:G.ev||null,fo:G.foes||[],po:G.portals,bs:G.bossState,al:G.allies,co:G.coal?[...G.coal]:null,zp:G.zoneP,tr:G.traitor,zn:G.zone&&G.cfg.obj==='errant'?{x:G.zone.x,y:G.zone.y,r:G.zone.r,tot:G.zone.tot,mv:G.zoneMv}:0,ts:G.tres?[G.tres.me,G.tres.best,G.tres.goal]:0,cv:G.convoy||0,lt:G.loot||0,tl:G.trolls||0,se:G.serps||0,rv:G.ravens||0,wl:(G.walls||[]).map(w=>[w.x,w.y,w.r,w.until]),wi:G.wind||0,lw:G.lakeW||0,th:G.throne?{o:G.throne.o,king:G.throne.king,t0:G.throne.t0,c:G.throne.c}:0,as:G.ash||0,gm:G.game?G.game.map(mqGs):0,cp:G.camps||0}}
 function mpView(I){juReset();NET.me=I.you;const k=I.you;NET.f=v=>v===0?k:v===k?0:v;const f=NET.f;run=mpRun(I.act);if(I.camp)run.camp=I.camp;run.map={boss:{b:I.bb}};run.passives=I.pass||{};run.clan=I.clan||'';run.banners=I.banners;
   const T={};for(const key in I.T)T[key]=unpackV(I.T[key]);const N=I.W*I.H;
   G=Object.assign({node:I.node,cfg:I.cfg,W:I.W,H:I.H,N,owner:new Int16Array(N).fill(-1),capO:new Int16Array(N).fill(-2),capT:new Float32Array(N).fill(-99),nations:[],attacks:[],boats:[],bld:[],bAt:new Map(),time:0,phase:'spawn',speed:1,paused:false,acc:0,
@@ -9025,7 +9211,7 @@ function mpApply(S){const f=NET.f,o=G.owner;
     if(S.ph==='play'){if(nv===0&&Math.random()<.025)burst(i%G.W+.5,(i/G.W|0)+.5,2,['#ffe08a','#fff6d0'],{sp:4,life:.5,size:.8});else if(was===0&&nv!==0&&Math.random()<.05)burst(i%G.W+.5,(i/G.W|0)+.5,2,['#ff6a4a','#ffb09a'],{sp:4,life:.6,size:.9})}}
   if(S.sf)G.scorch=fb64(S.sf,Float32Array);else for(let j=0;j<S.sd.length;j+=2)G.scorch[S.sd[j]]=S.sd[j+1];
   if(S.bl)G.blocked=fb64(S.bl,Uint8Array);
-  const was=G.phase;G.time=S.tm;G.phase=S.ph;G.paused=S.pa;G.winter=S.w;G.zoneP=S.zp;G.traitor=S.tr;if(S.zn&&G.zone&&(S.zn.x!==G.zone.x||S.zn.y!==G.zone.y)){Object.assign(G.zone,S.zn);G.zone.own=new Map()}if(S.zn)G.zoneMv=S.zn.mv;if(S.ts)G.tres={me:S.ts[0],best:S.ts[1],goal:S.ts[2]};G.convoy=S.cv||null;G.loot=S.lt||0;G.trolls=S.tl||[];G.serps=S.se||[];G.ravens=S.rv||null;if(S.wi&&(!G.wind||G.wind.a!==S.wi.a))log(windMsg(S.wi.a));G.wind=S.wi||null;if(S.lw&&!G.lakeW)log('Les lacs gèlent : leurs rives se prennent 40 % moins cher tant que dure l’hiver.','good');G.lakeW=S.lw||0;if(S.th){const T=G.throne||(G.throne={});if(S.th.king!==T.rk&&S.th.king>=0)banner('Couronnement !',(f(S.th.king)===0?'Vous régnez':G.nations[f(S.th.king)].name+' règne')+' sur le Tablier : +20 % de croissance des troupes tant que le trône est tenu.','boon');T.o=S.th.o<0?-1:f(S.th.o);T.king=S.th.king<0?-1:f(S.th.king);T.t0=S.th.t0;T.c=S.th.c;T.rk=S.th.king}G.ash=S.as||null;
+  const was=G.phase;G.time=S.tm;G.phase=S.ph;G.paused=S.pa;G.winter=S.w;G.zoneP=S.zp;G.traitor=S.tr;if(S.zn&&G.zone&&(S.zn.x!==G.zone.x||S.zn.y!==G.zone.y)){Object.assign(G.zone,S.zn);G.zone.own=new Map()}if(S.zn)G.zoneMv=S.zn.mv;if(S.ts)G.tres={me:S.ts[0],best:S.ts[1],goal:S.ts[2]};G.convoy=S.cv||null;G.loot=S.lt||0;G.trolls=S.tl||[];G.serps=S.se||[];G.ravens=S.rv||null;if(S.wi&&(!G.wind||G.wind.a!==S.wi.a))log(windMsg(S.wi.a));G.wind=S.wi||null;if(S.lw&&!G.lakeW)log('Les lacs gèlent : leurs rives se prennent 40 % moins cher tant que dure l’hiver.','good');G.lakeW=S.lw||0;if(S.th){const T=G.throne||(G.throne={});if(S.th.king!==T.rk&&S.th.king>=0)banner('Couronnement !',(f(S.th.king)===0?'Vous régnez':G.nations[f(S.th.king)].name+' règne')+' sur le Tablier : +20 % de croissance des troupes tant que le trône est tenu.','boon');T.o=S.th.o<0?-1:f(S.th.o);T.king=S.th.king<0?-1:f(S.th.king);T.t0=S.th.t0;T.c=S.th.c;T.rk=S.th.king}G.ash=S.as||null;mqApply(S);
   S.n.forEach((d,c)=>{const n=G.nations[f(c)];if(!n)return;n.troops=d[0];n.gold=d[1];n.wood=d[7]||0;n.stone=d[8]||0;n.max=d[2];n.rate=d[3];n.alive=!!d[4];n.frozen=d[5];n.metCd=d[6];if(d[9]!=null)n.trust=d[9];n.askCd=d[10]||0;n.traitT=d[11]==null?-99:d[11]});G.traitor=G.nations[0].traitT;
   G.attacks=S.a.map(a=>Object.assign(a,{att:f(a.att),tgt:f(a.tgt)}));
   G.boats=S.bo.map(b=>Object.assign(b,{owner:f(b.owner),tgt:f(b.tgt)}));G.ships=S.sh.map(u=>Object.assign(u,{owner:f(u.owner),dest:u.dest!=null?f(u.dest):u.dest}));if(G.selShip)G.selShip=G.ships.find(u=>u.uid===G.selShip.uid)||null;
@@ -9055,12 +9241,12 @@ function campStart(){const hs=NET.players.length;run={asc:0,act:1,map:null,pos:n
 function campStatus(txt){if(NET.role!=='host'||!run||!run.camp)return;mpBroadcast({t:'camp',s:'map',txt,act:run.act,banners:run.banners})}
 function campOffer(w,why,k){NET.offers={};const keep=run.passives;k=Math.min(5,k||(ascOn(7)?2:3));run.mpBless=run.mpBless||{};
   for(const c of NET.conns){const pass=run.mpPass[c.pid]||(run.mpPass[c.pid]={});run.passives=pass;const bl=run.mpBless[c.pid]?1:0;delete run.mpBless[c.pid];
-    const ro=rollPassives(Math.min(5,k+bl),w);ksInject(ro,w);const opts=ro.map(p=>p.id);run.passives=keep;NET.offers[c.pid]=opts;c.send({t:'camp',s:'pick',opts,why:why+(bl?' La bénédiction de la völva vous offre un choix de plus.':'')})}
+    const ro=rollPassives(Math.min(5,k+bl),w);ksInject(ro,w);mqUps(ro,w,c.pid);const opts=ro.map(p=>p.id);run.passives=keep;NET.offers[c.pid]=opts;c.send({t:'camp',s:'pick',opts,why:why+(bl?' La bénédiction de la völva vous offre un choix de plus.':'')})}
   run.passives=keep}
 function campOver(win,txt){const hs=NET.players.length;const r=run,ec=ecGain(r,win),team=NET.players.map(p=>String(p.name||'').slice(0,18));mpBroadcast({t:'camp',s:'over',win:win?1:0,txt,ec,vw:r.valh?r.wins:-1,team});NET.inGame=false;const xr=gainXP(win?250:40);PROF.ec=(PROF.ec||0)+ec;saveProf();
   showModal(win?'Saga achevée ensemble !':'La saga s’achève',`<p>${esc(txt)}${xpTxt(xr)}</p><p style="color:var(--cream2)">+${ec} éclats de runes pour la Grande salle.</p>${r.valh?valhCoopTxt(r.wins,team):''}${chronHtml(r,win)}<dl class="kv"><dt>Joueurs</dt><dd>${hs}</dd><dt>${r.valh?'Vagues gagnées':'Batailles gagnées'}</dt><dd>${r.wins}</dd></dl>`,[{l:'Retour au salon',main:1,f:()=>{run=null;screen('sc-title');mpLobby();mpLobbyPush()}},{l:'Quitter',f:()=>{netLeave();toTitle()}}])}
 function campWait(txt){if(G&&G.mpClient&&G.phase==='play'&&!G.over)return;showModal('Campagne en coopération',`<div id="lob"><p class="st">${esc(txt)}</p><p class="st">Vos choix s’ouvriront ici ; la prochaine bataille démarrera automatiquement.</p></div>`,[{l:'Quitter la partie',f:()=>{netLeave();toTitle()}}])}
-function campClient(o){
+function campClient(o){if(mqCampC(o))return;
   if(o.s==='start'){campWait('L’hôte lance une campagne roguelite en coopération à '+o.n+' joueurs.');return}
   if(o.s==='map'){if(!$('#mcard .choices'))campWait(o.txt+' Bannières communes : '+o.banners+'.');return}
   if(o.s==='vmap'){if($('#mcard .choices')){VOTE.pend=o;return}campClientMap(o);return}
@@ -9126,7 +9312,7 @@ function campVPaint(){if(!run||!run.camp||!NET.role)return;const bar=vBar();
 function campVTimer(){clearInterval(VOTE.iv);VOTE.iv=setInterval(()=>{if(!run||!run.camp||!$('#sc-map').classList.contains('show')){return}campVPaint();campVCheck()},500)}
 function campVoteFor(n){if(VOTE.busy)return;sfx('pick');VOTE.mine=nKey(n);if(NET.role==='host')campCast(nKey(n),'h');else mpSend({t:'vote',k:nKey(n)})}
 function campClientMap(o){if(!run)run={passives:{},bup:{}};
-  Object.assign(run,{map:o.map,pos:o.pos,act:o.act,asc:o.asc,banners:o.banners,glory:o.glory,silver:o.silver|0,wins:o.wins,curse:o.curse||undefined,bup:o.bup||{},camp:o.camp||{n:(o.pl||[]).length},mp:true});
+  Object.assign(run,{map:o.map,pos:o.pos,act:o.act,asc:o.asc,banners:o.banners,glory:o.glory,silver:o.silver|0,wins:o.wins,curse:o.curse||undefined,bup:NET.mbup||{},camp:o.camp||{n:(o.pl||[]).length},mp:true});
   VOTE.v={};VOTE.end=0;VOTE.busy=0;VOTE.mine=null;VOTE.pl=o.pl||[];hideModal();drawMap.scrolled=0;showMap();campVTimer()}
 
 if(/^#join=/.test(location.hash)){const code=location.hash.slice(6).toUpperCase();setTimeout(()=>mpMenu(code),400)}
