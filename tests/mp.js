@@ -219,6 +219,9 @@ const ok=(c,m)=>{console.log((c?'ok     ':'ÉCHEC  ')+m);if(!c)fails.push(m)};
   const g=await H.evaluate(k=>{const B=window.__bdg,G=B.G,w=G.ebB.w,c=G.nations[k].cap;w.x=c%G.W+.5;w.y=(c/G.W|0)+.5;w.st='up';w.stT=G.time+99;B.mq.setPaused(false);return c},k);
   await W(500);await A.evaluate(t=>{window.__bdg.G.ratio=1;window.__bdg.act(null,t)},g);await W(1500);
   {const h=await hp();ok(h>0&&h<100,'boss2 : un invité blesse Grafvitnir à terre ('+h+')');ok(await A.evaluate(()=>{const G=window.__bdg.G;return !!G.b2&&G.b2.k==='graf'&&!!G.ebB&&G.ebB.w.max===12}),'boss2 : l’invité voit le cœur de Grafvitnir et ses blessures')}
+  await boss('logi',3);k=await kq();await prep(k);
+  await H.evaluate(k=>{const B=window.__bdg,G=B.G;B.capture(G.ebB.sw,k);B.mq.setPaused(false)},k);await W(1500);
+  {const h=await hp();ok(h>0&&h<100,'boss2 : un invité prend l’épée de Logi ('+h+')')}
   }
  for(const e of errs)fails.push('erreur JS : '+e);
  console.log('échecs multijoueur',fails.length,fails);await b.close();process.exitCode=fails.length?1:0})();
