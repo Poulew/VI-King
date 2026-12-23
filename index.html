@@ -3263,7 +3263,7 @@ function annexPass(){
         if(G.blocked[j]||owner[j]<0){ok=false;continue}
         if(sur===-2)sur=owner[j];else if(sur!==owner[j])ok=false}}
     if(!ok||sur<0||qt>40)continue;
-    if(o>=0&&(live.has(o+':'+G.island[i])||G.capT[i]>G.time-8))continue;
+    if(o>=0&&(live.has(o+':'+G.island[i])||G.capT[i]>G.time-8||allied(o,sur)))continue;
     if(o>=0){const D=G.nations[o];if(qt>=D.tiles&&D.tiles>40)continue;if(D.player&&qt>=D.tiles)continue}
     for(let k=0;k<qt;k++)capture(q[k],sur);
     if(sur===0&&o>0&&!G.nations[o].alive)log(G.nations[o].name+' encerclé, annexé.','good');
@@ -3283,12 +3283,13 @@ function stepAttack(a,dt){
   const A=G.nations[a.att];if(!A.alive){a.dead=true;return}
   if(MO(A).blitz12&&A.player&&G.time-(a.t0||0)>12){endAttack(a,'done');return}
   if(a.tgt>=0&&!G.nations[a.tgt].alive){endAttack(a);return}
+  if(a.tgt>=0&&allied(a.att,a.tgt)){endAttack(a);return}
   // terres libres : vitesse d'origine ; territoire ennemi : nettement plus lent, et encore ralenti dans la zone d'un fort
   let n=clamp(Math.sqrt(a.troops)/9*A.m.atkSpeed*(A.player&&G.hornT>G.time?1.5:1)*(A.chargeT>G.time?1.5:1)*(A.player&&G.vg&&G.time-G.vgT<20?1+G.vg:1)*(1+.25*(A.fren||0))*(a.tgt<0?1.4:ENEMY_PACE)*(a.tgt===0&&!A.player&&G.mods.heim?.85:1),1,48)*G.K2*dt/.1;
   n=Math.min(n,Math.max(1,a.heap.size*.35));
   n=Math.floor(n)+(rng()<n%1?1:0);const n0=Math.max(1,n),sdt=.1*PACE;
   const D=a.tgt>=0?G.nations[a.tgt]:null,W=G.W,N=G.N,owner=G.owner;
-  if(D&&(D.boss||D.lord)&&!A.player&&bossGuard(D)){endAttack(a);return}
+  if(D&&(D.boss||D.lord)&&!A.player&&!A.human&&bossGuard(D)){endAttack(a);return}
   while(n>0){
     if(!a.heap.size){if(!a.rebuilt){a.rebuilt=true;buildHeap(a);if(a.heap.size)continue}endAttack(a,'done');return}
     const t=a.heap.pop();a.inSet.delete(t);
@@ -3367,6 +3368,7 @@ function stepBoat(b,dt){
   b.dead=true;
   const L=b.land,o=G.owner[L];let tr=b.troops*A.m.boatTroops*(b.np?.85:1);
   if(o===b.owner){A.troops+=tr;return}
+  if(o>=0&&allied(b.owner,o)){A.troops+=tr;if(A.player)log('Votre drakkar trouve la plage aux mains d’un allié : ses guerriers rentrent au pays.','warn');return}
   capture(L,b.owner);if(A.player&&MO(A).setMer&&!G.bAt.has(L)&&canBuild(A,L,'port')){addBld(L,'port');log('Seigneurs des vagues : un port se dresse sur la plage prise.','good')}
   {const W=G.W,r=Math.max(1,Math.round(1.5*G.K)),lx=L%W,ly=L/W|0,isl=G.island[L];let k=0;
    for(let y=ly-r;y<=ly+r;y++)for(let x=lx-r;x<=lx+r;x++){if(x<0||y<0||x>=W||y>=G.H||(x-lx)**2+(y-ly)**2>r*r)continue;const j=y*W+x;
@@ -4359,7 +4361,7 @@ function stats(){
       const v=n.nb.get(o2);if(!v)n.nb.set(o2,{t:j,c:1});else{v.c++;if(rng()*v.c<1)v.t=j}}}
   for(const n of ns){if(n.tiles){n.cx=n.sx/n.tiles;n.cy=n.sy/n.tiles}}
   for(const b of G.bld){const o=owner[b.t];if(o<0)continue;const n=ns[o];if(b.type==='city')n.cities++;else if(b.type==='fort')n.forts++;else if(b.type==='post')n.posts++;else if(b.type==='port')n.ports++;else if(b.type==='lumber')n.lumbers++;else if(b.type==='mine')n.mines++}
-  if(z){z.own=zOwn;z.mine=(zOwn.get(0)||0)/z.tot}
+  if(z){z.own=zOwn;z.mine=mqZMine(zOwn)/z.tot}
   if(G.cfg&&G.cfg.nuit)nightVis();
 }
 
@@ -5305,10 +5307,10 @@ function checkObjective(dt){
   const share=run&&run.camp?team.reduce((a,n)=>a+n.tiles,0)/G.land:P.tiles/G.land;
   switch(cfg.obj){
     case'conquete':if(!foes.length)finish(true,'Toutes les nations rivales sont tombées.');else if(share>=.75)finish(true,'Vous tenez les trois quarts des terres : les derniers rivaux ploient le genou.');break;
-    case'zone':{const z=G.zone;let maxO=0;for(const[o,c]of z.own||[])if(o!==0)maxO=Math.max(maxO,c/z.tot);
+    case'zone':{const z=G.zone;let maxO=0;for(const[o,c]of z.own||[])if(o!==0&&!mqTeam(o))maxO=Math.max(maxO,c/z.tot);
       if(z.mine>=.6)G.zoneP+=dt*G.mods.zone;else if(maxO>.5)G.zoneP=Math.max(0,G.zoneP-dt*.5);
       if(G.zoneP>=35||!foes.length)finish(true,'Le tertre sacré est à vous.');break}
-    case'errant':{const z=G.zone;let maxO=0;for(const[o,c]of z.own||[])if(o!==0)maxO=Math.max(maxO,c/z.tot);
+    case'errant':{const z=G.zone;let maxO=0;for(const[o,c]of z.own||[])if(o!==0&&!mqTeam(o))maxO=Math.max(maxO,c/z.tot);
       if(z.mine>=.6)G.zoneP+=dt*G.mods.zone;else if(maxO>.5)G.zoneP=Math.max(0,G.zoneP-dt*.5);
       if(G.zoneP>=30||!foes.length){finish(true,'Le tertre errant s’est enfin posé chez vous.');break}
       if(G.time>=G.zoneMv-10&&G.zWarn!==G.zoneMv){G.zWarn=G.zoneMv;log('Le tertre frémit : il se déplacera dans 10 secondes.','warn')}
@@ -6271,12 +6273,15 @@ function mqPve(){if(!G.cfg.mp||G.mpClient||!G.game||!pveOn())return;const W=G.W,
     const pid=n.pid;setTimeout(()=>{mpSendTo(pid,{t:'log',x:'Du gibier rôde près de vos terres : cliquez dessus pour chasser (quelques guerriers contre des vivres et de l’or).',c:'good'});if(nc)mpSendTo(pid,{t:'log',x:nc>1?'Deux camps de pillards se cachent non loin : ils vont razzier vos terres. Rasez-les pour leur butin.':'Un camp de pillards se cache non loin : il va razzier vos terres. Rasez-le pour son butin.',c:'warn'})},1200)}}
 function mqGame(n){const c=n.mqC;if(!c||!G.game)return;const i=pveSpot(5*G.K,15*G.K,c[2],c[0],c[1],n.id);if(i<0)return;const T=GAME_K[ri(GAME_K.length)],act=run&&run.act||1,co=Math.round((28+12*(act-1))*G.K2),v=Math.round((co*2.6+40)*(.9+rng()*.2));
   G.game.push({uid:++uidc,x:i%G.W+.5,y:(i/G.W|0)+.5,a:rng()*6.28,T,c:co,v,n:T.k==='sang'?2:3,t:0,dead:false,h:-1,pid:n.pid})}
+// coopération : coéquipiers humains (alliance permanente) ; le tertre sacré compte les terres de toute l'équipe
+function mqTeam(o){if(!G||!G.cfg||G.cfg.mp!=='coop')return false;const n=G.nations[o];return !!(n&&(n.player||n.human||n.pid)&&allied(0,o))}
+function mqZMine(zo){let m=zo.get(0)||0;if(G&&G.cfg&&G.cfg.mp==='coop')for(const[o,c]of zo)if(o!==0&&mqTeam(o))m+=c;return m}
 // les pillards d'un camp marchent sur le clan près duquel il est né
 function mqCT(c){if(!c.pid||!NET.pmap)return 0;const k=NET.pmap[c.pid];return k!=null&&G.nations[k]&&G.nations[k].alive?k:0}
 // --- côté invité
 // gibier : le type part en clé (un même objet partagé serait coupé par safeRep)
 function mqGs(g){return Object.assign({},g,{T:g.T&&g.T.k})}
-function mqApply(S){G.game=Array.isArray(S.gm)?S.gm.map(g=>Object.assign(g,{T:GAME_K.find(x=>x.k===g.T)||GAME_K[0]})):null;G.camps=Array.isArray(S.cp)?S.cp:[];
+function mqApply(S){G.titan=S.tt&&!S.tt.dead?S.tt:null;G.tWarn=(S.tw||[]).map(a=>({x:a[0],y:a[1],r:a[2],t0:a[3],t1:a[4],col:a[5]}));G.game=Array.isArray(S.gm)?S.gm.map(g=>Object.assign(g,{T:GAME_K.find(x=>x.k===g.T)||GAME_K[0]})):null;G.camps=Array.isArray(S.cp)?S.cp:[];
   const b=$('#b-pause');if(b&&!b.hidden&&b.dataset.mq!==String(!!S.pa)){b.dataset.mq=String(!!S.pa);b.innerHTML=svgIcon(S.pa?'play':'pause');b.setAttribute('aria-label',S.pa?'Reprendre':'Pause')}
   if(S.sp&&S.sp!==G.mqSp){G.mqSp=S.sp;document.querySelectorAll('[data-sp]').forEach(x=>{x.classList.toggle('on',+x.dataset.sp===S.sp);x.setAttribute('aria-pressed',+x.dataset.sp===S.sp)})}}
 function mqView(I){if(run)run.bup=I.bup||{};NET.mbup=I.bup||{};if(!G)return;G.mqR=0;G.mqN=null;
@@ -6324,7 +6329,7 @@ function mqCShop(){const S=NET.mqShop;if(!S)return;const done=()=>{NET.mqShop=nu
     svc('Relancer l’étal','Le marchand déballe d’autres marchandises.',S.rr+' argent',S.silver<S.rr,()=>{sfx('ui');mpSend({t:'svc',k:'rr'})});
     const ks=Object.keys(S.mine).filter(k=>PBY[k]);if(S.rm&&ks.length)svc('Oublier un passif','Retirez un de vos passifs de la campagne.','25 argent',S.silver<25,()=>showModal('Oublier un passif','<p>Lequel abandonner ? (25 argent)</p><div class="choices"></div>',[{l:'Retour',f:mqCShop}],c2=>{const bx=c2.querySelector('.choices');
       for(const k of ks){const p=PBY[k],b=document.createElement('button');b.className='pc';b.dataset.r=p.r;b.style.borderColor=RAR[p.r].col;b.innerHTML=passiveCard(p,S.mine[k]>1?'×'+S.mine[k]:'');b.onclick=()=>{mpSend({t:'svc',k:'rm',id:k});sfx('ui');hideModal();setTimeout(mqCShop,0)};bx.appendChild(b)}}))})}
-setTimeout(()=>{if(window.__bdg)Object.assign(window.__bdg,{mq:{MQ,mqVote,mqCast,mqSurrVote,mqFire,mqShopOffer,mqArt,mqThing,mqPact,mqVolva,mqBlv,mqPve,pveOn,blv,thingOffer,pactOffer,surrOk,surrAsk,campOffer,enterNode,levelEnd,huntGame,assaultCamp,withPlayer,gameAt,campAt,mpRemote,setPaused,act,volvaMenu,relicOffer,artOffer,mpBattleOn,beginBattle}})},0);
+setTimeout(()=>{if(window.__bdg)Object.assign(window.__bdg,{mq:{MQ,mqVote,mqCast,mqSurrVote,mqFire,mqShopOffer,mqArt,mqThing,mqPact,mqVolva,mqBlv,mqPve,pveOn,blv,thingOffer,pactOffer,surrOk,surrAsk,campOffer,enterNode,levelEnd,huntGame,assaultCamp,withPlayer,gameAt,campAt,mpRemote,setPaused,act,volvaMenu,relicOffer,artOffer,mpBattleOn,beginBattle,mqZMine,mqTeam,titanAt}})},0);
 /* ===== /EA:mpeq ===== */
 /* ===== EA:actes ===== */
 // Un thème par acte : I forêts et rivières, II la mer et les drakkars, III-IV le royaume choisi (Grand Froid, Destruction, Hommes, Calamités),
@@ -9192,7 +9197,7 @@ function mpSnap(full){const o=G.owner,L=NET.lo;let of=null,od=null;if(full||!L){
     n:G.nations.map(n=>[Math.round(n.troops),Math.round(n.gold),Math.round(n.max),Math.round((n.rate||0)*10)/10,n.alive?1:0,n.frozen||0,n.metCd||0,Math.round(n.wood||0),Math.round(n.stone||0),Math.round(n.trust||0),n.askCd||0,n.traitT==null?-99:n.traitT]),
     a:G.attacks.filter(a=>!a.dead).map(a=>({att:a.att,tgt:a.tgt,troops:a.troops,fx:a.fx,fy:a.fy,uid:a.uid,island:a.island,t0:a.t0})),
     bo:G.boats,sh:G.ships,ca:G.caravans,me:G.meteors,b:G.bld,si:G.sites,mo:G.mobs.map(m=>Object.assign({},m,{lair:m.lair?G.lairs.indexOf(m.lair):-1})),la:G.lairs,
-    fx:G.fx.filter(f=>f.t>G.time-3),ev:G.ev||null,fo:G.foes||[],po:G.portals,bs:G.bossState,al:G.allies,co:G.coal?[...G.coal]:null,zp:G.zoneP,tr:G.traitor,zn:G.zone&&G.cfg.obj==='errant'?{x:G.zone.x,y:G.zone.y,r:G.zone.r,tot:G.zone.tot,mv:G.zoneMv}:0,ts:G.tres?[G.tres.me,G.tres.best,G.tres.goal]:0,cv:G.convoy||0,lt:G.loot||0,tl:G.trolls||0,se:G.serps||0,rv:G.ravens||0,wl:(G.walls||[]).map(w=>[w.x,w.y,w.r,w.until]),wi:G.wind||0,lw:G.lakeW||0,th:G.throne?{o:G.throne.o,king:G.throne.king,t0:G.throne.t0,c:G.throne.c}:0,as:G.ash||0,gm:G.game?G.game.map(mqGs):0,cp:G.camps||0}}
+    fx:G.fx.filter(f=>f.t>G.time-3),ev:G.ev||null,fo:G.foes||[],po:G.portals,bs:G.bossState,al:G.allies,co:G.coal?[...G.coal]:null,zp:G.zoneP,tr:G.traitor,zn:G.zone&&G.cfg.obj==='errant'?{x:G.zone.x,y:G.zone.y,r:G.zone.r,tot:G.zone.tot,mv:G.zoneMv}:0,ts:G.tres?[G.tres.me,G.tres.best,G.tres.goal]:0,cv:G.convoy||0,lt:G.loot||0,tl:G.trolls||0,se:G.serps||0,rv:G.ravens||0,wl:(G.walls||[]).map(w=>[w.x,w.y,w.r,w.until]),wi:G.wind||0,lw:G.lakeW||0,th:G.throne?{o:G.throne.o,king:G.throne.king,t0:G.throne.t0,c:G.throne.c}:0,as:G.ash||0,gm:G.game?G.game.map(mqGs):0,cp:G.camps||0,tt:G.titan||0,tw:(G.tWarn||[]).map(w=>[w.x,w.y,w.r,w.t0,w.t1,w.col])}}
 function mpView(I){juReset();NET.me=I.you;const k=I.you;NET.f=v=>v===0?k:v===k?0:v;const f=NET.f;run=mpRun(I.act);if(I.camp)run.camp=I.camp;run.map={boss:{b:I.bb}};run.passives=I.pass||{};run.clan=I.clan||'';run.banners=I.banners;
   const T={};for(const key in I.T)T[key]=unpackV(I.T[key]);const N=I.W*I.H;
   G=Object.assign({node:I.node,cfg:I.cfg,W:I.W,H:I.H,N,owner:new Int16Array(N).fill(-1),capO:new Int16Array(N).fill(-2),capT:new Float32Array(N).fill(-99),nations:[],attacks:[],boats:[],bld:[],bAt:new Map(),time:0,phase:'spawn',speed:1,paused:false,acc:0,
