@@ -1586,7 +1586,7 @@ const BOSSES={
  valk:{n:'Sigrún, Reine des Valkyries',style:'bifrost',d:"Son sanctuaire est imprenable : seules ses Valkyries abattues la blessent. Forts et pierres de garde les abattent au passage ; cliquez dessus pour les combattre. Affaiblie, chaque case que vous perdez la soigne. À la fin, elle se pose sur un point annoncé : encerclez-la.",col:[205,205,235]},
  ran:{n:'Rán, Reine des Marées',style:'archipel',d:"Son sanctuaire est imprenable : seul son cœur peut tomber, en trois phases. Détruisez ses maelströms avec vos drakkars de guerre, ou d’un clic depuis une côte voisine. Puis la marée noie les côtes annoncées : un fort dans le cercle fait digue. Enfin, elle surgit dans son grand maelström sous un filet : tranchez-le d’un clic, puis frappez-la avec vos drakkars.",col:[40,60,150]},
  kraken:{n:'Le Kraken des Abysses',style:'littoral',d:"Son sanctuaire est imprenable : seule sa tête peut être blessée, quand elle surgit quelques secondes au cercle annoncé. Drakkars de guerre, côtes tenues tout près et clics la frappent ; ses tentacules broient vos côtes. Puis deux gardiennes la protègent : abattez-les d’abord. Enfin, il entraîne vos côtes sous les flots : un fort dans le cercle le retient.",col:[70,35,100]},
- loki:{n:'Loki le Trompeur',style:'rune',d:"Par ses ruses, il retourne des terres autour de vos bâtiments. Affaibli, il se dédouble en illusions.",col:[30,160,140]},
+ loki:{n:'Loki le Trompeur',style:'rune',d:"Loki se cache parmi ses doubles : approchez vos terres et cliquez sur le vrai, celui qui scintille d’or de plus en plus souvent. Frapper une illusion le fait rire et retourne vos terres. Ses ruses, puis ses échanges de terres, visent des cercles annoncés : une pierre de garde les déjoue. À la fin, chaque offensive contre lui fait naître une armée-miroir qu’un fort brise.",col:[30,160,140]},
  hydra:{n:'Níðhögg, le Roi-Serpent',style:'ygg',d:"Coupez-lui la moitié de son royaume et il se scindera en trois têtes. L'hiver ne le quitte jamais.",col:[60,120,40]},
  surtr:{n:'Surtr, Géant de Muspell',style:'continent',d:"Ses autels font pleuvoir le feu sur votre capitale toutes les 40 s. Pierres de garde conseillées. Affaibli, il déchaîne le Ragnarök.",col:[205,75,20]},
  ymir:{n:'Ymir, Père des Géants',style:'continent',d:"Ymir n'a pas de royaume : ses géants déferlent par des portails de Jötunheim, de plus en plus près de vous. Prenez la case d'un portail pour le refermer : chacun brisé l'affaiblit.",col:[175,215,240]},
@@ -6524,6 +6524,8 @@ function b2aDrawFl(c,S,E,col){if(!E.fl||!E.fl.length)return;const X=x=>ox+x*S,Y=
   for(const f of E.fl)for(const i of f.p){const x=i%W,y=i/W|0;c.fillRect(X(x),Y(y),S+.6,S+.6)}
   for(const f of E.fl){if(!f.p.length)continue;let sx=0,sy=0;for(const i of f.p){sx+=i%W;sy+=i/W|0}sx/=f.p.length;sy/=f.p.length;c.strokeStyle='rgba(230,245,255,.75)';c.lineWidth=1.5;c.setLineDash([4,4]);for(const i of f.p){const x=i%W,y=i/W|0;if(!f.p.includes(i-W)){c.beginPath();c.moveTo(X(x),Y(y));c.lineTo(X(x+1),Y(y));c.stroke()}if(!f.p.includes(i+W)){c.beginPath();c.moveTo(X(x),Y(y+1));c.lineTo(X(x+1),Y(y+1));c.stroke()}}c.setLineDash([]);if(S>3)b2Txt(c,f.u>1e11?'Englouti par les flots':'Inondé · '+Math.max(0,Math.ceil((f.u-G.time)/PACE))+' s',X(sx+.5),Y(sy+.5),clamp(S*1.6,11,17),'#dff3ff')}
   if(!LQ.on&&!RM&&S>5){c.strokeStyle='rgba(220,240,255,.35)';c.lineWidth=1;for(const f of E.fl)for(let j=0;j<f.p.length;j+=3){const i=f.p[j],x=X(i%W+.5),y=Y((i/W|0)+.5)+Math.sin(q*2+i)*S*.15;c.beginPath();c.moveTo(x-S*.3,y);c.lineTo(x+S*.3,y);c.stroke()}}}
+// le seigneur boss attaque moins : le combat se joue sur sa mécanique, pas sur une guerre d’usure
+function b2aSoft(B){B.ai.ratio=Math.min(B.ai.ratio,.14);B.ai.thresh=Math.max(B.ai.thresh,.7);B.ai.hate=Math.min(B.ai.hate||1,.8)}
 function b2aShips(f){return G.ships.filter(w=>w.kind==='war'&&!w.dead&&b2Team(w.owner)&&(!f||f(w)))}
 function b2aNet(c,x,y,r,a,col){c.save();c.beginPath();c.arc(x,y,r,0,7);c.clip();c.strokeStyle=col;c.lineWidth=Math.max(1.2,r*.025);c.globalAlpha=a;const st=Math.max(7,r/6);
   for(let k=-r*2;k<=r*2;k+=st){c.beginPath();c.moveTo(x+k-r,y-r);c.lineTo(x+k+r,y+r);c.stroke();c.beginPath();c.moveTo(x+k+r,y-r);c.lineTo(x+k-r,y+r);c.stroke()}c.restore()}
@@ -6532,7 +6534,7 @@ function b2aNet(c,x,y,r,a,col){c.save();c.beginPath();c.arc(x,y,r,0,7);c.clip();
 B2.ran={
  ph0:['Les maelströms de Rán','Son sanctuaire est imprenable : détruisez ses maelströms avec vos drakkars de guerre, ou d’un clic depuis la côte.'],
  ph:[['La marée monte !','Rán noie les côtes annoncées en bleu : un fort dans le cercle fait digue, sinon cases et bâtiments sont perdus.'],['Le filet de Rán !','Rán surgit dans son grand maelström, gardée par son filet : tranchez-le d’un clic, puis frappez-la avec vos drakkars.']],
- setup(E,B){E.mk=0;E.mq=3;E.mc=b2s(3);E.td=b2s(20);E.fl=[];E.gm=0;E.net=null;E.vul=0;E.nr=Math.max(5,Math.round(5*G.K))},
+ setup(E,B){b2aSoft(B);E.mk=0;E.mq=3;E.mc=b2s(3);E.td=b2s(20);E.fl=[];E.gm=0;E.net=null;E.vul=0;E.nr=Math.max(5,Math.round(5*G.K))},
  phase(E,B,ph){for(const f of G.foes)if(f.k==='mael'&&!f.dead){f.dead=true;burst(f.x,f.y,40,['#9ed2df','#ffffff','#2a6f9a'],{sp:8,life:.9})}G.foes=G.foes.filter(f=>!f.dead);E.mk=0;
   if(ph===2){E.mq=4;E.mc=b2s(2);E.td=b2s(6)}else{E.mq=0;E.gm=0;b2aDry(E,1)}},
  why(E){return E.ph<3?'détruisez ses maelströms en mer':'tranchez son filet et frappez-la en mer'},
@@ -6614,7 +6616,7 @@ function b2rRaid(f,B,k){const W=G.W,N=G.N,prev=new Int32Array(N).fill(-2),q=new 
 B2.kraken={
  ph0:['La tête du Kraken','Son sanctuaire est imprenable : sa tête surgit au cercle annoncé quelques secondes. Drakkars, côtes tenues tout près et clics la blessent.'],
  ph:[['Les gardiennes du Kraken !','Deux tentacules gardent désormais sa tête : abattez-les avant de pouvoir frapper.'],['Les abysses s’ouvrent !','Le Kraken entraîne vos côtes sous les flots là où il est annoncé : un fort dans le cercle le retient et l’étourdit.']],
- setup(E,B){E.hd=null;E.hc=b2s(4);E.tc=b2s(10);E.fl=[];E.dc=b2s(6);E.dm=0},
+ setup(E,B){b2aSoft(B);E.hd=null;E.hc=b2s(4);E.tc=b2s(10);E.fl=[];E.dc=b2s(6);E.dm=0},
  phase(E,B,ph){E.hd=null;E.away=0;E.hc=b2s(3);E.dc=b2s(3);for(const f of G.foes)if(f.k==='tent'&&f.g){f.dead=true;burst(f.x,f.y,20,['#c9a8ff','#2a6f9a'],{sp:6,life:.7})}G.foes=G.foes.filter(f=>!f.dead)},
  why(E){return 'seule sa tête, quand elle surgit, peut être blessée'},
  tick(E,B,dt){const W=G.W,act=run?run.act:1;b2aDry(E);
@@ -6683,6 +6685,75 @@ function b2kRise(E,B,i,stun){const W=G.W,x=i%W+.5,y=(i/W|0)+.5,h=E.hd={x,y,t0:G.
 function b2aNavy(P){const port=G.bld.find(b=>b.type==='port'&&G.owner[b.t]===0);
   if(!port){const L=[];for(let k=0;k<600&&L.length<40;k++){const i=ri(G.N);if(G.owner[i]===0&&G.coast[i]&&b2aOcAdj(i))L.push(i)}b2AutoFort(L,'port');return}
   if(b2aShips(w=>w.owner===0).length<4&&P.gold>shipCost(P)+30)spawnWarship(P)}
+
+// ---------- Loki le Trompeur : fausses capitales, terres échangées, armée-miroir ----------
+B2.loki={
+ ph0:['Les mille visages de Loki','Son sanctuaire est imprenable : cliquez sur le vrai Loki parmi ses doubles, depuis vos terres voisines. Le vrai scintille d’or de plus en plus avec le temps.'],
+ ph:[['Loki échange les terres !','Il intervertit vos terres et les siennes dans les cercles annoncés : une pierre de garde protège les vôtres, et le cercle doré démasque les doubles qu’il touche.'],['Loki copie votre armée !','Chaque offensive lancée sur lui suscite un double qui frappe vos terres, et son armée-miroir fond sur le cercle annoncé : un fort la brise.']],
+ setup(E,B){b2aSoft(B);E.fc=[];E.hit=0;E.rz=b2s(14);E.lu=uidc;E.cp=0;b2lSet(E,B,4)},
+ phase(E,B,ph){E.hit=0;E.rz=b2s(ph===2?6:8);b2lSet(E,B,ph===2?4:3)},
+ why(E){return 'trouvez le vrai Loki parmi ses doubles et cliquez sur lui'},
+ tick(E,B,dt){const W=G.W;E.away=1;
+  // un double dont la case est prise recule plus loin dans ses terres
+  for(const m of E.fc){if(m.dn||G.owner[m.t]===E.B)continue;const t=b2lSpot(E,m.x,m.y);if(t<0)continue;m.t=t;m.x=t%W+.5;m.y=(t/W|0)+.5;burst(m.x,m.y,14,['#7ff0d8','#2fb89c'],{sp:4,life:.6})}
+  if(E.fc.length&&!E.fc.some(m=>!m.dn)){b2lSet(E,B,E.ph===3?3:4);return}
+  // l’indice : le vrai Loki scintille de plus en plus
+  const lv=b2lLv(E);if(lv>(E.lv0||0)){E.lv0=lv;if(lv===2)b2Log('Un des doubles de Loki scintille d’or plus souvent que les autres : c’est peut-être lui.','warn');if(lv===3)b2Log('Le vrai Loki ne peut plus cacher son éclat doré : prenez sa case !','warn')}
+  E.rz-=dt;if(E.rz<=0){E.rz=b2s(E.ph===1?26:E.ph===2?24:28);if(E.ph===1)b2lRuse(E,B);else if(E.ph===2)b2lSwap(E,B);else b2lMirror(E,B)}
+  if(E.ph===3){let mx=E.lu;for(const a of G.attacks){if(a.uid<=E.lu)continue;mx=Math.max(mx,a.uid);if(a.dead||a.tgt!==E.B||!b2Team(a.att)||G.time<E.cp||a.troops<50)continue;
+    const t=b2TeamTile(a.fx+.5,a.fy+.5,8);if(t<0)continue;E.cp=G.time+b2s(6);const tr=Math.min(a.troops*.55,B.troops*.35);if(tr<30)continue;
+    if(launch(E.B,t,tr,{x:a.fx,y:a.fy})!==false){ring(t%W+.5,(t/W|0)+.5,4,'60,220,190',.7,4);burst(t%W+.5,(t/W|0)+.5,24,['#7ff0d8','#2fb89c','#ffffff'],{sp:6,life:.7});sfx('whoosh');if(G.time>(E.cpL||0)){E.cpL=G.time+b2s(30);b2Log('Loki copie votre offensive : un double de votre armée frappe vos terres ('+fmt(tr)+').','bad')}}}E.lu=mx}},
+ strike(E,B,z){const W=G.W;
+  if(z.k==='ruse'||z.k==='swA'){const w=b2Bld(z.x,z.y,z.r+1,'ward');if(w){ring(z.x,z.y,z.r+1,'170,210,255',.8,5);burst(z.x,z.y,30,['#cfe6ff','#ffffff'],{sp:7,life:.8});sfx('ward');b2Log('Votre pierre de garde déjoue la ruse de Loki.','good');return}
+   const b=b2Bld(z.x,z.y,1.5);if(b){G.bld.splice(G.bld.indexOf(b),1);G.bAt.delete(b.t)}const n=b2Grab(z.x,z.y,z.r,Math.round(16*G.K2),E.B);B.troops+=n*4;
+   sfx('whoosh');shake(.3);ring(z.x,z.y,z.r+1,'60,220,190',.8,5);burst(z.x,z.y,40,['#7ff0d8','#2fb89c','#ffffff'],{sp:8,life:.9});if(n)b2Log('Tromperie ! Loki retourne '+n+' de vos cases'+(b?' et votre '+BLD[b.type].n.toLowerCase():'')+'.','bad');stats()}
+  else if(z.k==='swB'){for(const m of E.fc){if(m.dn||Math.hypot(m.x-z.x,m.y-z.y)>z.r+1.5)continue;if(m.tr){m.rv=1;ring(m.x,m.y,6,'255,224,138',.9,5);b2Log('Le cercle doré démasque le vrai Loki : il brille d’or, frappez-le !','good')}else{m.dn=1;burst(m.x,m.y,30,['#7ff0d8','#ffffff'],{sp:-7,life:.8,drag:.5});b2Log('Le cercle doré dissipe un double de Loki.','good')}b2Prog()}
+   const t=b2TeamTile(z.x,z.y,60);if(t<0)return;const to=G.owner[t];let n=0;for(const i of b2aCirc(z.x,z.y,z.r,i=>G.owner[i]===E.B&&!b2San(i)&&G.nations[E.B].cap!==i)){capture(i,to);n++}
+   sfx('whoosh');ring(z.x,z.y,z.r+1,'255,214,120',.8,5);burst(z.x,z.y,40,['#ffe08a','#7ff0d8','#ffffff'],{sp:8,life:.9});if(n)b2Log('L’échange vous livre '+n+' cases de Loki.','good');stats()}
+  else if(z.k==='mir'){const f=b2Bld(z.x,z.y,z.r+1,'fort')||b2Bld(z.x,z.y,z.r+1.5,'ward');if(f){B.troops*=.92;ring(z.x,z.y,z.r+1,'170,210,255',.8,5);burst(z.x,z.y,36,['#cfe6ff','#ffffff','#7ff0d8'],{sp:8,life:.8});sfx('ward');b2Log('Votre '+(f.type==='fort'?'fort':'pierre de garde')+' brise l’armée-miroir de Loki.','good');return}
+   const n=b2Grab(z.x,z.y,z.r,Math.round(18*G.K2),E.B);shake(.45);sfx('boom');burst(z.x,z.y,46,['#7ff0d8','#2fb89c','#2a1a10'],{sp:9,life:.9});const t=b2TeamTile(z.x,z.y,z.r+6);if(t>=0)launch(E.B,t,B.troops*.12,{x:z.x,y:z.y});if(n)b2Log('L’armée-miroir de Loki enfonce vos lignes ('+n+' cases).','bad')}},
+ click(E,t){const x=t%G.W+.5,y=(t/G.W|0)+.5;let m=null,bd=6.5;for(const o of E.fc){if(o.dn)continue;const d=(o.x-x)**2+(o.y-y)**2;if(d<bd){bd=d;m=o}}if(!m)return false;const P=G.nations[0];
+  if(!b2Near(m.x,m.y,6)){log('Ce double de Loki est trop loin : étendez vos terres jusqu’à lui (moins de 6 cases).','bad');return true}if(P.b2cd>G.time)return true;
+  const need=b2lNeed(E),send=P.troops*G.ratio;if(send<need){log('Il faut au moins '+fmt(need)+' troupes pour frapper Loki (vous en envoyez '+fmt(send)+').','bad');return true}
+  P.troops-=need;P.b2cd=G.time+b2s(1);m.dn=1;if(m.tr)b2lTrue(E,G.nations[E.B],m);else b2lFake(E,G.nations[E.B],m);return true},
+ obj(E){const n=E.fc.filter(m=>!m.dn).length;return 'Frappez le vrai Loki d’un clic : '+E.hit+'/3 · '+n+' double'+(n>1?'s':'')+' en lice'+(E.ph===2?' · les cercles échangent vos terres':E.ph===3?' · il copie vos offensives':'')},
+ hint(E){return (b2lLv(E)>=2?'Regardez les doubles de Loki : le vrai scintille d’or plus souvent. ':'Les doubles de Loki se dressent sur ses terres ; le vrai se trahit par un scintillement doré qui grandit avec le temps. Approchez vos terres à moins de 6 cases et cliquez sur lui avec au moins '+fmt(b2lNeed(E))+' troupes. ')+
+  (E.ph===1?'Une pierre de garde près de vos bâtiments déjoue ses ruses.':E.ph===2?'Une pierre de garde protège vos terres dans les cercles d’échange ; le cercle doré, chez lui, vous revient.':'Lancez peu d’offensives, mais grosses : chacune suscite un double. Un fort dans le cercle de l’armée-miroir la brise.')},
+ draw(c,S,E,air){if(!air)return;const q=performance.now()/1000,X=x=>ox+x*S,Y=y=>oy+y*S,lv=b2lLv(E),k=clamp(S*4,40,80)*1.5/46,B=G.nations[E.B];
+  for(const m of E.fc){if(m.dn)continue;const x=X(m.x),y=Y(m.y),pu=RM?.5:.5+.5*Math.sin(q*2+m.t);
+   c.strokeStyle=`rgba(60,220,190,${.35+.35*pu})`;c.lineWidth=Math.max(2,S*.35);c.beginPath();c.arc(x,y,Math.max(14,S*2.2),0,7);c.stroke();
+   c.fillStyle='rgba(0,0,0,.3)';c.beginPath();c.ellipse(x,y,k*11,k*3,0,0,7);c.fill();
+   if(pxOn()&&(obPx(),PXS.obx.cells.includes('loki')))pxDraw(c,'obx',RM?'loki':pxFr('obx','loki',q+m.t*.13,2.2),x,y,k,null,24,47);else{c.fillStyle='rgb('+B.col+')';c.beginPath();c.arc(x,y-k*18,k*9,0,7);c.fill()}
+   // scintillement : le vrai, de plus en plus souvent ; les doubles, rarement
+   const L2=m.tr?(m.rv?3:lv):0,f=m.tr?[.04,.18,.4,1][L2]:.05,ph=(q*1.7+m.t*.37)%1,gl=RM?(m.tr&&L2>=2):(ph<f);
+   if(gl){const gx=x+k*(RM?6:Math.sin(m.t+q*3)*8),gy=y-k*(30+(RM?0:Math.cos(m.t*1.3+q*2)*10));b2Txt(c,'✦',gx,gy,clamp(k*12,14,30),m.tr?'#ffe08a':'#bff8ea');if(m.tr&&L2>=3){c.strokeStyle='rgba(255,224,138,.8)';c.lineWidth=Math.max(2,S*.4);c.beginPath();c.arc(x,y-k*20,k*20,0,7);c.stroke()}}
+   if(S>3)b2Txt(c,'Loki ?',x,y+Math.max(12,S*1.6),clamp(S*1.5,11,16),'#bff8ea')}},
+ ai(E,B,P){const L=E.fc.filter(m=>!m.dn);if(!L.length)return;const lv=b2lLv(E);let m=lv>=2||L.some(m=>m.rv)?L.find(m=>m.tr):null;if(!m)m=L.sort((a,b)=>Math.hypot(a.x-P.cx,a.y-P.cy)-Math.hypot(b.x-P.cx,b.y-P.cy))[E.ph===3?0:Math.min(L.length-1,(E.aip=(E.aip||0)+1)%2)];
+  if(b2Near(m.x,m.y,6)){if((lv>=2||m.rv||L.length===1||rng()<.02)&&P.troops*.4>b2lNeed(E)){const r=G.ratio;G.ratio=.4;B2.loki.click(E,Math.floor(m.y)*G.W+Math.floor(m.x));G.ratio=r}}else if(lv>=1||m.rv)b2Steer(m.x,m.y,.5);
+  const z=E.z.find(z=>(z.k==='ruse'||z.k==='swA'||z.k==='mir')&&b2Near(z.x,z.y,1));if(z)b2AutoFort(b2aCirc(z.x,z.y,z.r-.5,i=>G.owner[i]===0),z.k==='mir'?'fort':'ward')}};
+function b2lNeed(E){return Math.round((300+180*(run?run.act:1))*E.mul*G.K2)}
+// case de Loki libre pour un double, près de (x,y) si possible
+function b2lSpot(E,x,y){const W=G.W;let b=-1,bd=1e9;for(let i=0;i<G.N;i++){if(G.owner[i]!==E.B||G.blocked[i]||G.bAt.has(i)||G.nations[E.B].cap===i)continue;const d=(i%W+.5-x)**2+((i/W|0)+.5-y)**2+(G.b2m[i]?400:0)+rng()*2;if(d<bd&&!E.fc.some(m=>!m.dn&&m.t!==i&&Math.hypot(m.x-i%W-.5,m.y-(i/W|0)-.5)<4)){bd=d;b=i}}return b}
+function b2lLv(E){const t=(G.time-(E.ft||0))/PACE;return t<25?0:t<50?1:t<80?2:3}
+function b2lSet(E,B,n){const W=G.W,a0=rng()*6.28;E.fc=[];E.ft=G.time;E.lv0=0;const d=Math.max(E.R+4,E.Rt*.65);
+  for(let k=0;k<n;k++){let best=-1;for(let tr=0;tr<500&&best<0;tr++){const rr=d*(.8+rng()*.4)*(tr<300?1:.8),a=a0+k/n*6.283+(rng()-.5)*(tr<300?.8:3),t=Math.round(E.cy-.5+Math.sin(a)*rr)*W+Math.round(E.cx-.5+Math.cos(a)*rr);
+    if(t<0||t>=G.N||!G.terrain[t]||G.blocked[t]||G.b2m[t]||G.bAt.has(t)||Math.hypot(t%W+.5-E.cx,(t/W|0)+.5-E.cy)<E.R+2.5||E.fc.some(m=>Math.hypot(m.x-t%W-.5,m.y-(t/W|0)-.5)<6))continue;if(G.owner[t]!==E.B&&tr<300)continue;const o=G.owner[t];if(o>=0&&G.nations[o].cap===t)continue;best=t}
+   if(best<0)continue;const x=best%W+.5,y=(best/W|0)+.5;for(const i of b2aCirc(x,y,1.6,i=>G.terrain[i]&&!G.blocked[i]&&G.owner[i]!==E.B)){const o=G.owner[i];if(o>=0&&(G.nations[o].cap===i||G.nations[o].tiles<=4))continue;capture(i,E.B)}
+   E.fc.push({t:best,x,y,tr:0,dn:0})}
+  if(E.fc.length)E.fc[ri(E.fc.length)].tr=1;for(const m of E.fc){ring(m.x,m.y,4,'60,220,190',.8,4);burst(m.x,m.y,20,['#7ff0d8','#2fb89c','#ffffff'],{sp:5,life:.7})}sfx('whoosh')}
+function b2lTrue(E,B,m){E.hit++;shake(.6);flashScr(.15,'255,226,170');ring(m.x,m.y,10,'255,214,120',1,6);burst(m.x,m.y,80,['#ffe08a','#7ff0d8','#ffffff'],{sp:11,life:1.1});sfx('clang');b2Prog();
+  for(const o of E.fc)if(!o.dn&&o!==m){o.dn=1;burst(o.x,o.y,24,['#7ff0d8','#2fb89c'],{sp:-6,life:.7,drag:.5})}
+  b2Log('Le vrai Loki est démasqué et blessé ! ('+E.hit+'/3) Il se cache aussitôt parmi de nouveaux doubles.','good');const ph=E.ph;b2Hit(E.ph===1?34/3:11,m.x,m.y);if(E.won||E.ph!==ph)return;b2lSet(E,B,E.ph===3?3:4)}
+function b2lFake(E,B,m){E.ft=G.time;E.lv0=0;shake(.3);sfx('whoosh');ring(m.x,m.y,6,'60,220,190',.8,4);burst(m.x,m.y,40,['#7ff0d8','#2fb89c','#ffffff'],{sp:8,life:.8});b2Prog();
+  const t=b2TeamBld(),n=t>=0?b2Grab(t%G.W+.5,(t/G.W|0)+.5,3,Math.round(10*G.K2),E.B):0;if(t>=0){const b=G.bAt.get(t);if(b&&G.owner[t]===E.B){G.bld.splice(G.bld.indexOf(b),1);G.bAt.delete(t)}ring(t%G.W+.5,(t/G.W|0)+.5,5,'60,220,190',.7,4)}
+  b2Log('Ce n’était qu’une illusion ! Elle éclate de rire, le vrai Loki cache à nouveau son éclat, et il retourne '+n+' de vos cases. Reste '+E.fc.filter(o=>!o.dn).length+' double'+(E.fc.filter(o=>!o.dn).length>1?'s':'')+'.','bad');stats()}
+function b2lRuse(E,B){const t=b2TeamBld();const c=t>=0?t:b2HumCap();if(c<0)return;b2Zone({k:'ruse',x:c%G.W+.5,y:(c/G.W|0)+.5,r:Math.max(3,Math.round(3*G.K)),lab:'Ruse de Loki',col:'60,220,190'},4.5);b2Log('Loki trame une ruse contre vos terres (cercle vert) : une pierre de garde dans le cercle la déjoue.','warn')}
+function b2lSwap(E,B){const W=G.W,t=b2TeamBld();const c=t>=0?t:b2HumCap();if(c<0)return;const r=Math.max(3,Math.round(3*G.K));
+  let s=-1;const L=E.fc.filter(m=>!m.dn);if(L.length&&rng()<.3){const m=pick(L);s=Math.round(m.y-.5+(rng()-.5)*4)*W+Math.round(m.x-.5+(rng()-.5)*4)}
+  if(s<0||G.owner[s]!==E.B||G.b2m[s]){const a=rng()*6.283,d=E.Rt*(.4+rng()*.5);s=b2lSpot(E,E.cx+Math.cos(a)*d,E.cy+Math.sin(a)*d)}if(s<0)return;
+  b2Zone({k:'swA',x:c%W+.5,y:(c/W|0)+.5,r,lab:'Échange : vos terres',col:'60,220,190'},5);b2Zone({k:'swB',x:s%W+.5,y:(s/W|0)+.5,r,lab:'Échange : ses terres',col:'255,200,90'},5);
+  b2Log('Loki va échanger des terres : vos cases du cercle vert contre les siennes du cercle doré. Une pierre de garde protège les vôtres.','warn')}
+function b2lMirror(E,B){const W=G.W;let t=b2Weak({x:E.cx,y:E.cy});if(t<0)t=b2HumCap();if(t<0)return;b2Zone({k:'mir',x:t%W+.5,y:(t/W|0)+.5,r:Math.max(3,Math.round(3.4*G.K)),lab:'Armée-miroir',col:'60,220,190',fx:E.cx,fy:E.cy},4.5);b2Log('L’armée-miroir de Loki va fondre sur le cercle : un fort ou une pierre de garde la brisera.','warn')}
 /* ===== /EA:boss2a ===== */
 /* ===== EA:mpeq ===== */
 // Mêmes droits pour tous en multijoueur : votes d'équipe pour les choix communs, choix personnels en parallèle

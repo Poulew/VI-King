@@ -226,6 +226,12 @@ const ok=(c,m)=>{console.log((c?'ok     ':'ÉCHEC  ')+m);if(!c)fails.push(m)};
   await boss('kraken',2);const k5=await kq();await prep(k5);
   {const s=await shore(k5);if(!s)fails.push('boss2a : aucune côte pour la tête du Kraken');else{const j=await H.evaluate(([k,j])=>{const B=window.__bdg,G=B.G,E=G.b2,W=G.W;E.hd={x:j%W+.5,y:(j/W|0)+.5,t0:G.time,t2:G.time+60,stun:0,sh:0,s:0,c:0};E.hc=1e9;E.tc=1e9;B.mq.setPaused(false);return j},s);
    await W(700);ok(await A.evaluate(()=>{const E=window.__bdg.G.b2;return !!E&&E.k==='kraken'&&!!E.hd}),'boss2a : l’invité voit surgir la tête du Kraken');
-   await A.evaluate(t=>{window.__bdg.G.ratio=1;window.__bdg.act(null,t)},j);await W(1500);const h=await hp();ok(h>0&&h<100,'boss2a : un invité frappe la tête du Kraken ('+h+')')}}}
+   await A.evaluate(t=>{window.__bdg.G.ratio=1;window.__bdg.act(null,t)},j);await W(1500);const h=await hp();ok(h>0&&h<100,'boss2a : un invité frappe la tête du Kraken ('+h+')')}}
+  await boss('loki',2);const k6=await kq();await prep(k6);
+  {const t=await H.evaluate(k=>{const B=window.__bdg,G=B.G,E=G.b2,W=G.W;for(let n=0;n<40000;n++){const i=Math.floor(Math.random()*G.N);if(G.owner[i]!==E.B||G.blocked[i]||G.nations[E.B].cap===i||G.b2m&&G.b2m[i])continue;const x=i%W,y=i/W|0;let c=0;
+    for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){const j=(y+dy)*W+x+dx;if((dx||dy)&&j>=0&&j<G.N&&G.terrain[j]&&!(G.b2m&&G.b2m[j])&&G.nations[G.owner[j]]?.cap!==j){B.capture(j,k);if(G.owner[j]===k)c++}}
+    if(c&&G.owner[i]===E.B){E.fc=[{t:i,x:x+.5,y:y+.5,tr:1,dn:0,rv:0}];E.ft=G.time;E.rz=1e9;E.lu=1e12;B.mq.setPaused(false);return i}}return -1},k6);
+   if(t<0)fails.push('boss2a : aucune case pour le vrai Loki');else{await W(700);ok(await A.evaluate(()=>{const E=window.__bdg.G.b2;return !!E&&E.k==='loki'&&E.fc.some(m=>m.tr&&!m.dn)}),'boss2a : l’invité voit les doubles de Loki');
+   await A.evaluate(t=>{window.__bdg.G.ratio=1;window.__bdg.act(null,t)},t);await W(1500);const h=await hp();ok(h>0&&h<100,'boss2a : un invité frappe le vrai Loki ('+h+')')}}}
  for(const e of errs)fails.push('erreur JS : '+e);
  console.log('échecs multijoueur',fails.length,fails);await b.close();process.exitCode=fails.length?1:0})();
