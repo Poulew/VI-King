@@ -3126,6 +3126,7 @@ function startLevel(node){juReset();try{bannerClear()}catch(e){}setTimeout(()=>{
   stats();
   screen('sc-game');hideModal();resize();requestAnimationFrame(resize);
   $('#spawnbar').classList.remove('hidden');$('#b-start').disabled=true;$('#sp-t').textContent='Cliquez sur une terre libre.'+(autoOn()?' Départ automatique dans 25 s.':'');G.kc=-1;G.kbd=false;$('#tip').classList.add('hidden');
+  try{forcedSpawn()}catch(e){G.fsp=0}
   $('#log').innerHTML='';$('#atk').replaceChildren();G.logs=[];$('#ctx').classList.add('hidden');$('#offer').classList.add('hidden');
   setBuild(null);setSpeed(1);G.paused=false;$('#b-pause').innerHTML=svgIcon('pause');document.querySelectorAll('#b-pause,[data-sp]').forEach(x=>{x.disabled=false;x.hidden=false});surrVis();
   setTimeout(resize,50);
@@ -3146,6 +3147,7 @@ function spawnWhy(i){
   if(G.zone&&(i%G.W-G.zone.x)**2+((i/G.W|0)-G.zone.y)**2<(G.zone.r+4*G.K)**2)return'Trop près du tertre sacré.';
   if(!farFromOwners(i,Math.round(5*G.K),0))return'Trop près d\'un autre peuple.';return''}
 function placePlayer(i){
+  if(G.fsp&&!placePlayer.f){const m='Départ imposé dans cette bataille : impossible de choisir votre point de départ.';log(m,'warn');sr(m);return}
   const P=G.nations[0];let why=spawnWhy(i);
   if(why&&i>=0){const W=G.W,x0=i%W,y0=i/W|0,R=Math.round(9*G.K);let b=-1,bd=1e9;for(let y=y0-R;y<=y0+R;y++)for(let x=x0-R;x<=x0+R;x++){if(x<0||y<0||x>=W||y>=G.H)continue;const d=(x-x0)**2+(y-y0)**2;if(d>=bd||d>R*R)continue;const j=y*W+x;if(!spawnWhy(j)){bd=d;b=j}}
     if(b>=0){i=b;why='';log('Placé au plus près : '+(COARSE?'touchez':'cliquez')+' ailleurs pour changer.')}}
@@ -3161,6 +3163,18 @@ function placePlayer(i){
 function colGuard(){const B=BIOMES[G.cfg.biome]||BIOMES.toundra,ref=[[B.pl,95],[B.fo,70],[B.sh,85],[B.dp,70]];
   for(const n of G.nations){if(!n||n.micro||!n.col)continue;let c=n.col.map(Number);for(let it=0;it<3;it++)for(const[r,m]of ref){const d=[c[0]-r[0],c[1]-r[1],c[2]-r[2]],l=Math.hypot(...d);if(l>=m)continue;let u=l>1?d.map(v=>v/l):[.58,.58,.58];if(u[0]+u[1]+u[2]<0&&r===B.pl)u=u.map(v=>-v);c=c.map((v,k)=>clamp(Math.round(r[k]+u[k]*m),0,255))}
     n.col=c}}
+// Départ imposé : contre un boss, un seigneur ou pour un tertre, le joueur ne choisit pas où il naît
+// (sinon il suffit de se poser à côté de l'objectif). On tire un point loin de la cible, sans être isolé au bout du monde.
+function fspTarget(){const c=G.cfg;if(!c||c.mp)return null;
+  if(c.boss||c.obj==='regicide'){const L=G.nations.find(n=>n.alive&&(n.boss||n.lord)&&n.cap!=null);return L?{x:L.cap%G.W,y:L.cap/G.W|0,k:c.boss?'boss':'seigneur'}:null}
+  if((c.obj==='zone'||c.obj==='errant')&&G.zone)return{x:G.zone.x,y:G.zone.y,k:'tertre'};return null}
+function forcedSpawn(){G.fsp=0;const T=fspTarget();if(!T)return;const S=[];
+  for(let k=0;k<4000&&S.length<500;k++){const i=ri(G.N);if(G.terrain[i]&&!spawnWhy(i))S.push([i,Math.hypot(i%G.W-T.x,(i/G.W|0)-T.y)])}
+  if(!S.length)return;S.sort((a,b)=>a[1]-b[1]);const lo=Math.floor(S.length*.55),hi=Math.max(lo+1,Math.floor(S.length*.85)),pick=S[lo+Math.floor(rng()*(hi-lo))][0];
+  placePlayer(pick);if(!G.nations[0].tiles)return;G.fsp=1;
+  const V=T.k==='tertre'?'Les Nornes ont choisi votre point de départ, loin du tertre.':'Les Nornes ont choisi votre point de départ, loin du '+T.k+'.';
+  $('#sp-t').textContent=V+' Lancez la bataille quand vous êtes prêt.'+(autoOn()?` Départ automatique dans ${Math.ceil(G.spawnReal||25)} s.`:'');
+  if(VZ){VZ.cx=pick%G.W+.5;VZ.cy=(pick/G.W|0)+.5;try{applyView()}catch(e){}}}
 function beginBattle(){
   if(G.phase!=='spawn')return;try{colGuard()}catch(e){}
   const P=G.nations[0];
@@ -6109,7 +6123,7 @@ function sp4Url(k){const C=sp4Url.c||(sp4Url.c={});if(k in C)return C[k];let u=n
   return C[k]=u}
 function sp4Img(k,cls){const u=sp4Url(k);return u?`<img class="${cls||'bi'} px4" src="${u}" alt="" aria-hidden="true" draggable="false">`:''}
 function sp4Key(n){if(n.fate&&SP4F[n.fate])return SP4F[n.fate];if(n.type==='combat')return n.obj==='conquete'||n.obj==='mp'||!n.obj?'combat':n.obj;return n.type}
-function sp4Node(n){try{sp4Css();return sp4Img(sp4Key(n))}catch(e){return''}}
+function sp4Node(n){return''}// le joueur préfère les icônes SVG épurées sur la carte d'acte
 function sp4Css(){if(sp4Css.d||typeof document==='undefined')return;sp4Css.d=1;const s=document.createElement('style');s.id='sp4css';
   s.textContent='img.px4{image-rendering:pixelated;image-rendering:crisp-edges;object-fit:contain;vertical-align:middle;flex:none}.node img.bi.px4{width:32px;height:32px;filter:drop-shadow(0 2px 0 rgba(0,0,0,.55))}.node.boss img.bi.px4{width:48px;height:48px}.legend i img.bi.px4{width:16px;height:16px}.sp4f{display:flex;align-items:center;gap:8px}.sp4f img.px4{width:32px;height:32px}.bb img.bi.px4.bld4{width:24px;height:24px}';document.head.appendChild(s)}
 // libellé du destin dans le détail du nœud (bataille ou fenêtre ouverte par le nœud)
@@ -6120,7 +6134,6 @@ function sp4Bld(k){const C=sp4Bld.c||(sp4Bld.c={});if(k in C)return C[k];let u=n
 function sp4Dom(){try{if(!sp4Ok())return;sp4Css();
   const sw=(el,k)=>{if(!el)return;const u=sp4Url(k);if(!u)return;const o=el.querySelector(':scope>svg.bi');const im=document.createElement('img');im.className='bi px4';im.src=u;im.alt='';im.setAttribute('aria-hidden','true');im.draggable=false;if(o)o.replaceWith(im);else el.prepend(im)};
   sw(document.querySelector('#h-army .lbl'),'army');sw(document.querySelector('.stat.gold .lbl'),'gold');sw(document.querySelector('#h-res .ri.w'),'wood');sw(document.querySelector('#h-res .ri.s'),'stone');sw(document.querySelector('.stat.land .lbl'),'land');
-  for(const e of document.querySelectorAll('.legend i[data-ic]')){const k=SP4I[e.dataset.ic];if(k)sw(e,k)}
   for(const b of document.querySelectorAll('#builds .bb[data-b]')){const u=sp4Bld(b.dataset.b),o=b.querySelector('span>svg.bi');if(u&&o){const im=document.createElement('img');im.className='bi px4 bld4';im.src=u;im.alt='';im.setAttribute('aria-hidden','true');im.draggable=false;o.replaceWith(im)}}
  }catch(e){}}
 if(typeof document!=='undefined'){if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',sp4Dom);else setTimeout(sp4Dom,0)}
@@ -7860,7 +7873,7 @@ function render(){
     ctx.beginPath();ctx.moveTo(cx-R-6,cy);ctx.lineTo(cx-R+4,cy);ctx.moveTo(cx+R-4,cy);ctx.lineTo(cx+R+6,cy);ctx.moveTo(cx,cy-R-6);ctx.lineTo(cx,cy-R+4);ctx.moveTo(cx,cy+R-4);ctx.lineTo(cx,cy+R+6);ctx.stroke();ctx.restore()}
   // survol
   if(G.hover>=0){const i=G.hover;ctx.strokeStyle='rgba(255,255,255,.8)';ctx.lineWidth=1;
-    if(G.phase==='spawn'){const okS=!spawnWhy(i);ctx.lineWidth=2.5;ctx.strokeStyle=okS?'rgba(140,255,150,.95)':'rgba(255,90,80,.95)';ctx.fillStyle=okS?'rgba(140,255,150,.12)':'rgba(255,90,80,.12)';ctx.beginPath();ctx.arc(tx(i%W),ty(i/W|0),5*G.mods.startR*S,0,7);ctx.fill();ctx.stroke()}
+    if(G.phase==='spawn'&&!G.fsp){const okS=!spawnWhy(i);ctx.lineWidth=2.5;ctx.strokeStyle=okS?'rgba(140,255,150,.95)':'rgba(255,90,80,.95)';ctx.fillStyle=okS?'rgba(140,255,150,.12)':'rgba(255,90,80,.12)';ctx.beginPath();ctx.arc(tx(i%W),ty(i/W|0),5*G.mods.startR*S,0,7);ctx.fill();ctx.stroke()}
     else ctx.strokeRect(ox+(i%W)*S,oy+(i/W|0)*S,S,S)}
   drawPreview();
 }
@@ -8182,7 +8195,7 @@ function hud(){{const bp=$('#b-ping'),on=!!(G.cfg&&G.cfg.mp);if(bp&&bp.hidden===
   else if(G.build&&G.hover>=0&&G.phase==='play'&&G.build!=='ship'){}
   else if(G.hover>=0){const o=G.owner[G.hover];const tn=['Mer','Plaine','Forêt','Montagne'][G.terrain[G.hover]];
     const K=G.kbd?'Entrée':'Clic',D=G.kbd?'D':'clic droit';let a='';
-    if(G.terrain[G.hover]){if(G.phase==='spawn'){const w=spawnWhy(G.hover);a=o===0?'Votre départ · '+(COARSE?'touchez':'cliquez')+' ailleurs pour changer':w||(COARSE&&!G.kbd?'Toucher':K)+' : naître ici'}else if(o<0)a=K+' : vous étendre ('+atkCast(-1,G.hover)+')';else if(o===0)a='Vos terres';else if(allied(0,o))a='Allié · '+D+' : diplomatie';else a=K+' : attaquer ('+fmt(P.troops*G.ratio)+') · '+atkCast(o,G.hover)+' · '+D+' : diplomatie'}
+    if(G.terrain[G.hover]){if(G.phase==='spawn'&&G.fsp){a=o===0?'Votre départ, imposé par les Nornes':'Départ imposé dans cette bataille'}else if(G.phase==='spawn'){const w=spawnWhy(G.hover);a=o===0?'Votre départ · '+(COARSE?'touchez':'cliquez')+' ailleurs pour changer':w||(COARSE&&!G.kbd?'Toucher':K)+' : naître ici'}else if(o<0)a=K+' : vous étendre ('+atkCast(-1,G.hover)+')';else if(o===0)a='Vos terres';else if(allied(0,o))a='Allié · '+D+' : diplomatie';else a=K+' : attaquer ('+fmt(P.troops*G.ratio)+') · '+atkCast(o,G.hover)+' · '+D+' : diplomatie'}
     if(G.tc&&G.tc.t===G.hover&&performance.now()-G.tc.at<2500)a=(o<0?'vous étendre':'attaquer')+' avec '+fmt(P.troops*G.ratio)+' soldats — touchez encore pour confirmer';
     $('#hover').classList.remove('hidden');$('#hover').textContent=tn+(G.terrain[G.hover]?' · '+(o<0?'Terre libre':G.nations[o].name+(o?' ('+fmt(G.nations[o].troops)+')':'')+(CLAN[G.nations[o].clan]&&!G.nations[o].micro?' · '+CLAN[G.nations[o].clan].n+' ('+CLAN[G.nations[o].clan].ax.toLowerCase()+')':'')+(PERS[G.nations[o].pers]&&!G.nations[o].micro&&!G.nations[o].human?' · '+PERS[G.nations[o].pers].n+' : '+PERS[G.nations[o].pers].d:'')):'')+(a?' — '+a:'')}else $('#hover').classList.add('hidden');
   G.logs=G.logs.filter(l=>performance.now()-l.t<7000);
