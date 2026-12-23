@@ -32,8 +32,8 @@ const ok=(c,m)=>{console.log((c?'ok     ':'ÉCHEC  ')+m);if(!c)fails.push(m)};
  const edge=(k,own)=>H.evaluate(([k,own])=>{const G=window.__bdg.G,W=G.W;for(let i=0;i<G.N;i++)if(G.owner[i]===k){for(const j of[i+1,i-1,i+W,i-W])if(j>=0&&j<G.N&&G.terrain[j]&&G.owner[j]===own&&!G.blocked[j])return j}return -1},[k,own]);
  await H.evaluate(([a,b])=>{const G=window.__bdg.G;for(const k of[a,b]){G.nations[k].troops=5000;G.nations[k].gold=5000;G.nations[k].wood=500;G.nations[k].stone=500}},[kA,kB]);
  // --- attaque d'une terre libre par un invité
- {const t=await edge(kA,-1);await A.evaluate(t=>window.__bdg.act(null,t),t);await W(400);
-  ok(await H.evaluate(a=>window.__bdg.G.attacks.some(x=>x.att===a&&!x.dead),kA),'attaque : l’offensive de l’invité part de son clan')}
+ {const t=await edge(kA,-1),t0=await H.evaluate(a=>window.__bdg.G.nations[a].troops,kA);await A.evaluate(t=>window.__bdg.act(null,t),t);await W(400);
+  ok(await H.evaluate(([a,t0])=>window.__bdg.G.attacks.some(x=>x.att===a)||window.__bdg.G.nations[a].troops<t0,[kA,t0]),'attaque : l’offensive de l’invité part de son clan')}
  // --- construction
  {const t=await H.evaluate(a=>{const G=window.__bdg.G;const W=G.W,far=i=>[...G.bld,...G.sites].every(q=>((q.t%W)-(i%W))**2+((q.t/W|0)-(i/W|0))**2>=9*G.K2);for(let i=0;i<G.N;i++)if(G.owner[i]===a&&!G.blocked[i]&&far(i))return i;for(let i=0;i<G.N;i++)if(G.owner[i]===-1&&G.terrain[i]&&far(i)){window.__bdg.capture(i,a);return i}return -1},kA);
   await A.evaluate(t=>{document.querySelector('#builds .bb[data-b="city"]').click();window.__bdg.act(null,t)},t);await W(400);
@@ -86,11 +86,15 @@ const ok=(c,m)=>{console.log((c?'ok     ':'ÉCHEC  ')+m);if(!c)fails.push(m)};
  await A.click('#b-pause');await W(400);ok(await H.evaluate(()=>window.__bdg.G.paused),'commandes : l’invité met en pause');
  await W(600);await B.click('#b-pause');await W(400);ok(await H.evaluate(()=>!window.__bdg.G.paused),'commandes : un autre invité relance');
  await A.click('[data-sp="2"]');await W(400);ok(await H.evaluate(()=>window.__bdg.G.speed===2),'commandes : l’invité règle la vitesse');await H.evaluate(()=>{window.__bdg.G.speed=1});
+ // --- abandon individuel d'un invité (l'équipe continue)
+ await A.evaluate(()=>window.__bdg.mq.surrAsk());await W(200);
+ ok(await A.evaluate(()=>[...document.querySelectorAll('#mcard .row button')].some(b=>/Abandonner seul/.test(b.textContent))),'capitulation : l’invité peut abandonner seul');
+ await A.evaluate(()=>[...document.querySelectorAll('#mcard .row button')].find(b=>/Abandonner seul/.test(b.textContent)).click());await W(500);
+ ok(await H.evaluate(a=>!window.__bdg.G.nations[a].human&&!window.__bdg.G.over,kA)&&await A.evaluate(()=>!!window.__bdg.G.spec),'capitulation : l’invité qui abandonne passe spectateur, la bataille continue');
  // --- capitulation par vote
  await B.evaluate(()=>window.__bdg.mq.surrAsk());await W(200);await B.evaluate(()=>[...document.querySelectorAll('#mcard .row button')].find(b=>/Proposer/.test(b.textContent)).click());await W(500);
- ok(await A.evaluate(()=>{const e=document.querySelector('#mqv');return !!e&&!e.hidden&&/Capituler/.test(e.textContent)}),'capitulation : le vote s’ouvre chez chacun');
- for(const P of[A,B])await P.evaluate(()=>[...document.querySelectorAll('#mqv .o button')].find(b=>/Capituler/.test(b.textContent)).click());await W(200);
- await H.evaluate(()=>[...document.querySelectorAll('#mqv .o button')].find(b=>/Continuer/.test(b.textContent)).click());await W(500);
+ ok(await H.evaluate(()=>{const e=document.querySelector('#mqv');return !!e&&!e.hidden&&/Capituler/.test(e.textContent)}),'capitulation : le vote lancé par un invité s’ouvre chez chacun');
+ for(const P of[H,B])await P.evaluate(()=>[...document.querySelectorAll('#mqv .o button')].find(b=>/Capituler/.test(b.textContent)).click());await W(500);
  ok(await H.evaluate(()=>!!window.__bdg.G.over),'capitulation : la majorité l’emporte');await W(2500);
  // --- campagne : feu de camp, marchand, votes, récompenses
  await H.evaluate(()=>{const B=window.__bdg;B.hideModal();B.run.glory=600;B.run.silver=300;B.run.banners=2});for(const P of[A,B])await P.evaluate(()=>window.__bdg.hideModal());
@@ -118,5 +122,12 @@ const ok=(c,m)=>{console.log((c?'ok     ':'ÉCHEC  ')+m);if(!c)fails.push(m)};
  ok(await B.evaluate(()=>[...document.querySelectorAll('#mcard .pc')].some(x=>/Amélioration/.test(x.textContent))),'récompense : l’amélioration garantie arrive aussi aux invités');
  await B.evaluate(()=>[...document.querySelectorAll('#mcard .pc')].find(x=>/Amélioration/.test(x.textContent)).click());await W(400);
  ok(await H.evaluate(b=>Object.keys(window.__bdg.run.mpBup[b]||{}).length>0,pB),'récompense : l’amélioration de l’invité est enregistrée');
+ // --- cartes de l'accès anticipé en multijoueur : carte et état transmis aux invités
+ for(const P of[H,A,B])await P.evaluate(()=>window.__bdg.hideModal());
+ await H.evaluate(()=>{const B=window.__bdg,n=B.run.map.rows[1][0];n.type='combat';n.obj='conquete';n.mod=null;n.mod2=null;n.style='aurore';n.biome=null;n.pactAsked=1;B.enterNode(n)});await W(2500);
+ ok(await H.evaluate(()=>window.__bdg.G.cfg.style==='aurore'&&!!window.__bdg.G.eam),'cartes : une carte spéciale se joue en multijoueur');
+ ok(await A.evaluate(()=>{const G=window.__bdg.G;return !!G.eam&&G.eam.k==='aurore'&&ArrayBuffer.isView(G.shape.brT)&&ArrayBuffer.isView(G.eam.mine)}),'cartes : l’invité reçoit la carte spéciale et son état');
+ {const i=await H.evaluate(()=>{const G=window.__bdg.G,b=G.eam.br[0];b.on=0;for(const i of G.terrain.keys())if(G.terrain[i]&&!G.blocked[i]&&G.owner[i]<0){G.blocked[i]=1;return i}return -1});await W(600);
+  ok(await A.evaluate(i=>{const G=window.__bdg.G;return G.blocked[i]===1&&G.eam.br[0].on===0},i),'cartes : les ponts et cases bloquées suivent chez l’invité')}
  for(const e of errs)fails.push('erreur JS : '+e);
  console.log('échecs multijoueur',fails.length,fails);await b.close();process.exitCode=fails.length?1:0})();

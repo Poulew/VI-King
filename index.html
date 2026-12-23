@@ -2557,7 +2557,7 @@ function toTitle(){victoryHide();screen('sc-title');$('#b-cont').classList.toggl
 /* ===== EA:maps ===== */
 // Cinq cartes de l'accès anticipé : une forme tracée (eamShape, appelée par shapeOf), une retouche des cases (eamPost, dans genTerrain),
 // une règle propre (eamTick, dans mapTick) et un rendu animé (eamDraw, dans drawMapRules). Tout l'état de bataille vit dans G.eam.
-// Rien de tout cela en multijoueur : ces cartes ne sont jamais tirées en coop, et leurs règles dormantes si G.cfg.mp.
+// En multijoueur, l'hôte fait tourner les règles et leur état part chez les invités (EA:mpeq).
 const EAM={
  crane:{n:'Le Crâne d’Ymir',r:1.3,w:[1,1.3,1.4],d:'L’île est le crâne du géant Ymir : deux orbites en lacs, un front de montagnes, une mâchoire fendue d’un fjord.',m:'Les orbites sont sacrées : tenez la moitié des terres qui bordent une orbite (cercle) pour +40\u202f% de croissance ; tenez les deux et votre croissance double.',u:{k:'u_eam_crane',ic:'skull',d:'Gagner une bataille sur les Vallées gelées',t:()=>eamWon('vallees')}},
  aurore:{n:'Les Ponts d’Aurore',r:1.6,w:[.9,1.4,1.4],d:'Six îles reliées par des ponts de lumière. Chacun s’éteint quelques secondes toutes les 20 s, puis se rallume.',m:'Un pont clignote avant de s’éteindre : les terres qui s’y trouvent retombent alors dans la brume, et nul ne le traverse avant qu’il se rallume. Les flottes, elles, passent toujours.',u:{k:'u_eam_aurore',ic:'sun',d:'Gagner une bataille sur l’Archipel',t:()=>eamWon('archipel')}},
@@ -2566,7 +2566,7 @@ const EAM={
  myrk:{n:'La Forêt de Myrkviðr',r:1.5,w:[1,1.3,1.3],d:'Une forêt-labyrinthe : des murs de ronces infranchissables, et les attaques ne passent que par les clairières.',m:'Des pierres runiques dorment sous les arbres : le premier clan qui en prend une ouvre un sentier secret dans les ronces (runes violettes).',u:{k:'u_eam_myrk',ic:'tree',d:'Gagner une bataille dans les Bouleaux d’automne',t:()=>eamWon('b:automne')}}};
 const eamWon=k=>((PROF.esw||{})[k]|0)>=1;
 function eamReg(){for(const[k,e]of Object.entries(EAM)){STYLES[k]=e.n;STYLE_D[k]=e.d;MAP_R[k]=e.m;SHAPED[k]=1;SRAT[k]=e.r;if(!UNLBY[e.u.k]){const u=Object.assign({n:'Carte : '+e.n,st:[k]},e.u);UNL.push(u);UNLBY[u.k]=u}}}
-function eamW(w,act){if(run&&(run.mp||run.camp||run.story)||typeof NET!=='undefined'&&NET.role)return;const a=clamp((act|0)-1,0,2);for(const[k,e]of Object.entries(EAM))w[k]=e.w[a]}
+function eamW(w,act){if(run&&run.story)return;const a=clamp((act|0)-1,0,2);for(const[k,e]of Object.entries(EAM))w[k]=e.w[a]}
 function eamWin(){if(!G||!G.cfg)return;const s=PROF.esw=PROF.esw||{};s[G.cfg.style]=(s[G.cfg.style]|0)+1;if(G.cfg.biome)s['b:'+G.cfg.biome]=(s['b:'+G.cfg.biome]|0)+1}
 // une case libre de tout repaire (tanière, troll, camp) : on peut la débloquer sans libérer un monstre
 function eamFree(i){const W=G.W,x=i%W,y=i/W|0,near=a=>!!a&&a.some(l=>l.alive&&Math.abs(l.x-x)<=1&&Math.abs(l.y-y)<=1);return!(near(G.lairs)||near(G.trolls)||near(G.camps))}
@@ -6150,7 +6150,7 @@ const mqCamp=()=>!!(run&&run.camp&&NET.role==='host'&&NET.conns.length);
 function mqName(pid){const q=NET.players.find(x=>x.pid===pid);return q?q.name:(pid==='h'?myName():'Un allié')}
 {const s=document.createElement('style');s.textContent=`#mqv{position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:60;width:min(580px,94vw);background:var(--pan);border:1px solid var(--amber2);border-radius:12px;padding:12px 14px;box-shadow:0 0 0 2px #120c07,0 8px 30px rgba(0,0,0,.5);color:var(--cream)}#mqv[hidden]{display:none}#mqv h3{margin:0 0 4px;font-size:calc(var(--fs-l)*var(--uis))}#mqv p{margin:0 0 8px;font-size:calc(var(--fs-s)*var(--uis));opacity:.9}#mqv .o{display:flex;flex-wrap:wrap;gap:6px}#mqv .o button{flex:1 1 160px;text-align:left;padding:7px 10px}#mqv .o button.me{outline:2px solid var(--gold)}#mqv .o small{display:block;opacity:.85}#mqv .t{margin-top:6px;font-size:calc(var(--fs-s)*var(--uis));opacity:.85}#mcard .mqh{margin:10px 0 4px;font-size:calc(var(--fs-s)*var(--uis));letter-spacing:.06em;text-transform:uppercase;opacity:.8}`;document.head.appendChild(s)}
 // --- vote d'équipe : une voix par joueur, la majorité l'emporte, les Nornes tranchent les égalités ; délai max puis choix par défaut
-function mqVoters(){return NET.players.filter(p=>!p.away&&!p.spec).map(p=>p.pid)}
+function mqVoters(){const bo=mpBattleOn();return NET.players.filter(p=>!p.away&&(!p.spec||!bo&&NET.pmap[p.pid]!=null)).map(p=>p.pid)}
 function mqVote(ti,d,opts,done,o){o=o||{};const id=++MQ.seq,T=o.t||30000;MQ.v={id,ti,d,o:opts.map(x=>({k:String(x.k),l:String(x.l),s:String(x.s||'')})),v:{},end:performance.now()+T,done,def:String(o.def!=null?o.def:opts[0].k),tie:!!o.tie};
   mpBroadcast({t:'camp',s:'xv',id,ti,d,o:MQ.v.o,left:T,n:mqVoters().length,tie:MQ.v.tie?1:0});mqPaint(MQ.v,true);clearInterval(MQ.iv);MQ.iv=setInterval(mqCheck,400);sfx('horn')}
 function mqCast(pid,id,k){const V=MQ.v;if(!V||V.id!==id||!V.o.some(x=>x.k===k))return;V.v[pid]=k;mpBroadcast({t:'camp',s:'xvt',id,v:V.v,n:mqVoters().length,left:Math.max(0,V.end-performance.now())});mqPaint(V,true);mqCheck()}
@@ -6184,12 +6184,13 @@ function mqArt(n,ti,sub,done){if(!mqCamp())return false;const ks=Object.keys(ART
   mqVote(plainTxt(ti),plainTxt(sub)+' La relique vaut pour toute l’équipe.',[...ks.map(k=>({k,l:ART[k].n,s:ART[k].d})),{k:'-',l:'Laisser les reliques',s:'+15 gloire commune.'}],
     k=>{if(ART[k]){run.art=run.art||{};run.art[k]=1;chron('L’équipe choisit la relique '+ART[k].n+'.')}else run.glory+=15;save();done()},{def:ks[0]});return true}
 // --- capitulation : vote en campagne ; en partie libre, chaque invité peut abandonner pour lui-même et regarder la suite
-function mqSurrOk(){if(run&&run.camp)return NET.role==='host'||!!G.mpClient;return !!G.mpClient}
-function mqSurr(){const camp=run&&run.camp;if(!G.mpClient&&!(camp&&NET.role==='host'))return false;if(MQ.v||MQ.c){log('Un vote est déjà en cours.','bad');return true}
-  const go=()=>G.mpClient?mpSend({t:'surr'}):mqSurrVote('h');
-  showModal(camp?'Proposer de capituler ?':'Abandonner la bataille ?',camp?'<p>Toute l’équipe vote. Si la majorité accepte, la bataille est perdue pour tous, avec ses conséquences habituelles. À égalité, le combat continue.</p>':'<p>Un chef de clan reprend votre clan. Vous regardez la suite de la bataille et serez de la prochaine.</p>',[{l:camp?'Proposer le vote':'Abandonner',f:go},{l:'Annuler',main:1}]);return true}
+const mqTeamM=()=>!!(run&&run.camp||G&&G.cfg&&G.cfg.mp==='coop');
+function mqSurrOk(){if(mqTeamM())return NET.role==='host'||!!G.mpClient;return !!G.mpClient}
+function mqSurr(){const camp=mqTeamM();if(!G.mpClient&&!(camp&&NET.role==='host'))return false;if(MQ.v||MQ.c){log('Un vote est déjà en cours.','bad');return true}
+  const go=()=>G.mpClient?mpSend({t:'surr'}):mqSurrVote('h'),solo=()=>mpSend({t:'surr',solo:1}),B=[{l:camp?'Proposer le vote':'Abandonner',f:camp?go:solo}];if(camp&&G.mpClient)B.push({l:'Abandonner seul',f:solo});B.push({l:'Annuler',main:1});
+  showModal(camp?'Proposer de capituler ?':'Abandonner la bataille ?',camp?'<p>Toute l’équipe vote. Si la majorité accepte, la bataille est perdue pour tous, avec ses conséquences habituelles. À égalité, le combat continue.</p>'+(G.mpClient?'<p>Vous pouvez aussi abandonner seul : un chef de clan reprend votre clan, l’équipe continue.</p>':''):'<p>Un chef de clan reprend votre clan. Vous regardez la suite de la bataille et serez de la prochaine.</p>',B);return true}
 function mqSurrVote(pid){if(MQ.v||!G||G.over||!G.cfg.mp)return;mqVote('Capituler ?',mqName(pid)+' propose de déposer les armes. Si la majorité accepte, la bataille est perdue pour toute l’équipe.',[{k:'n',l:'Continuer le combat'},{k:'y',l:'Capituler'}],
-  k=>{if(k==='y'&&G&&!G.over&&G.cfg.mp){log('L’équipe dépose les armes.','warn');finish(false,'L’équipe a capitulé.')}},{def:'n',t:20000,tie:1})}
+  k=>{if(k==='y'&&G&&!G.over&&G.cfg.mp){log('L’équipe dépose les armes.','warn');if(run&&run.camp)finish(false,'L’équipe a capitulé.');else{const r={k:'coop',w:0,why:'L’équipe a capitulé.'};G.over={win:false,why:r.why};mpBroadcast(Object.assign({t:'end'},r));sfx('lose');setTimeout(()=>mpEndShow(r),1200)}}},{def:'n',t:20000,tie:1})}
 function mqAbandon(c){const k=NET.pmap[c.pid],n=k!=null&&G.nations[k];if(!n||!n.human)return;n.human=false;n.ai.next=G.time+1;const p=NET.players.find(x=>x.pid===c.pid);if(p)p.spec=1;
   c.send({t:'mpeq',k:'spec'});const t=mqName(c.pid)+' abandonne la bataille : un chef de clan reprend son clan.';log(t,'warn');mpBroadcast({t:'log',x:t,c:'warn'})}
 // --- améliorations de bâtiments propres à chaque invité (run.mpBup[pid])
@@ -6229,11 +6230,12 @@ function mqBuyUp(c,id){const off=(NET.shop||{})[c.pid],S=NET.mqS&&NET.mqS[c.pid]
 // --- messages reçus par l'hôte
 function mqHost(c,o){
   if(o.t==='xv'){mqCast(c.pid,o.id|0,String(o.k));return true}
+  if(o.t==='mqe'){if(G&&G.eam)c.send({t:'mpeq',k:'eam',e:mqPk(G.eam)});return true}
   if(o.t==='pick'&&run&&run.camp&&/^up_/.test(String(o.id))){const id=String(o.id),off=(NET.offers||{})[c.pid],lv=NET.mqU&&NET.mqU[c.pid]&&NET.mqU[c.pid][id];if(off&&off.includes(id)&&lv&&mqUpCard(id,lv)){delete NET.offers[c.pid];mqGrantUp(c,id,lv)}return true}
   if(o.t==='fire'&&run&&run.camp&&NET.mqF){mqFirePick(c,o);return true}
   if(o.t==='buy'&&run&&run.camp){const id=String(o.id);if(/^up_/.test(id))mqBuyUp(c,id);else campBuy(c,id);mqShopSend(c);return true}
   if(o.t==='svc'&&run&&run.camp){mqSvc(c,o);return true}
-  if(o.t==='surr'&&G&&G.cfg&&G.cfg.mp&&!G.over&&G.phase==='play'){if(run&&run.camp)mqSurrVote(c.pid);else mqAbandon(c);return true}
+  if(o.t==='surr'&&G&&G.cfg&&G.cfg.mp&&!G.over&&G.phase==='play'){if(mqTeamM()&&!o.solo)mqSurrVote(c.pid);else mqAbandon(c);return true}
   const now=performance.now();
   if((o.t==='pz'||o.t==='spd')&&mpBattleOn()&&G.phase==='play'){if(now-(c.mqAt||0)<500)return true;c.mqAt=now;let t;
     if(o.t==='pz'){setPaused(!G.paused);G.awayPause=0;t=mqName(c.pid)+(G.paused?' met la bataille en pause.':' relance la bataille.')}else{const v=+o.v;if(![.5,1,2,3].includes(v))return true;setSpeed(v);t=mqName(c.pid)+' règle la vitesse sur ×'+(v===.5?'½':v)+'.'}
@@ -6281,14 +6283,15 @@ function mqCT(c){if(!c.pid||!NET.pmap)return 0;const k=NET.pmap[c.pid];return k!
 // --- côté invité
 // gibier : le type part en clé (un même objet partagé serait coupé par safeRep)
 function mqGs(g){return Object.assign({},g,{T:g.T&&g.T.k})}
-function mqApply(S){G.titan=S.tt&&!S.tt.dead?S.tt:null;G.tWarn=(S.tw||[]).map(a=>({x:a[0],y:a[1],r:a[2],t0:a[3],t1:a[4],col:a[5]}));G.game=Array.isArray(S.gm)?S.gm.map(g=>Object.assign(g,{T:GAME_K.find(x=>x.k===g.T)||GAME_K[0]})):null;G.camps=Array.isArray(S.cp)?S.cp:[];
+function mqApply(S){G.titan=S.tt&&!S.tt.dead?S.tt:null;G.tWarn=(S.tw||[]).map(a=>({x:a[0],y:a[1],r:a[2],t0:a[3],t1:a[4],col:a[5]}));G.game=Array.isArray(S.gm)?S.gm.map(g=>Object.assign(g,{T:GAME_K.find(x=>x.k===g.T)||GAME_K[0]})):null;G.camps=Array.isArray(S.cp)?S.cp:[];mqMapC(S.x);
   const b=$('#b-pause');if(b&&!b.hidden&&b.dataset.mq!==String(!!S.pa)){b.dataset.mq=String(!!S.pa);b.innerHTML=svgIcon(S.pa?'play':'pause');b.setAttribute('aria-label',S.pa?'Reprendre':'Pause')}
   if(S.sp&&S.sp!==G.mqSp){G.mqSp=S.sp;document.querySelectorAll('[data-sp]').forEach(x=>{x.classList.toggle('on',+x.dataset.sp===S.sp);x.setAttribute('aria-pressed',+x.dataset.sp===S.sp)})}}
-function mqView(I){if(run)run.bup=I.bup||{};NET.mbup=I.bup||{};if(!G)return;G.mqR=0;G.mqN=null;
+function mqView(I){if(run){run.bup=I.bup||{};if(I.realm)run.realm=I.realm}NET.mbup=I.bup||{};if(!G)return;G.mqR=0;G.mqN=null;
   if(!G.spec){const b=$('#b-start');b.classList.remove('hidden');b.disabled=false;b.title='Prévenez l’équipe que vous êtes prêt : la bataille part quand tout le monde l’est.';mqStartLbl();
     $('#sp-t').textContent='Cliquez sur une terre libre pour choisir votre point de départ, puis déclarez-vous prêt. La bataille part quand toute l’équipe est prête.';
     document.querySelectorAll('#b-pause,[data-sp]').forEach(x=>{x.disabled=false;x.hidden=false})}}
 function mqC(o){if(!G||!G.mpClient)return;
+  if(o.k==='eam'){G.eam=mqUp(o.e);G.mqEw=-9e9;return}
   if(o.k==='rd'){G.mqN=[o.r|0,o.n|0];mqStartLbl();return}
   if(o.k==='spec'){G.spec=true;$('#spawnbar').classList.add('hidden');surrVis();log('Vous avez abandonné : un chef de clan mène votre clan. Vous serez de la prochaine bataille.','warn');return}
   if(o.k==='off'){const n=G.nations[o.n|0];if(!n||G.spec)return;const box=$('#offer');box.innerHTML=`<span><b>${esc(n.name)}</b> propose une alliance.</span>`;const ans=y=>{mpSend({t:'in',a:'acc',n:o.n|0,y:y?1:0});box.classList.add('hidden');clearTimeout(MQ.ot)};
@@ -6329,7 +6332,26 @@ function mqCShop(){const S=NET.mqShop;if(!S)return;const done=()=>{NET.mqShop=nu
     svc('Relancer l’étal','Le marchand déballe d’autres marchandises.',S.rr+' argent',S.silver<S.rr,()=>{sfx('ui');mpSend({t:'svc',k:'rr'})});
     const ks=Object.keys(S.mine).filter(k=>PBY[k]);if(S.rm&&ks.length)svc('Oublier un passif','Retirez un de vos passifs de la campagne.','25 argent',S.silver<25,()=>showModal('Oublier un passif','<p>Lequel abandonner ? (25 argent)</p><div class="choices"></div>',[{l:'Retour',f:mqCShop}],c2=>{const bx=c2.querySelector('.choices');
       for(const k of ks){const p=PBY[k],b=document.createElement('button');b.className='pc';b.dataset.r=p.r;b.style.borderColor=RAR[p.r].col;b.innerHTML=passiveCard(p,S.mine[k]>1?'×'+S.mine[k]:'');b.onclick=()=>{mpSend({t:'svc',k:'rm',id:k});sfx('ui');hideModal();setTimeout(mqCShop,0)};bx.appendChild(b)}}))})}
-setTimeout(()=>{if(window.__bdg)Object.assign(window.__bdg,{mq:{MQ,mqVote,mqCast,mqSurrVote,mqFire,mqShopOffer,mqArt,mqThing,mqPact,mqVolva,mqBlv,mqPve,pveOn,blv,thingOffer,pactOffer,surrOk,surrAsk,campOffer,enterNode,levelEnd,huntGame,assaultCamp,withPlayer,gameAt,campAt,mpRemote,setPaused,act,volvaMenu,relicOffer,artOffer,mpBattleOn,beginBattle,mqZMine,mqTeam,titanAt}})},0);
+setTimeout(()=>{if(window.__bdg)Object.assign(window.__bdg,{mq:{MQ,mqVote,mqCast,mqSurrVote,mqFire,mqShopOffer,mqArt,mqThing,mqPact,mqVolva,mqBlv,mqPve,pveOn,blv,thingOffer,pactOffer,surrOk,surrAsk,campOffer,enterNode,levelEnd,huntGame,assaultCamp,withPlayer,gameAt,campAt,mpRemote,setPaused,act,volvaMenu,relicOffer,artOffer,mpBattleOn,beginBattle,mqZMine,mqTeam,titanAt,mqSurr,mqSurrOk,mqAbandon,mqHum}})},0);
+// --- cartes de l'accès anticipé et thèmes d'acte : mêmes cartes en multijoueur, leur état part chez les invités
+const MQ_CV={L:1,D:1,V:1,cv:1,ccv:1};
+function mqPk(v){if(ArrayBuffer.isView(v))return packV(v);if(Array.isArray(v))return v.map(mqPk);if(v&&typeof v==='object'){const o={};for(const k in v)if(!MQ_CV[k])o[k]=mqPk(v[k]);return o}return v}
+function mqUp(v){if(v&&v.__ta)return unpackV(v);if(Array.isArray(v)){for(let i=0;i<v.length;i++)if(v[i]&&typeof v[i]==='object')v[i]=mqUp(v[i]);return v}if(v&&typeof v==='object'){for(const k in v)v[k]=mqUp(v[k]);return v}return v}
+// les drakkars du thème marin visent n'importe quel clan humain, pas seulement l'hôte
+function mqHum(){if(!G.cfg.mp)return G.nations[0];const h=G.nations.filter(n=>(n.player||n.human)&&n.alive);return h.length?pick(h):G.nations[0]}
+function mqSnapX(){const B=G.blocked,L=G.mqBl,bd=[];if(L&&L.length===B.length){for(let i=0;i<B.length;i++)if(B[i]!==L[i])bd.push(i,B[i])}G.mqBl=B.slice();
+  const E=G.eam;let em=0;if(E){em={k:E.k};if(E.eyes)em.h=E.eyes.map(e=>e.h);if(E.br)em.on=E.br.map(b=>(b.on?1:0)+(b.warn?2:0));if(E.g)em.g=[E.g.xi,E.g.dir];
+    if(E.k==='hekla'){em.ho=E.hold;em.cn=E.coolN;em.fl=E.flow?{ks:E.flow.ks,start:E.flow.start,hit:E.flow.hit}:0}if(E.sec)em.op=E.sec.map(s=>s.open?1:0)}
+  return{bd,em,dk:G.drk||0,vd:G.vd?G.vd.R:0}}
+function mqMapC(X){if(!X)return;const B=G.blocked,f=NET.f,id=h=>h<0?-1:f(h);for(let j=0;j<X.bd.length;j+=2)B[X.bd[j]]=X.bd[j+1];
+  const m=X.em;let E=G.eam;if(m&&(!E||E.k!==m.k||m.cn!=null&&m.cn!==E.coolN)&&performance.now()-(G.mqEw||-9e9)>1500){G.mqEw=performance.now();mpSend({t:'mqe'})}
+  if(m&&E&&E.k===m.k){if(m.h){let ch=0;m.h.forEach((h,j)=>{const v=id(h);if(E.eyes[j]&&E.eyes[j].h!==v){E.eyes[j].h=v;ch=1}});
+      if(ch){for(const n of G.nations)if(n)n.eamG=1;const c={};for(const e of E.eyes)if(e.h>=0)c[e.h]=(c[e.h]|0)+1;for(const o in c)if(G.nations[o])G.nations[o].eamG=c[o]>=2?2:1.4}}
+    if(m.on)m.on.forEach((v,j)=>{const b=E.br[j];if(b){b.on=v&1;b.warn=!!(v&2)}});
+    if(m.g&&E.g&&(E.g.xi!==m.g[0]||E.g.dir!==m.g[1])){E.g.xi=m.g[0];E.g.dir=m.g[1];E.g.cv=null}
+    if(m.ho!=null){E.hold=id(m.ho);E.flow=m.fl||null}if(m.op)m.op.forEach((v,j)=>{if(E.sec[j])E.sec[j].open=v})}
+  const dk=X.dk||null;if(dk&&dk.at!==G.mqDk){G.mqDk=dk.at;if(f(dk.tg)===0){log('Des drakkars ennemis approchent de vos côtes ! Ils débarquent dans 8 s : renforcez la côte marquée.','bad');sfx('warhorn')}}G.drk=dk;
+  if(X.vd){if(!G.vd)voidSetup();const V=G.vd;if(V.R!==X.vd){V.R=X.vd;const W=G.W,R2=V.R*V.R;V.lst=[];for(let i=0;i<G.N;i++)if(G.terrain[i]&&G.blocked[i]&&(i%W-V.cx)**2+((i/W|0)-V.cy)**2>=R2)V.lst.push(i)}}}
 /* ===== /EA:mpeq ===== */
 /* ===== EA:actes ===== */
 // Un thème par acte : I forêts et rivières, II la mer et les drakkars, III-IV le royaume choisi (Grand Froid, Destruction, Hommes, Calamités),
@@ -6341,7 +6363,7 @@ REALMS.midgard.bi={beni:2.4,automne:.8};
 const ACT_W={1:{continent:2,fleuve:2.6,lacs:1.7,vallees:.7,ygg:1.1,rune:.4,mixte:.5,littoral:.3,fjords:.4,myrk:1.8},
   2:{archipel:2.2,iles:1.6,fjords:1.8,couronne:1.6,littoral:1.5,maelstrom:1.8,mixte:.5,serpent:.6,hnefatafl:1,aurore:1.8}};
 const REALM_SP={niflheim:{crane:1.4,glacier:1.8},jotunheim:{crane:1.8,glacier:1},muspelheim:{hekla:2.4},midgard:{bifrost:1.6,aurore:.9},helheim:{myrk:1.2,crane:.9}};
-const EAM_OK=()=>!(run&&(run.mp||run.camp||run.story)||typeof NET!=='undefined'&&NET.role);
+const EAM_OK=()=>!(run&&run.story);
 function actThemeW(w,act){if(act===1||act===2){for(const k in w)delete w[k];Object.assign(w,ACT_W[act])}
   else if((act===3||act===4)&&RLM()){for(const k in w)delete w[k];Object.assign(w,RLM().st,REALM_SP[run.realm]||{})}
   if(!EAM_OK())for(const k of Object.keys(EAM))delete w[k]}
@@ -6362,7 +6384,7 @@ function actesTick(){if(!G||G.phase!=='play'||G.over||G.mpClient||!run||run.stor
   if(th==='mer')drkTick();if(th==='neant')voidTick()}
 function drkTick(){const t=G.time;if(G.drkT==null)G.drkT=G.cfg.truce+25+rng()*20;
   if(G.drk&&t>=G.drk.at){drkLand(G.drk);G.drk=null}
-  if(!G.drk&&t>=G.drkT){G.drkT=t+70+rng()*40;const P=G.nations[0],L=G.nations.filter(n=>n.alive&&!n.micro&&n.tiles>20),tg=P.alive&&rng()<.55?P:L.length?pick(L):null;if(!tg)return;
+  if(!G.drk&&t>=G.drkT){G.drkT=t+70+rng()*40;const P=mqHum(),L=G.nations.filter(n=>n.alive&&!n.micro&&n.tiles>20),tg=P.alive&&rng()<.55?P:L.length?pick(L):null;if(!tg)return;
     const c=[];for(let i=0;i<G.N;i+=1)if(G.coast[i]&&G.owner[i]===tg.id)c.push(i);if(!c.length)return;const i=pick(c),W=G.W,x=i%W,y=i/W|0;
     let sx=x,sy=y;for(let k=0;k<30;k++){const a=rng()*6.283,d=3+rng()*4,xx=Math.round(x+Math.cos(a)*d*G.K),yy=Math.round(y+Math.sin(a)*d*G.K);if(xx>0&&yy>0&&xx<W&&yy<G.H&&!G.terrain[yy*W+xx]){sx=xx;sy=yy;break}}
     G.drk={t:i,tg:tg.id,sx,sy,at:t+8,n:2+(rng()<.4?1:0)};
@@ -6923,7 +6945,7 @@ function windMul(b){const p=b.path,i=Math.min(p.length-2,b.k|0);if(i<0)return 1;
 const WDIR=['l’est','le sud-est','le sud','le sud-ouest','l’ouest','le nord-ouest','le nord','le nord-est'];
 function windMsg(a){return 'Le vent tourne : il souffle vers '+WDIR[Math.round(a/(Math.PI/4))%8]+'. Vent arrière : flottes +30 %, vent de face : −30 %.'}
 function mapTick(dt){const sh=G.shape||{},W=G.W;
-  if(G.eam&&!G.cfg.mp)eamTick(dt);
+  if(G.eam&&!G.mpClient)eamTick(dt);
   if(G.cfg.style==='archipel'&&G.phase==='play'){if(!G.wind||G.time>=G.wind.t){const a=ri(8)*Math.PI/4;G.wind={a,t:G.time+40};log(windMsg(a))}}
   if(G.cfg.style==='lacs'&&G.winter&&!G.lakeW){G.lakeW=1;log('Les lacs gèlent : leurs rives se prennent 40 % moins cher tant que dure l’hiver.','good')}else if(G.lakeW&&!G.winter)G.lakeW=0;
   // cendres refroidies, berges, etc. : multiplicateurs temporaires
@@ -9055,7 +9077,7 @@ function specJoin(c,p){if(mpBattleOn()){p.spec=1;c.spec=1;mpInitTo(c,null,0,1);N
 function mpLobbyState(){return{t:'lobby',code:NET.code,players:NET.players.map(p=>({pid:p.pid,name:p.name,col:p.col,em:p.em,sh:p.sh,clan:p.clan,role:p.role,host:!!p.host,ready:!!p.ready})),set:NET.set}}
 function mpLobbyPush(){if(NET.role!=='host')return;if(!NET.inGame)NET.players=NET.players.filter(p=>!p.away);const L=mpLobbyState();for(const c of NET.conns)c.send(Object.assign({you:c.pid},L));if($('#lob .pl'))mpLobbyPaint(L)}
 function mpLink(){return location.href.split('#')[0]+'#join='+NET.code}
-const MPSTY=['continent','mixte','iles','fjords','lacs','couronne','archipel','serpent','rune','ygg','fleuve','bifrost','vallees','littoral'];
+const MPSTY=['continent','mixte','iles','fjords','lacs','couronne','archipel','serpent','rune','ygg','fleuve','bifrost','vallees','littoral','chaudron','niflheim','hnefatafl','maelstrom','crane','aurore','glacier','hekla','myrk'];
 function mpLobby(){const host=NET.role==='host',L=host?mpLobbyState():NET.lob||{players:[],set:NET.set,code:NET.code};const S=L.set;
   const opt=(id,lbl,vals,cur)=>`<label>${lbl}<select id="${id}"${host?'':' disabled'}>${vals.map(([v,t])=>`<option value="${v}"${String(v)===String(cur)?' selected':''}>${esc(t)}</option>`).join('')}</select></label>`;
   const html=`<div id="lob">${host?`<div class="code">Code du salon : <b>${esc(NET.code)}</b></div><div class="code"><input type="text" id="mpl" readonly value="${esc(mpLink())}"><button id="mpcp">Copier le lien</button></div><p class="st">Envoyez ce lien à vos amis. Ils arrivent dans ce salon en l’ouvrant.</p>`:`<p class="st">Salon <b style="color:var(--amber)">${esc(L.code||'')}</b> · En attente du lancement par l’hôte…</p>`}
@@ -9120,11 +9142,11 @@ function mpLaunch(node){NET.inGame=true;startLevel(node);const S=NET.set,hs=NET.
   $('#sp-t').textContent='Cliquez sur une terre libre. Vos amis choisissent aussi. Lancez la bataille quand tout le monde est prêt.'+(autoOn()?' Départ automatique dans 25 s.':'');
   log('Partie entre amis : '+NET.players.map(p=>p.name).join(', ')+'.','good')}
 function mpApplyMods(n,pass,clan){const M=computeMods(pass||{},clan||'',run&&run.camp&&run.art||null);n.clan=clan||'';for(const k of['growth','gold','maxT','defense','neutral','enemy','atkSpeed','rough','boatSpeed','boatTroops','boats'])if(M[k]!=null)n.m[k]=M[k];n.mods=M}
-function mpInitPack(){const T={};for(const k of G._tk)T[k]=packV(G[k]);
+function mpInitPack(){const T={};for(const k of G._tk)T[k]=mqPk(G[k]);
   const ns=G.nations.map(n=>{const o={};for(const k in n){if(k==='nb'||k==='ai')continue;o[k]=n[k]}return o});
   const cfg=Object.assign({},G.cfg);delete cfg.hasM;return{T,ns,cfg}}
 function mpInitTo(c,ini,kv,spec){const k=kv!=null?kv:NET.pmap[c.pid];if(k==null)return;ini=ini||mpInitPack();
-  c.send({t:'init',you:k,spec:spec?1:0,W:G.W,H:G.H,T:ini.T,blocked:packV(G.blocked),cfg:ini.cfg,node:G.node,ns:ini.ns,mobKind:G.mobKind,cu:G.curse?packV(G.curse):null,td:G.tide?packV(G.tide):null,zone:G.zone?{x:G.zone.x,y:G.zone.y,r:G.zone.r,tot:G.zone.tot,mine:0}:null,act:run.act,camp:run.camp||null,bb:run.map&&run.map.boss&&run.map.boss.b,pass:run.mpPass&&run.mpPass[c.pid]||{},clan:G.nations[k]&&G.nations[k].clan||'',banners:run.banners,bup:run.mpBup&&run.mpBup[c.pid]||{}})}
+  c.send({t:'init',you:k,spec:spec?1:0,W:G.W,H:G.H,T:ini.T,blocked:packV(G.blocked),cfg:ini.cfg,node:G.node,ns:ini.ns,mobKind:G.mobKind,cu:G.curse?packV(G.curse):null,td:G.tide?packV(G.tide):null,zone:G.zone?{x:G.zone.x,y:G.zone.y,r:G.zone.r,tot:G.zone.tot,mine:0}:null,act:run.act,camp:run.camp||null,bb:run.map&&run.map.boss&&run.map.boss.b,pass:run.mpPass&&run.mpPass[c.pid]||{},clan:G.nations[k]&&G.nations[k].clan||'',banners:run.banners,bup:run.mpBup&&run.mpBup[c.pid]||{},realm:run.realm||null})}
 // --- déconnexions en cours de partie : pause, alerte, retour du joueur
 const mpBattleOn=()=>!!(G&&G.cfg&&G.cfg.mp&&!G.over&&!G.mpClient&&$('#sc-game').classList.contains('show'));
 const mpAwayList=()=>NET.players.filter(p=>p.away&&!p.dropped);
@@ -9197,9 +9219,9 @@ function mpSnap(full){const o=G.owner,L=NET.lo;let of=null,od=null;if(full||!L){
     n:G.nations.map(n=>[Math.round(n.troops),Math.round(n.gold),Math.round(n.max),Math.round((n.rate||0)*10)/10,n.alive?1:0,n.frozen||0,n.metCd||0,Math.round(n.wood||0),Math.round(n.stone||0),Math.round(n.trust||0),n.askCd||0,n.traitT==null?-99:n.traitT]),
     a:G.attacks.filter(a=>!a.dead).map(a=>({att:a.att,tgt:a.tgt,troops:a.troops,fx:a.fx,fy:a.fy,uid:a.uid,island:a.island,t0:a.t0})),
     bo:G.boats,sh:G.ships,ca:G.caravans,me:G.meteors,b:G.bld,si:G.sites,mo:G.mobs.map(m=>Object.assign({},m,{lair:m.lair?G.lairs.indexOf(m.lair):-1})),la:G.lairs,
-    fx:G.fx.filter(f=>f.t>G.time-3),ev:G.ev||null,fo:G.foes||[],po:G.portals,bs:G.bossState,al:G.allies,co:G.coal?[...G.coal]:null,zp:G.zoneP,tr:G.traitor,zn:G.zone&&G.cfg.obj==='errant'?{x:G.zone.x,y:G.zone.y,r:G.zone.r,tot:G.zone.tot,mv:G.zoneMv}:0,ts:G.tres?[G.tres.me,G.tres.best,G.tres.goal]:0,cv:G.convoy||0,lt:G.loot||0,tl:G.trolls||0,se:G.serps||0,rv:G.ravens||0,wl:(G.walls||[]).map(w=>[w.x,w.y,w.r,w.until]),wi:G.wind||0,lw:G.lakeW||0,th:G.throne?{o:G.throne.o,king:G.throne.king,t0:G.throne.t0,c:G.throne.c}:0,as:G.ash||0,gm:G.game?G.game.map(mqGs):0,cp:G.camps||0,tt:G.titan||0,tw:(G.tWarn||[]).map(w=>[w.x,w.y,w.r,w.t0,w.t1,w.col])}}
+    fx:G.fx.filter(f=>f.t>G.time-3),ev:G.ev||null,fo:G.foes||[],po:G.portals,bs:G.bossState,al:G.allies,co:G.coal?[...G.coal]:null,zp:G.zoneP,tr:G.traitor,zn:G.zone&&G.cfg.obj==='errant'?{x:G.zone.x,y:G.zone.y,r:G.zone.r,tot:G.zone.tot,mv:G.zoneMv}:0,ts:G.tres?[G.tres.me,G.tres.best,G.tres.goal]:0,cv:G.convoy||0,lt:G.loot||0,tl:G.trolls||0,se:G.serps||0,rv:G.ravens||0,wl:(G.walls||[]).map(w=>[w.x,w.y,w.r,w.until]),wi:G.wind||0,lw:G.lakeW||0,th:G.throne?{o:G.throne.o,king:G.throne.king,t0:G.throne.t0,c:G.throne.c}:0,as:G.ash||0,gm:G.game?G.game.map(mqGs):0,cp:G.camps||0,tt:G.titan||0,tw:(G.tWarn||[]).map(w=>[w.x,w.y,w.r,w.t0,w.t1,w.col]),x:mqSnapX()}}
 function mpView(I){juReset();NET.me=I.you;const k=I.you;NET.f=v=>v===0?k:v===k?0:v;const f=NET.f;run=mpRun(I.act);if(I.camp)run.camp=I.camp;run.map={boss:{b:I.bb}};run.passives=I.pass||{};run.clan=I.clan||'';run.banners=I.banners;
-  const T={};for(const key in I.T)T[key]=unpackV(I.T[key]);const N=I.W*I.H;
+  const T={};for(const key in I.T)T[key]=mqUp(I.T[key]);const N=I.W*I.H;
   G=Object.assign({node:I.node,cfg:I.cfg,W:I.W,H:I.H,N,owner:new Int16Array(N).fill(-1),capO:new Int16Array(N).fill(-2),capT:new Float32Array(N).fill(-99),nations:[],attacks:[],boats:[],bld:[],bAt:new Map(),time:0,phase:'spawn',speed:1,paused:false,acc:0,
     ratio:G?G.ratio:.3,zone:I.zone,winter:false,nextWinter:50,mods:computeMods(),build:null,sw:0,statT:0,over:null,spawnReal:25,bossState:{},mobAvoid:-9,zoneP:0,hover:-1,logs:[],allies:[],traitor:-99,nextPact:1e12,nextOffer:1e12,offer:null,blocked:unpackV(I.blocked),lairs:[],mobs:[],lairKills:0,mobKills:0,ships:[],caravans:[],meteors:[],sites:[],portals:[],fx:[],scorch:new Float32Array(N),selShip:null,foes:[],mpClient:true,mobKind:I.mobKind,titanT:1e12},T);
   G.cfg.hasM=x=>G.cfg.mod===x||G.cfg.mod2===x;G.K=G.cfg.K||1;G.K2=G.K*G.K;G.curse=I.cu?unpackV(I.cu):null;G.tide=I.td?unpackV(I.td):null;
