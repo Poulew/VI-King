@@ -5524,7 +5524,7 @@ function pxFr(name,k,t,rate){if(RM)return k;const b=k+'B';return Math.floor(t*ra
 function pxSheet(name,tint){const key=name+(tint?tint.join():''),C=PXS.cache;if(C[key])return C[key];const R=PXS[name].rows.split('/'),W=R[0].length,H=R.length;
   const cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d'),im=g.createImageData(W,H),d=im.data;
   const hx=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)],P={};for(const k in PXP)P[k]=hx(PXP[k]);
-  if(tint){const[r,gg,b]=tint;P.f=[r*.45|0,gg*.45|0,b*.45|0];P.g=[r*.78|0,gg*.78|0,b*.78|0];P.h=[Math.min(255,r*1.05+30)|0,Math.min(255,gg*1.05+30)|0,Math.min(255,b*1.05+30)|0]}
+  if(tint){const[r,gg,b]=tint;P.f=[r*.45|0,gg*.45|0,b*.45|0];P.g=[r*.78|0,gg*.78|0,b*.78|0];P.h=[Math.min(255,r*1.05+30)|0,Math.min(255,gg*1.05+30)|0,Math.min(255,b*1.05+30)|0]}if(tint&&typeof g1Th==='function')g1Th(name,tint,P);
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){const ch=R[y][x];if(ch==='.')continue;const c=P[ch],q=(y*W+x)*4;d[q]=c[0];d[q+1]=c[1];d[q+2]=c[2];d[q+3]=255}
   g.putImageData(im,0,0);return C[key]=cv}
 // variante de matière d'une planche : « ash » calcine les feuillages et assombrit la roche, « bog » ternit la verdure
@@ -6136,7 +6136,7 @@ if(typeof document!=='undefined'){if(document.readyState==='loading')document.ad
 /* ===== /EA:sprites4 ===== */
 /* ===== EA:graph1 ===== */
 // revue graphique (planche Pixelwright « Bourgs EA graph1 ») : grande halle tenue dans son emprise (version compacte de 16 px si la grande ne tient pas),
-// palissade du bourg en pieux épais à pointe et contour sombre.
+// palissade du bourg en pieux épais à pointe et contour sombre, chaume terni pour que la couleur du clan se lise sur les toits.
 const G1={hc:["aa............aa","akja..aEa...ajka",".aJIa.aDa..aIJa.","..aJIaaDaaaIJa..","..aJJJJJJJIIHa..",".aJJJJJIIIHHHGa.","aIIIIHHHHHHHGGGa","aGHGHGHGHGHGHGGa","aBAhgAByyBABhgza","aBAgfAyyyyABgfza","aAzAAzyykyAzAzza","aaaaaaaaaaaaaaaa"],
  hw:{2:".aJLa.aDa..aLJa.",3:"..aKLaaDaaaLKa..",4:"..aJKLLJLLLKHa..",5:".aJJJKKIKKKHHGa."},
  pal:["aBa.aBa.aBa.","BBAaBBAaBBAa","BAzaBAzaBAza","aaaaaaaaaaaa"],wc:{},L:0};
@@ -6168,6 +6168,9 @@ function g1Wall(c,j,wd,wx,wy,h,far,cw,V){const d=wd[j];if(d<1||d>4)return 0;cons
   if(!P){P=G1.wc[key]={};for(const ch of'aBAzyL'){let q=bgCol(PXP[ch]);if(V.ash)q=[q[0]*.62|0,q[1]*.58|0,q[2]*.6|0];P[ch]=bgU(q)}}
   G1.L=9;if(far){if(d>3)return 0;return d===2&&(u&3)<3?P[(u&3)===0?'B':'A']:P.a}
   let ch=G1.pal[d-1][u%12];if(ch==='.'){G1.L=1;return bgU(bgCol(V.gr[h<.25?0:h<.62?1:h<.88?2:3]))}if(ch==='B'&&d===1&&V.win)ch='L';return P[ch]}
+// chaume terni (paille grise et brune) sur les bourgs, et sur les bâtiments de carte des clans jaunes, orangés ou bruns : le toit ne se confond plus avec la couleur du clan
+function g1Th(name,tint,P){if(name!=='brg'&&name!=='bld')return;if(name==='bld'){const[r,g,b]=tint,mx=Math.max(r,g,b),mn=Math.min(r,g,b);if(mx-mn<mx*.3||b>=g||r<g*.9)return}
+  const hx=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];P.J=hx(PXP[4]);P.I=hx(PXP[3]);P.H=hx(PXP.H);P.G=hx(PXP.G)}
 /* ===== /EA:graph1 ===== */
 /* ===== EA:mpeq ===== */
 // Mêmes droits pour tous en multijoueur : votes d'équipe pour les choix communs, choix personnels en parallèle
