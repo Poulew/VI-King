@@ -1589,7 +1589,7 @@ const BOSSES={
  loki:{n:'Loki le Trompeur',style:'rune',d:"Loki se cache parmi ses doubles : approchez vos terres et cliquez sur le vrai, celui qui scintille d’or de plus en plus souvent. Frapper une illusion le fait rire et retourne vos terres. Ses ruses, puis ses échanges de terres, visent des cercles annoncés : une pierre de garde les déjoue. À la fin, chaque offensive contre lui fait naître une armée-miroir qu’un fort brise.",col:[30,160,140]},
  hydra:{n:'Níðhögg, le Roi-Serpent',style:'ygg',d:"Coupez-lui la moitié de son royaume et il se scindera en trois têtes. L'hiver ne le quitte jamais.",col:[60,120,40]},
  surtr:{n:'Surtr, Géant de Muspell',style:'continent',d:"Ses autels font pleuvoir le feu sur votre capitale toutes les 40 s. Pierres de garde conseillées. Affaibli, il déchaîne le Ragnarök.",col:[205,75,20]},
- ymir:{n:'Ymir, Père des Géants',style:'continent',d:"Ymir n'a pas de royaume : ses géants déferlent par des portails de Jötunheim, de plus en plus près de vous. Prenez la case d'un portail pour le refermer : chacun brisé l'affaiblit.",col:[175,215,240]},
+ ymir:{n:'Ymir, Père des Géants',style:'continent',d:"Son trône de glace est imprenable : Ymir ne tombe que par ses portails de Jötunheim. Un portail reste figé dans la glace, puis s’ouvre en grand quelques secondes : prenez alors sa case pour le refermer, sinon il vomit des géants. Un fort dans le cercle annoncé le scelle avant qu’il ne s’ouvre. Puis des géants gardiens rouvrent leur portail tant qu’ils vivent ; enfin son souffle de glace gèle une ligne de vos terres, qu’un fort arrête net.",col:[175,215,240]},
  jorm:{n:'Jörmungandr, le Serpent-Monde',style:'serpent',d:"Le dernier ennemi du Ragnarök. Ses anneaux surgissent le long de vos côtes et les broient, ses rejetons rôdent en mer, et affaibli il fait pleuvoir le venin sur votre capitale. Frappez ses anneaux d’un clic ou avec vos drakkars.",col:[40,120,95]},
  odin:{n:'Odin Borgne, le Père-de-Tout',style:'bifrost',d:"Le maître d’Ásgard. Ses Valkyries fondent sur vos bâtiments ; affaibli, il retourne vos terres par les ruses qu’il a prises à Loki.",col:[214,186,110]},
  hel:{n:'Hel, Reine des Morts',style:'fleuve',d:"Un hiver sans fin. Ses draugr sortent de son royaume pour ravager vos terres, sans jamais la toucher.",col:[115,125,145]},
@@ -6754,6 +6754,77 @@ function b2lSwap(E,B){const W=G.W,t=b2TeamBld();const c=t>=0?t:b2HumCap();if(c<0
   b2Zone({k:'swA',x:c%W+.5,y:(c/W|0)+.5,r,lab:'Échange : vos terres',col:'60,220,190'},5);b2Zone({k:'swB',x:s%W+.5,y:(s/W|0)+.5,r,lab:'Échange : ses terres',col:'255,200,90'},5);
   b2Log('Loki va échanger des terres : vos cases du cercle vert contre les siennes du cercle doré. Une pierre de garde protège les vôtres.','warn')}
 function b2lMirror(E,B){const W=G.W;let t=b2Weak({x:E.cx,y:E.cy});if(t<0)t=b2HumCap();if(t<0)return;b2Zone({k:'mir',x:t%W+.5,y:(t/W|0)+.5,r:Math.max(3,Math.round(3.4*G.K)),lab:'Armée-miroir',col:'60,220,190',fx:E.cx,fy:E.cy},4.5);b2Log('L’armée-miroir de Loki va fondre sur le cercle : un fort ou une pierre de garde la brisera.','warn')}
+// ---------- Ymir, Père des Géants : portails à refermer, géants gardiens, souffle de glace ----------
+B2.ymir={
+ ph0:['Les portails de Jötunheim','Son trône de glace est imprenable : refermez ses portails en prenant leur case quand ils s’ouvrent en grand. Un fort dans le cercle annoncé scelle un portail avant qu’il ne s’ouvre.'],
+ ph:[['Les géants gardiens !','Chaque portail s’ouvre avec un géant : tant qu’il vit, il le rouvre. Abattez-le d’un clic, ou laissez vos forts l’user, puis refermez le portail.'],['Le souffle de glace !','Ymir souffle sur la ligne annoncée et gèle vos terres : un fort sur sa trajectoire l’arrête net.']],
+ setup(E,B){b2aSoft(B);E.yp=[];E.cl=0;E.pz=b2s(6);E.bz=b2s(16);E.ini=0},
+ phase(E,B,ph){E.cl=0;E.pz=b2s(3);E.bz=b2s(9);if(ph===3){for(const u of E.u)burst(u.x,u.y,30,['#cfe6ff','#ffffff'],{sp:-7,life:.8,drag:.5});E.u=[]}},
+ why(E){return 'refermez ses portails en prenant leur case'},
+ tick(E,B,dt){const W=G.W;
+  // royaume vide au départ : on trace le sanctuaire au premier tour
+  if(!E.ini){E.ini=1;const R=E.R;for(let y=Math.floor(E.cy-R-1);y<=E.cy+R+1;y++)for(let x=Math.floor(E.cx-R-1);x<=E.cx+R+1;x++){if(x<0||y<0||x>=W||y>=G.H)continue;const i=y*W+x;if(G.owner[i]===B.id&&Math.hypot(x+.5-E.cx,y+.5-E.cy)<=R+.5)G.b2m[i]=1}E.Rt=Math.max(E.R+3,Math.sqrt(B.tiles/Math.PI))}
+  // portails refermés : par votre camp, ils blessent Ymir ; par un autre clan, il en rouvre un ailleurs
+  for(const p of E.yp){if(p.dn)continue;const lp=G.portals.find(o=>o.t===p.t&&o.o===E.B);if(lp&&G.owner[p.t]===E.B)continue;const o=G.owner[p.t],g=E.u.find(u=>u.p===p.t&&u.hp>0);
+   if(g&&!lp){if(openPortal(B,p.t,3,0,true)){B.troops/=.82;B.m.growth/=.95;ring(p.x,p.y,5,'170,210,255',.8,4);burst(p.x,p.y,30,['#cfe6ff','#a78bfa','#ffffff'],{sp:7,life:.8});if(G.time>(E.gL||0)){E.gL=G.time+b2s(20);b2Log('Le géant gardien rouvre son portail : abattez-le d’abord.','bad')}continue}}
+   p.dn=1;for(const u of E.u)if(u.p===p.t)u.hp=0;E.u=E.u.filter(u=>u.hp>0);
+   if(b2Team(o)){b2Prog();shake(.5);flashScr(.12,'200,230,255');b2Log('Un portail de Jötunheim se referme : Ymir chancelle ('+(E.cl+1)+'/'+b2yNeed(E)+').','good');if(b2yHit(E,p.x,p.y))return}
+   else{B.troops/=.82;B.m.growth/=.95;E.pz=Math.min(E.pz,b2s(4))}}
+  for(const p of E.yp)if(p.dn)G.b2m[p.t]=0;E.yp=E.yp.filter(p=>!p.dn);
+  // un portail reste figé dans la glace, puis s’ouvre en grand quelques secondes : c’est là qu’on le referme
+  for(const p of E.yp){const fz=G.time<p.fz;G.b2m[p.t]=fz?1:0;if(!fz&&!p.on){p.on=1;ring(p.x,p.y,6,'230,220,255',.8,5);sfx('whoosh');if(G.time>(E.oL||0)){E.oL=G.time+b2s(25);b2Log('Un portail s’ouvre en grand : prenez sa case maintenant !','warn')}}
+   if(G.time>=p.vw){p.on=0;p.fz=G.time+b2s(E.ph===1?16:14);p.vw=p.fz+b2s(E.ph===1?13:11);const t=b2TeamTile(p.x,p.y,14);if(t>=0&&B.troops>50){launch(E.B,t,B.troops*.3,{x:p.x,y:p.y});ring(p.x,p.y,8,'167,139,250',.9,5);burst(p.x,p.y,40,['#e6dcff','#a78bfa','#9ed2df'],{sp:9,life:.9});sfx('boom');if(G.time>(E.eL||0)){E.eL=G.time+b2s(30);b2Log('Le portail se referme sur lui-même et vomit des géants : il faut le prendre pendant qu’il est ouvert.','bad')}}}}
+  // nouveaux portails, annoncés
+  E.pz-=dt;const mx=E.ph===3?3:2;if(E.pz<=0){E.pz=b2s(E.ph===1?24:E.ph===2?30:26);if(E.yp.length+E.z.filter(z=>z.k==='gate').length<mx)b2yGate(E,B)}
+  // géants : marchent vers vos bâtiments sans quitter leur portail, piétinent, s’usent contre vos forts
+  for(const u of E.u){if(u.hp<=0)continue;const f=b2Bld(u.x,u.y,3*G.K,'fort');if(f){u.hp-=u.max*.05*dt/PACE;if(u.hp<=0){b2yGDie(E,u,false);continue}}
+   let tx=u.px,ty=u.py;const b=b2Bld(u.px,u.py,12*G.K);if(b){tx=b.t%W+.5;ty=(b.t/W|0)+.5}const d=Math.hypot(tx-u.x,ty-u.y);if(d>1.5){const s=Math.min(d,.55*dt/PACE);u.x+=(tx-u.x)/d*s;u.y+=(ty-u.y)/d*s;u.vx=tx-u.x}
+   u.cd-=dt;if(u.cd<=0&&b2Near(u.x,u.y,3)){u.cd=b2s(9);b2Zone({k:'stomp',x:u.x,y:u.y,r:Math.max(2.5,Math.round(2.5*G.K)),lab:'Piétinement',col:'150,190,255',u:u.id},3.5)}}
+  E.u=E.u.filter(u=>u.hp>0);
+  // phase III : le souffle de glace
+  if(E.ph===3){E.bz-=dt;if(E.bz<=0){E.bz=b2s(24);b2yBreath(E,B)}}},
+ strike(E,B,z){const W=G.W;
+  if(z.k==='gate'){const f=b2Bld(z.x,z.y,z.r+1.5,'fort');if(f){B.troops*=.92;ring(z.x,z.y,z.r+1,'170,210,255',.8,5);burst(z.x,z.y,36,['#cfe6ff','#ffffff','#a78bfa'],{sp:8,life:.8});sfx('ward');b2Log('Votre fort scelle le passage : le portail ne s’ouvre pas et Ymir chancelle ('+(E.cl+1)+'/'+b2yNeed(E)+').','good');b2Prog();b2yHit(E,z.x,z.y);return}
+   const t=z.t;if(G.owner[t]>=0&&G.nations[G.owner[t]].cap===t)return;const p=openPortal(B,t,Math.max(3,Math.round(3.5*G.K)),(450+300*(run?run.act:1))*.85);if(!p){E.pz=b2s(3);return}
+   E.yp.push({t,x:p.x,y:p.y,dn:0,on:0,fz:G.time+b2s(14),vw:G.time+b2s(14+(E.ph===1?13:11))});b2Log('Un portail de Jötunheim s’ouvre ! Prenez sa case pour le refermer.','bad');
+   if(E.ph===2){const hp=(900+450*(run?run.act:1))*E.mul*G.K2;E.u.push({k:'g',p:t,px:p.x,py:p.y,x:p.x,y:p.y,hp,max:hp,cd:b2s(5),vx:1,id:++E.n});b2Log('Un géant gardien sort du portail : tant qu’il vit, il le rouvre.','bad')}}
+  else if(z.k==='stomp'){const u=E.u.find(o=>o.id===z.u);const f=b2Bld(z.x,z.y,z.r+1,'fort');shake(.4);sfx('boom');burst(z.x,z.y,40,['#cfe6ff','#9ed2df','#5a6a7a'],{sp:8,life:.9});
+   if(f){if(u){u.hp-=u.max*.2;if(u.hp<=0)b2yGDie(E,u,false)}ring(z.x,z.y,z.r+1,'170,210,255',.8,5);b2Log('Le géant se brise les pieds sur votre fort.','good');return}
+   const b=b2Bld(z.x,z.y,z.r);if(b){G.bld.splice(G.bld.indexOf(b),1);G.bAt.delete(b.t)}const n=b2Grab(z.x,z.y,z.r,Math.round(14*G.K2),-1);if(n||b)b2Log('Un géant piétine vos terres ('+n+' cases'+(b?', '+BLD[b.type].n.toLowerCase()+' écrasé':'')+').','bad');stats()}
+  else if(z.k==='frost'){const L=b2Line(Math.floor(z.y)*W+Math.floor(z.x),Math.floor(z.y2)*W+Math.floor(z.x2)),w=z.w;let n=0,stop=null;
+   for(const t of L){const x=t%W+.5,y=(t/W|0)+.5;const f=b2Bld(x,y,w+1.5,'fort');if(f){stop=f;break}for(const i of b2aCirc(x,y,w,i=>b2Team(G.owner[i])&&!G.blocked[i])){const o=G.nations[G.owner[i]];if(o.cap===i||o.tiles<=4)continue;const bb=G.bAt.get(i);if(bb&&bb.type!=='fort'){G.bld.splice(G.bld.indexOf(bb),1);G.bAt.delete(i)}neutralize(i);n++}
+    if(rng()<.3)burst(x,y,6,['#e6f4ff','#9ed2df'],{sp:3,life:.7})}
+   shake(.5);sfx('whoosh');if(stop){const x=stop.t%W+.5,y=(stop.t/W|0)+.5;ring(x,y,5,'170,210,255',.9,5);burst(x,y,40,['#e6f4ff','#ffffff','#9ed2df'],{sp:9,life:.9});sfx('ward');b2Prog()}
+   b2Log(stop?'Votre fort arrête le souffle de glace'+(n?' ('+n+' cases gelées avant lui).':' : rien n’est gelé.'):'Le souffle de glace gèle '+n+' de vos cases.',stop?'good':'bad');stats()}},
+ click(E,t){const x=t%G.W+.5,y=(t/G.W|0)+.5,g=b2At(x,y,2.6);if(!g)return false;b2Fight(g,'Le géant gardien',0,.34,3);if(g.hp<=0)b2yGDie(E,g,true);return true},
+ obj(E){const n=E.yp.length,g=E.u.length;return 'Refermez les portails en prenant leur case : '+E.cl+'/'+b2yNeed(E)+' · '+n+' ouvert'+(n>1?'s':'')+(E.ph===2?' · '+g+' géant'+(g>1?'s':'')+' gardien'+(g>1?'s':'')+' à abattre d’abord':E.ph===3?' · un fort arrête le souffle de glace':'')},
+ hint(E){return 'Ymir ne tombe que par ses portails : un portail figé dans la glace est imprenable ; dès qu’il s’ouvre (anneau doré), lancez une offensive sur sa case avant qu’il ne se referme. Un fort dans le cercle annoncé empêche un portail de s’ouvrir. '+
+  (E.ph===2?'Un géant gardien rouvre son portail tant qu’il vit : cliquez sur lui (un coup lui ôte au plus un tiers de sa vie) ou bâtissez un fort sur son chemin.':E.ph===3?'Le souffle de glace part de son trône : placez un fort sur la ligne annoncée, il l’arrête net.':'')},
+ draw(c,S,E,air){if(!air)return;const q=performance.now()/1000,X=x=>ox+x*S,Y=y=>oy+y*S,fs=clamp(S*1.6,11,17);
+  for(const p of E.yp){const x=X(p.x),y=Y(p.y),g=E.u.some(u=>u.p===p.t);if(S>2.5){const fz=G.time<p.fz,lt=Math.ceil(Math.max(0,((fz?p.fz:p.vw)-G.time)/PACE));b2Txt(c,(g?'Gardé · ':'')+(fz?'Figé · ouvert dans '+lt+' s':'Ouvert : prenez sa case ! · '+lt+' s'),x,y+Math.max(18,S*3.6),fs,fz?'#cfe6ff':'#ffe08a')}
+   const fz=G.time<p.fz,pu=RM?.5:.5+.5*Math.sin(q*(fz?2:7));c.strokeStyle=fz?`rgba(190,225,255,${.5+.3*pu})`:`rgba(255,224,138,${.6+.4*pu})`;c.lineWidth=Math.max(2.5,S*.45);c.setLineDash(fz?[Math.max(4,S*.6),Math.max(4,S*.6)]:[]);c.beginPath();c.arc(x,y,Math.max(16,S*3.6),0,7);c.stroke();c.setLineDash([])}
+  for(const u of E.u){const x=X(u.x),y=Y(u.y),px=X(u.px),py=Y(u.py),k=clamp(S*4,40,80)*1.25/46;
+   c.setLineDash([4,6]);c.strokeStyle='rgba(170,210,255,.55)';c.lineWidth=2;c.beginPath();c.moveTo(px,py);c.lineTo(x,y);c.stroke();c.setLineDash([]);
+   c.fillStyle='rgba(0,0,0,.3)';c.beginPath();c.ellipse(x,y,k*12,k*3.4,0,0,7);c.fill();
+   if(pxOn()&&(obPx(),PXS.obx.cells.includes('ymir')))pxDraw(c,'obx',RM?'ymir':pxFr('obx','ymir',q+u.id*.17,2.2),x,y,k,null,24,47,(u.vx||1)<0?-1:1);else{c.fillStyle='#9ed2df';c.beginPath();c.ellipse(x,y-k*20,k*10,k*18,0,0,7);c.fill()}
+   foeBar(c,x,y+k*6,Math.max(30,k*28),u.hp/u.max,'#9ed2df');if(S>2.5)b2Txt(c,'Géant gardien',x,y-k*50,fs,'#cfe6ff')}},
+ ai(E,B,P){const r=G.ratio;
+  const g=E.u.find(u=>b2Near(u.x,u.y,7));if(g&&P.troops*.35>g.max*.34/.85){G.ratio=.35;B2.ymir.click(E,Math.floor(g.y)*G.W+Math.floor(g.x));G.ratio=r}
+  const L=E.yp.filter(p=>!E.u.some(u=>u.p===p.t)).sort((a,b)=>Math.hypot(a.x-P.cx,a.y-P.cy)-Math.hypot(b.x-P.cx,b.y-P.cy));if(L.length){const p=L[0];if(G.time>=p.fz||!b2Near(p.x,p.y,2))b2Steer(p.x,p.y,G.time>=p.fz?.15:.3)}else if(E.u.length)b2Steer(E.u[0].x,E.u[0].y,.3);
+  const z=E.z.find(z=>z.k==='gate'&&b2Near(z.x,z.y,z.r));if(z)b2AutoFort(b2aCirc(z.x,z.y,z.r,i=>G.owner[i]===0));
+  const fz=E.z.find(z=>z.k==='frost');if(fz){const T=b2Line(Math.floor(fz.y)*G.W+Math.floor(fz.x),Math.floor(fz.y2)*G.W+Math.floor(fz.x2)).filter(i=>G.owner[i]===0);b2AutoFort(T.slice(0,12))}
+  if(E.ph===2)for(const u of E.u)if(b2Near(u.x,u.y,4)){b2AutoFort(b2aCirc(u.x,u.y,3,i=>G.owner[i]===0));break}}};
+function b2yNeed(E){return E.ph===2?4:5}
+function b2yHit(E,x,y){E.cl++;const ph=E.ph;b2Hit(E.ph===1?34/5:E.ph===2?34/4:33/5,x,y);return E.won||E.ph!==ph}
+function b2yGDie(E,u,byP){u.hp=0;ring(u.x,u.y,5,'255,224,138',.8,5);burst(u.x,u.y,40,['#ffffff','#cfe6ff','#5a6a7a'],{sp:8,life:.9});shake(.4);sfx('clang');if(byP)G.nations[0].gold+=80;b2Prog();b2Log('Le géant gardien s’effondre : son portail peut être refermé'+(byP?' ! +80 or.':'.'),'good')}
+// case pour un portail : près des terres d’un joueur, loin des autres portails
+function b2yGate(E,B){const W=G.W,H=G.nations.filter(n=>(n.player||n.human)&&n.alive&&n.tiles>0),P=H.length?pick(H):G.nations[0],rP=Math.sqrt(P.tiles/Math.PI),lo=E.ph===1?4:2,hi=E.ph===1?16:11;
+  const ok=i=>G.terrain[i]&&!G.blocked[i]&&G.owner[i]!==B.id&&!G.b2m[i]&&G.isz[G.island[i]]>=80&&!G.bAt.has(i)&&!(G.owner[i]>=0&&G.nations[G.owner[i]].cap===i)&&!G.portals.some(p=>(p.x-i%W)**2+(p.y-(i/W|0))**2<200)&&!E.z.some(z=>(z.x-i%W)**2+(z.y-(i/W|0))**2<200)&&Math.hypot(i%W-E.cx,(i/W|0)-E.cy)>E.R+8;
+  let t=-1;for(let k=0;k<900&&t<0;k++){const i=ri(G.N);if(!ok(i))continue;const d=Math.hypot(i%W-P.cx,(i/W|0)-P.cy)-rP;if(d>=lo&&d<=hi)t=i}
+  if(t<0)for(let k=0;k<400&&t<0;k++){const b=b2TeamBld();if(b<0)break;const i=b+Math.round((rng()-.5)*10)+Math.round((rng()-.5)*10)*W;if(i>=0&&i<G.N&&ok(i)&&b2Team(G.owner[i]))t=i}
+  if(t<0)return;b2Zone({k:'gate',t,x:t%W+.5,y:(t/W|0)+.5,r:Math.max(3,Math.round(3.5*G.K)),lab:'Portail de Jötunheim',col:'167,139,250'},4.5);b2Log('Un portail de Jötunheim va s’ouvrir (cercle violet) : un fort dans le cercle le scelle.','warn')}
+function b2yBreath(E,B){const W=G.W;let t=b2TeamBld();if(t<0)t=b2HumCap();if(t<0)return;const x2=t%W+.5,y2=(t/W|0)+.5,d=Math.hypot(x2-E.cx,y2-E.cy);if(d<1)return;const L=Math.min(d+8,70),ex=clamp(E.cx+(x2-E.cx)/d*L,1,W-2),ey=clamp(E.cy+(y2-E.cy)/d*L,1,G.H-2);
+  b2Zone({k:'frost',x:E.cx,y:E.cy,x2:ex,y2:ey,w:Math.max(1.5,1.6*G.K),lab:'Souffle de glace',col:'90,160,255'},5);b2Log('Ymir prend son souffle (ligne bleue) : un fort sur la trajectoire l’arrêtera.','warn')}
 /* ===== /EA:boss2a ===== */
 /* ===== EA:mpeq ===== */
 // Mêmes droits pour tous en multijoueur : votes d'équipe pour les choix communs, choix personnels en parallèle

@@ -232,6 +232,11 @@ const ok=(c,m)=>{console.log((c?'ok     ':'ÉCHEC  ')+m);if(!c)fails.push(m)};
     for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){const j=(y+dy)*W+x+dx;if((dx||dy)&&j>=0&&j<G.N&&G.terrain[j]&&!(G.b2m&&G.b2m[j])&&G.nations[G.owner[j]]?.cap!==j){B.capture(j,k);if(G.owner[j]===k)c++}}
     if(c&&G.owner[i]===E.B){E.fc=[{t:i,x:x+.5,y:y+.5,tr:1,dn:0,rv:0}];E.ft=G.time;E.rz=1e9;E.lu=1e12;B.mq.setPaused(false);return i}}return -1},k6);
    if(t<0)fails.push('boss2a : aucune case pour le vrai Loki');else{await W(700);ok(await A.evaluate(()=>{const E=window.__bdg.G.b2;return !!E&&E.k==='loki'&&E.fc.some(m=>m.tr&&!m.dn)}),'boss2a : l’invité voit les doubles de Loki');
-   await A.evaluate(t=>{window.__bdg.G.ratio=1;window.__bdg.act(null,t)},t);await W(1500);const h=await hp();ok(h>0&&h<100,'boss2a : un invité frappe le vrai Loki ('+h+')')}}}
+   await A.evaluate(t=>{const G=window.__bdg.G,m=G.b2.fc.find(m=>m.tr&&!m.dn);G.ratio=1;window.__bdg.act(null,m?m.t:t)},t);await W(1500);const h=await hp();ok(h>0&&h<100,'boss2a : un invité frappe le vrai Loki ('+h+')')}}
+  await boss('ymir',2);const k7=await kq();await prep(k7);
+  {const t=await H.evaluate(k=>{const B=window.__bdg,G=B.G,E=G.b2,W=G.W,L=G.nations[E.B];for(let n=0;n<40000;n++){const i=Math.floor(Math.random()*G.N);if(G.owner[i]!==k||G.nations[k].cap===i||G.b2m[i])continue;let j=-1;for(const d of[1,-1,W,-W])if(G.terrain[i+d]&&!G.blocked[i+d]&&G.owner[i+d]!==k&&!G.b2m[i+d]&&!G.bAt.has(i+d)&&G.nations[G.owner[i+d]]?.cap!==i+d)j=i+d;if(j<0)continue;
+    B.capture(j,L.id);if(G.owner[j]!==L.id)continue;const p={t:j,x:j%W+.5,y:(j/W|0)+.5,o:L.id,born:G.time,next:G.time+1e6,hp:1};G.portals.push(p);E.yp.push({t:j,x:p.x,y:p.y,dn:0,on:1,fz:0,vw:G.time+1e6});E.pz=1e9;E.ini=1;B.mq.setPaused(false);return j}return -1},k7);
+   if(t<0)fails.push('boss2a : aucune case pour un portail d’Ymir');else{await W(700);ok(await A.evaluate(j=>window.__bdg.G.portals.some(p=>p.t===j),t),'boss2a : l’invité voit le portail d’Ymir');
+   await A.evaluate(t=>{window.__bdg.G.ratio=1;window.__bdg.act(null,t)},t);await W(3000);const h=await hp();ok(h>0&&h<100,'boss2a : un invité referme un portail d’Ymir ('+h+')')}}}
  for(const e of errs)fails.push('erreur JS : '+e);
  console.log('échecs multijoueur',fails.length,fails);await b.close();process.exitCode=fails.length?1:0})();
