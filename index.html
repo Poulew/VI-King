@@ -1588,7 +1588,7 @@ const BOSSES={
  kraken:{n:'Le Kraken des Abysses',style:'littoral',d:"Ses tentacules surgissent le long de vos côtes et les broient tant qu’elles vivent. Frappez-les d’un clic ou avec vos drakkars. Gardez vos bâtiments loin du rivage.",col:[70,35,100]},
  loki:{n:'Loki le Trompeur',style:'rune',d:"Par ses ruses, il retourne des terres autour de vos bâtiments. Affaibli, il se dédouble en illusions.",col:[30,160,140]},
  hydra:{n:'Níðhögg, le Roi-Serpent',style:'ygg',d:"Son sanctuaire est imprenable : seul son cœur peut tomber, en trois phases. Ses têtes surgissent une à une sur ses terres. Prenez la souche d’une tête, puis cautérisez-la : tenez-la 10 s, ou bâtissez un fort tout près. Sinon, deux têtes repoussent. Viennent ensuite des têtes jumelles, à trancher ensemble. À la fin, son souffle de givre balaie la carte et fait repousser les souches. L’hiver ne le quitte jamais.",col:[60,120,40]},
- surtr:{n:'Surtr, Géant de Muspell',style:'continent',d:"Ses autels font pleuvoir le feu sur votre capitale toutes les 40 s. Pierres de garde conseillées. Affaibli, il déchaîne le Ragnarök.",col:[205,75,20]},
+ surtr:{n:'Surtr, Géant de Muspell',style:'continent',d:"Son sanctuaire est imprenable : seul son cœur peut tomber, en trois phases. Ses autels surgissent un à un et font pleuvoir le feu sur vos terres (cercles annoncés) : prenez la case de chacun. Une pierre de garde détourne les flammes. Puis des fleuves de lave coulent vers vos bâtiments : un fort les arrête, et ses autels ne se prennent que refroidis. Enfin, son épée balaie la carte en ligne droite : retirez vos offensives de la ligne, puis prenez vite les braises qu’elle laisse.",col:[205,75,20]},
  ymir:{n:'Ymir, Père des Géants',style:'continent',d:"Ymir n'a pas de royaume : ses géants déferlent par des portails de Jötunheim, de plus en plus près de vous. Prenez la case d'un portail pour le refermer : chacun brisé l'affaiblit.",col:[175,215,240]},
  jorm:{n:'Jörmungandr, le Serpent-Monde',style:'serpent',d:"Le dernier ennemi du Ragnarök. Ses anneaux surgissent le long de vos côtes et les broient, ses rejetons rôdent en mer, et affaibli il fait pleuvoir le venin sur votre capitale. Frappez ses anneaux d’un clic ou avec vos drakkars.",col:[40,120,95]},
  odin:{n:'Odin Borgne, le Père-de-Tout',style:'bifrost',d:"Le maître d’Ásgard. Ses Valkyries fondent sur vos bâtiments ; affaibli, il retourne vos terres par les ruses qu’il a prises à Loki.",col:[214,186,110]},
@@ -6901,6 +6901,74 @@ function b2nBurn(E,h,fort){const lo=E.ph===1?66:E.ph===2?33:0,dm=(E.hp-lo)/Math.
 function b2nGrow(E,B,h,two){const W=G.W;h.st=0;h.h=0;b2qClaim(h.x,h.y,1.6,B);capture(h.t,B.id);shake(.4);sfx('growl');burst(h.x,h.y,50,['#7fd06a','#2f6a2a','#cfe6ff'],{sp:9,life:.9});ring(h.x,h.y,7,'120,220,90',.8,5);
   let nw=0;if(two&&E.hd.filter(o=>o.st<2).length<7){const a=Math.atan2(h.y-E.cy,h.x-E.cx)/6.283+(rng()<.5?.07:-.07),i=b2nHead(E,B,Math.max(E.R+3,Math.hypot(h.x-E.cx,h.y-E.cy)),a,-1);if(i>=0){nw=1;E.need++}}
   b2Log(two?'La souche n’a pas été cautérisée : deux têtes repoussent'+(nw?' (une de plus à trancher)':'')+' !':'Le givre fait repousser une tête de Níðhögg !','bad')}
+
+// ---------- Surtr, Géant de Muspell : autels de feu, fleuves de lave, épée qui balaie la carte ----------
+B2.surtr={
+ ph0:['Les autels de Muspell','Ses autels font pleuvoir le feu sur vos terres (cercles annoncés) : prenez la case de chacun. Une pierre de garde dévie les flammes.'],
+ ph:[['Muspell déborde !','Des fleuves de lave coulent vers vos bâtiments par une route annoncée : un fort les arrête. Ses nouveaux autels ne se prennent que refroidis.'],['L’épée de Surtr !','Son épée balaie la carte en ligne droite (annoncée 5 s) : retirez vos offensives de la ligne, puis prenez vite les braises qu’elle laisse.']],
+ setup(E,B){for(const b of G.bld.slice())if(b.type==='altar'&&G.owner[b.t]===B.id){G.bld.splice(G.bld.indexOf(b),1);G.bAt.delete(b.t)}B.metCd=1e12;
+  E.al=[];E.a0=rng();E.aq=3;E.an=0;E.rf=b2s(10);E.lv=b2s(16);E.sw=b2s(6);E.br=[];E.bn=0;E.lt=[]},
+ phase(E,B,ph){E.al=[];E.a0=rng();E.an=0;E.lt=[];if(ph===2){E.aq=3;E.lv=b2s(8);E.rf=b2s(16)}else{E.aq=0;E.sw=b2s(3);E.bn=0;E.br=[]}},
+ why(E){return E.ph<3?'prenez ses autels de feu':'prenez les braises laissées par son épée'},
+ mul(E,a,t){if(!b2Team(a.att)||E.ph>2)return 1;const x=t%G.W+.5,y=(t/G.W|0)+.5,r=Math.max(2,2.3*G.K);for(const l of E.al)if(!l.dn&&(l.x-x)**2+(l.y-y)**2<=r*r)return E.ph===2&&l.hot?6:1.6;return 1},
+ tick(E,B,dt){const ph0=E.ph,W=G.W;
+  // les autels surgissent un à un
+  if(E.ph<3&&E.aq>0&&G.time>=E.an){const k=3-E.aq,t=b2qSite(E,B,E.ph===1?E.Rt*.62:E.R+3.4,E.a0+k/3,E.al,5);if(t>=0){const x=t%W+.5,y=(t/W|0)+.5;b2qClaim(x,y,1.6,B);E.al.push({t,x,y,dn:0,hot:0,hc:b2s(4+k*4),id:++E.n});E.aq--;E.an=G.time+b2s(45);
+    ring(x,y,9,'255,140,60',.9,5);burst(x,y,50,FIRE,{sp:10,life:1});sfx('boom');b2Log('Un autel de Surtr s’embrase sur ses terres ('+(3-E.aq)+'/3) : prenez sa case'+(E.ph===2?' quand il a refroidi':'')+'.','warn')}else E.an=G.time+b2s(2)}
+  for(const l of E.al){if(l.dn)continue;if(E.ph===2){l.hc-=dt;if(l.hc<=0){l.hot=!l.hot;l.hc=b2s(l.hot?13:10);if(!l.hot)b2Prog();ring(l.x,l.y,5,l.hot?'255,120,40':'170,210,255',.7,4)}}
+   if(b2Team(G.owner[l.t])){if(E.ph===2&&l.hot){capture(l.t,B.id);b2qClaim(l.x,l.y,1.3,B);burst(l.x,l.y,30,FIRE,{sp:8,life:.8});if(G.time-(l.wl||-99)>b2s(6)){l.wl=G.time;b2Log('L’autel brûle encore : il vous rejette. Attendez qu’il refroidisse (bleu).','bad')}continue}
+    b2uFall(E,l);if(E.won||E.ph!==ph0)return}}
+  // pluie de feu : un cercle par autel debout
+  if(E.ph<3){E.rf-=dt;if(E.rf<=0){E.rf=b2s(E.ph===1?20:24);const L=E.al.filter(l=>!l.dn);let k=0;for(const l of L){let t=k?b2TeamBld():b2HumCap();if(t<0)t=b2HumCap();if(t<0)continue;const x=t%W+.5+(rng()-.5)*4,y=(t/W|0)+.5+(rng()-.5)*4;b2Zone({k:'fire',x,y,r:Math.max(3,Math.round(3*G.K)),lab:k?'':'Pluie de feu',fx:l.x,fy:l.y,col:'255,110,40'},4.5);k++}
+    if(k)b2Log('Les autels de Surtr font pleuvoir le feu sur les cercles rouges : une pierre de garde dans le cercle le détourne.','warn')}}
+  // fleuves de lave (phase II)
+  if(E.ph===2){E.lv-=dt;if(E.lv<=0){E.lv=b2s(24);const g=b2TeamBld(),tg=g>=0?g:b2HumCap(),a=Math.atan2((tg/W|0)+.5-E.cy,tg%W+.5-E.cx),s=Math.round(E.cy-.5+Math.sin(a)*(E.R+1.5))*W+Math.round(E.cx-.5+Math.cos(a)*(E.R+1.5)),p=b2Route(G.terrain[s]?s:B.cap,tg);
+    if(p&&p.length>3){b2Zone({k:'lava',p:b2Samp(p,2),full:p,lab:'Fleuve de lave',col:'255,120,30'},5);b2Log('Un fleuve de lave va jaillir le long du tracé rouge : un fort sur sa route l’arrêtera.','warn')}}}
+  if(E.lt.length)E.lt=E.lt.filter(l=>G.time-l.t<b2s(8));
+  // épée (phase III) et braises
+  if(E.ph===3){E.sw-=dt;if(E.sw<=0&&!E.z.some(z=>z.k==='swd')){E.sw=b2s(26);const H=b2qHum(),n=H.length?pick(H):null;let fx=n?n.cx:E.cx,fy=n?n.cy:E.cy;const A=G.attacks.filter(a=>!a.dead&&b2Team(a.att)).sort((a,b)=>b.troops-a.troops)[0];if(A&&rng()<.6){fx=A.fx+.5;fy=A.fy+.5}
+    const a=Math.atan2(fy-E.cy,fx-E.cx)+Math.PI/2+(rng()-.5)*.8,L=b2qAcross(fx,fy,a);b2Zone({k:'swd',x:L[0],y:L[1],x2:L[2],y2:L[3],w:Math.max(2.2,2.4*G.K),lab:'Épée de Surtr',col:'255,90,30'},5);sfx('horn');
+    b2Log('Surtr lève son épée : la bande rouge va brûler. Retirez vos offensives de la ligne !','warn')}
+   for(const b of E.br){if(b.dn)continue;if(b2Team(G.owner[b.t])){b.dn=1;E.bn++;shake(.35);sfx('clang');burst(b.x,b.y,40,['#ffffff','#ffe08a','#ff7a1a'],{sp:9,life:.8});b2Log('Braise de l’épée éteinte ('+E.bn+'/8) !','good');b2Hit((E.hp)/Math.max(1,8-E.bn+1)+.01,b.x,b.y);if(E.won)return;continue}
+    if(G.time>=b.t1){b.dn=1;b2Heal(2.5,E.cx,E.cy);burst(b.x,b.y,40,FIRE,{sp:9,life:.9});ring(b.x,b.y,5,'255,120,40',.7,4);if(G.owner[b.t]===B.id&&!G.b2m[b.t])neutralize(b.t);b2Log('Une braise rejoint l’épée de Surtr : il reprend des forces.','bad')}}
+   E.br=E.br.filter(b=>!b.dn)}},
+ strike(E,B,z){const W=G.W;
+  if(z.k==='fire'){const w=b2Bld(z.x,z.y,z.r+3*G.K,'ward');if(w){ring(z.x,z.y,z.r+1,'170,210,255',.7,5);burst(z.x,z.y,26,['#cfe6ff','#ffffff'],{sp:7,life:.7});sfx('ward');b2Log('Votre pierre de garde détourne la pluie de feu.','good');return}
+   const n=b2Grab(z.x,z.y,z.r,Math.round(12*G.K2),-1);for(let yy=Math.floor(z.y-z.r);yy<=z.y+z.r;yy++)for(let xx=Math.floor(z.x-z.r);xx<=z.x+z.r;xx++){const i=yy*W+xx;if(i>=0&&i<G.N&&Math.hypot(xx+.5-z.x,yy+.5-z.y)<=z.r)G.scorch[i]=G.time+25}
+   for(const n2 of G.nations)if(b2Team(n2.id)&&n2.alive&&Math.hypot(n2.cx-z.x,n2.cy-z.y)<z.r+6)n2.troops*=.94;shake(.45);sfx('boom');burst(z.x,z.y,50,FIRE.concat(ASH),{sp:10,life:1,up:2});if(n)b2Log('La pluie de feu brûle '+n+' de vos cases.','bad')}
+  else if(z.k==='lava'){const p=z.full||z.p;delete z.full;let k=0,stop=-1;for(let i=0;i<p.length;i++){const t=p[i],x=t%W+.5,y=(t/W|0)+.5;const f=G.bld.find(b=>b.type==='fort'&&b2Team(G.owner[b.t])&&(b.t%W+.5-x)**2+((b.t/W|0)+.5-y)**2<=(2.2*G.K)**2);if(f&&i>2){stop=i;ring(f.t%W+.5,(f.t/W|0)+.5,5,'170,210,255',.8,5);sfx('ward');break}
+    G.scorch[t]=G.time+30;if(b2Team(G.owner[t]))k+=b2Grab(x,y,1.2,4,-1)}
+   const q=stop<0?p:p.slice(0,stop);E.lt.push({p:b2Samp(q,2),t:G.time});shake(.5);sfx('boom');for(let j=0;j<q.length;j+=Math.max(1,q.length/8|0)){const t=q[j];burst(t%W+.5,(t/W|0)+.5,10,FIRE,{sp:5,life:.8,up:2})}
+   b2Log(stop>=0?'Votre fort arrête le fleuve de lave'+(k?' (il a brûlé '+k+' cases)':'')+' !':'Le fleuve de lave brûle '+k+' de vos cases et vos bâtiments sur son passage.',stop>=0?'good':'bad');if(stop>=0)b2Prog()}
+  else if(z.k==='swd'){const r=b2qBand(z,null,.8);shake(.8);sfx('boom');flashScr(.16,'255,170,90');for(let k=0;k<10;k++){const f=k/9;burst(z.x+(z.x2-z.x)*f,z.y+(z.y2-z.y)*f,10,FIRE,{sp:6,life:.9,up:2})}
+   // l'épée laisse des braises sur la ligne : prises vite, elles blessent Surtr
+   let m=0;for(let tr=0;tr<80&&m<2;tr++){const f=.15+rng()*.7,x=Math.round(z.x+(z.x2-z.x)*f-.5),y=Math.round(z.y+(z.y2-z.y)*f-.5);if(x<1||y<1||x>=W-1||y>=G.H-1)continue;const t=y*W+x;if(!G.terrain[t]||G.blocked[t]||G.b2m[t]||G.bAt.has(t)||E.br.some(b=>Math.hypot(b.x-x,b.y-y)<6))continue;const o=G.owner[t];if(o>=0&&(o!==B.id&&G.nations[o].cap===t))continue;
+    if(o>=0&&o!==B.id&&!b2Team(o))continue;if(b2Team(o)&&tr<60)continue;capture(t,B.id);E.br.push({t,x:x+.5,y:y+.5,t1:G.time+b2s(20),dn:0});m++}
+   b2Log('L’épée de Surtr brûle '+r[0]+' de vos cases'+(r[1]?' et '+fmt(r[1])+' troupes en marche':'')+'. '+(m?'Elle laisse '+m+' braise'+(m>1?'s':'')+' : prenez-les avant 20 s !':''),'bad');b2Prog()}},
+ obj(E){if(E.ph===1){const n=E.al.filter(l=>l.dn).length;return 'Prenez les autels de Muspell : '+n+'/3'+(E.aq>0&&!E.al.some(l=>!l.dn)?' · un autel s’embrase dans '+Math.max(0,Math.ceil((E.an-G.time)/PACE))+' s':'')}
+  if(E.ph===2){const n=E.al.filter(l=>l.dn).length,c=E.al.find(l=>!l.dn&&!l.hot);return 'Prenez les autels refroidis (bleus) : '+n+'/3'+(c?' · un autel est froid encore '+Math.max(0,Math.ceil(c.hc/PACE))+' s':E.al.some(l=>!l.dn)?' · attendez qu’un autel refroidisse':'')}
+  const b=E.br.filter(b=>!b.dn);return 'Esquivez l’épée, puis prenez ses braises : '+E.bn+'/8'+(b.length?' · '+b.length+' braise'+(b.length>1?'s':'')+', '+Math.max(0,Math.ceil((Math.min(...b.map(o=>o.t1))-G.time)/PACE))+' s':' · prochain coup dans '+Math.max(0,Math.ceil(E.sw/PACE))+' s')},
+ hint(E){return E.ph===1?'Les autels de Surtr sont les flammes sur ses terres : prenez leur case avec une grosse offensive. Bâtissez des pierres de garde près de votre capitale : elles détournent la pluie de feu.':
+  E.ph===2?'Un autel rouge vous rejette : attendez qu’il devienne bleu (froid) pour prendre sa case. Bâtissez un fort le long du tracé de lave pour l’arrêter avant vos bâtiments.':
+  'Quand la bande rouge de l’épée s’allume, ne lancez pas d’offensive dans la ligne. Ensuite, prenez les braises (flammes sur la ligne brûlée) avant 20 s : la terre brûlée se prend sans peine.'},
+ draw(c,S,E,air){const q=performance.now()/1000,X=x=>ox+x*S,Y=y=>oy+y*S,u0=Math.max(8,S*1.4);
+  if(!air){for(const l of E.lt){const a=1-clamp((G.time-l.t)/b2s(8),0,1);if(l.p.length<2)continue;c.lineCap='round';c.lineJoin='round';c.beginPath();l.p.forEach((t,j)=>{const x=X(t%G.W+.5),y=Y((t/G.W|0)+.5);j?c.lineTo(x,y):c.moveTo(x,y)});
+    c.strokeStyle=`rgba(120,30,10,${.6*a})`;c.lineWidth=Math.max(6,S*2);c.stroke();c.strokeStyle=`rgba(255,${140+Math.round(60*(RM?.5:.5+.5*Math.sin(q*6)))},40,${.85*a})`;c.lineWidth=Math.max(3,S*1.1);c.stroke()}return}
+  ebPx();for(const l of E.al){if(l.dn)continue;const x=X(l.x),y=Y(l.y),pu=RM?.5:.5+.5*Math.sin(q*4+l.id),hot=E.ph===1||l.hot,col=hot?'255,120,40':'150,200,255',rr=Math.max(u0*2.2,2.3*G.K*S);
+   c.fillStyle=`rgba(${col},${.12+.1*pu})`;c.beginPath();c.arc(x,y,rr,0,7);c.fill();b2qO(c,x,y,rr,col,.55+.35*pu,3);
+   c.fillStyle='#4a3a32';c.fillRect(x-u0*.9,y-u0*.2,u0*1.8,u0*.9);c.fillStyle='#2a2420';c.fillRect(x-u0*1.1,y+u0*.5,u0*2.2,u0*.4);
+   if(hot&&pxOn()){const fr=RM?0:Math.floor(q*5);pxDraw(c,'ebx',(fr+l.id)%2?'fireB':'fire',x,y-u0*.1,u0*1.6/16,null,16,31)}else if(hot){c.fillStyle='#ff8a2a';c.beginPath();c.moveTo(x-u0*.6,y);c.quadraticCurveTo(x,y-u0*2.6,x+u0*.6,y);c.fill()}else{c.fillStyle='#bfe3ff';c.beginPath();c.arc(x,y-u0*.4,u0*.45,0,7);c.fill()}
+   b2Txt(c,E.ph===2?(l.hot?'Brûlant · '+Math.ceil(l.hc/PACE)+' s':'Froid · '+Math.ceil(l.hc/PACE)+' s'):'Autel',x,y+rr+clamp(S,8,13),clamp(S*1.3,11,15),hot?'#ffd0a0':'#d6ecff')}
+  for(const b of E.br){if(b.dn)continue;const x=X(b.x),y=Y(b.y),left=Math.max(0,(b.t1-G.time)/PACE),pu=RM?.5:.5+.5*Math.sin(q*6);b2qO(c,x,y,u0*2+pu*3,'255,200,80',.6+.3*pu,3);
+   if(pxOn()){const fr=RM?0:Math.floor(q*6);pxDraw(c,'ebx',fr%2?'fireB':'fire',x,y+u0*.4,u0*1.4/16,null,16,31)}else{c.fillStyle='#ff9a2a';c.beginPath();c.arc(x,y,u0*.7,0,7);c.fill()}b2Txt(c,'Braise · '+Math.ceil(left)+' s',x,y-u0*2.6,clamp(S*1.5,11,17),left<6?'#ffb0a0':'#ffe9a8')}
+  if(E.ph===3&&E.hp>0&&pxOn()){const x=X(E.cx),y=Y(E.cy-E.R-1.2),h=u0*4.5;pxDraw(c,'ebx',pxFr('ebx','sword',q,2.2),x,y,h/32,null,16,31)}},
+ ai(E,B,P){const r=G.ratio;
+  if(E.ph<3){const L=E.al.filter(l=>!l.dn&&(E.ph===1||!l.hot)).sort((a,b)=>Math.hypot(a.x-P.cx,a.y-P.cy)-Math.hypot(b.x-P.cx,b.y-P.cy));const l=L[0]||E.al.find(l=>!l.dn);if(l)b2Steer(l.x,l.y,E.ph===2&&l.hot?.6:.35);
+   const c=b2HumCap();if(c>=0&&P.gold>bCost(P,'ward')+60&&rng()<.4){const W=G.W,Lt=[];for(let k=0;k<30;k++){const a=k*.8,d=2+k*.18;Lt.push(Math.round((c/W|0)+Math.sin(a)*d)*W+Math.round(c%W+Math.cos(a)*d))}b2AutoFort(Lt.filter(t=>t>=0&&t<G.N),'ward')}
+   const z=E.z.find(z=>z.k==='lava');if(z)b2AutoFort(z.p.slice(Math.floor(z.p.length*.4)))}
+  else{const b=E.br.filter(b=>!b.dn).sort((a,b)=>Math.hypot(a.x-P.cx,a.y-P.cy)-Math.hypot(b.x-P.cx,b.y-P.cy))[0];if(b)b2Steer(b.x,b.y,.2)}G.ratio=r}};
+function b2uFall(E,l){l.dn=1;shake(.5);sfx('clang');ring(l.x,l.y,10,'255,140,60',.8,5);burst(l.x,l.y,70,FIRE.concat(['#2a1a10','#ffffff']),{sp:11,life:1});const n=E.al.filter(o=>o.dn).length,lo=E.ph===1?66:33;
+  b2Log('Un autel de Surtr s’éteint ! ('+n+'/3)','good');if(E.aq>0)E.an=Math.min(E.an,G.time+b2s(E.ph===1?26:22));b2Hit((E.hp-lo)/Math.max(1,3-n+1)+.01,l.x,l.y)}
 /* ===== /EA:boss2b ===== */
 /* ===== EA:actes ===== */
 // Un thème par acte : I forêts et rivières, II la mer et les drakkars, III-IV le royaume choisi (Grand Froid, Destruction, Hommes, Calamités),

@@ -222,6 +222,12 @@ const ok=(c,m)=>{console.log((c?'ok     ':'ÉCHEC  ')+m);if(!c)fails.push(m)};
    await H.evaluate(()=>{const G=window.__bdg.G;for(const h of G.b2.hd)if(h.st===1)h.h=99});await W(1200);
    const h=await hp();ok(h>0&&h<100,'boss2 : un invité tranche et cautérise une tête de Níðhögg ('+h+')');
    ok(await A.evaluate(()=>{const E=window.__bdg.G.b2;return !!E&&E.k==='hydra'&&E.hp<100&&E.hd.some(h=>h.st===2)}),'boss2 : l’invité voit la souche cautérisée de Níðhögg')}
+  // B2B:surtr
+  await boss('surtr',3);{const k=await kq();await prep(k);await W(1500);
+   ok(await H.evaluate(()=>{const E=window.__bdg.G.b2;return !!E&&E.k==='surtr'&&E.al.length>0}),'boss2 : Surtr et ses autels se jouent en multijoueur');
+   await H.evaluate(k=>{const B=window.__bdg,G=B.G,l=G.b2.al.find(l=>!l.dn);if(l)B.capture(l.t,k);B.mq.setPaused(false)},k);await W(1500);
+   const h=await hp();ok(h>0&&h<100,'boss2 : un invité éteint un autel de Surtr ('+h+')');
+   ok(await A.evaluate(()=>{const E=window.__bdg.G.b2;return !!E&&E.k==='surtr'&&E.hp<100&&E.al.some(l=>l.dn)}),'boss2 : l’invité voit l’autel éteint de Surtr')}
   // B2B:fin
  }
  for(const e of errs)fails.push('erreur JS : '+e);
