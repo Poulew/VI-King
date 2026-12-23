@@ -4014,7 +4014,7 @@ const EAP=[
 for(const p of EAP){p.tags=[p.tg];PICON[p.id]=p.ic;if(!PBY[p.id]){PASSIVES.push(p);PBY[p.id]=p}}
 function hasP(k){return !!(G&&G.eaOn&&G.eaP&&G.eaP[k])}
 const eaXY=t=>[t%G.W+.5,(t/G.W|0)+.5];
-function eaSay(x,y,txt,col,sz){if(G.logTo!=null)return;G.fx.push({x,y:y-.6,r:0,t:G.time,col:col||'255,230,170',txt,sz:sz||1})}
+function eaSay(x,y,txt,col,sz){if(G.logTo!=null){if(NET.role==='host'&&G.cfg&&G.cfg.mp)mpSendTo(G.logTo,{t:'mpeq',k:'fx',x,y,txt:String(txt),col,sz});return}G.fx.push({x,y:y-.6,r:0,t:G.time,col:col||'255,230,170',txt,sz:sz||1})}
 function eaSetup(){G.eaOn=false;G.eaP={};if(!run||!run.passives||(G.cfg.mp||run.camp||run.mp)&&!(G.cfg.mp&&NET.role==='host'))return;for(const p of EAP)if(run.passives[p.id])G.eaP[p.id]=1;
   const P=G.nations[0];if(!Object.keys(G.eaP).length||!P||!P.tiles||P.cap==null)return;G.eaOn=true;G.eaT0=G.time;const W=G.W,cx=P.cap%W+.5,cy=(P.cap/W|0)+.5,L=[];
   if(hasP('chevres')){G.eaGr=new Uint8Array(G.N);G.eaGrL=[];G.eaGoat=[0,1].map(k=>({k,x:cx+(k?1.5:-1.5),y:cy+1,tx:null,ty:null,t:0,fl:k?1:-1}));L.push('Les chèvres de Thor broutent vos frontières. Cliquez sur l’une d’elles pour appeler la foudre.')}
@@ -6286,6 +6286,7 @@ function mqView(I){if(G&&I.fsp){G.fsp=1;setTimeout(()=>{if(G&&G.fsp&&!G.spec)$('
     document.querySelectorAll('#b-pause,[data-sp]').forEach(x=>{x.disabled=false;x.hidden=false})}}
 function mqC(o){if(!G||!G.mpClient)return;
   if(o.k==='ea'){mqEaC(o.S||{});return}
+  if(o.k==='fx'){if(isFinite(o.x)&&isFinite(o.y)){const q={x:+o.x,y:o.y-.6,r:0,t:G.time,col:String(o.col||'255,230,170'),txt:String(o.txt||'').slice(0,40),sz:+o.sz||1};G.fx.push(q);(G.mqFx=G.mqFx||[]).push(q)}return}
   if(o.k==='eam'){G.eam=o.e?mqUp(o.e):null;if(o.w){G.wsm=mqUp(o.w);G.wsm.B=NET.f(G.wsm.B)}G.mqEw=-9e9;return}
   if(o.k==='tit'&&TITAN[o.n]){run.titans=run.titans||{};run.titans[o.n]=true;PROF.tk=PROF.tk||{};PROF.tk[o.n]=1;saveProf();unlockAch('titan');powerBuild();return}
   if(o.k==='rd'){G.mqN=[o.r|0,o.n|0];mqStartLbl();return}
@@ -6330,7 +6331,7 @@ function mqCShop(){const S=NET.mqShop;if(!S)return;const done=()=>{NET.mqShop=nu
     svc('Relancer l’étal','Le marchand déballe d’autres marchandises.',S.rr+' argent',S.silver<S.rr,()=>{sfx('ui');mpSend({t:'svc',k:'rr'})});
     const ks=Object.keys(S.mine).filter(k=>PBY[k]);if(S.rm&&ks.length)svc('Oublier un passif','Retirez un de vos passifs de la campagne.','25 argent',S.silver<25,()=>showModal('Oublier un passif','<p>Lequel abandonner ? (25 argent)</p><div class="choices"></div>',[{l:'Retour',f:mqCShop}],c2=>{const bx=c2.querySelector('.choices');
       for(const k of ks){const p=PBY[k],b=document.createElement('button');b.className='pc';b.dataset.r=p.r;b.style.borderColor=RAR[p.r].col;b.innerHTML=passiveCard(p,S.mine[k]>1?'×'+S.mine[k]:'');b.onclick=()=>{mpSend({t:'svc',k:'rm',id:k});sfx('ui');hideModal();setTimeout(mqCShop,0)};bx.appendChild(b)}}))})}
-setTimeout(()=>{if(window.__bdg)Object.assign(window.__bdg,{mq:{MQ,mqVote,mqCast,mqSurrVote,mqFire,mqShopOffer,mqArt,mqThing,mqPact,mqVolva,mqBlv,mqPve,pveOn,blv,thingOffer,pactOffer,surrOk,surrAsk,campOffer,enterNode,levelEnd,huntGame,assaultCamp,withPlayer,gameAt,campAt,mpRemote,setPaused,act,volvaMenu,relicOffer,artOffer,mpBattleOn,beginBattle,mqZMine,mqTeam,titanAt,mqSurr,mqSurrOk,mqAbandon,mqHum,hasPower,castPower,setPower,mqOwnsPw,POWER,mqT0,BQ,pdOK,evStart,addBld,mqPer,mqLA,banner,mqHostAband,mqSurrVote,mqRetry,relicOffer,mqSurrC,mqFateTo,mqVas,mqRollDraw,eaRoll,withPlayer,mqEP,EAP,mqFsp,fspTarget,fateOf,fateHTML,surrSet,levelEnd:typeof levelEnd==='function'?levelEnd:null}})},0);
+setTimeout(()=>{if(window.__bdg)Object.assign(window.__bdg,{mq:{MQ,mqVote,mqCast,mqSurrVote,mqFire,mqShopOffer,mqArt,mqThing,mqPact,mqVolva,mqBlv,mqPve,pveOn,blv,thingOffer,pactOffer,surrOk,surrAsk,campOffer,enterNode,levelEnd,huntGame,assaultCamp,withPlayer,gameAt,campAt,mpRemote,setPaused,act,volvaMenu,relicOffer,artOffer,mpBattleOn,beginBattle,mqZMine,mqTeam,titanAt,mqSurr,mqSurrOk,mqAbandon,mqHum,hasPower,castPower,setPower,mqOwnsPw,POWER,mqT0,BQ,pdOK,evStart,addBld,mqPer,mqLA,banner,mqHostAband,mqSurrVote,mqRetry,relicOffer,mqSurrC,mqFateTo,mqVas,eaSay,mqRollDraw,eaRoll,withPlayer,mqEP,EAP,mqFsp,fspTarget,fateOf,fateHTML,surrSet,levelEnd:typeof levelEnd==='function'?levelEnd:null}})},0);
 // --- cartes de l'accès anticipé et thèmes d'acte : mêmes cartes en multijoueur, leur état part chez les invités
 const MQ_CV={L:1,D:1,V:1,cv:1,ccv:1};
 function mqPk(v){if(ArrayBuffer.isView(v))return packV(v);if(v instanceof Map)return{__m:[...v].map(mqPk)};if(Array.isArray(v))return v.map(mqPk);if(v&&typeof v==='object'){const o={};for(const k in v)if(!MQ_CV[k])o[k]=mqPk(v[k]);return o}return v}
@@ -6432,6 +6433,8 @@ function mqVas(){if(!run||!run.vas||!G.cfg.mp||NET.role!=='host'||!mqCamp())retu
 function mqRollDraw(ctx,S,tx,ty){const T=RM?0:performance.now()/1000,W=G.W;
   for(const b of G.boats){if(!b.roll)continue;const k=Math.min(b.path.length-1,b.k),i0=Math.floor(k),i1=Math.min(b.path.length-1,i0+1),f=k-i0,a=b.path[i0],c=b.path[i1],x=tx((a%W)*(1-f)+(c%W)*f+.5),y=ty((a/W|0)*(1-f)+(c/W|0)*f+.5),s=Math.max(5,S*1.4),sp=RM?0:T*8;
     for(const d of[-.5,.5]){const wx=x+d*s,wy=y+s*.35;ctx.fillStyle='#3a2414';ctx.beginPath();ctx.arc(wx,wy,s*.28,0,7);ctx.fill();ctx.strokeStyle='#c8a060';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(wx+Math.cos(sp)*s*.25,wy+Math.sin(sp)*s*.25);ctx.lineTo(wx-Math.cos(sp)*s*.25,wy-Math.sin(sp)*s*.25);ctx.stroke()}}}
+// effets flottants reçus par l'invité : gardés à travers les instantanés de l'hôte
+function mqFxL(){if(!G.mqFx||!G.mqFx.length)return[];G.mqFx=G.mqFx.filter(f=>G.time-f.t<2.2&&G.time>=f.t-1);return G.mqFx}
 /* ===== /EA:mpeq ===== */
 /* ===== EA:actes ===== */
 // Un thème par acte : I forêts et rivières, II la mer et les drakkars, III-IV le royaume choisi (Grand Froid, Destruction, Hommes, Calamités),
@@ -9323,7 +9326,7 @@ function mpApply(S){const f=NET.f,o=G.owner;
   G.boats=S.bo.map(b=>Object.assign(b,{owner:f(b.owner),tgt:f(b.tgt)}));G.ships=S.sh.map(u=>Object.assign(u,{owner:f(u.owner),dest:u.dest!=null?f(u.dest):u.dest}));if(G.selShip)G.selShip=G.ships.find(u=>u.uid===G.selShip.uid)||null;
   G.caravans=S.ca.map(u=>Object.assign(u,{owner:f(u.owner),dest:u.dest!=null?f(u.dest):u.dest}));G.meteors=S.me.map(m=>Object.assign(m,{owner:f(m.owner)}));
   G.bld=S.b;G.bAt=new Map(G.bld.map(b=>[b.t,b]));G.sites=S.si.map(x=>Object.assign(x,{o:f(x.o)}));G.lairs=S.la;G.mobs=S.mo.map(m=>Object.assign(m,{tgt:f(m.tgt),lair:m.lair>=0?G.lairs[m.lair]:null}));
-  G.walls=(S.wl||[]).map(a=>({x:a[0],y:a[1],r:a[2],until:a[3],team:[]}));G.fx=S.fx;G.ev=S.ev;G.foes=(S.fo||[]).map(x=>Object.assign(x,{o:f(x.o)}));G.portals=(S.po||[]).map(x=>Object.assign(x,{o:f(x.o)}));G.bossState=S.bs||{};G.allies=S.al.map(x=>Object.assign(x,{a:f(x.a),b:f(x.b)}));G.coal=S.co?new Set(S.co.map(f)):null;
+  G.walls=(S.wl||[]).map(a=>({x:a[0],y:a[1],r:a[2],until:a[3],team:[]}));G.fx=S.fx.concat(mqFxL());G.ev=S.ev;G.foes=(S.fo||[]).map(x=>Object.assign(x,{o:f(x.o)}));G.portals=(S.po||[]).map(x=>Object.assign(x,{o:f(x.o)}));G.bossState=S.bs||{};G.allies=S.al.map(x=>Object.assign(x,{a:f(x.a),b:f(x.b)}));G.coal=S.co?new Set(S.co.map(f)):null;
   if(was==='spawn'&&G.phase==='play'){$('#spawnbar').classList.add('hidden');log('La bataille commence !','good');sfx('horn')}
   stats()}
 // --- fin de partie
