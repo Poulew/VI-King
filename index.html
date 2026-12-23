@@ -1583,7 +1583,7 @@ const floodOn=()=>!!(G&&G.cfg&&G.cfg.maree&&G.time>(G.cfg.truce||0)&&(G.time%40)
 const BOSSES={
  jarl:{n:'Hrafnir, Jarl de Fer',style:'vallees',d:"Son sanctuaire est imprenable : seul son cœur peut tomber, en trois phases. D’abord, prenez les cases de ses trois bannières de guerre. Puis tenez ses bannières repliées malgré ses huscarls. Enfin, brisez son ost en marche avec des forts et des pierres de garde sur sa route.",col:[150,30,40]},
  fenrir:{n:'Fenrir, le Loup-Monde',style:'serpent',d:"Son sanctuaire est imprenable. Tenez en même temps les trois pierres runiques de Gleipnir : Fenrir est enchaîné quelques secondes, frappez-le alors d’un clic. Ses meutes chassent votre frontière la plus faible. À la fin, il brise sa chaîne et fonce sur vos bâtiments : chaque fort qu’il heurte le blesse.",col:[95,82,70]},
- valk:{n:'Sigrún, Reine des Valkyries',style:'bifrost',d:"Ses cavalières ailées survolent terres et mers pour emporter vos bâtiments. Forts et pierres de garde les abattent au passage ; cliquez dessus pour les combattre. Ses terres se défendent mal.",col:[205,205,235]},
+ valk:{n:'Sigrún, Reine des Valkyries',style:'bifrost',d:"Son sanctuaire est imprenable : seules ses Valkyries abattues la blessent. Forts et pierres de garde les abattent au passage ; cliquez dessus pour les combattre. Affaiblie, chaque case que vous perdez la soigne. À la fin, elle se pose sur un point annoncé : encerclez-la.",col:[205,205,235]},
  ran:{n:'Rán, Reine des Marées',style:'archipel',d:"Ses maelströms se lèvent près de vos côtes : ils engloutissent navires et flottes, et ses raids en surgissent. Détruisez-les avec vos drakkars de guerre, ou depuis la côte d’un clic. Affaiblie, la marée redouble.",col:[40,60,150]},
  kraken:{n:'Le Kraken des Abysses',style:'littoral',d:"Ses tentacules surgissent le long de vos côtes et les broient tant qu’elles vivent. Frappez-les d’un clic ou avec vos drakkars. Gardez vos bâtiments loin du rivage.",col:[70,35,100]},
  loki:{n:'Loki le Trompeur',style:'rune',d:"Par ses ruses, il retourne des terres autour de vos bâtiments. Affaibli, il se dédouble en illusions.",col:[30,160,140]},
@@ -4753,11 +4753,11 @@ function foeTick(dt){if(!G.foes||!G.foes.length)return;const W=G.W,P=G.nations[0
       if(G.time<G.cfg.truce)continue;f.next-=dt;if(f.next<=0){f.next=ph2?14:22;B.troops+=B.max*.04;
         const v=B.nb.get(0)||[...B.nb].filter(([o])=>o!==B.id&&(o<0||G.nations[o].alive)).map(e=>e[1])[0];if(v&&B.troops>B.max*.2){launch(B.id,v.t,B.troops*.16,{x:f.x,y:f.y});if(B.nb.get(0))log('Une bannière du Jarl sonne la charge !','bad')}}}
     else if(f.k==='rider'){
-      if(G.owner[f.tt]!==0){const bs=G.bld.filter(b=>G.owner[b.t]===0);if(bs.length)f.tt=pick(bs).t;else if(P.alive)f.tt=P.ly*W+P.lx;else{f.dead=true;continue}}
+      if(G.b2?!b2Team(G.owner[f.tt]):G.owner[f.tt]!==0){if(G.b2){const t=b2TeamBld();if(t>=0){f.tt=t;continue}}const bs=G.bld.filter(b=>G.owner[b.t]===0);if(bs.length)f.tt=pick(bs).t;else if(P.alive)f.tt=P.ly*W+P.lx;else{f.dead=true;continue}}
       const tx=f.tt%W+.5,ty=(f.tt/W|0)+.5,d=Math.hypot(tx-f.x,ty-f.y);f.ph+=dt*9;
       // forts et pierres de garde abattent les cavalières qui survolent vos terres
-      const ti=Math.floor(f.y)*W+Math.floor(f.x);if(G.owner[ti]===0){let dmg=fortNear(ti,0)?f.max*.32:0;
-        for(const b of G.bld)if(b.type==='ward'&&G.owner[b.t]===0){const wr=bv(P,'ward','wardR');if((b.t%W+.5-f.x)**2+((b.t/W|0)+.5-f.y)**2<wr*wr){dmg+=f.max*.45;break}}
+      const ti=Math.floor(f.y)*W+Math.floor(f.x),to=G.b2&&b2Team(G.owner[ti])?G.owner[ti]:0;if(G.owner[ti]===to){let dmg=fortNear(ti,to)?f.max*.32:0;
+        for(const b of G.bld)if(b.type==='ward'&&G.owner[b.t]===to){const wr=bv(P,'ward','wardR');if((b.t%W+.5-f.x)**2+((b.t/W|0)+.5-f.y)**2<wr*wr){dmg+=f.max*.45;break}}
         if(dmg)foeHit(f,dmg*dt,false)}
       if(f.dead)continue;
       if(d<.7){f.dead=true;const dens=P.troops/Math.max(1,P.tiles),def=(dens*8+60)*P.m.defense;
@@ -6416,6 +6416,52 @@ function b2fRun(E,B,dt){const w=E.w,W=G.W;if(!w)return;
   if(w.i>=w.p.length-1){const t=w.p[w.p.length-1],x=t%W+.5,y=(t/W|0)+.5,b=G.bAt.get(t),bn=b&&b2Team(G.owner[t])?BLD[b.type].n.toLowerCase():'';if(bn){G.bld.splice(G.bld.indexOf(b),1);G.bAt.delete(t)}const n=b2Grab(x,y,2.6,Math.round(14*G.K2),-1);
    shake(.6);sfx('growl');burst(x,y,50,['#5a4a40','#2a1a10','#e2533e'],{sp:10,life:.9});b2Log('Fenrir dévore '+(bn?'votre '+bn:'vos terres')+(n?' ('+n+' cases)':'')+' !','bad');w.st='rest';w.t=G.time+b2s(6)}}
 
+// ---------- Sigrún, Reine des Valkyries : chevauchées, âmes, descente ----------
+B2.valk={
+ ph0:['La chevauchée de Sigrún','Seules les Valkyries abattues la blessent : forts et pierres de garde sur leur route, ou un clic sur elles.'],
+ ph:[['Sigrún emporte vos morts !','Désormais, chaque case que vous perdez la soigne, comme chaque Valkyrie qui se pose.'],['Sigrún descend du ciel !','Elle se pose sur un point annoncé : encerclez-la (60\u202f% des cases autour d’elle) avant qu’elle ne reparte.']],
+ setup(E,B){E.wv=b2s(8);E.kills=0;E.rd=[];E.sl=[];E.dn=null;E.hb=0},
+ phase(E,B,ph){if(ph===3){E.dn={st:'idle',t:G.time+b2s(1)};E.wv=b2s(30)}},
+ why(E){return 'seules ses Valkyries abattues la blessent'+(E.ph===3?', et l’encerclement quand elle se pose':'')},
+ tick(E,B,dt){E.wv-=dt;if(E.wv<=0){E.wv=b2s(E.ph===1?28:E.ph===2?25:36);const n=E.ph===1?3:E.ph===2?4:2,used=[];
+   for(let k=0;k<n;k++){let t=b2TeamBld();for(let j=0;j<4&&used.includes(t);j++)t=b2TeamBld();if(t<0||used.includes(t))t=b2HumCap();used.push(t);b2Zone({k:'vk',x:t%G.W+.5,y:(t/G.W|0)+.5,r:2.2,t,lab:k?'':'Valkyries'},4)}
+   b2Log('Une chevauchée de '+n+' Valkyries va fondre sur les cercles rouges : forts et pierres de garde les abattront au passage.','warn')}
+  const al=new Set(G.foes.filter(f=>f.k==='rider'&&!f.dead).map(f=>f.uid));
+  for(const r of E.rd){const f=G.foes.find(o=>o.uid===r.u);if(f&&!f.dead){r.x=f.x;r.y=f.y;r.t=f.tt;continue}if(r.k||al.has(r.u))continue;r.k=1;
+   if(G.bAt.get(r.t)&&b2Team(G.owner[r.t]))b2vKill(E,r.x,r.y);else{b2Heal(E.ph===1?1.5:3,E.cx,E.cy);b2Log('Une Valkyrie emporte sa proie : Sigrún reprend des forces.','bad')}}E.rd=E.rd.filter(r=>!r.k);
+  if(E.hb>0){const v=Math.min(E.hb,.5*dt);E.hb-=v;b2Heal(v)}if(E.sl.length)E.sl=E.sl.filter(s=>G.time-s.t<b2s(1.6));
+  if(E.ph===3)b2vLand(E,B,dt)},
+ strike(E,B,z){if(z.k==='vk'){if(foeSpawn(B,'rider')){const f=G.foes[G.foes.length-1];f.tt=z.t;f.hp*=E.mul;f.max=f.hp;E.rd.push({u:f.uid,t:z.t,x:f.x,y:f.y,k:0})}}
+  else if(z.k==='land'){E.away=1;const W=G.W,d=E.dn={st:'on',x:z.x,y:z.y,r:z.r,t2:G.time+b2s(24),cd:b2s(1.5),f:0};for(let yy=Math.floor(z.y-1.5);yy<=z.y+1.5;yy++)for(let xx=Math.floor(z.x-1.5);xx<=z.x+1.5;xx++){const i=yy*W+xx;if(i>=0&&i<G.N&&G.terrain[i]&&!G.blocked[i]&&Math.hypot(xx+.5-z.x,yy+.5-z.y)<=1.5){const o=G.owner[i];if(o!==E.B&&!(o>=0&&G.nations[o].cap===i))capture(i,E.B)}}
+   shake(.6);sfx('boom');flashScr(.14,'230,235,255');ring(z.x,z.y,z.r,'230,235,255',.9,5);burst(z.x,z.y,60,['#ffffff','#dfe6ff','#ffe08a'],{sp:11,life:1});b2Log('Sigrún s’est posée ! Tenez les cases autour d’elle pour la blesser.','warn')}},
+ foe(E,f,byP){if(f.k!=='rider')return;const r=E.rd.find(o=>o.u===f.uid);if(r)r.k=1;b2vKill(E,f.x,f.y)},
+ cap(E,t,o,n){if(E.ph<2||!b2Team(o)||b2Team(n))return;E.hb+=.045;if(E.sl.length<14&&rng()<.3)E.sl.push({x:t%G.W+.5,y:(t/G.W|0)+.5,t:G.time})},
+ click(E,t){const d=E.dn,x=t%G.W+.5,y=(t/G.W|0)+.5;if(d&&d.st==='on'&&Math.hypot(x-d.x,y-d.y)<1.8){log('Sigrún ne se laisse pas toucher : encerclez-la, tenez les cases autour d’elle.','warn');return true}return false},
+ obj(E){if(E.ph<3)return 'Abattez les Valkyries (forts, pierres de garde, clic) : '+E.kills+' abattue'+(E.kills>1?'s':'')+(E.ph===2?' · chaque case perdue la soigne':'');
+  const d=E.dn;if(d&&d.st==='on')return 'Encerclez Sigrún : '+Math.round((d.f||0)*100)+'\u202f% des cases autour d’elle (60\u202f% requis) · elle repart dans '+Math.max(0,Math.ceil((d.t2-G.time)/PACE))+' s';return 'Sigrún va se poser : guettez le cercle annoncé, et abattez ses Valkyries'},
+ hint(E){return E.ph<3?'Bâtissez forts et pierres de garde près de vos bâtiments : les Valkyries qui les survolent tombent. Cliquez sur une Valkyrie proche de vos terres pour la combattre.'+(E.ph===2?' Évitez de perdre des cases : chacune la soigne.':''):
+  'Quand Sigrún se pose, attaquez les cases tout autour d’elle : à 60\u202f% tenus, elle saigne. Elle reprend sans cesse des cases : continuez d’attaquer.'},
+ draw(c,S,E,air){const q=performance.now()/1000,X=x=>ox+x*S,Y=y=>oy+y*S;
+  if(air){for(const s of E.sl){const k=clamp((G.time-s.t)/b2s(1.6),0,1),x=X(s.x+(E.cx-s.x)*k),y=Y(s.y+(E.cy-s.y)*k)-Math.sin(k*Math.PI)*S*6;c.fillStyle=`rgba(230,240,255,${.8*(1-k*.6)})`;c.beginPath();c.arc(x,y,Math.max(2,S*.45),0,7);c.fill()}
+   const d=E.dn;if(d&&d.st==='on'){const x=X(d.x),y=Y(d.y),r=d.r*S,f=d.f||0,ok=f>=.6,k=clamp(S*5,50,100)*1.5/46,pu=RM?.5:.5+.5*Math.sin(q*3);
+    c.strokeStyle='rgba(230,235,255,.5)';c.lineWidth=Math.max(2,S*.35);c.beginPath();c.arc(x,y,r,0,7);c.stroke();c.strokeStyle=ok?'#ffe08a':'#9ec8ff';c.lineWidth=Math.max(4,S*.8);c.beginPath();c.arc(x,y,r,-Math.PI/2,-Math.PI/2+f*Math.PI*2);c.stroke();
+    c.strokeStyle='rgba(255,90,60,.8)';c.lineWidth=2;const a6=-Math.PI/2+.6*Math.PI*2;c.beginPath();c.moveTo(x+Math.cos(a6)*(r-S),y+Math.sin(a6)*(r-S));c.lineTo(x+Math.cos(a6)*(r+S),y+Math.sin(a6)*(r+S));c.stroke();
+    if(!LQ.on){const g=c.createRadialGradient(x,y-k*20,0,x,y-k*20,k*30);g.addColorStop(0,`rgba(240,245,255,${.35+.2*pu})`);g.addColorStop(1,'rgba(240,245,255,0)');c.fillStyle=g;c.beginPath();c.arc(x,y-k*20,k*30,0,7);c.fill()}
+    if(pxOn()&&(obPx(),PXS.obx.cells.includes('valk')))pxDraw(c,'obx',RM?'valk':pxFr('obx','valk',q,2.2),x,y,k,null,24,47);else{c.fillStyle='#eef2ff';c.beginPath();c.arc(x,y-k*20,k*10,0,7);c.fill()}
+    b2Txt(c,Math.round(f*100)+'\u202f% · '+Math.max(0,Math.ceil((d.t2-G.time)/PACE))+' s',x,y+r+S*1.4,clamp(S*1.8,12,20),ok?'#ffe9a8':'#dfe9ff')}}},
+ ai(E,B,P){const r=G.ratio;for(const f of G.foes)if(f.k==='rider'&&!f.dead&&nearOwned(0,f.x,f.y,9)&&P.troops*.3>f.hp/.85){G.ratio=.3;fightFoe(f);G.ratio=r;break}
+  for(const z of E.z)if(z.k==='vk'&&G.owner[z.t]===0){const L=[];for(let k=0;k<30;k++){const a=k*.7,d=2+k*.15,t=Math.round(z.y-.5+Math.sin(a)*d)*G.W+Math.round(z.x-.5+Math.cos(a)*d);if(t>=0&&t<G.N)L.push(t)}if(b2AutoFort(L,rng()<.5?'ward':'fort'))break}
+  const d=E.dn;if(d&&(d.st==='on'||d.st==='warn'))b2Steer(d.x,d.y,.15);else if(d&&E.z.find(z=>z.k==='land')){const z=E.z.find(z=>z.k==='land');b2Steer(z.x,z.y,.15)}}};
+function b2vKill(E,x,y){E.kills++;b2Hit(E.ph===3?2:3.4,x,y)}
+function b2vSpot(E){const W=G.W;let best=-1,bs=-1;for(let k=0;k<500;k++){const i=ri(G.N);if(!b2Team(G.owner[i]))continue;const x=i%W,y=i/W|0;let edge=0;for(const j of [x>0?i-1:-1,x<W-1?i+1:-1,i-W,i+W])if(j>=0&&j<G.N&&G.terrain[j]&&!b2Team(G.owner[j]))edge=1;if(!edge)continue;
+  let a=0,m=0;for(let yy=y-4;yy<=y+4;yy++)for(let xx=x-4;xx<=x+4;xx++){if(xx<0||yy<0||xx>=W||yy>=G.H)continue;const j=yy*W+xx;if(G.terrain[j])a++;if(b2Team(G.owner[j]))m++}const s=a/81-Math.abs(m/Math.max(1,a)-.5)+rng()*.3;if(a>=50&&s>bs){bs=s;best=i}}return best}
+function b2vLand(E,B,dt){const d=E.dn,W=G.W;if(!d)return;
+  if(d.st==='idle'){if(G.time<d.t||E.z.some(z=>z.k==='land'))return;const t=b2vSpot(E);if(t<0){d.t=G.time+b2s(2);return}d.st='warn';b2Zone({k:'land',x:t%W+.5,y:(t/W|0)+.5,r:Math.max(4,Math.round(4.5*G.K)),lab:'Sigrún se pose ici',col:'120,170,255'},5);b2Log('Sigrún va se poser dans le cercle bleu : encerclez-la !','warn');return}
+  if(d.st!=='on')return;const r=d.r;let a=0,m=0;
+  for(let yy=Math.floor(d.y-r);yy<=d.y+r;yy++)for(let xx=Math.floor(d.x-r);xx<=d.x+r;xx++){if(xx<0||yy<0||xx>=W||yy>=G.H)continue;const i=yy*W+xx;if(!G.terrain[i])continue;const dd=Math.hypot(xx+.5-d.x,yy+.5-d.y);if(dd>r||dd<1.6)continue;a++;if(b2Team(G.owner[i]))m++}
+  d.f=a?m/a:0;if(d.f>=.6){const v=(d.f-.4)*2.2*dt;d.dm=(d.dm||0)+b2Hit(v,d.x,d.y,1);b2Prog();if(G.time-(d.fxT||0)>b2s(1.2)&&d.dm>0){d.fxT=G.time;ring(d.x,d.y,r,'255,224,138',.6,4);G.fx.push({x:d.x,y:d.y-2,r:0,t:G.time,col:'255,214,120',txt:'−'+d.dm.toFixed(1)+'\u202f%',sz:1.1});d.dm=0;sfx('clang')}if(E.won||E.dn!==d)return}
+  d.cd-=dt;if(d.cd<=0){d.cd=b2s(1.5);b2Grab(d.x,d.y,r,2,B.id);burst(d.x,d.y,10,['#ffffff','#dfe6ff'],{sp:5,life:.5})}
+  if(G.time>=d.t2){d.st='idle';E.away=0;d.t=G.time+b2s(7);ring(d.x,d.y,8,'230,235,255',.9,5);sfx('whoosh');b2Log('Sigrún reprend son envol : elle se posera ailleurs.','warn')}}
 /* ===== /EA:boss2 ===== */
 /* ===== EA:mpeq ===== */
 // Mêmes droits pour tous en multijoueur : votes d'équipe pour les choix communs, choix personnels en parallèle

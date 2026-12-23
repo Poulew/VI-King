@@ -207,6 +207,10 @@ const ok=(c,m)=>{console.log((c?'ok     ':'ÉCHEC  ')+m);if(!c)fails.push(m)};
   await boss('fenrir',2);const k2=await kq();await prep(k2);
   const c2=await H.evaluate(k=>{const B=window.__bdg,G=B.G,E=G.b2,W=G.W;for(let y=-E.R-6;y<=E.R+6;y++)for(let x=-E.R-6;x<=E.R+6;x++){const d=Math.hypot(x,y);if(d<=E.R+1||d>E.R+5)continue;const i=(E.cy+y|0)*W+(E.cx+x|0);if(i>=0&&i<G.N&&G.terrain[i]&&!G.blocked[i])B.capture(i,k)}E.ch=G.time+20;E.chD=0;G.nations[0].b2cd=0;G.nations[k].b2cd=0;B.mq.setPaused(false);return G.nations[E.B].cap},k2);
   await W(600);await A.evaluate(t=>{window.__bdg.G.ratio=1;window.__bdg.act(null,t)},c2);await W(1500);
-  const h2=await hp();ok(h2>0&&h2<100,'boss2 : un invité frappe Fenrir enchaîné ('+h2+')');}
+  const h2=await hp();ok(h2>0&&h2<100,'boss2 : un invité frappe Fenrir enchaîné ('+h2+')');
+  await boss('valk',2);const k3=await kq();await prep(k3);
+  const f3=await H.evaluate(k=>{const B=window.__bdg,G=B.G,E=G.b2,c=G.nations[k].cap,W=G.W;let s0=c;for(let q=0;q<400;q++){const i=c+Math.round(Math.random()*8-4)+Math.round(Math.random()*8-4)*W;if(i>=0&&i<G.N&&G.owner[i]===k&&Math.hypot(i%W-c%W,(i/W|0)-(c/W|0))>=3){s0=i;break}}const f={k:'rider',x:s0%W+.5,y:(s0/W|0)+.5,tt:c,o:E.B,hp:500,max:500,sp:.01,uid:9e6+Math.floor(Math.random()*1e5),ph:0};G.foes.push(f);E.rd.push({u:f.uid,t:c,x:f.x,y:f.y,k:0});E.wv=99;B.mq.setPaused(false);return s0},k3);
+  if(f3==null)fails.push('boss2 : aucune Valkyrie créée');else{await W(500);await A.evaluate(t=>{window.__bdg.G.ratio=1;window.__bdg.act(null,t)},f3);await W(1500);
+   const h3=await hp();ok(h3>0&&h3<100,'boss2 : un invité abat une Valkyrie de Sigrún ('+h3+')')}}
  for(const e of errs)fails.push('erreur JS : '+e);
  console.log('échecs multijoueur',fails.length,fails);await b.close();process.exitCode=fails.length?1:0})();
