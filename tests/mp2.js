@@ -1,0 +1,50 @@
+// Régression multijoueur, partie 2 : parties rapides (coop, chacun-pour-soi) avec un hôte et deux invités (transport local ?net=local).
+// Lancé séparément de mp.js. Toute nouvelle mécanique de partie rapide doit être ajoutée ici.
+// Sortie attendue : « échecs multijoueur 0 [] ».
+const {chromium}=require('playwright'),path=require('path');
+const GAME=require('url').pathToFileURL(path.join(__dirname,'..','index.html')).href+'?net=local';
+const fails=[],W=ms=>new Promise(r=>setTimeout(r,ms));
+const ok=(c,m)=>{console.log((c?'ok     ':'ÉCHEC  ')+m);if(!c)fails.push(m)};
+(async()=>{
+ const b=await chromium.launch(),errs=[];
+ const spawn=P=>P.evaluate(()=>{const G=window.__bdg.G,W=G.W;for(let k=0;k<40000;k++){const i=Math.floor(Math.random()*G.N),x=i%W,y=i/W|0;if(!G.terrain[i]||G.owner[i]!==-1||x<8||y<8||x>W-8||y>G.H-8)continue;let f=true;for(let dy=-7;dy<=7&&f;dy++)for(let dx=-7;dx<=7;dx++)if(G.owner[(y+dy)*W+x+dx]>=0){f=false;break}if(f){window.__bdg.act(null,i);return i}}return -1});
+ // --- parties rapides : nouvel onglet hôte + 2 invités, mode coop ou chacun-pour-soi
+ const quick=async(mode,pre)=>{const cx=await b.newContext({viewport:{width:1280,height:800}});await cx.addInitScript(()=>{if(!sessionStorage.x){localStorage.setItem('bdg_prof',JSON.stringify({tut:3,mapc:1,pasc:1,xp:500,wins:{0:1}}));localStorage.setItem('bdg_opt',JSON.stringify({tips:false}));sessionStorage.x=1}});
+  const P=[];for(let i=0;i<3;i++){const p=await cx.newPage();p.on('pageerror',e=>errs.push(mode+' onglet '+i+' : '+e.message));await p.goto(GAME);P.push(p)}await W(700);
+  await P[0].evaluate(()=>window.__bdg.mpCreate());await W(400);const cd=await P[0].evaluate(()=>window.__bdg.NET.code);for(const q of[P[1],P[2]]){await q.evaluate(c=>window.__bdg.mpJoin(c),cd);await W(300)}await W(800);
+  await P[0].evaluate(m=>{const N=window.__bdg.NET;N.set.mode=m;N.set.size='p';N.set.nAI=3},mode);await P[0].evaluate(()=>window.__bdg.mpStart());await W(1500);
+  for(const q of P)await spawn(q);await W(600);if(pre)await pre(P);await P[0].evaluate(()=>{const s=document.querySelector('#b-start');s.disabled=false;s.click()});await W(400);
+  await P[0].evaluate(()=>{const G=window.__bdg.G;if(G.phase==='spawn')window.__bdg.beginBattle()});await W(800);return{cx,P}};
+ {const{cx,P}=await quick('coop'),[h,a,c]=P;
+  ok(await h.evaluate(()=>window.__bdg.G.phase==='play'&&window.__bdg.G.cfg.mp==='coop'),'partie rapide coop : la bataille part');
+  await a.evaluate(()=>window.__bdg.mq.surrAsk());await W(200);await a.evaluate(()=>[...document.querySelectorAll('#mcard .row button')].find(x=>/Proposer/.test(x.textContent)).click());await W(500);
+  ok(await c.evaluate(()=>/Capituler/.test(document.querySelector('#mqv')?.textContent||'')),'partie rapide coop : le vote de capitulation s’ouvre chez chacun');
+  for(const q of[h,c])await q.evaluate(()=>[...document.querySelectorAll('#mqv .o button')].find(x=>/Capituler/.test(x.textContent)).click());await W(1800);
+  ok(await h.evaluate(()=>!!window.__bdg.G.over)&&await c.evaluate(()=>!!window.__bdg.G.over),'partie rapide coop : la majorité capitule, la fin arrive chez les invités');await cx.close()}
+ // --- passifs « accès anticipé » : chacun garde les siens, appliqués à son clan
+ {const{cx,P}=await quick('coop',async P=>{const pa=await P[1].evaluate(()=>window.__bdg.NET.lob.you);await P[0].evaluate(pa=>{const r=window.__bdg.run;r.passives={piece:1};r.mpPass=r.mpPass||{};r.mpPass[pa]={fourmi:1,mouton:1,chevres:1}},pa)}),[h,a,c]=P;
+  const pa=await a.evaluate(()=>window.__bdg.NET.lob.you),ka=await h.evaluate(p=>window.__bdg.NET.pmap[p],pa);
+  const r=await h.evaluate(k=>{const G=window.__bdg.G,S=G.nations[k].eaS||{};return{host:Object.keys(G.eaP||{}).join(),hostCoin:!!G.eaCoin,g:Object.keys(S.eaP||{}).sort().join(),gOn:!!S.eaOn,gCoin:!!S.eaCoin,gSh:!!S.eaSh}},ka);
+  ok(r.host==='piece'&&r.hostCoin&&r.g==='chevres,fourmi,mouton'&&r.gOn&&!r.gCoin&&r.gSh,'passifs accès anticipé : l’hôte et l’invité ont chacun les leurs '+JSON.stringify(r));
+  const t0=await h.evaluate(k=>window.__bdg.G.nations[k].tiles,ka);await W(3500);const t1=await h.evaluate(k=>window.__bdg.G.nations[k].tiles,ka);
+  ok(t1>=t0+4,'passifs accès anticipé : les fourmis de l’invité étendent SON clan ('+t0+' → '+t1+')');
+  ok(await a.evaluate(()=>{const G=window.__bdg.G;return G.eaOn&&!!G.eaP.fourmi&&!G.eaP.piece&&G.eaSh instanceof Map}),'passifs accès anticipé : l’invité voit l’état de ses passifs');
+  ok(await c.evaluate(()=>!window.__bdg.G.eaOn),'passifs accès anticipé : un invité sans passif n’hérite de rien');
+  const ok2=await h.evaluate(k=>{const B=window.__bdg,G=B.G,W=G.W;let t=-1;for(let i=0;i<G.N&&t<0;i++)if(G.owner[i]===k)for(const j of[i+1,i-1,i+W,i-W])if(j>=0&&j<G.N&&G.terrain[j]&&G.owner[j]===-1&&!G.blocked[j]){t=j;break}
+    const g0=G.nations[k].gold;G.nations[k].eaS.eaSh.set(t,G.time);B.capture(t,k);const bo=G.nations.find(n=>!n.player&&!n.human&&n.alive&&!n.micro&&!n.boss);B.capture(t,bo.id);return !G.nations[k].eaS.eaSh.has(t)},ka);
+  ok(ok2,'passifs accès anticipé : un troupeau de l’invité se perd quand on lui prend la case');
+  const gt=await a.evaluate(()=>{const G=window.__bdg.G,g=G.eaGoat&&G.eaGoat[0];return g?Math.floor(g.y)*G.W+Math.floor(g.x):-1});
+  if(gt>=0){await a.evaluate(t=>window.__bdg.act(null,t),gt);await W(600)}
+  ok(gt>=0&&await h.evaluate(k=>{const S=window.__bdg.G.nations[k].eaS;return !!(S.eaGoat&&S.eaGoat[0].dead)&&!window.__bdg.G.eaGoat},ka),'passifs accès anticipé : l’invité sacrifie SES chèvres de Thor d’un clic');
+  await cx.close()}
+ {const{cx,P}=await quick('ffa'),[h,a]=P;
+  ok(await h.evaluate(()=>window.__bdg.mq.surrOk()),'chacun-pour-soi : l’hôte peut abandonner');
+  await h.evaluate(()=>window.__bdg.mq.surrAsk());await W(200);await h.evaluate(()=>[...document.querySelectorAll('#mcard .row button')].find(x=>/^Abandonner$/.test(x.textContent.trim())).click());await W(800);
+  ok(await h.evaluate(()=>{const G=window.__bdg.G;return G.spec&&!G.nations[0].player&&!G.over&&G.phase==='play'}),'chacun-pour-soi : l’hôte abandonne seul, passe spectateur, la partie continue');
+  const ka=await h.evaluate(p=>window.__bdg.NET.pmap[p],await a.evaluate(()=>window.__bdg.NET.lob.you));
+  const t=await h.evaluate(k=>{const G=window.__bdg.G,W=G.W;for(let i=0;i<G.N;i++)if(G.owner[i]===k)for(const j of[i+1,i-1,i+W,i-W])if(j>=0&&j<G.N&&G.terrain[j]&&G.owner[j]===-1&&!G.blocked[j])return j;return -1},ka);
+  const t0=await h.evaluate(k=>window.__bdg.G.nations[k].troops,ka);await a.evaluate(t=>window.__bdg.act(null,t),t);await W(500);
+  ok(await h.evaluate(([k,t0])=>window.__bdg.G.attacks.some(x=>x.att===k)||window.__bdg.G.nations[k].troops<t0,[ka,t0]),'chacun-pour-soi : après l’abandon de l’hôte, l’invité joue toujours');
+  await W(3000);ok(await h.evaluate(()=>{const G=window.__bdg.G;return G.nations[0].tiles>0&&!window.__bdg.G.nations[0].player}),'chacun-pour-soi : le clan de l’hôte est mené par un chef de clan');await cx.close()}
+ for(const e of errs)fails.push('erreur JS : '+e);
+ console.log('échecs multijoueur',fails.length,fails);await b.close();process.exitCode=fails.length?1:0})();
