@@ -170,5 +170,14 @@ const ok=(c,m)=>{console.log((c?'ok     ':'ÉCHEC  ')+m);if(!c)fails.push(m)};
   ok(await c.evaluate(()=>/Capituler/.test(document.querySelector('#mqv')?.textContent||'')),'partie rapide coop : le vote de capitulation s’ouvre chez chacun');
   for(const q of[h,c])await q.evaluate(()=>[...document.querySelectorAll('#mqv .o button')].find(x=>/Capituler/.test(x.textContent)).click());await W(1800);
   ok(await h.evaluate(()=>!!window.__bdg.G.over)&&await c.evaluate(()=>!!window.__bdg.G.over),'partie rapide coop : la majorité capitule, la fin arrive chez les invités');await cx.close()}
+ {const{cx,P}=await quick('ffa'),[h,a]=P;
+  ok(await h.evaluate(()=>window.__bdg.mq.surrOk()),'chacun-pour-soi : l’hôte peut abandonner');
+  await h.evaluate(()=>window.__bdg.mq.surrAsk());await W(200);await h.evaluate(()=>[...document.querySelectorAll('#mcard .row button')].find(x=>/^Abandonner$/.test(x.textContent.trim())).click());await W(800);
+  ok(await h.evaluate(()=>{const G=window.__bdg.G;return G.spec&&!G.nations[0].player&&!G.over&&G.phase==='play'}),'chacun-pour-soi : l’hôte abandonne seul, passe spectateur, la partie continue');
+  const ka=await h.evaluate(p=>window.__bdg.NET.pmap[p],await a.evaluate(()=>window.__bdg.NET.lob.you));
+  const t=await h.evaluate(k=>{const G=window.__bdg.G,W=G.W;for(let i=0;i<G.N;i++)if(G.owner[i]===k)for(const j of[i+1,i-1,i+W,i-W])if(j>=0&&j<G.N&&G.terrain[j]&&G.owner[j]===-1&&!G.blocked[j])return j;return -1},ka);
+  const t0=await h.evaluate(k=>window.__bdg.G.nations[k].troops,ka);await a.evaluate(t=>window.__bdg.act(null,t),t);await W(500);
+  ok(await h.evaluate(([k,t0])=>window.__bdg.G.attacks.some(x=>x.att===k)||window.__bdg.G.nations[k].troops<t0,[ka,t0]),'chacun-pour-soi : après l’abandon de l’hôte, l’invité joue toujours');
+  await W(3000);ok(await h.evaluate(()=>{const G=window.__bdg.G;return G.nations[0].tiles>0&&!window.__bdg.G.nations[0].player}),'chacun-pour-soi : le clan de l’hôte est mené par un chef de clan');await cx.close()}
  for(const e of errs)fails.push('erreur JS : '+e);
  console.log('échecs multijoueur',fails.length,fails);await b.close();process.exitCode=fails.length?1:0})();

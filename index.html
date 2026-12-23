@@ -6176,9 +6176,9 @@ function mqArt(n,ti,sub,done){if(!mqCamp())return false;const ks=Object.keys(ART
     k=>{if(ART[k]){run.art=run.art||{};run.art[k]=1;chron('L’équipe choisit la relique '+ART[k].n+'.')}else run.glory+=15;save();done()},{def:ks[0]});return true}
 // --- capitulation : vote en campagne ; en partie libre, chaque invité peut abandonner pour lui-même et regarder la suite
 const mqTeamM=()=>!!(run&&run.camp||G&&G.cfg&&G.cfg.mp==='coop');
-function mqSurrOk(){if(mqTeamM())return NET.role==='host'||!!G.mpClient;return !!G.mpClient}
-function mqSurr(){const camp=mqTeamM();if(!G.mpClient&&!(camp&&NET.role==='host'))return false;if(MQ.v||MQ.c){log('Un vote est déjà en cours.','bad');return true}
-  const go=()=>G.mpClient?mpSend({t:'surr'}):mqSurrVote('h'),solo=()=>mpSend({t:'surr',solo:1}),B=[{l:camp?'Proposer le vote':'Abandonner',f:camp?go:solo}];if(camp&&G.mpClient)B.push({l:'Abandonner seul',f:solo});B.push({l:'Annuler',main:1});
+function mqSurrOk(){return NET.role==='host'||!!G.mpClient}
+function mqSurr(){const camp=mqTeamM();if(!G.mpClient&&NET.role!=='host')return false;if(MQ.v||MQ.c){log('Un vote est déjà en cours.','bad');return true}
+  const go=()=>G.mpClient?mpSend({t:'surr'}):mqSurrVote('h'),solo=()=>G.mpClient?mpSend({t:'surr',solo:1}):mqHostAband(),B=[{l:camp?'Proposer le vote':'Abandonner',f:camp?go:solo}];if(camp&&G.mpClient)B.push({l:'Abandonner seul',f:solo});B.push({l:'Annuler',main:1});
   showModal(camp?'Proposer de capituler ?':'Abandonner la bataille ?',camp?'<p>Toute l’équipe vote. Si la majorité accepte, la bataille est perdue pour tous, avec ses conséquences habituelles. À égalité, le combat continue.</p>'+(G.mpClient?'<p>Vous pouvez aussi abandonner seul : un chef de clan reprend votre clan, l’équipe continue.</p>':''):'<p>Un chef de clan reprend votre clan. Vous regardez la suite de la bataille et serez de la prochaine.</p>',B);return true}
 function mqSurrVote(pid){if(MQ.v||!G||G.over||!G.cfg.mp)return;mqVote('Capituler ?',mqName(pid)+' propose de déposer les armes. Si la majorité accepte, la bataille est perdue pour toute l’équipe.',[{k:'n',l:'Continuer le combat'},{k:'y',l:'Capituler'}],
   k=>{if(k==='y'&&G&&!G.over&&G.cfg.mp){log('L’équipe dépose les armes.','warn');if(run&&run.camp)finish(false,'L’équipe a capitulé.');else{const r={k:'coop',w:0,why:'L’équipe a capitulé.'};G.over={win:false,why:r.why};mpBroadcast(Object.assign({t:'end'},r));sfx('lose');setTimeout(()=>mpEndShow(r),1200)}}},{def:'n',t:20000,tie:1});if(MQ.v&&MQ.v.v&&pid){MQ.v.v[pid]='y';mqPaint(MQ.v,true)}}
@@ -6327,7 +6327,7 @@ function mqCShop(){const S=NET.mqShop;if(!S)return;const done=()=>{NET.mqShop=nu
     svc('Relancer l’étal','Le marchand déballe d’autres marchandises.',S.rr+' argent',S.silver<S.rr,()=>{sfx('ui');mpSend({t:'svc',k:'rr'})});
     const ks=Object.keys(S.mine).filter(k=>PBY[k]);if(S.rm&&ks.length)svc('Oublier un passif','Retirez un de vos passifs de la campagne.','25 argent',S.silver<25,()=>showModal('Oublier un passif','<p>Lequel abandonner ? (25 argent)</p><div class="choices"></div>',[{l:'Retour',f:mqCShop}],c2=>{const bx=c2.querySelector('.choices');
       for(const k of ks){const p=PBY[k],b=document.createElement('button');b.className='pc';b.dataset.r=p.r;b.style.borderColor=RAR[p.r].col;b.innerHTML=passiveCard(p,S.mine[k]>1?'×'+S.mine[k]:'');b.onclick=()=>{mpSend({t:'svc',k:'rm',id:k});sfx('ui');hideModal();setTimeout(mqCShop,0)};bx.appendChild(b)}}))})}
-setTimeout(()=>{if(window.__bdg)Object.assign(window.__bdg,{mq:{MQ,mqVote,mqCast,mqSurrVote,mqFire,mqShopOffer,mqArt,mqThing,mqPact,mqVolva,mqBlv,mqPve,pveOn,blv,thingOffer,pactOffer,surrOk,surrAsk,campOffer,enterNode,levelEnd,huntGame,assaultCamp,withPlayer,gameAt,campAt,mpRemote,setPaused,act,volvaMenu,relicOffer,artOffer,mpBattleOn,beginBattle,mqZMine,mqTeam,titanAt,mqSurr,mqSurrOk,mqAbandon,mqHum,hasPower,castPower,setPower,mqOwnsPw,POWER,mqT0,BQ,pdOK,evStart,addBld}})},0);
+setTimeout(()=>{if(window.__bdg)Object.assign(window.__bdg,{mq:{MQ,mqVote,mqCast,mqSurrVote,mqFire,mqShopOffer,mqArt,mqThing,mqPact,mqVolva,mqBlv,mqPve,pveOn,blv,thingOffer,pactOffer,surrOk,surrAsk,campOffer,enterNode,levelEnd,huntGame,assaultCamp,withPlayer,gameAt,campAt,mpRemote,setPaused,act,volvaMenu,relicOffer,artOffer,mpBattleOn,beginBattle,mqZMine,mqTeam,titanAt,mqSurr,mqSurrOk,mqAbandon,mqHum,hasPower,castPower,setPower,mqOwnsPw,POWER,mqT0,BQ,pdOK,evStart,addBld,mqHostAband,mqSurrVote}})},0);
 // --- cartes de l'accès anticipé et thèmes d'acte : mêmes cartes en multijoueur, leur état part chez les invités
 const MQ_CV={L:1,D:1,V:1,cv:1,ccv:1};
 function mqPk(v){if(ArrayBuffer.isView(v))return packV(v);if(v instanceof Map)return{__m:[...v].map(mqPk)};if(Array.isArray(v))return v.map(mqPk);if(v&&typeof v==='object'){const o={};for(const k in v)if(!MQ_CV[k])o[k]=mqPk(v[k]);return o}return v}
@@ -6365,6 +6365,9 @@ function mqSackTo(D,A,T,loot,burnt){if(NET.role!=='host'||!G.cfg.mp)return;const
   if(A.human&&A.pid&&!A.player)mpSendTo(A.pid,{t:'log',x:'Vous mettez à sac '+(T.f?'la ':'le ')+T.n+' de '+D.name+' : +'+fmt(loot)+' or'+fl+'.',c:'good'})}
 // prodiges : identifiants de clans remis dans le repère de l'invité
 function mqEvC(S){const f=NET.f,d=S.ev&&S.ev.d;if(!d||S.ev.mq)return;S.ev.mq=1;if(typeof d.o==='number'&&d.o>=0)d.o=f(d.o);if(d.fl&&d.fl.o>=0)d.fl.o=f(d.fl.o)}
+// chacun-pour-soi : l'hôte aussi peut abandonner seul ; un chef de clan reprend son clan, il regarde la suite et reste l'hôte réseau
+function mqHostAband(){if(!G||G.over||G.mpClient||!G.cfg.mp||G.phase!=='play')return;const P=G.nations[0];P.player=false;P.human=false;P.mqAb=1;P.ai.next=G.time+1;G.spec=true;G.power=null;setBuild(null);
+  surrVis();const t=P.name+' abandonne la bataille : un chef de clan reprend son clan.';log('Vous avez abandonné : un chef de clan mène votre clan. Vous regardez la suite et gardez la partie ouverte pour vos amis.','warn');mpBroadcast({t:'log',x:t,c:'warn'})}
 /* ===== /EA:mpeq ===== */
 /* ===== EA:actes ===== */
 // Un thème par acte : I forêts et rivières, II la mer et les drakkars, III-IV le royaume choisi (Grand Froid, Destruction, Hommes, Calamités),
@@ -8798,7 +8801,7 @@ const ptrEnd=e=>{PTR.delete(e.pointerId);if(PTR.size<2)pinch=null;cv.classList.r
     act(d.e0,t)}};
 cv.addEventListener('pointerup',ptrEnd);
 cv.addEventListener('pointercancel',ptrEnd);
-function act(e,t){if(G.mpClient){mpClientAct(e,t);return}
+function act(e,t){if(G.mpClient){mpClientAct(e,t);return}if(G.spec&&G.cfg.mp&&G.logTo==null)return;
   if(G.phase==='spawn'){placePlayer(t);return}
   const P=G.nations[0];if(!P.alive)return;
   if(G.power){castPower(G.power,t);return}
@@ -9207,8 +9210,8 @@ function swapIds(a,b){if(a===b)return;const f=v=>v===a?b:v===b?a:v,o=G.owner;for
   for(const n of ns)if(n.nb){const m=new Map();for(const[k,v]of n.nb)m.set(f(k),v);n.nb=m}
   if(G.zone&&G.zone.own){const m=new Map();for(const[k,v]of G.zone.own)m.set(f(k),v);G.zone.own=m}}
 function withPlayer(k,pid,fn){if(k===0){fn();return}const sv={build:G.build,ratio:G.ratio,power:G.power,selShip:G.selShip,mods:G.mods,logTo:G.logTo};
-  swapIds(0,k);const A=G.nations[0],B=G.nations[k];A.player=true;A.human=false;B.player=false;B.human=true;if(A.mods)G.mods=A.mods;G.logTo=pid;G.power=null;G.selShip=null;
-  try{fn()}catch(e){console.error(e)}finally{swapIds(0,k);const H=G.nations[0],C=G.nations[k];H.player=true;H.human=false;C.player=false;C.human=true;Object.assign(G,sv)}
+  swapIds(0,k);const A=G.nations[0],B=G.nations[k];A.player=true;A.human=false;B.player=false;B.human=!B.mqAb;if(A.mods)G.mods=A.mods;G.logTo=pid;G.power=null;G.selShip=null;
+  try{fn()}catch(e){console.error(e)}finally{swapIds(0,k);const H=G.nations[0],C=G.nations[k];H.player=!H.mqAb;H.human=false;C.player=false;C.human=true;Object.assign(G,sv)}
   document.querySelectorAll('#builds .bb').forEach(b=>b.classList.toggle('on',G.build===b.dataset.b))}
 function mpRemote(pid,k,o){withPlayer(k,pid,()=>{G.ratio=clamp(+o.r||.3,.05,1);G.build=(BLD[o.b]||ACTN[o.b])?o.b:null;
   if(o.a==='act'&&o.i>=0&&o.i<G.N)act({shiftKey:!!o.s},o.i|0);else if(o.a==='atk')atkAction(String(o.k),+o.u);else if(o.a==='ship')spawnWarship(G.nations[0]);else if(o.a==='pw'&&POWER[o.k]&&POWER[o.k].role)castPower(o.k,clamp(o.i|0,0,G.N-1));else if(o.a==='mv'&&o.i>=0&&o.i<G.N){const w=G.ships.find(u=>u.kind==='war'&&u.uid===o.u&&u.owner===0);if(w)orderShip(w,o.i|0)}
