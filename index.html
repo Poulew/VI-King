@@ -3157,7 +3157,7 @@ function colGuard(){const B=BIOMES[G.cfg.biome]||BIOMES.toundra,ref=[[B.pl,95],[
     n.col=c}}
 // Départ imposé : contre un boss, un seigneur ou pour un tertre, le joueur ne choisit pas où il naît
 // (sinon il suffit de se poser à côté de l'objectif). On tire un point loin de la cible, sans être isolé au bout du monde.
-function fspTarget(){const c=G.cfg;if(!c||c.mp)return null;
+function fspTarget(){const c=G.cfg;if(!c)return null;
   if(c.boss||c.obj==='regicide'){const L=G.nations.find(n=>n.alive&&(n.boss||n.lord)&&n.cap!=null);return L?{x:L.cap%G.W,y:L.cap/G.W|0,k:c.boss?'boss':'seigneur'}:null}
   if((c.obj==='zone'||c.obj==='errant')&&G.zone)return{x:G.zone.x,y:G.zone.y,k:'tertre'};return null}
 function forcedSpawn(){G.fsp=0;const T=fspTarget();if(!T)return;const S=[];
@@ -6280,7 +6280,7 @@ function mqGs(g){return Object.assign({},g,{T:g.T&&g.T.k})}
 function mqApply(S){mqEvC(S);G.titan=S.tt&&!S.tt.dead?S.tt:null;G.tWarn=(S.tw||[]).map(a=>({x:a[0],y:a[1],r:a[2],t0:a[3],t1:a[4],col:a[5]}));G.game=Array.isArray(S.gm)?S.gm.map(g=>Object.assign(g,{T:GAME_K.find(x=>x.k===g.T)||GAME_K[0]})):null;G.camps=Array.isArray(S.cp)?S.cp:[];mqMapC(S.x);
   const b=$('#b-pause');if(b&&!b.hidden&&b.dataset.mq!==String(!!S.pa)){b.dataset.mq=String(!!S.pa);b.innerHTML=svgIcon(S.pa?'play':'pause');b.setAttribute('aria-label',S.pa?'Reprendre':'Pause')}
   if(S.sp&&S.sp!==G.mqSp){G.mqSp=S.sp;document.querySelectorAll('[data-sp]').forEach(x=>{x.classList.toggle('on',+x.dataset.sp===S.sp);x.setAttribute('aria-pressed',+x.dataset.sp===S.sp)})}}
-function mqView(I){if(run){run.bup=I.bup||{};if(I.realm)run.realm=I.realm;run.titans=Object.assign({},I.tit||{});run.relics=Object.assign({},I.rel||{})}NET.mbup=I.bup||{};if(!G)return;G.mqR=0;G.mqN=null;
+function mqView(I){if(G&&I.fsp){G.fsp=1;setTimeout(()=>{if(G&&G.fsp&&!G.spec)$('#sp-t').textContent='Départ imposé : les Nornes ont choisi votre point de départ, loin de l’objectif. Déclarez-vous prêt quand vous l’êtes.'},0)}if(run){run.bup=I.bup||{};if(I.realm)run.realm=I.realm;run.titans=Object.assign({},I.tit||{});run.relics=Object.assign({},I.rel||{})}NET.mbup=I.bup||{};if(!G)return;G.mqR=0;G.mqN=null;
   if(!G.spec){const b=$('#b-start');b.classList.remove('hidden');b.disabled=false;b.title='Prévenez l’équipe que vous êtes prêt : la bataille part quand tout le monde l’est.';mqStartLbl();
     $('#sp-t').textContent='Cliquez sur une terre libre pour choisir votre point de départ, puis déclarez-vous prêt. La bataille part quand toute l’équipe est prête.';
     document.querySelectorAll('#b-pause,[data-sp]').forEach(x=>{x.disabled=false;x.hidden=false})}}
@@ -6329,7 +6329,7 @@ function mqCShop(){const S=NET.mqShop;if(!S)return;const done=()=>{NET.mqShop=nu
     svc('Relancer l’étal','Le marchand déballe d’autres marchandises.',S.rr+' argent',S.silver<S.rr,()=>{sfx('ui');mpSend({t:'svc',k:'rr'})});
     const ks=Object.keys(S.mine).filter(k=>PBY[k]);if(S.rm&&ks.length)svc('Oublier un passif','Retirez un de vos passifs de la campagne.','25 argent',S.silver<25,()=>showModal('Oublier un passif','<p>Lequel abandonner ? (25 argent)</p><div class="choices"></div>',[{l:'Retour',f:mqCShop}],c2=>{const bx=c2.querySelector('.choices');
       for(const k of ks){const p=PBY[k],b=document.createElement('button');b.className='pc';b.dataset.r=p.r;b.style.borderColor=RAR[p.r].col;b.innerHTML=passiveCard(p,S.mine[k]>1?'×'+S.mine[k]:'');b.onclick=()=>{mpSend({t:'svc',k:'rm',id:k});sfx('ui');hideModal();setTimeout(mqCShop,0)};bx.appendChild(b)}}))})}
-setTimeout(()=>{if(window.__bdg)Object.assign(window.__bdg,{mq:{MQ,mqVote,mqCast,mqSurrVote,mqFire,mqShopOffer,mqArt,mqThing,mqPact,mqVolva,mqBlv,mqPve,pveOn,blv,thingOffer,pactOffer,surrOk,surrAsk,campOffer,enterNode,levelEnd,huntGame,assaultCamp,withPlayer,gameAt,campAt,mpRemote,setPaused,act,volvaMenu,relicOffer,artOffer,mpBattleOn,beginBattle,mqZMine,mqTeam,titanAt,mqSurr,mqSurrOk,mqAbandon,mqHum,hasPower,castPower,setPower,mqOwnsPw,POWER,mqT0,BQ,pdOK,evStart,addBld,mqPer,mqLA,banner,mqHostAband,mqSurrVote,mqRetry,relicOffer,mqSurrC,mqFateTo,fateOf,fateHTML,surrSet,levelEnd:typeof levelEnd==='function'?levelEnd:null}})},0);
+setTimeout(()=>{if(window.__bdg)Object.assign(window.__bdg,{mq:{MQ,mqVote,mqCast,mqSurrVote,mqFire,mqShopOffer,mqArt,mqThing,mqPact,mqVolva,mqBlv,mqPve,pveOn,blv,thingOffer,pactOffer,surrOk,surrAsk,campOffer,enterNode,levelEnd,huntGame,assaultCamp,withPlayer,gameAt,campAt,mpRemote,setPaused,act,volvaMenu,relicOffer,artOffer,mpBattleOn,beginBattle,mqZMine,mqTeam,titanAt,mqSurr,mqSurrOk,mqAbandon,mqHum,hasPower,castPower,setPower,mqOwnsPw,POWER,mqT0,BQ,pdOK,evStart,addBld,mqPer,mqLA,banner,mqHostAband,mqSurrVote,mqRetry,relicOffer,mqSurrC,mqFateTo,mqFsp,fspTarget,fateOf,fateHTML,surrSet,levelEnd:typeof levelEnd==='function'?levelEnd:null}})},0);
 // --- cartes de l'accès anticipé et thèmes d'acte : mêmes cartes en multijoueur, leur état part chez les invités
 const MQ_CV={L:1,D:1,V:1,cv:1,ccv:1};
 function mqPk(v){if(ArrayBuffer.isView(v))return packV(v);if(v instanceof Map)return{__m:[...v].map(mqPk)};if(Array.isArray(v))return v.map(mqPk);if(v&&typeof v==='object'){const o={};for(const k in v)if(!MQ_CV[k])o[k]=mqPk(v[k]);return o}return v}
@@ -6389,6 +6389,12 @@ function mqSurrC(ns,done){if(!mqCamp())return false;const crushG=n=>8+Math.round
   next();return true}
 // le destin de l'acte V s'affiche aussi chez les invités
 function mqFateTo(){if(mqCamp()&&run.fate)setTimeout(()=>mpBroadcast({t:'camp',s:'fate',F:run.fate,R:run.fateR||null}),300);return''}
+// départ imposé en multijoueur : chaque clan humain naît loin du boss, du seigneur ou du tertre, et loin des autres joueurs
+function mqFsp(){const T=fspTarget();if(!G.fsp||!T)return;const W=G.W,S=[];for(let k=0;k<5000&&S.length<600;k++){const i=ri(G.N);if(G.terrain[i]&&!spawnWhy(i))S.push([i,Math.hypot(i%W-T.x,(i/W|0)-T.y)])}
+  if(!S.length)return;S.sort((a,b)=>a[1]-b[1]);const lo=Math.floor(S.length*.5),band=S.slice(lo,Math.max(lo+1,Math.floor(S.length*.9))).map(x=>x[0]);
+  for(const n of G.nations){if(!n||!n.human||!n.pid||n.player||n.tiles)continue;const H=G.nations.filter(m=>(m.player||m.human)&&m.tiles&&m.cap!=null).map(m=>m.cap);let b=-1,bd=-1;
+    for(const i of band){if(spawnWhy(i))continue;const d=Math.min(1e9,...H.map(c=>(c%W-i%W)**2+((c/W|0)-(i/W|0))**2));if(d>bd){bd=d;b=i}}
+    if(b>=0)withPlayer(n.id,n.pid,()=>{placePlayer.f=1;try{placePlayer(b)}finally{placePlayer.f=0}})}}
 /* ===== /EA:mpeq ===== */
 /* ===== EA:actes ===== */
 // Un thème par acte : I forêts et rivières, II la mer et les drakkars, III-IV le royaume choisi (Grand Froid, Destruction, Hommes, Calamités),
@@ -9172,17 +9178,17 @@ function mpLaunch(node){NET.inGame=true;startLevel(node);const S=NET.set,hs=NET.
   for(const c of NET.conns)c.spec=0;for(const p of NET.players){if(p.host||p.away)continue;p.spec=0;let col=p.col.slice();if(used.some(u=>near(u,col))){const alt=BCOL.map(x=>x.c).concat(PAL).find(c=>!used.some(u=>near(u,c))&&!G.nations.some(n=>!n.micro&&near(n.col,c)));if(alt)col=alt.slice()}used.push(col);const n=addNation({name:p.name,col,shp:p.sh,human:true,pid:p.pid});n.em=p.em;n.role=ROLE[p.role]?p.role:'jarl';n.alive=true;n.troops=0;NET.pmap[p.pid]=n.id;
     mpApplyMods(n,run.mpPass&&run.mpPass[p.pid]||{},(run.mpClan&&run.mpClan[p.pid])||p.clan||'')}
   if(node.mp==='coop'){const hs2=G.nations.filter(n=>n.player||n.human);for(let i=0;i<hs2.length;i++)for(let j=i+1;j<hs2.length;j++)G.allies.push({a:hs2[i].id,b:hs2[j].id,until:1e12,perm:1})}
-  G.titanT=1e9;stats();
+  G.titanT=1e9;try{mqFsp()}catch(e){}stats();
   const ini=mpInitPack();for(const c of NET.conns)mpInitTo(c,ini);
   NET.lo=null;NET.ls=null;NET.kf=0;
-  $('#sp-t').textContent='Cliquez sur une terre libre. Vos amis choisissent aussi. Lancez la bataille quand tout le monde est prêt.'+(autoOn()?' Départ automatique dans 25 s.':'');
+  $('#sp-t').textContent=(G.fsp?'Les Nornes ont choisi le point de départ de chaque clan, loin de l’objectif. Lancez la bataille quand tout le monde est prêt.':'Cliquez sur une terre libre. Vos amis choisissent aussi. Lancez la bataille quand tout le monde est prêt.')+(autoOn()?' Départ automatique dans 25 s.':'');
   log('Partie entre amis : '+NET.players.map(p=>p.name).join(', ')+'.','good')}
 function mpApplyMods(n,pass,clan){const M=computeMods(pass||{},clan||'',run&&run.camp&&run.art||null);n.clan=clan||'';for(const k of['growth','gold','maxT','defense','neutral','enemy','atkSpeed','rough','boatSpeed','boatTroops','boats'])if(M[k]!=null)n.m[k]=M[k];n.mods=M}
 function mpInitPack(){const T={};for(const k of G._tk)T[k]=mqPk(G[k]);
   const ns=G.nations.map(n=>{const o={};for(const k in n){if(k==='nb'||k==='ai')continue;o[k]=n[k]}return o});
   const cfg=Object.assign({},G.cfg);delete cfg.hasM;return{T,ns,cfg}}
 function mpInitTo(c,ini,kv,spec){const k=kv!=null?kv:NET.pmap[c.pid];if(k==null)return;ini=ini||mpInitPack();
-  c.send({t:'init',you:k,spec:spec?1:0,W:G.W,H:G.H,T:ini.T,blocked:packV(G.blocked),cfg:ini.cfg,node:G.node,ns:ini.ns,mobKind:G.mobKind,cu:G.curse?packV(G.curse):null,td:G.tide?packV(G.tide):null,zone:G.zone?{x:G.zone.x,y:G.zone.y,r:G.zone.r,tot:G.zone.tot,mine:0}:null,act:run.act,camp:run.camp||null,bb:run.map&&run.map.boss&&run.map.boss.b,pass:run.mpPass&&run.mpPass[c.pid]||{},clan:G.nations[k]&&G.nations[k].clan||'',banners:run.banners,bup:run.mpBup&&run.mpBup[c.pid]||{},realm:run.realm||null,tit:run.mpTit&&run.mpTit[c.pid]||{},rel:run.camp&&run.relics||{}})}
+  c.send({t:'init',you:k,spec:spec?1:0,W:G.W,H:G.H,T:ini.T,blocked:packV(G.blocked),cfg:ini.cfg,node:G.node,ns:ini.ns,mobKind:G.mobKind,cu:G.curse?packV(G.curse):null,td:G.tide?packV(G.tide):null,zone:G.zone?{x:G.zone.x,y:G.zone.y,r:G.zone.r,tot:G.zone.tot,mine:0}:null,act:run.act,camp:run.camp||null,bb:run.map&&run.map.boss&&run.map.boss.b,pass:run.mpPass&&run.mpPass[c.pid]||{},clan:G.nations[k]&&G.nations[k].clan||'',banners:run.banners,bup:run.mpBup&&run.mpBup[c.pid]||{},realm:run.realm||null,tit:run.mpTit&&run.mpTit[c.pid]||{},rel:run.camp&&run.relics||{},fsp:G.fsp||0})}
 // --- déconnexions en cours de partie : pause, alerte, retour du joueur
 const mpBattleOn=()=>!!(G&&G.cfg&&G.cfg.mp&&!G.over&&!G.mpClient&&$('#sc-game').classList.contains('show'));
 const mpAwayList=()=>NET.players.filter(p=>p.away&&!p.dropped);

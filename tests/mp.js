@@ -175,6 +175,13 @@ const ok=(c,m)=>{console.log((c?'ok     ':'ÉCHEC  ')+m);if(!c)fails.push(m)};
  await boss('graf',2);
  ok(await H.evaluate(()=>!!window.__bdg.G.ebB&&window.__bdg.G.ebB.k==='graf'),'boss : Grafvitnir se joue en multijoueur');
  ok(await A.evaluate(()=>{const G=window.__bdg.G;return !!G.ebB&&G.ebB.k==='graf'&&!!G.ebB.w&&G.nations[G.ebB.B]&&G.nations[G.ebB.B].boss}),'boss : l’invité voit le dragon et son état');
+ // --- départ imposé contre un boss : chaque joueur est placé loin du boss et des autres, les clics sont refusés
+ {const r=await H.evaluate(()=>{const B=window.__bdg,G=B.G,W=G.W,T=B.mq.fspTarget(),hs=G.nations.filter(n=>n.player||n.human);return{fsp:G.fsp,n:hs.length,placed:hs.every(n=>n.tiles>0&&n.cap!=null),far:T?hs.every(n=>Math.hypot(n.cap%W-T.x,(n.cap/W|0)-T.y)>Math.min(W,G.H)*.15):false,apart:hs.every((a,i)=>hs.every((b,j)=>i===j||Math.hypot(a.cap%W-b.cap%W,(a.cap/W|0)-(b.cap/W|0))>6))}});
+  ok(r.fsp&&r.n===3&&r.placed&&r.far&&r.apart,'départ imposé : chaque joueur humain est placé loin du boss et des autres '+JSON.stringify(r));
+  ok(await A.evaluate(()=>!!window.__bdg.G.fsp&&/imposé/.test(document.querySelector('#sp-t').textContent)),'départ imposé : l’invité en est prévenu');
+  const kq=await H.evaluate(a=>window.__bdg.NET.pmap[a],pA),c0=await H.evaluate(k=>window.__bdg.G.nations[k].cap,kq);
+  await A.evaluate(()=>{const G=window.__bdg.G;for(let k=0;k<5000;k++){const i=Math.floor(Math.random()*G.N);if(G.terrain[i]&&G.owner[i]===-1){window.__bdg.act(null,i);return}}});await W(400);
+  ok(await H.evaluate(([k,c])=>window.__bdg.G.nations[k].cap===c,[kq,c0]),'départ imposé : le clic de l’invité ne déplace pas son départ')}
  await boss('logi',2);
  {const kA2=await H.evaluate(a=>window.__bdg.NET.pmap[a],pA);ok(await H.evaluate(k=>window.__bdg.mq.mqT0(k)&&window.__bdg.mq.mqT0(0)&&!window.__bdg.mq.mqT0(-1),kA2),'boss : les terres des invités comptent pour l’équipe (épée, cendres, fils, anneaux)');
   ok(await A.evaluate(()=>{const G=window.__bdg.G;return !!G.ebB&&G.ebB.k==='logi'&&Array.isArray(G.ebB.ash)}),'boss : l’invité voit l’épée et les cendres de Logi');
