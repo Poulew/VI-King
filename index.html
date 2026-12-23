@@ -1595,7 +1595,7 @@ const BOSSES={
  hel:{n:'Hel, Reine des Morts',style:'fleuve',d:"Un hiver sans fin. Ses draugr sortent de son royaume pour ravager vos terres, sans jamais la toucher.",col:[115,125,145]},
  graf:{n:'Grafvitnir, le Ronge-Racines',style:'littoral',d:"Son sanctuaire est imprenable : seules les blessures du dragon le font tomber, en trois phases. D’abord, il creuse vers vos bâtiments : quand il jaillit pour les dévorer ou s’échoue contre une côte, frappez-le d’un clic ou cernez-le de vos terres. Puis il ne remonte plus qu’en heurtant vos forts. Enfin, il jaillit à des points annoncés : un fort dans le cercle l’assomme.",col:[150,100,55]},
  logi:{n:'Logi, le Feu Dévorant',style:'continent',d:"Son sanctuaire est imprenable. Un mur de flammes entoure son royaume : prenez les cendres froides (pierres bleues) devant le mur pour ouvrir une brèche, puis prenez la case de son épée flamboyante. Trois coups par phase. Ensuite, la brèche ne tient que tant que vous gardez les cendres. Enfin, il souffle des traînées de feu annoncées : prenez la cendre froide sur leur trajet pour les éteindre.",col:[235,110,30]},
- nornes:{n:'Les Nornes, Tisseuses du Destin',style:'lacs',d:"Urd, Verðandi et Skuld règnent sur trois domaines reliés par des fils d’or. Deux royaumes liés partagent leurs troupes et leurs pertes, et le destin les garde : tant qu’un fil la tient, une Norne ne tombe pas. Prenez la case du fuseau au milieu de chaque fil pour le couper.",col:[215,185,115]},
+ nornes:{n:'Les Nornes, Tisseuses du Destin',style:'lacs',d:"Urd, Verðandi et Skuld sont reliées par des fils d’or ; seuls les fils tranchés les blessent. Prenez la case du fuseau au milieu d’un fil pour le couper ; après chaque coupe, les fils se tendent un moment. Ensuite, il faut tenir un fuseau 8 s, et des clans rivaux sont liés aux Nornes. Enfin, coupez les fils dans l’ordre marqué, et tranchez d’un clic les fils noirs que Skuld lance sur vos bâtiments.",col:[215,185,115]},
  hrung:{n:'Hrungnir, le Géant de Pierre',style:'vallees',d:"Le géant est invulnérable : il marche sur vos terres et les piétine, et son domaine résiste à tout. Son cœur de pierre est caché sous l’une des trois montagnes qui l’entourent. Prenez la bonne et il s’effondre ; chaque mauvaise montagne s’écroule sur vos guerriers. Les indices viennent avec le temps.",col:[135,128,118]},
 };
 const BPOOL=[['jarl','fenrir','valk'],['ran','kraken','loki','ymir','graf','nornes'],['hydra','surtr','hel','ymir','logi','hrung']];
@@ -7111,6 +7111,64 @@ function b2lBlast(E,B){const e=G.ebB,W=G.W,t=b2HumCap();if(t<0)return;const tx=e
   if(s<0)for(let d=e.r+3;d<L&&s<0;d+=2)s=ebLand(e.cx+Math.cos(a)*d,e.cy+Math.sin(a)*d,2,j=>G.owner[j]!==E.B&&!G.b2m[j]&&!(G.owner[j]>=0&&G.nations[G.owner[j]].cap===j));
   if(s>=0){if(b2Team(G.owner[s]))neutralize(s);e.ash.push({t:s,x:ebX(s),y:ebY(s),born:G.time,q:z.id});ring(ebX(s),ebY(s),5,'255,170,90',.8,4)}
   b2Log('Logi inspire : son souffle va brûler la bande rouge. Prenez la cendre froide sur son trajet pour l’éteindre !','warn')}
+
+// ---------- Les Nornes, Tisseuses du Destin : fils, fuseaux, fil noir ----------
+B2.nornes={
+ ph0:['Les Nornes tissent le destin','Des fils d’or relient les trois Nornes. Prenez la case du fuseau au milieu d’un fil pour le couper : chaque fil coupé blesse le destin.'],
+ ph:[['Verðandi retisse le présent !','Quatre fils neufs, liés aussi à des clans rivaux. Tenez un fuseau 8 s pour couper son fil ; les fuseaux laissés seuls glissent ailleurs.'],['Skuld tranche l’avenir !','Coupez les fils dans l’ordre du destin : le fil marqué d’abord. Skuld lance des fils noirs sur vos bâtiments : cliquez dessus pour les trancher.']],
+ setup(E,B){const e=b2cEb(E,B);for(const h of e.th){const n=b2nNode(G.nations[h.a],G.nations[h.b]);if(n>=0)h.n=n;h.hd=0;h.mv=0;h.ord=0;b2nCoc(h.n,G.nations[h.a])}E.ct=0;E.lk=0;E.nt=e.th.length;E.bk=b2s(12)},
+ phase(E,B,ph){const e=G.ebB,s=e.sis.map(i=>G.nations[i]);E.ct=0;for(const h of e.th)if(!h.cut)h.cut=G.time;const pr=[[0,1],[1,2],[0,2]].sort(()=>rng()-.5);
+  if(ph===2){const rv=G.nations.filter(n=>n.alive&&!n.player&&!n.human&&!n.micro&&!n.boss&&!n.lord&&!b2Team(n.id)&&n.tiles>8).sort((a,b)=>b.troops-a.troops).slice(0,2);
+   for(let k=0;k<2;k++)b2nWeave(s[pr[k][0]],s[pr[k][1]],0,0);rv.forEach((n,k)=>b2nWeave(s[k%3],n,1,0));if(rv.length<2)b2nWeave(s[pr[2][0]],s[pr[2][1]],0,0)}
+  else{pr.forEach((p,k)=>b2nWeave(s[p[0]],s[p[1]],0,k+1));E.bk=b2s(6)}E.nt=e.th.filter(h=>!h.cut).length},
+ why(E){return 'seuls les fils du destin tranchés font tomber les Nornes'},
+ mul(E,a,t){const e=G.ebB,o=G.owner[t];if(a.att===E.B)return 1;if(e.th.some(h=>!h.cut&&h.n===t))return G.time<(E.lk||0)?1e4:1;if(o<0)return 1;if(e.th.some(h=>!h.cut&&(h.a===o||h.b===o))){const D=G.nations[o];return D.tiles<=8?1e6:3.5}return 1},
+ tick(E,B,dt){const e=G.ebB,ph=E.ph;
+  e.acc+=dt;if(e.acc>=b2s(1)){e.acc=0;for(const h of e.th){if(h.cut)continue;const A=G.nations[h.a],Bn=G.nations[h.b];if(!A.alive||!Bn.alive)continue;const m=(A.troops+Bn.troops)/2,f=h.late?.12:.3;A.troops+=(m-A.troops)*f;Bn.troops+=(m-Bn.troops)*f}}
+  const act=b2nAct(E);
+  for(const h of e.th){if(h.cut)continue;if(G.time<(E.lk||0)){h.hd=0;continue}const own=b2Team(G.owner[h.n]),o=G.owner[h.n];
+   // un fuseau tenu longtemps par un autre clan glisse ailleurs : l'objectif ne reste jamais bloqué
+   h.ot=!own&&o>=0&&o!==h.a&&o!==h.b&&!G.nations[o].boss?(h.ot||0)+dt:0;if(h.ot>b2s(40)){h.ot=0;b2nSlide(E,h)}
+   if(ph===1){if(own)b2nCut(E,B,h)}
+   else if(own&&(ph===2||h===act)){if(!h.hd)b2Prog();h.hd+=dt;if(h.hd>=b2s(ph===2?8:5))b2nCut(E,B,h)}
+   else if(own){b2nSlide(E,h);if(G.time-(E.slL||-99)>b2s(10)){E.slL=G.time;b2Log('Skuld avait prévu ce coup : le fuseau glisse plus loin. Coupez d’abord le fil marqué.','warn')}}
+   else{h.hd=Math.max(0,h.hd-dt*.5);if(ph===2&&!h.hd&&G.time>=h.mv){h.mv=G.time+b2s(30);b2nSlide(E,h)}}
+   if(E.won||E.ph!==ph)return}
+  e.th=e.th.filter(h=>!h.cut||G.time-h.cut<b2s(5));
+  if(ph===3){if(!E.u.some(u=>u.k==='bt')){E.bk-=dt;if(E.bk<=0){E.bk=b2s(26);b2nBlack(E,B)}}}},
+ strike(E,B,z){if(z.k!=='bt')return;const u=E.u.find(u=>u.k==='bt'&&u.z===z.id);if(!u)return;E.u=E.u.filter(o=>o!==u);const s=G.nations[G.ebB.sis[2]],S=s&&s.alive?s:B,x=u.tx,y=u.ty,ow=G.owner[u.t];
+  const b=G.bAt.get(u.t);if(b&&b2Team(ow)){G.bld.splice(G.bld.indexOf(b),1);G.bAt.delete(u.t)}const n=b2Grab(x,y,Math.max(3,3*G.K),Math.round(16*G.K2),S.id);if(b2Team(ow))G.nations[ow].troops*=.85;
+  shake(.6);sfx('boom');burst(x,y,60,['#2a1a30','#7a5aa0','#e8dcc4'],{sp:10,life:1});ring(x,y,6,'120,80,160',.9,5);b2Log('Le fil noir de Skuld se noue sur vos terres : '+n+' cases passent aux Nornes. Tranchez-le d’un clic la prochaine fois !','bad')},
+ click(E,t){const x=t%G.W+.5,y=(t/G.W|0)+.5,u=b2At(x,y,2.8,u=>u.k==='bt');if(!u)return false;b2Fight(u,'Le fil noir',0,1,.4);
+  if(u.hp<=0){E.u=E.u.filter(o=>o!==u);E.z=E.z.filter(z=>z.id!==u.z);G.nations[0].gold+=40;sfx('clang');ring(u.x,u.y,5,'255,224,138',.8,4);burst(u.x,u.y,40,['#ffffff','#ffe08a','#7a5aa0'],{sp:8,life:.8});b2Log('Vous tranchez le fil noir de Skuld ! +40 or.','good');b2Prog()}return true},
+ obj(E){const e=G.ebB,n=E.ct+'/'+E.nt,h=e.th.find(h=>!h.cut&&h.hd>0),bt=E.u.some(u=>u.k==='bt');
+  if(G.time<(E.lk||0))return 'Les fils se tendent : aucun fuseau ne cède avant '+Math.ceil((E.lk-G.time)/PACE)+' s · fils coupés '+n+(bt?' · tranchez le fil noir !':'');
+  if(E.ph===1)return 'Prenez les fuseaux pour couper les fils du destin : '+n;
+  if(E.ph===2)return 'Tenez un fuseau 8 s pour couper son fil : '+n+(h?' · '+Math.max(0,Math.ceil((b2s(8)-h.hd)/PACE))+' s':'');
+  return (bt?'Tranchez le fil noir d’un clic ! · ':'')+'Coupez le fil marqué (tenez son fuseau 5 s) : '+n+(h?' · '+Math.max(0,Math.ceil((b2s(5)-h.hd)/PACE))+' s':'')},
+ hint(E){return E.ph===1?'Chaque fil d’or a un fuseau en son milieu (« Fuseau »). Prenez cette case : le fil est coupé et les Nornes saignent.':
+  E.ph===2?'Prenez la case d’un fuseau et gardez-la 8 s, sans la reperdre. Un fuseau laissé seul glisse ailleurs sur son fil.':'Seul le fil marqué « Coupez-le » peut être tranché : tenez son fuseau 5 s. Quand un fil noir file vers vos bâtiments, cliquez sur son nœud avec assez de troupes.'},
+ draw(c,S,E,air){const e=G.ebB;if(!e||!air)return;const X=x=>ox+x*S,Y=y=>oy+y*S,u0=Math.max(7,S*1.4),q=performance.now()/1000,act=E.ph===3?b2nAct(E):null;
+  for(const h of e.th){if(h.cut)continue;const x=X(ebX(h.n)),y=Y(ebY(h.n));if(h.hd>0)b2cRing(c,x,y,u0*2.4,h.hd/b2s(E.ph===2?8:5),'#ffe08a');
+   if(E.ph===3){const on=h===act,pu=RM?.5:.5+.5*Math.sin(q*5);if(on){c.strokeStyle=`rgba(255,240,170,${.6+.4*pu})`;c.lineWidth=3;c.beginPath();c.arc(x,y,u0*3+pu*3,0,7);c.stroke()}b2Txt(c,on?'Coupez-le !':'Plus tard',x,y-u0*2.6,clamp(S*1.4,11,16),on?'#fff2b0':'#b8a890')}}
+  for(const u of E.u){if(u.k!=='bt')continue;const x=X(u.x),y=Y(u.y),s=Math.max(10,S*1.8),pu=RM?.5:.5+.5*Math.sin(q*7);c.fillStyle='rgba(30,16,40,.9)';c.strokeStyle=`rgba(190,150,255,${.6+.4*pu})`;c.lineWidth=2.5;c.beginPath();c.arc(x,y,s,0,7);c.fill();c.stroke();
+   b2Txt(c,'✂',x,y,s*1.2,'#e8dcff');b2Txt(c,'Fil noir',x,y-s*1.9,clamp(S*1.4,11,16),'#d8c8ff');foeBar(c,x,y+s*1.4,s*2.4,u.hp/u.max,'#b89aff')}},
+ ai(E,B,P){const e=G.ebB,r=G.ratio;const bt=E.u.find(u=>u.k==='bt');if(bt&&b2Near(bt.x,bt.y,7)&&P.troops*.4>Math.min(bt.hp,bt.max)/.85){G.ratio=.4;B2.nornes.click(E,Math.floor(bt.y)*G.W+Math.floor(bt.x));G.ratio=r}
+  const L=e.th.filter(h=>!h.cut&&(E.ph<3||h===b2nAct(E))).sort((a,b)=>Math.hypot(ebX(a.n)-P.cx,ebY(a.n)-P.cy)-Math.hypot(ebX(b.n)-P.cx,ebY(b.n)-P.cy));if(L[0])b2Steer(ebX(L[0].n),ebY(L[0].n),.25)}};
+function b2nNode(A,Bn){const mx=(A.cap%G.W+Bn.cap%G.W)/2+(rng()-.5)*4,my=((A.cap/G.W|0)+(Bn.cap/G.W|0))/2+(rng()-.5)*4;let n=ebLand(mx,my,14,i=>!b2Team(G.owner[i])&&G.owner[i]!==A.id&&G.owner[i]!==Bn.id&&!G.b2m[i]&&!G.bAt.has(i));
+  if(n<0)n=ebLand(mx,my,18,i=>!b2Team(G.owner[i])&&!G.b2m[i]);
+  // tout est à vous : les Nornes arrachent une case à vos terres pour y planter le fuseau
+  if(n<0){n=ebLand(mx,my,40,i=>!G.b2m[i]&&!G.bAt.has(i)&&!(G.owner[i]>=0&&(G.nations[G.owner[i]].cap===i||G.nations[G.owner[i]].tiles<=20)));if(n>=0&&G.owner[n]>=0)neutralize(n)}return n}
+function b2nCoc(n,A){const W=G.W,x=n%W,y=n/W|0;for(let yy=y-2;yy<=y+2;yy++)for(let xx=x-2;xx<=x+2;xx++){const i=yy*W+xx;if(i<0||i>=G.N||(xx-x)**2+(yy-y)**2>4||!G.terrain[i]||G.blocked[i]||b2Team(G.owner[i])||G.b2m[i])continue;const o=G.owner[i];if(o>=0&&(G.nations[o].cap===i||G.nations[o].tiles<=8))continue;if(A.alive)capture(i,A.id)}}
+function b2nWeave(A,Bn,late,ord){if(!A||!Bn||A===Bn)return;const n=b2nNode(A,Bn);if(n<0)return;b2nCoc(n,A.alive?A:Bn);G.ebB.th.push({a:A.id,b:Bn.id,n,cut:0,born:G.time,late:!!late,hd:0,mv:G.time+b2s(30),ord});ring(ebX(n),ebY(n),5,late?'200,170,255':'255,224,138',.8,4)}
+function b2nAct(E){let b=null;for(const h of G.ebB.th)if(!h.cut&&(!b||h.ord<b.ord))b=h;return b}
+function b2nSlide(E,h){const A=G.nations[h.a],Bn=G.nations[h.b],k=.3+rng()*.4,ax=A.cap%G.W,ay=A.cap/G.W|0,bx=Bn.cap%G.W,by=Bn.cap/G.W|0;
+  const n=ebLand(ax+(bx-ax)*k,ay+(by-ay)*k,8,i=>!b2Team(G.owner[i])&&!G.b2m[i]&&!G.bAt.has(i)&&i!==h.n);if(n<0)return;burst(ebX(h.n),ebY(h.n),16,['#ffe08a','#fff6d0'],{sp:5,life:.6});h.n=n;h.hd=0;ring(ebX(n),ebY(n),4,'255,224,138',.7,3)}
+function b2nCut(E,B,h){const e=G.ebB,left=e.th.filter(o=>!o.cut).length,x=ebX(h.n),y=ebY(h.n);h.cut=G.time;E.ct++;E.lk=G.time+b2s(E.ph===2?24:30);for(const n of[G.nations[h.a],G.nations[h.b]])if(n&&n.alive)n.troops*=.85;
+  shake(.4);ring(x,y,8,'255,224,138',.9,5);burst(x,y,70,['#fff6d0','#ffe08a','#c9a25a'],{sp:10,life:1});sfx('clang');b2Log('Un fil du destin est tranché !'+(left>1?' Il en reste '+(left-1)+'.':''),'good');b2Hit(b2cD(E,left),x,y)}
+function b2nBlack(E,B){const e=G.ebB,s=G.nations[e.sis[2]],S=s&&s.alive?s:B;let t=b2TeamBld();if(t<0)t=b2HumCap();if(t<0||S.cap==null)return;const p=b2Line(S.cap,t);if(p.length<4)return;
+  const z=b2Zone({k:'bt',p:b2Samp(p,2),lab:'Fil noir de Skuld',col:'150,90,220'},7),m=p[Math.floor(p.length*.8)],hp=Math.round((260+140*(run?run.act:1))*E.mul*G.K2);
+  E.u.push({k:'bt',x:ebX(m),y:ebY(m),t,tx:ebX(t),ty:ebY(t),hp,max:hp,z:z.id,id:++E.n});b2Log('Skuld lance un fil noir vers un de vos bâtiments : cliquez sur son nœud pour le trancher avant qu’il ne se noue !','warn')}
 /* ===== /EA:boss2c ===== */
 /* ===== EA:sprites1 ===== */
 // revue des sprites de carte (planches Pixelwright « Bâtiments de carte EA », « Navires EA », « Décor de carte EA ») : pignons et croisillons des halles, palissade en arc, flamme à langues,
