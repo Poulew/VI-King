@@ -5992,6 +5992,7 @@ function bgPaint(c,S){const W=G.W,own=G.owner,ter=G.terrain,P=fxP(S),A=S/P,cw=Ma
   const buf=new Uint32Array(N),wall=tier>=3,stone=tier===4&&c.city,WS=bgStrip(stone?'remp':'palis',V),wth=tier===4?3:2;
   const sqr=c.sq?(tier===4?1.55:1.1)*Math.max(1,G.K*.8):0,ax0=Math.round(c.x0*A),ay0=Math.round(c.y0*A);
   for(let j=0;j<N;j++){if(!M[j])continue;const x=j%cw,y=j/cw|0,tx=gx(x),ty=gy(y),wx=ax0+x,wy=ay0+y,h=bgH(wx,wy),b=BGB[(wy&3)*4+(wx&3)]/16,d=dn[j];
+    if(tier===3&&typeof g1Wall==='function'){const q=g1Wall(c,j,wd,wx,wy,h,far,cw,V);if(q){buf[j]=q;L[j]=G1.L;continue}}
     // bord tramé (sans mur) : la terre battue se fond dans le pays
     if(!wall&&d>.72&&(d-.72)/.28>b*.9+.05)continue;
     if(far){if(wall&&wd[j]===1){buf[j]=WS[0][wx%12];L[j]=9}else{buf[j]=bgU(bgCol(V.gr[1]),tier>=3?150:tier===2?120:95);L[j]=1}continue}
@@ -6134,9 +6135,11 @@ function sp4Dom(){try{if(!sp4Ok())return;sp4Css();
 if(typeof document!=='undefined'){if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',sp4Dom);else setTimeout(sp4Dom,0)}
 /* ===== /EA:sprites4 ===== */
 /* ===== EA:graph1 ===== */
-// revue graphique (planche Pixelwright « Bourgs EA graph1 ») : grande halle tenue dans son emprise (version compacte de 16 px si la grande ne tient pas).
+// revue graphique (planche Pixelwright « Bourgs EA graph1 ») : grande halle tenue dans son emprise (version compacte de 16 px si la grande ne tient pas),
+// palissade du bourg en pieux épais à pointe et contour sombre.
 const G1={hc:["aa............aa","akja..aEa...ajka",".aJIa.aDa..aIJa.","..aJIaaDaaaIJa..","..aJJJJJJJIIHa..",".aJJJJJIIIHHHGa.","aIIIIHHHHHHHGGGa","aGHGHGHGHGHGHGGa","aBAhgAByyBABhgza","aBAgfAyyyyABgfza","aAzAAzyykyAzAzza","aaaaaaaaaaaaaaaa"],
- hw:{2:".aJLa.aDa..aLJa.",3:"..aKLaaDaaaLKa..",4:"..aJKLLJLLLKHa..",5:".aJJJKKIKKKHHGa."}};
+ hw:{2:".aJLa.aDa..aLJa.",3:"..aKLaaDaaaLKa..",4:"..aJKLLJLLLKHa..",5:".aJJJKKIKKKHHGa."},
+ pal:["aBa.aBa.aBa.","BBAaBBAaBBAa","BAzaBAzaBAza","aaaaaaaaaaaa"],wc:{},L:0};
 // la halle compacte (été, hiver) rejoint la planche des bourgs sur quatre cases ; planche invalide : rien ne change
 function g1Px(){if(PXS.g1)return;PXS.g1=1;try{const B=PXS.brg;if(!B||!B.cells.includes('hall')||B.cells.includes('hallC'))return;const R=B.rows.split('/'),n=B.cells.length*12,p='........';
   const out=R.map((r,y)=>r+G1.hc[y]+p+(G1.hw[y]||G1.hc[y])+p).join('/');if(!sp5Ok(out,n+48,12))return;B.old1=B.rows;B.rows=out;B.cells=B.cells.concat(['hallC','hallCR','hallCW','hallCWR']);
@@ -6159,6 +6162,12 @@ function g1Sq(c,tier,wn,spr,put,sx,sy,low){if(tier!==4||!BGF.hall)return false;c
   if(!low){const fs=BGF.stall||bgFp('stall');for(const sx2 of[x-fs.w+3,x+f.w-3]){const sy2=y+f.h-fs.h+3;if(g1Free(c,F,sx2,sy2,fs.w,fs.h))put('stall',sx2,sy2)}}
   // halle loin de la place : le puits reste au milieu des pavés
   const fw=bgFp('well'),wx=sx-(fw.w>>1),wy=sy-(fw.h>>1);if(pk[3]>2*A&&!(wx<x+f.w&&wx+fw.w>x&&wy<y+f.h&&wy+fw.h>y)&&g1Free(c,F,wx,wy,fw.w,fw.h))put('well',wx,wy);return true}
+// palissade du bourg : quatre rangs depuis le bord (têtes pointues, deux rangs de fût, contour intérieur), motif pris le long du mur ; de loin, contour sombre et pieux clairs
+function g1Wall(c,j,wd,wx,wy,h,far,cw,V){const d=wd[j];if(d<1||d>4)return 0;const x=j%cw,D=c.dn,at=k=>k>=0&&k<D.length?D[k]:2,
+    ex=(x<cw-1?at(j+1):2)-(x>0?at(j-1):2),ey=at(j+cw)-at(j-cw),u=Math.abs(ex)>Math.abs(ey)?wy:wx,key=V.k;let P=G1.wc[key];
+  if(!P){P=G1.wc[key]={};for(const ch of'aBAzyL'){let q=bgCol(PXP[ch]);if(V.ash)q=[q[0]*.62|0,q[1]*.58|0,q[2]*.6|0];P[ch]=bgU(q)}}
+  G1.L=9;if(far){if(d>3)return 0;return d===2&&(u&3)<3?P[(u&3)===0?'B':'A']:P.a}
+  let ch=G1.pal[d-1][u%12];if(ch==='.'){G1.L=1;return bgU(bgCol(V.gr[h<.25?0:h<.62?1:h<.88?2:3]))}if(ch==='B'&&d===1&&V.win)ch='L';return P[ch]}
 /* ===== /EA:graph1 ===== */
 /* ===== EA:mpeq ===== */
 // Mêmes droits pour tous en multijoueur : votes d'équipe pour les choix communs, choix personnels en parallèle
