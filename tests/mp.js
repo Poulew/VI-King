@@ -1,0 +1,122 @@
+// Régression multijoueur : un hôte et deux invités dans des onglets (transport local ?net=local).
+// Toute nouvelle mécanique doit être ajoutée ici : un invité doit voir son état et pouvoir agir comme l'hôte, et aucune attaque ne doit toucher un allié.
+// Sortie attendue : « échecs multijoueur 0 [] ».
+const {chromium}=require('playwright'),path=require('path');
+const GAME=require('url').pathToFileURL(path.join(__dirname,'..','index.html')).href+'?net=local';
+const fails=[],W=ms=>new Promise(r=>setTimeout(r,ms));
+const ok=(c,m)=>{console.log((c?'ok     ':'ÉCHEC  ')+m);if(!c)fails.push(m)};
+(async()=>{
+ const b=await chromium.launch(),ctx=await b.newContext({viewport:{width:1280,height:800}});
+ await ctx.addInitScript(()=>{if(!sessionStorage.x){localStorage.setItem('bdg_prof',JSON.stringify({tut:3,mapc:1,pasc:1,xp:500,wins:{0:1}}));localStorage.setItem('bdg_opt',JSON.stringify({tips:false}));sessionStorage.x=1}});
+ const errs=[],pg=[];for(let i=0;i<3;i++){const p=await ctx.newPage();p.on('pageerror',e=>errs.push('onglet '+i+' : '+e.message));p.on('console',m=>{if(m.type()==='error')errs.push('onglet '+i+' : '+m.text().split('\n')[0])});await p.goto(GAME);pg.push(p)}
+ const[H,A,B]=pg;await W(700);
+ await H.evaluate(()=>window.__bdg.mpCreate());await W(400);const code=await H.evaluate(()=>window.__bdg.NET.code);
+ await A.evaluate(c=>window.__bdg.mpJoin(c),code);await W(300);await B.evaluate(c=>window.__bdg.mpJoin(c),code);await W(900);
+ await H.evaluate(()=>{const N=window.__bdg.NET;N.set.mode='camp';N.set.size='p';N.set.nAI=3});
+ const pA=await A.evaluate(()=>window.__bdg.NET.lob.you),pB=await B.evaluate(()=>window.__bdg.NET.lob.you);
+ await H.evaluate(()=>window.__bdg.mpStart());await W(300);await H.evaluate(()=>document.querySelector('#mcard .row button.main').click());await W(500);
+ await H.evaluate(()=>{const B=window.__bdg,n=B.run.map.rows[0][0];n.type='combat';n.obj='conquete';n.mod=null;n.mod2=null;B.enterNode(n)});await W(1500);
+ // --- point de départ choisi par chaque invité
+ const spawn=P=>P.evaluate(()=>{const G=window.__bdg.G,W=G.W;for(let k=0;k<40000;k++){const i=Math.floor(Math.random()*G.N),x=i%W,y=i/W|0;if(!G.terrain[i]||G.owner[i]!==-1||x<8||y<8||x>W-8||y>G.H-8)continue;let f=true;for(let dy=-7;dy<=7&&f;dy++)for(let dx=-7;dx<=7;dx++)if(G.owner[(y+dy)*W+x+dx]>=0){f=false;break}if(f){window.__bdg.act(null,i);return i}}return -1});
+ await spawn(A);await W(300);await spawn(B);await W(700);
+ const kA=await H.evaluate(a=>window.__bdg.NET.pmap[a],pA),kB=await H.evaluate(b=>window.__bdg.NET.pmap[b],pB);
+ ok(await H.evaluate(([a,b])=>window.__bdg.G.nations[a].tiles>0&&window.__bdg.G.nations[b].tiles>0,[kA,kB]),'départ : chaque invité choisit son point de départ');
+ // --- lancement : tout le monde prêt
+ ok(await A.evaluate(()=>{const b=document.querySelector('#b-start');return !b.classList.contains('hidden')&&!b.disabled&&/prêt/.test(b.textContent)}),'lancement : bouton « Je suis prêt » chez l’invité');
+ await A.click('#b-start');await B.click('#b-start');await W(400);
+ ok(await H.evaluate(()=>window.__bdg.G.phase==='spawn'&&/2\/3/.test(document.querySelector('#b-start').textContent)),'lancement : l’hôte voit 2/3 prêts et la bataille attend');
+ await H.evaluate(()=>{const B=window.__bdg,G=B.G;for(let k=0;k<40000&&!G.nations[0].tiles;k++){const i=Math.floor(Math.random()*G.N);if(G.terrain[i]&&G.owner[i]===-1)B.act(null,i)}const s=document.querySelector('#b-start');s.disabled=false;s.click()});await W(900);
+ ok(await H.evaluate(()=>window.__bdg.G.phase==='play'),'lancement : la bataille part quand tous sont prêts');
+ await H.evaluate(()=>window.__bdg.mq.setPaused(true));await W(300);
+ // utilitaires côté hôte
+ const edge=(k,own)=>H.evaluate(([k,own])=>{const G=window.__bdg.G,W=G.W;for(let i=0;i<G.N;i++)if(G.owner[i]===k){for(const j of[i+1,i-1,i+W,i-W])if(j>=0&&j<G.N&&G.terrain[j]&&G.owner[j]===own&&!G.blocked[j])return j}return -1},[k,own]);
+ await H.evaluate(([a,b])=>{const G=window.__bdg.G;for(const k of[a,b]){G.nations[k].troops=5000;G.nations[k].gold=5000;G.nations[k].wood=500;G.nations[k].stone=500}},[kA,kB]);
+ // --- attaque d'une terre libre par un invité
+ {const t=await edge(kA,-1);await A.evaluate(t=>window.__bdg.act(null,t),t);await W(400);
+  ok(await H.evaluate(a=>window.__bdg.G.attacks.some(x=>x.att===a&&!x.dead),kA),'attaque : l’offensive de l’invité part de son clan')}
+ // --- construction
+ {const t=await H.evaluate(a=>{const G=window.__bdg.G;const W=G.W,far=i=>[...G.bld,...G.sites].every(q=>((q.t%W)-(i%W))**2+((q.t/W|0)-(i/W|0))**2>=9*G.K2);for(let i=0;i<G.N;i++)if(G.owner[i]===a&&!G.blocked[i]&&far(i))return i;for(let i=0;i<G.N;i++)if(G.owner[i]===-1&&G.terrain[i]&&far(i)){window.__bdg.capture(i,a);return i}return -1},kA);
+  await A.evaluate(t=>{document.querySelector('#builds .bb[data-b="city"]').click();window.__bdg.act(null,t)},t);await W(400);
+  ok(await H.evaluate(([a,t])=>{const G=window.__bdg.G;return G.sites.some(x=>x.t===t&&x.o===a)||!!G.bAt.get(t)},[kA,t]),'construction : l’invité ouvre un chantier sur ses terres')}
+ // --- pouvoir de rôle
+ {const has=await A.evaluate(()=>!!document.querySelector('#powers .pw'));ok(has,'pouvoirs : l’invité a son pouvoir de rôle');
+  if(has){await H.evaluate(()=>window.__bdg.mq.setPaused(false));await W(300);const t=await H.evaluate(a=>{const G=window.__bdg.G;for(let i=0;i<G.N;i++)if(G.owner[i]===a)return i;return 0},kA);
+   await A.evaluate(t=>{const b=document.querySelector('#powers .pw');b.disabled=false;b.click();if(window.__bdg.G.power)window.__bdg.act(null,t)},t);await W(500);
+   ok(await H.evaluate(a=>Object.keys(window.__bdg.G.nations[a].pcd||{}).length>0,kA),'pouvoirs : le pouvoir de rôle de l’invité est lancé par son clan');await H.evaluate(()=>window.__bdg.mq.setPaused(true))}}
+ // --- diplomatie : don d'or à un clan bot
+ {const ai=await H.evaluate(()=>{const G=window.__bdg.G;return G.nations.find(n=>!n.player&&!n.human&&n.alive&&!n.micro&&!n.boss&&!n.lord).id});
+  const fid=await A.evaluate(([ai,k])=>ai===0?k:ai===k?0:ai,[ai,kA]);const g0=await H.evaluate(([a,ai])=>[window.__bdg.G.nations[a].gold,window.__bdg.G.nations[ai].gold],[kA,ai]);
+  await A.evaluate(n=>window.__bdg.NET.host.send({t:'in',a:'gift',n,r:.3}),fid);await W(400);
+  const g1=await H.evaluate(([a,ai])=>[window.__bdg.G.nations[a].gold,window.__bdg.G.nations[ai].gold],[kA,ai]);ok(g1[0]<g0[0]&&g1[1]>g0[1],'diplomatie : l’or donné par l’invité sort de son trésor')}
+ // --- PvE : gibier et camps pour chaque clan, visibles et chassables
+ {const pv=await H.evaluate(([a,b])=>{const G=window.__bdg.G;return[G.game.some(g=>g.pid===a),G.game.some(g=>g.pid===b),G.camps.some(c=>c.pid===a),G.camps.some(c=>c.pid===b),G.game.some(g=>!g.pid)]},[pA,pB]);
+  ok(pv.every(Boolean),'PvE : gibier et camps de pillards pour l’hôte et chaque invité');
+  await W(400);ok(await A.evaluate(()=>{const G=window.__bdg.G;return !!(G.game&&G.game.length&&G.camps&&G.camps.length&&G.game.every(g=>g.T&&g.T.c))}),'PvE : l’invité voit gibier et camps');
+  const t=await edge(kA,-1);const u=await H.evaluate(([a,t])=>{const G=window.__bdg.G,g=G.game.find(x=>x.pid===a);g.x=t%G.W+.5;g.y=(t/G.W|0)+.5;return g.uid},[pA,t]);const tr0=await H.evaluate(a=>window.__bdg.G.nations[a].troops,kA);
+  await W(300);await A.evaluate(t=>window.__bdg.act(null,t),t);await W(400);
+  ok(await H.evaluate(([u,a,tr])=>!window.__bdg.G.game.some(g=>g.uid===u)&&window.__bdg.G.nations[a].troops>tr,[u,kA,tr0]),'PvE : l’invité chasse, le butin va à son clan');
+  const c=await H.evaluate(([b,k])=>{const G=window.__bdg.G,W=G.W;let t=-1;for(let i=0;i<G.N&&t<0;i++)if(G.owner[i]===k)for(const j of[i+2,i-2]){if(j>=0&&G.terrain[j]&&G.owner[j]===-1&&G.owner[(i+j)/2]!==-2){t=j;break}}const c=G.camps.find(x=>x.pid===b);c.x=t%W;c.y=t/W|0;c.hp=10;G.game=G.game.filter(g=>(g.x-c.x)**2+(g.y-c.y)**2>60);return[t,Math.round(G.nations[k].gold)]},[pB,kB]);
+  await W(300);await B.evaluate(t=>window.__bdg.act(null,t),c[0]);await W(400);
+  ok(await H.evaluate(([b,k,g])=>!window.__bdg.G.camps.find(x=>x.pid===b).alive&&window.__bdg.G.nations[k].gold>g+100,[pB,kB,c[1]]),'PvE : l’invité rase son camp de pillards et touche le butin')}
+ // --- titan : visible chez l'invité, achevé par l'invité
+ {await H.evaluate(()=>window.__bdg.titanSpawn('giant'));await H.evaluate(()=>window.__bdg.mq.setPaused(false));await W(500);await H.evaluate(()=>window.__bdg.mq.setPaused(true));
+  ok(await A.evaluate(()=>!!window.__bdg.G.titan),'titan : l’invité voit le titan');
+  const t=await H.evaluate(a=>{const G=window.__bdg.G;let t=0;for(let i=0;i<G.N;i++)if(G.owner[i]===a){t=i;break}const f=G.titan;f.x=t%G.W+.5;f.y=(t/G.W|0)+.5;f.hp=20;f.pCd=0;return t},kA);
+  await W(300);await A.evaluate(t=>window.__bdg.act(null,t),t);await W(400);
+  ok(await H.evaluate(()=>!window.__bdg.G.titan&&!!window.__bdg.G.titanSlain),'titan : l’invité porte le coup fatal')}
+ // --- boss : le coup de grâce est permis aux invités
+ {const r=await H.evaluate(a=>{const B=window.__bdg,G=B.G,D=G.nations.find(n=>!n.player&&!n.human&&n.alive&&!n.micro&&n.tiles>4);D.boss=true;D.peakT=D.tiles*4;let t=-1;
+   for(let i=0;i<G.N&&t<0;i++)if(G.owner[i]===D.id){const W=G.W;for(const j of[i+1,i-1,i+W,i-W])if(j>=0&&G.terrain[j]&&G.owner[j]!==D.id){B.capture(j,a);t=i;break}}
+   B.launch(a,t,800,null);B.tick();B.tick();const ok=G.attacks.some(x=>x.att===a&&x.tgt===D.id&&!x.dead);D.boss=false;return ok},kA);
+  ok(r,'boss : l’offensive d’un invité sur un boss affaibli n’est pas arrêtée')}
+ // --- jamais de conquête d'un allié
+ {const r=await H.evaluate(a=>{const B=window.__bdg,G=B.G;let L=-1;for(let i=0;i<G.N;i++)if(G.owner[i]===0&&G.coast[i]){L=i;break}if(L<0)return null;const n0=G.nations[0].tiles;
+   G.boats.push({owner:a,tgt:0,path:[L,L],k:5,land:L,troops:300,uid:999999});B.tick();return G.owner[L]===0&&!G.attacks.some(x=>x.att===a&&x.tgt===0)},kA);
+  ok(r!==false,'alliés : un drakkar qui débarque chez un allié ne le conquiert pas'+(r==null?' (pas de côte, non vérifié)':''))
+  const r2=await H.evaluate(([a,b])=>{const G=window.__bdg.G;const x={att:a,tgt:b,island:0,troops:500,fx:0,fy:0,rebuilt:true,uid:999998,t0:G.time,heap:{size:0,pop(){},push(){}},inSet:new Set()};G.attacks.push(x);window.__bdg.tick();return x.dead},[kA,kB]);
+  ok(r2,'alliés : une offensive vers un allié s’arrête aussitôt')}
+ // --- tertre sacré : les terres de l'équipe comptent
+ ok(await H.evaluate(([a,b])=>window.__bdg.mq.mqZMine(new Map([[0,5],[a,7],[b,3]]))===15,[kA,kB]),'tertre : la part de l’équipe compte pour la prise');
+ // --- offre d'alliance d'un clan bot à un invité
+ {const m=await H.evaluate(([a,k])=>{const B=window.__bdg,G=B.G,m=G.nations.find(x=>!x.player&&!x.human&&x.alive&&!x.micro&&!x.boss&&!x.lord&&!B.allied(k,x.id));const f=v=>v===0?k:v===k?0:v;G.mqOf={[a]:{n:f(m.id),until:G.time+15}};B.NET.conns.find(c=>c.pid===a).send({t:'mpeq',k:'off',n:f(m.id),s:15});return m.id},[pA,kA]);
+  await W(400);ok(await A.evaluate(()=>!document.querySelector('#offer').classList.contains('hidden')),'diplomatie : l’invité reçoit les offres d’alliance des bots');
+  await A.evaluate(()=>document.querySelector('#offer button.main').click());await W(400);ok(await H.evaluate(([k,m])=>!!window.__bdg.allied(k,m),[kA,m]),'diplomatie : l’alliance acceptée lie le bot au clan de l’invité')}
+ // --- pause et vitesse
+ await H.evaluate(()=>window.__bdg.mq.setPaused(false));await W(300);
+ await A.click('#b-pause');await W(400);ok(await H.evaluate(()=>window.__bdg.G.paused),'commandes : l’invité met en pause');
+ await W(600);await B.click('#b-pause');await W(400);ok(await H.evaluate(()=>!window.__bdg.G.paused),'commandes : un autre invité relance');
+ await A.click('[data-sp="2"]');await W(400);ok(await H.evaluate(()=>window.__bdg.G.speed===2),'commandes : l’invité règle la vitesse');await H.evaluate(()=>{window.__bdg.G.speed=1});
+ // --- capitulation par vote
+ await B.evaluate(()=>window.__bdg.mq.surrAsk());await W(200);await B.evaluate(()=>[...document.querySelectorAll('#mcard .row button')].find(b=>/Proposer/.test(b.textContent)).click());await W(500);
+ ok(await A.evaluate(()=>{const e=document.querySelector('#mqv');return !!e&&!e.hidden&&/Capituler/.test(e.textContent)}),'capitulation : le vote s’ouvre chez chacun');
+ for(const P of[A,B])await P.evaluate(()=>[...document.querySelectorAll('#mqv .o button')].find(b=>/Capituler/.test(b.textContent)).click());await W(200);
+ await H.evaluate(()=>[...document.querySelectorAll('#mqv .o button')].find(b=>/Continuer/.test(b.textContent)).click());await W(500);
+ ok(await H.evaluate(()=>!!window.__bdg.G.over),'capitulation : la majorité l’emporte');await W(2500);
+ // --- campagne : feu de camp, marchand, votes, récompenses
+ await H.evaluate(()=>{const B=window.__bdg;B.hideModal();B.run.glory=600;B.run.silver=300;B.run.banners=2});for(const P of[A,B])await P.evaluate(()=>window.__bdg.hideModal());
+ await H.evaluate(()=>window.__bdg.mq.mqFire());await W(500);
+ ok(await A.evaluate(()=>document.querySelector('#mtitle')?.textContent==='Campement'&&document.querySelectorAll('#mcard .mqh').length>=2),'feu de camp : l’invité a les mêmes choix que l’hôte');
+ await A.evaluate(()=>[...document.querySelectorAll('#mcard .pc')].find(x=>/Amélioration/.test(x.textContent)).click());await B.evaluate(()=>[...document.querySelectorAll('#mcard .row button')].find(b=>/Recoudre/.test(b.textContent)).click());await W(400);
+ ok(await H.evaluate(a=>{const B=window.__bdg,b=B.run.mpBup[a]||{},t=Object.keys(b)[0];return !!t&&B.mq.blv({human:true,pid:a},t)===2&&B.run.banners===3},pA),'feu de camp : amélioration propre à l’invité, bannière commune recousue');
+ await H.evaluate(()=>window.__bdg.mq.mqShopOffer());await W(500);
+ ok(await A.evaluate(()=>document.querySelector('#mtitle')?.textContent==='Votre étal'&&document.querySelectorAll('#mcard .pc').length>=7),'marchand : étal complet chez l’invité');
+ {const g0=await H.evaluate(()=>window.__bdg.run.glory);await A.evaluate(()=>[...document.querySelectorAll('#mcard .pc')].find(b=>!b.disabled&&/gloire/.test(b.textContent)).click());await B.evaluate(()=>[...document.querySelectorAll('#mcard .pc')].find(b=>/Bannière neuve/.test(b.textContent)).click());await W(400);
+  ok(await H.evaluate(g=>window.__bdg.run.glory<g&&window.__bdg.run.banners===4,g0),'marchand : achats et services des invités sur la bourse commune')}
+ for(const P of[A,B])await P.evaluate(()=>{const b=[...document.querySelectorAll('#mcard .row button')].find(b=>/Quitter le marchand/.test(b.textContent));b&&b.click()});await W(300);
+ await H.evaluate(()=>{window.__td=0;window.__bdg.mq.thingOffer(()=>{window.__td=1})});await W(400);
+ ok(await A.evaluate(()=>/Thing/.test(document.querySelector('#mqv')?.textContent||'')),'Thing : les invités votent');
+ for(const P of[A,B])await P.evaluate(()=>document.querySelectorAll('#mqv .o button')[0].click());await W(200);await H.evaluate(()=>{const bs=document.querySelectorAll('#mqv .o button');bs[bs.length-1].click()});await W(600);
+ ok(await H.evaluate(()=>window.__td===1&&!!window.__bdg.run.law),'Thing : la majorité décide la loi');
+ await H.evaluate(()=>{window.__ad=0;window.__bdg.mq.artOffer(2,'Butin','Une relique.',()=>{window.__ad=1})});await W(400);
+ for(const P of[H,A,B])await P.evaluate(()=>document.querySelectorAll('#mqv .o button')[1].click());await W(600);
+ ok(await H.evaluate(()=>window.__ad===1&&Object.keys(window.__bdg.run.art||{}).length===1),'reliques communes : votées par l’équipe');
+ await H.evaluate(()=>{window.__pd=0;window.__pn={};window.__bdg.mq.pactOffer(window.__pn,()=>{window.__pd=1})});await W(400);
+ for(const P of[H,A,B])await P.evaluate(()=>document.querySelectorAll('#mqv .o button')[0].click());await W(600);
+ ok(await H.evaluate(()=>window.__pd===1&&!!window.__pn.pact),'pacte des Nornes : voté par l’équipe');
+ for(const P of[A,B])await P.evaluate(()=>window.__bdg.hideModal());
+ await H.evaluate(()=>window.__bdg.mq.campOffer({c:.72,r:.24,l:.04,upG:1},'Victoire de test.'));await W(500);
+ ok(await B.evaluate(()=>[...document.querySelectorAll('#mcard .pc')].some(x=>/Amélioration/.test(x.textContent))),'récompense : l’amélioration garantie arrive aussi aux invités');
+ await B.evaluate(()=>[...document.querySelectorAll('#mcard .pc')].find(x=>/Amélioration/.test(x.textContent)).click());await W(400);
+ ok(await H.evaluate(b=>Object.keys(window.__bdg.run.mpBup[b]||{}).length>0,pB),'récompense : l’amélioration de l’invité est enregistrée');
+ for(const e of errs)fails.push('erreur JS : '+e);
+ console.log('échecs multijoueur',fails.length,fails);await b.close();process.exitCode=fails.length?1:0})();
