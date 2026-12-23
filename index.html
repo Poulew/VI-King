@@ -4142,8 +4142,7 @@ function eaDraw(ctx,S,tx,ty){const T=RM?0:performance.now()/1000,P=Math.max(2,Ma
   const w=G.eaWolf;if(w){const x=tx(w.x),y=ty(w.y),z=Math.max(16,S*3.6),bt=G.time-w.bt<.6;ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(x,y+z*.05,z*.8,z*.22,0,0,7);ctx.fill();
     if(pxOn())pxDraw(ctx,crSh('wolf'),pxFr(crSh('wolf'),'wolf',T+.3,7),x,y+z*.1,z*1.9/20,bt?[255,120,100]:[150,150,170],12,21,w.fl);else drawIcon(ctx,'wolf',x,y-z*.4,z,'#9aa0b0');
     if(bt){ctx.fillStyle='#ff4a3a';ctx.fillRect(Math.round(x+w.fl*z*.3),Math.round(y-z*.62),Math.max(2,z*.08),Math.max(2,z*.08))}}
-  if(G.eaP.roues)for(const b of G.boats){if(!b.roll)continue;const k=Math.min(b.path.length-1,b.k),i0=Math.floor(k),i1=Math.min(b.path.length-1,i0+1),f=k-i0,a=b.path[i0],c=b.path[i1],x=tx((a%W)*(1-f)+(c%W)*f+.5),y=ty((a/W|0)*(1-f)+(c/W|0)*f+.5),s=Math.max(5,S*1.4),sp=RM?0:T*8;
-    for(const d of[-.5,.5]){const wx=x+d*s,wy=y+s*.35;ctx.fillStyle='#3a2414';ctx.beginPath();ctx.arc(wx,wy,s*.28,0,7);ctx.fill();ctx.strokeStyle='#c8a060';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(wx+Math.cos(sp)*s*.25,wy+Math.sin(sp)*s*.25);ctx.lineTo(wx-Math.cos(sp)*s*.25,wy-Math.sin(sp)*s*.25);ctx.stroke()}}
+  mqRollDraw(ctx,S,tx,ty);
   if(G.eaP.corbx){ctx.setLineDash([Math.max(5,S*.9),Math.max(4,S*.6)]);ctx.lineWidth=Math.max(2.5,S*.4);let n=0;for(const a of G.attacks){if(a.dead||a.att<=0||a.tgt<0||n>24)continue;const A=G.nations[a.att],D=G.nations[a.tgt];if(!A||A.micro||!D||D.micro)continue;n++;const ex=a.lt!=null?a.lt%W:a.fx,ey=a.lt!=null?a.lt/W|0:a.fy,x0=tx(A.lx+.5),y0=ty(A.ly+.5),x1=tx(ex+.5),y1=ty(ey+.5);
       const an=Math.atan2(y1-y0,x1-x0),ah=Math.max(8,S*1.4),ln=()=>{ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.moveTo(x1,y1);ctx.lineTo(x1-Math.cos(an-.5)*ah,y1-Math.sin(an-.5)*ah);ctx.moveTo(x1,y1);ctx.lineTo(x1-Math.cos(an+.5)*ah,y1-Math.sin(an+.5)*ah);ctx.stroke()};
       ctx.lineWidth=Math.max(4.5,S*.7);ctx.strokeStyle='rgba(16,12,20,.7)';ln();ctx.lineWidth=Math.max(2.5,S*.4);ctx.strokeStyle=a.tgt===0?'rgba(255,120,95,.95)':'rgba(240,232,212,.9)';ln();const rx=(x0+x1)/2,ry=(y0+y1)/2,rz=Math.max(16,S*2.2);drawIcon(ctx,'raven',rx+1,ry+1,rz,'rgba(16,12,20,.7)');drawIcon(ctx,'raven',rx,ry,rz,a.tgt===0?'#ff8a70':'#f0e8d4')}ctx.setLineDash([]);
@@ -6331,7 +6330,7 @@ function mqCShop(){const S=NET.mqShop;if(!S)return;const done=()=>{NET.mqShop=nu
     svc('Relancer l’étal','Le marchand déballe d’autres marchandises.',S.rr+' argent',S.silver<S.rr,()=>{sfx('ui');mpSend({t:'svc',k:'rr'})});
     const ks=Object.keys(S.mine).filter(k=>PBY[k]);if(S.rm&&ks.length)svc('Oublier un passif','Retirez un de vos passifs de la campagne.','25 argent',S.silver<25,()=>showModal('Oublier un passif','<p>Lequel abandonner ? (25 argent)</p><div class="choices"></div>',[{l:'Retour',f:mqCShop}],c2=>{const bx=c2.querySelector('.choices');
       for(const k of ks){const p=PBY[k],b=document.createElement('button');b.className='pc';b.dataset.r=p.r;b.style.borderColor=RAR[p.r].col;b.innerHTML=passiveCard(p,S.mine[k]>1?'×'+S.mine[k]:'');b.onclick=()=>{mpSend({t:'svc',k:'rm',id:k});sfx('ui');hideModal();setTimeout(mqCShop,0)};bx.appendChild(b)}}))})}
-setTimeout(()=>{if(window.__bdg)Object.assign(window.__bdg,{mq:{MQ,mqVote,mqCast,mqSurrVote,mqFire,mqShopOffer,mqArt,mqThing,mqPact,mqVolva,mqBlv,mqPve,pveOn,blv,thingOffer,pactOffer,surrOk,surrAsk,campOffer,enterNode,levelEnd,huntGame,assaultCamp,withPlayer,gameAt,campAt,mpRemote,setPaused,act,volvaMenu,relicOffer,artOffer,mpBattleOn,beginBattle,mqZMine,mqTeam,titanAt,mqSurr,mqSurrOk,mqAbandon,mqHum,hasPower,castPower,setPower,mqOwnsPw,POWER,mqT0,BQ,pdOK,evStart,addBld,mqPer,mqLA,banner,mqHostAband,mqSurrVote,mqRetry,relicOffer,mqSurrC,mqFateTo,mqVas,withPlayer,mqEP,EAP,mqFsp,fspTarget,fateOf,fateHTML,surrSet,levelEnd:typeof levelEnd==='function'?levelEnd:null}})},0);
+setTimeout(()=>{if(window.__bdg)Object.assign(window.__bdg,{mq:{MQ,mqVote,mqCast,mqSurrVote,mqFire,mqShopOffer,mqArt,mqThing,mqPact,mqVolva,mqBlv,mqPve,pveOn,blv,thingOffer,pactOffer,surrOk,surrAsk,campOffer,enterNode,levelEnd,huntGame,assaultCamp,withPlayer,gameAt,campAt,mpRemote,setPaused,act,volvaMenu,relicOffer,artOffer,mpBattleOn,beginBattle,mqZMine,mqTeam,titanAt,mqSurr,mqSurrOk,mqAbandon,mqHum,hasPower,castPower,setPower,mqOwnsPw,POWER,mqT0,BQ,pdOK,evStart,addBld,mqPer,mqLA,banner,mqHostAband,mqSurrVote,mqRetry,relicOffer,mqSurrC,mqFateTo,mqVas,mqRollDraw,eaRoll,withPlayer,mqEP,EAP,mqFsp,fspTarget,fateOf,fateHTML,surrSet,levelEnd:typeof levelEnd==='function'?levelEnd:null}})},0);
 // --- cartes de l'accès anticipé et thèmes d'acte : mêmes cartes en multijoueur, leur état part chez les invités
 const MQ_CV={L:1,D:1,V:1,cv:1,ccv:1};
 function mqPk(v){if(ArrayBuffer.isView(v))return packV(v);if(v instanceof Map)return{__m:[...v].map(mqPk)};if(Array.isArray(v))return v.map(mqPk);if(v&&typeof v==='object'){const o={};for(const k in v)if(!MQ_CV[k])o[k]=mqPk(v[k]);return o}return v}
@@ -6429,6 +6428,10 @@ function mqEaC(S){if(!G||!G.mpClient)return;for(const k in S){if(!/^ea[A-Z0-9]/.
 function mqVas(){if(!run||!run.vas||!G.cfg.mp||NET.role!=='host'||!mqCamp())return;const v=run.vas|0;delete run.vas;save();
   for(const n of G.nations)if(n&&(n.player||n.human)&&n.alive)n.troops*=1+.05*v;
   setTimeout(()=>mqPer(()=>log('Les '+v+' vassa'+(v>1?'ux':'l')+' de l’équipe envoie'+(v>1?'nt':'')+' leurs guerriers : +'+5*v+' % de troupes pour chaque clan.','good')),1200)}
+// roues des drakkars sur roues : dessinées pour tous les joueurs, quel que soit le propriétaire
+function mqRollDraw(ctx,S,tx,ty){const T=RM?0:performance.now()/1000,W=G.W;
+  for(const b of G.boats){if(!b.roll)continue;const k=Math.min(b.path.length-1,b.k),i0=Math.floor(k),i1=Math.min(b.path.length-1,i0+1),f=k-i0,a=b.path[i0],c=b.path[i1],x=tx((a%W)*(1-f)+(c%W)*f+.5),y=ty((a/W|0)*(1-f)+(c/W|0)*f+.5),s=Math.max(5,S*1.4),sp=RM?0:T*8;
+    for(const d of[-.5,.5]){const wx=x+d*s,wy=y+s*.35;ctx.fillStyle='#3a2414';ctx.beginPath();ctx.arc(wx,wy,s*.28,0,7);ctx.fill();ctx.strokeStyle='#c8a060';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(wx+Math.cos(sp)*s*.25,wy+Math.sin(sp)*s*.25);ctx.lineTo(wx-Math.cos(sp)*s*.25,wy-Math.sin(sp)*s*.25);ctx.stroke()}}}
 /* ===== /EA:mpeq ===== */
 /* ===== EA:actes ===== */
 // Un thème par acte : I forêts et rivières, II la mer et les drakkars, III-IV le royaume choisi (Grand Froid, Destruction, Hommes, Calamités),
@@ -8212,7 +8215,7 @@ function render(){
     ctx.lineWidth=2;ctx.strokeStyle='#b8432b';ctx.stroke();drawIcon(ctx,'skull',x,y,rr*1.25,'#efe5cf')}
     const ht=fmt(l.hp);ctx.font='700 '+Math.round(11*UIS)+'px "Averia Serif Libre",Georgia,serif';ctx.textAlign='center';const hw=ctx.measureText(ht).width+10,hy=y+rr+9*UIS;ctx.beginPath();ctx.roundRect(x-hw/2,hy-7*UIS,hw,14*UIS,7*UIS);ctx.fillStyle='rgba(27,20,17,.9)';ctx.fill();ctx.lineWidth=1;ctx.strokeStyle='#b8432b';ctx.stroke();ctx.fillStyle='#ffb39a';ctx.fillText(ht,x,hy+.5)}
   drawPve(ctx,S,tx,ty);
-  if(G.eaOn)eaDraw(ctx,S,tx,ty);
+  if(G.eaOn)eaDraw(ctx,S,tx,ty);else if(G.boats.length)mqRollDraw(ctx,S,tx,ty);
   for(const m of G.mobs){const x=ox+m.x*S,y=oy+m.y*S,s=Math.max(5,S*1.1)*(1+Math.min(1,m.max/2500));
     if(m.pil){drawPil(ctx,m,x,y,s,S);continue}if(m.dra){ttnMob(ctx,m,x,y,s);continue}
     {const ic=['wolf','skull','helm'][G.mobKind||0]||'wolf',z=Math.min(s,22),bob=RM?0:Math.sin(performance.now()/120+m.x)*z*.06;
