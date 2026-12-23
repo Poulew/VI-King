@@ -135,6 +135,17 @@ const ok=(c,m)=>{console.log((c?'ok     ':'ÉCHEC  ')+m);if(!c)fails.push(m)};
  await H.evaluate(()=>{window.__pd=0;window.__pn={};window.__bdg.mq.pactOffer(window.__pn,()=>{window.__pd=1})});await W(400);
  for(const P of[H,A,B])await P.evaluate(()=>document.querySelectorAll('#mqv .o button')[0].click());await W(600);
  ok(await H.evaluate(()=>window.__pd===1&&!!window.__pn.pact),'pacte des Nornes : voté par l’équipe');
+ // --- relique de seigneur : un pouvoir peut être voté, chaque clan le reçoit
+ await H.evaluate(()=>{window.__rd=0;window.__bdg.mq.relicOffer(()=>{window.__rd=1})});await W(400);
+ ok(await A.evaluate(()=>/Pouvoir :/.test(document.querySelector('#mqv')?.textContent||'')),'reliques : les pouvoirs de relique sont proposés au vote de l’équipe');
+ for(const P of[H,A,B])await P.evaluate(()=>{const b=[...document.querySelectorAll('#mqv .o button')].find(x=>/Pouvoir :/.test(x.textContent));b&&b.click()});await W(600);
+ const rel=await H.evaluate(()=>Object.keys(window.__bdg.run.relics||{})[0]||null);
+ ok(!!rel&&await H.evaluate(([p,k])=>window.__bdg.mq.mqOwnsPw(p,k),[pA,rel]),'reliques : le pouvoir voté appartient aussi à chaque invité');
+ // --- défaite contre un boss : l'équipe vote pour réessayer
+ await H.evaluate(()=>{window.__bdg.mq.mqRetry({type:'boss'},'Défaite de test.',20)});await W(400);
+ ok(await B.evaluate(()=>/Réessayer/.test(document.querySelector('#mqv')?.textContent||'')),'boss vaincu : les invités votent pour réessayer ou revenir à la carte');
+ for(const P of[H,A,B])await P.evaluate(()=>[...document.querySelectorAll('#mqv .o button')].find(x=>/carte/.test(x.textContent)).click());await W(600);
+ ok(await H.evaluate(()=>!document.querySelector('#mqv')||document.querySelector('#mqv').hidden),'boss vaincu : le vote est tranché');
  for(const P of[A,B])await P.evaluate(()=>window.__bdg.hideModal());
  await H.evaluate(()=>window.__bdg.mq.campOffer({c:.72,r:.24,l:.04,upG:1},'Victoire de test.'));await W(500);
  ok(await B.evaluate(()=>[...document.querySelectorAll('#mcard .pc')].some(x=>/Amélioration/.test(x.textContent))),'récompense : l’amélioration garantie arrive aussi aux invités');
@@ -144,6 +155,7 @@ const ok=(c,m)=>{console.log((c?'ok     ':'ÉCHEC  ')+m);if(!c)fails.push(m)};
  for(const P of[H,A,B])await P.evaluate(()=>window.__bdg.hideModal());
  await H.evaluate(()=>{const B=window.__bdg,n=B.run.map.rows[1].find(Boolean);n.type='combat';n.obj='conquete';n.mod=null;n.mod2=null;n.style='aurore';n.biome=null;n.pactAsked=1;B.enterNode(n)});await W(2500);
  ok(await H.evaluate(()=>window.__bdg.G.cfg.style==='aurore'&&!!window.__bdg.G.eam),'cartes : une carte spéciale se joue en multijoueur');
+ if(rel)ok(await A.evaluate(k=>!!(window.__bdg.run.relics||{})[k]&&window.__bdg.mq.hasPower(k),rel),'reliques : l’invité a le pouvoir de relique dans sa barre');
  ok(await A.evaluate(()=>{const G=window.__bdg.G;return !!G.eam&&G.eam.k==='aurore'&&ArrayBuffer.isView(G.shape.brT)&&ArrayBuffer.isView(G.eam.mine)}),'cartes : l’invité reçoit la carte spéciale et son état');
  {const i=await H.evaluate(()=>{const G=window.__bdg.G,b=G.eam.br[0];b.on=0;for(const i of G.terrain.keys())if(G.terrain[i]&&!G.blocked[i]&&G.owner[i]<0){G.blocked[i]=1;return i}return -1});await W(600);
   ok(await A.evaluate(i=>{const G=window.__bdg.G;return G.blocked[i]===1&&G.eam.br[0].on===0},i),'cartes : les ponts et cases bloquées suivent chez l’invité')}
