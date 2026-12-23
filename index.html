@@ -1584,7 +1584,7 @@ const BOSSES={
  jarl:{n:'Hrafnir, Jarl de Fer',style:'vallees',d:"Son sanctuaire est imprenable : seul son cœur peut tomber, en trois phases. D’abord, prenez les cases de ses trois bannières de guerre. Puis tenez ses bannières repliées malgré ses huscarls. Enfin, brisez son ost en marche avec des forts et des pierres de garde sur sa route.",col:[150,30,40]},
  fenrir:{n:'Fenrir, le Loup-Monde',style:'serpent',d:"Son sanctuaire est imprenable. Tenez en même temps les trois pierres runiques de Gleipnir : Fenrir est enchaîné quelques secondes, frappez-le alors d’un clic. Ses meutes chassent votre frontière la plus faible. À la fin, il brise sa chaîne et fonce sur vos bâtiments : chaque fort qu’il heurte le blesse.",col:[95,82,70]},
  valk:{n:'Sigrún, Reine des Valkyries',style:'bifrost',d:"Son sanctuaire est imprenable : seules ses Valkyries abattues la blessent. Forts et pierres de garde les abattent au passage ; cliquez dessus pour les combattre. Affaiblie, chaque case que vous perdez la soigne. À la fin, elle se pose sur un point annoncé : encerclez-la.",col:[205,205,235]},
- ran:{n:'Rán, Reine des Marées',style:'archipel',d:"Ses maelströms se lèvent près de vos côtes : ils engloutissent navires et flottes, et ses raids en surgissent. Détruisez-les avec vos drakkars de guerre, ou depuis la côte d’un clic. Affaiblie, la marée redouble.",col:[40,60,150]},
+ ran:{n:'Rán, Reine des Marées',style:'archipel',d:"Son sanctuaire est imprenable : seul son cœur peut tomber, en trois phases. Détruisez ses maelströms avec vos drakkars de guerre, ou d’un clic depuis une côte voisine. Puis la marée noie les côtes annoncées : un fort dans le cercle fait digue. Enfin, elle surgit dans son grand maelström sous un filet : tranchez-le d’un clic, puis frappez-la avec vos drakkars.",col:[40,60,150]},
  kraken:{n:'Le Kraken des Abysses',style:'littoral',d:"Ses tentacules surgissent le long de vos côtes et les broient tant qu’elles vivent. Frappez-les d’un clic ou avec vos drakkars. Gardez vos bâtiments loin du rivage.",col:[70,35,100]},
  loki:{n:'Loki le Trompeur',style:'rune',d:"Par ses ruses, il retourne des terres autour de vos bâtiments. Affaibli, il se dédouble en illusions.",col:[30,160,140]},
  hydra:{n:'Níðhögg, le Roi-Serpent',style:'ygg',d:"Coupez-lui la moitié de son royaume et il se scindera en trois têtes. L'hiver ne le quitte jamais.",col:[60,120,40]},
@@ -6502,6 +6502,114 @@ function b2vLand(E,B,dt){const d=E.dn,W=G.W;if(!d)return;
   d.cd-=dt;if(d.cd<=0){d.cd=b2s(1.5);b2Grab(d.x,d.y,r,2,B.id);burst(d.x,d.y,10,['#ffffff','#dfe6ff'],{sp:5,life:.5})}
   if(G.time>=d.t2){d.st='idle';E.away=0;d.t=G.time+b2s(7);ring(d.x,d.y,8,'230,235,255',.9,5);sfx('whoosh');b2Log('Sigrún reprend son envol : elle se posera ailleurs.','warn')}}
 /* ===== /EA:boss2 ===== */
+/* ===== EA:boss2a ===== */
+// Boss du socle EA:boss2 (suite) : Rán, le Kraken, Loki, Ymir. Mêmes règles : B2[id]={…}, état dans G.b2 (E), que des nombres, textes et tableaux simples.
+// outils communs de ce lot : côtes et mer des joueurs humains
+// mer ouverte (pas les lacs) : eaux qui touchent le bord de la carte ou très vastes
+function b2aOc(){if(G.b2oc&&G.b2oc.length===G.N)return G.b2oc;const W=G.W,N=G.N,m=G.b2oc=new Uint8Array(N),seen=new Uint8Array(N),q=[];for(let s0=0;s0<N;s0++){if(G.terrain[s0]||seen[s0])continue;q.length=0;q.push(s0);seen[s0]=1;let edge=0;
+  for(let h=0;h<q.length;h++){const c=q[h],x=c%W;if(x===0||x===W-1||c<W||c>=N-W)edge=1;for(const j of [x>0?c-1:-1,x<W-1?c+1:-1,c-W,c+W])if(j>=0&&j<N&&!G.terrain[j]&&!seen[j]){seen[j]=1;q.push(j)}}if(edge||q.length>=600)for(const c of q)m[c]=1}return m}
+function b2aOcAdj(i){const m=b2aOc(),W=G.W,x=i%W;for(const j of [x>0?i-1:-1,x<W-1?i+1:-1,i-W,i+W])if(j>=0&&j<G.N&&m[j])return true;return false}
+function b2aCoast(bld){if(bld){const L=G.bld.filter(b=>b2Team(G.owner[b.t])&&G.coast[b.t]&&b2aOcAdj(b.t));if(L.length&&rng()<.6)return pick(L).t}for(let k=0;k<1200;k++){const i=ri(G.N);if(b2Team(G.owner[i])&&G.coast[i]&&b2aOcAdj(i))return i}return -1}
+// case de mer ouverte à r0..r1 de la case c, loin des autres foes
+function b2aSea(c,r0,r1){const W=G.W,m=b2aOc(),cx=c%W,cy=c/W|0;for(let k=0;k<80;k++){const a=rng()*6.283,r=r0+rng()*(r1-r0),x=Math.round(cx+Math.cos(a)*r),y=Math.round(cy+Math.sin(a)*r);
+  if(x<1||y<1||x>=W-1||y>=G.H-1)continue;const i=y*W+x;if(!m[i])continue;if((G.foes||[]).some(f=>(f.x-x)**2+(f.y-y)**2<64))continue;return i}return -1}
+function b2aWet(i,r){const W=G.W,x=i%W,y=i/W|0;for(let yy=Math.max(0,y-r);yy<=Math.min(G.H-1,y+r);yy++)for(let xx=Math.max(0,x-r);xx<=Math.min(W-1,x+r);xx++)if(Math.abs(xx-x)+Math.abs(yy-y)<=r&&!G.terrain[yy*W+xx])return true;return false}
+function b2aCirc(x,y,r,f){const W=G.W,L=[];for(let yy=Math.max(0,Math.floor(y-r));yy<=Math.min(G.H-1,y+r);yy++)for(let xx=Math.max(0,Math.floor(x-r));xx<=Math.min(W-1,x+r);xx++){const i=yy*W+xx;if(Math.hypot(xx+.5-x,yy+.5-y)<=r&&(!f||f(i)))L.push(i)}return L}
+// noie des cases humaines (inondation : bloquées jusqu’à u), bâtiments perdus ; renvoie [cases, bâtiments]
+function b2aDrown(L,u,E){const p=[],loss=new Map();let bl=0;for(const i of L){const o=G.owner[i];if(!b2Team(o)||G.blocked[i])continue;const D=G.nations[o];if(D.cap===i||D.tiles<=6)continue;
+  const b=G.bAt.get(i);if(b){G.bld.splice(G.bld.indexOf(b),1);G.bAt.delete(i);bl++}neutralize(i);G.blocked[i]=1;p.push(i);loss.set(o,(loss.get(o)||0)+1);if(rng()<.25)burst(i%G.W+.5,(i/G.W|0)+.5,4,['#dff6ff','#9ed2df','#5ab0ff'],{sp:4,life:.7})}
+  pdLoss(loss);if(p.length){E.fl.push({p,u});for(const a of G.attacks)if(!a.dead){a.rebuilt=false;buildHeap(a)}stats()}return[p.length,bl]}
+function b2aDry(E,all){if(!E.fl)return;for(const f of E.fl)if(all||G.time>=f.u){for(const i of f.p)G.blocked[i]=0;f.dn=1}E.fl=E.fl.filter(f=>!f.dn)}
+function b2aDrawFl(c,S,E,col){if(!E.fl||!E.fl.length)return;const X=x=>ox+x*S,Y=y=>oy+y*S,q=performance.now()/1000,W=G.W;c.fillStyle=`rgba(${col},.62)`;
+  for(const f of E.fl)for(const i of f.p){const x=i%W,y=i/W|0;c.fillRect(X(x),Y(y),S+.6,S+.6)}
+  for(const f of E.fl){if(!f.p.length)continue;let sx=0,sy=0;for(const i of f.p){sx+=i%W;sy+=i/W|0}sx/=f.p.length;sy/=f.p.length;c.strokeStyle='rgba(230,245,255,.75)';c.lineWidth=1.5;c.setLineDash([4,4]);for(const i of f.p){const x=i%W,y=i/W|0;if(!f.p.includes(i-W)){c.beginPath();c.moveTo(X(x),Y(y));c.lineTo(X(x+1),Y(y));c.stroke()}if(!f.p.includes(i+W)){c.beginPath();c.moveTo(X(x),Y(y+1));c.lineTo(X(x+1),Y(y+1));c.stroke()}}c.setLineDash([]);if(S>3)b2Txt(c,'Inondé · '+Math.max(0,Math.ceil((f.u-G.time)/PACE))+' s',X(sx+.5),Y(sy+.5),clamp(S*1.6,11,17),'#dff3ff')}
+  if(!LQ.on&&!RM&&S>5){c.strokeStyle='rgba(220,240,255,.35)';c.lineWidth=1;for(const f of E.fl)for(let j=0;j<f.p.length;j+=3){const i=f.p[j],x=X(i%W+.5),y=Y((i/W|0)+.5)+Math.sin(q*2+i)*S*.15;c.beginPath();c.moveTo(x-S*.3,y);c.lineTo(x+S*.3,y);c.stroke()}}}
+function b2aShips(f){return G.ships.filter(w=>w.kind==='war'&&!w.dead&&b2Team(w.owner)&&(!f||f(w)))}
+function b2aNet(c,x,y,r,a,col){c.save();c.beginPath();c.arc(x,y,r,0,7);c.clip();c.strokeStyle=col;c.lineWidth=Math.max(1.2,r*.025);c.globalAlpha=a;const st=Math.max(7,r/6);
+  for(let k=-r*2;k<=r*2;k+=st){c.beginPath();c.moveTo(x+k-r,y-r);c.lineTo(x+k+r,y+r);c.stroke();c.beginPath();c.moveTo(x+k+r,y-r);c.lineTo(x+k-r,y+r);c.stroke()}c.restore()}
+
+// ---------- Rán, Reine des Marées : maelströms, marée montante, filet ----------
+B2.ran={
+ ph0:['Les maelströms de Rán','Son sanctuaire est imprenable : détruisez ses maelströms avec vos drakkars de guerre, ou d’un clic depuis la côte.'],
+ ph:[['La marée monte !','Rán noie les côtes annoncées en bleu : un fort dans le cercle fait digue, sinon cases et bâtiments sont perdus.'],['Le filet de Rán !','Rán surgit dans son grand maelström, gardée par son filet : tranchez-le d’un clic, puis frappez-la avec vos drakkars.']],
+ setup(E,B){E.mk=0;E.mq=3;E.mc=b2s(3);E.td=b2s(20);E.fl=[];E.gm=0;E.net=null;E.vul=0;E.nr=Math.max(5,Math.round(5*G.K))},
+ phase(E,B,ph){for(const f of G.foes)if(f.k==='mael'&&!f.dead){f.dead=true;burst(f.x,f.y,40,['#9ed2df','#ffffff','#2a6f9a'],{sp:8,life:.9})}G.foes=G.foes.filter(f=>!f.dead);E.mk=0;
+  if(ph===2){E.mq=4;E.mc=b2s(2);E.td=b2s(6)}else{E.mq=0;E.gm=0;b2aDry(E,1)}},
+ why(E){return E.ph<3?'détruisez ses maelströms en mer':'tranchez son filet et frappez-la en mer'},
+ tick(E,B,dt){b2aDry(E);
+  if(E.ph<3){const ms=G.foes.filter(f=>f.k==='mael'&&!f.dead).length,pend=E.z.filter(z=>z.k==='mael').length;E.mc-=dt;
+   if(E.mc<=0&&ms+pend<(E.ph===1?1:2)&&E.mk+ms+pend<E.mq){E.mc=b2s(E.ph===1?14:12);b2rRise(E,B)}
+   for(const f of G.foes)if(f.k==='mael'&&!f.dead&&G.time>=f.rn){f.rn=G.time+b2s(E.ph===1?26:20);b2rRaid(f,B,E.ph===1?.07:.09)}
+   for(const f of G.foes)if(f.k==='mael'&&!f.dead&&!f.big&&G.time-f.born>b2s(55)){f.dead=true;burst(f.x,f.y,30,['#9ed2df','#2a6f9a'],{sp:-7,life:.8,drag:.5});b2rRise(E,B,f.hp,f.max);b2Log('Le maelström plonge et va resurgir ailleurs, avec ses blessures.','warn')}
+   if(E.ph===2){E.td-=dt;if(E.td<=0){E.td=b2s(28);b2rTide(E,B)}}}
+  else b2rGreat(E,B,dt)},
+ strike(E,B,z){const W=G.W;
+  if(z.k==='mael'){const act=run?run.act:1,mx=z.mx||(4000+1500*act)*E.mul*G.K2;G.foes.push({k:'mael',t:z.i,x:z.x,y:z.y,o:B.id,hp:z.hp||mx,max:mx,next:1e12,rn:G.time+b2s(12),uid:++uidc,born:G.time});
+   let s=0;for(const w of b2aShips(w=>(w.x-z.x)**2+(w.y-z.y)**2<z.r*z.r)){w.hp-=w.max*.5;s++;if(w.hp<=0)w.dead=true}
+   shake(.35);sfx('splash');ring(z.x,z.y,z.r+2,'90,170,255',.9,5);burst(z.x,z.y,50,['#9ed2df','#2a6f9a','#ffffff'],{sp:9,life:1,up:2});b2Log('Un maelström de Rán se lève'+(s?' et broie '+s+' de vos drakkars':'')+' ! Détruisez-le : drakkars de guerre, ou clic depuis la côte.','bad')}
+  else if(z.k==='tide'){const f=b2Bld(z.x,z.y,z.r+1,'fort');if(f){ring(z.x,z.y,z.r+1,'170,210,255',.8,5);burst(z.x,z.y,30,['#cfe6ff','#ffffff'],{sp:7,life:.8});sfx('ward');b2Log('Votre fort fait digue : la marée de Rán reflue sans rien prendre.','good');return}
+   const [n,bl]=b2aDrown(b2aCirc(z.x,z.y,z.r,i=>G.terrain[i]&&b2aWet(i,2)),G.time+b2s(40),E);shake(.4);sfx('splash');burst(z.x,z.y,50,['#dff6ff','#5ab0ff','#2a6f9a'],{sp:9,life:1});
+   if(n)b2Log('La marée de Rán noie '+n+' cases'+(bl?' et '+bl+' bâtiment'+(bl>1?'s':''):'')+'. Elle se retirera dans 40 s.','bad')}
+  else if(z.k==='net'){const f=G.foes.find(o=>o.uid===E.gm&&!o.dead);if(!f)return;b2rCast(E,B,f)}},
+ foe(E,f,byP){if(f.k!=='mael')return;if(f.big){if(E.ph===3)b2Hit(E.hp+1,f.x,f.y);return}if(E.ph>2)return;E.mk++;b2Prog();b2Log('Un maelström de Rán est détruit ! ('+E.mk+'/'+E.mq+')','good');b2Hit((E.ph===1?34:33)/E.mq,f.x,f.y)},
+ click(E,t){const x=t%G.W+.5,y=(t/G.W|0)+.5,n=E.net;
+  if(n&&Math.hypot(x-n.x,y-n.y)<=n.r+1){b2Fight(n,'Le filet de Rán',0,.34,.6);if(n.hp<=0)b2rCut(E);return true}
+  let f=null,bd=12;for(const o of G.foes)if(o.k==='mael'&&!o.dead){const d=(o.x-x)**2+(o.y-y)**2;if(d<bd){bd=d;f=o}}if(!f)return false;
+  b2Fight(f,f.big?'Le grand maelström':'Le maelström',0,f.big?.02:.1,2.5);if(f.hp<=0){f.hp=1;foeHit(f,2,true)}return true},
+ obj(E){if(E.ph<3)return 'Détruisez les maelströms (drakkars, clic depuis la côte) : '+E.mk+'/'+E.mq+(E.ph===2?' · la marée noie les cercles bleus':'');
+  if(E.net)return 'Tranchez le filet de Rán d’un clic : '+Math.max(0,Math.round(E.net.hp/E.net.max*100))+'\u202f% · vos drakkars pris dedans s’usent';
+  return E.vul>G.time?'Frappez Rán avec vos drakkars ! Le filet revient dans '+Math.ceil((E.vul-G.time)/PACE)+' s':'Rán relance son filet : écartez vos drakkars du cercle'},
+ hint(E){return E.ph===1?'Bâtissez un port sur une côte, armez des drakkars de guerre (bouton Drakkar), puis cliquez sur un drakkar et sur la mer près du maelström. Depuis une côte voisine, un clic sur le maelström le blesse aussi.':
+  E.ph===2?'Détruisez les maelströms comme avant. Quand un cercle bleu de marée paraît sur vos côtes, bâtissez-y un fort : il fera digue.':
+  'Cliquez sur le filet doré autour du grand maelström (depuis une côte voisine) jusqu’à le trancher, puis envoyez vos drakkars au centre. Quand le filet est annoncé, sortez vos drakkars du cercle.'},
+ draw(c,S,E,air){const q=performance.now()/1000,X=x=>ox+x*S,Y=y=>oy+y*S;
+  if(!air){b2aDrawFl(c,S,E,'90,170,235');return}
+  const f=E.ph===3&&G.foes.find(o=>o.uid===E.gm&&!o.dead);
+  if(f){const x=X(f.x),y=Y(f.y),R=Math.max(40,(E.nr+1)*S),pu=RM?.5:.5+.5*Math.sin(q*2);
+   c.strokeStyle=`rgba(90,170,255,${.35+.3*pu})`;c.lineWidth=Math.max(3,S*.5);for(let k=0;k<3;k++){c.beginPath();c.arc(x,y,R*(.55+k*.22),(RM?0:q*(1+k*.4))+k,(RM?0:q*(1+k*.4))+k+4.2);c.stroke()}
+   const k=clamp(S*5,50,100)*1.5/46;if(pxOn()&&(obPx(),PXS.obx.cells.includes('ran')))pxDraw(c,'obx',RM?'ran':pxFr('obx','ran',q,2.2),x,y-R*.15,k,null,24,47);else{c.fillStyle='#3c4c96';c.beginPath();c.arc(x,y-k*20,k*10,0,7);c.fill()}
+   foeBar(c,x,y+R*.55,Math.max(60,S*8),f.hp/f.max,'#5ab0ff');
+   if(!E.net&&E.vul>G.time)b2Txt(c,'Frappez Rán !',x,y-R*.15-k*52,clamp(S*2,13,22),'#ffe9a8')}
+  const n=E.net;if(n){const x=X(n.x),y=Y(n.y),r=n.r*S,pu=RM?.5:.5+.5*Math.sin(q*3);b2aNet(c,x,y,r,.75,'#e8c46a');c.strokeStyle=`rgba(232,196,106,${.7+.3*pu})`;c.lineWidth=Math.max(3,S*.55);c.beginPath();c.arc(x,y,r,0,7);c.stroke();
+   foeBar(c,x,y+r+8,Math.max(60,r),n.hp/n.max,'#e8c46a');b2Txt(c,'Filet de Rán : cliquez pour le trancher',x,y+r+clamp(S*2,14,24),clamp(S*1.5,11,16),'#ffe9a8')
+   for(const w of b2aShips(w=>w.nt===n.id)){const sx=X(w.x),sy=Y(w.y),s=Math.max(10,S*1.6);b2aNet(c,sx,sy,s,.9,'#ffe08a');c.strokeStyle='#ffe08a';c.lineWidth=2;c.beginPath();c.arc(sx,sy,s,0,7);c.stroke()}}},
+ ai(E,B,P){const W=G.W,r=G.ratio;
+  const port=G.bld.find(b=>b.type==='port'&&G.owner[b.t]===0);
+  if(!port){const L=[];for(let k=0;k<600&&L.length<40;k++){const i=ri(G.N);if(G.owner[i]===0&&G.coast[i])L.push(i)}b2AutoFort(L,'port')}
+  else{const ws=b2aShips(w=>w.owner===0);if(ws.length<4&&P.gold>shipCost(P)+30)spawnWarship(P);
+   const tg=G.foes.filter(f=>f.k==='mael'&&!f.dead&&(!f.big||!E.net)),nz=E.z.find(z=>z.k==='net');
+   for(const w of ws){if(G.time<(w.aiT||0)||E.net&&w.nt===E.net.id)continue;w.aiT=G.time+b2s(3);
+    if(nz&&Math.hypot(w.x-nz.x,w.y-nz.y)<nz.r+3){const a=Math.atan2(w.y-nz.y,w.x-nz.x),j=seaNear(nz.x+Math.cos(a)*(nz.r+6),nz.y+Math.sin(a)*(nz.r+6),4);if(j>=0)orderShip(w,j);continue}
+    let f=null,bd=1e9;for(const o of tg){const d=(o.x-w.x)**2+(o.y-w.y)**2;if(d<bd){bd=d;f=o}}if(f&&(w.px-f.x)**2+(w.py-f.y)**2>4)orderShip(w,f.t)}}
+  const n=E.net;if(n&&b2Near(n.x,n.y,8)){if(P.troops*.4>n.max*.34/.85){G.ratio=.4;B2.ran.click(E,Math.floor(n.y)*W+Math.floor(n.x));G.ratio=r}}
+  else for(const f of G.foes)if(f.k==='mael'&&!f.dead&&!(f.big&&n)&&b2Near(f.x,f.y,8)&&P.troops*.35>f.max*(f.big?.02:.1)/.85){G.ratio=.35;B2.ran.click(E,f.t);G.ratio=r;break}
+  const z=E.z.find(z=>z.k==='tide'&&b2Near(z.x,z.y,1));if(z)b2AutoFort(b2aCirc(z.x,z.y,z.r-.5,i=>G.owner[i]===0));
+  const m=n||G.foes.find(f=>f.k==='mael'&&!f.dead);if(m&&!b2Near(m.x,m.y,7))b2Steer(m.x,m.y,.3)}};
+function b2rRise(E,B,hp,mx){const W=G.W;for(let k=0;k<4;k++){const c=b2aCoast(1);if(c<0)return;const i=b2aSea(c,3,7);if(i<0||E.z.some(z=>Math.hypot(z.x-i%W-.5,z.y-(i/W|0)-.5)<8))continue;
+  b2Zone({k:'mael',i,hp,mx,x:i%W+.5,y:(i/W|0)+.5,r:Math.max(3,Math.round(3.5*G.K)),lab:'Maelström',col:'70,150,255'},4);b2Log('Les eaux tourbillonnent près de vos côtes : écartez vos drakkars du cercle bleu, un maelström va s’y lever.','warn');return}}
+function b2rTide(E,B){const W=G.W,n=E.mul>1?3:2;let m=0;for(let k=0;k<n*3&&m<n;k++){const c=b2aCoast(m===0);if(c<0)break;const x=c%W+.5,y=(c/W|0)+.5;if(E.z.some(z=>z.k==='tide'&&Math.hypot(z.x-x,z.y-y)<9))continue;
+  b2Zone({k:'tide',x,y,r:Math.max(3,Math.round(3.5*G.K)),lab:m?'':'Marée montante',col:'70,150,255'},5.5);m++}
+  if(m)b2Log('La marée de Rán monte sur vos côtes (cercles bleus) : un fort dans le cercle fait digue, sinon cases et bâtiments sont noyés.','warn')}
+function b2rCast(E,B,f){const n=E.net={id:++E.n,x:f.x,y:f.y,r:E.nr,hp:0,max:0};n.hp=n.max=(1100+500*(run?run.act:1))*E.mul*G.K2;f.lk=f.hp;let s=0;
+  for(const w of b2aShips(w=>(w.x-n.x)**2+(w.y-n.y)**2<=n.r*n.r)){w.nt=n.id;w.nx=w.x;w.ny=w.y;s++}
+  shake(.4);sfx('whoosh');ring(n.x,n.y,n.r+1,'232,196,106',.9,5);b2Log('Rán jette son filet'+(s?' et saisit '+s+' de vos drakkars':'')+' ! Cliquez sur le filet, depuis une côte voisine, pour le trancher.','bad')}
+function b2rCut(E){const n=E.net;E.net=null;E.vul=G.time+b2s(24);shake(.45);sfx('clang');ring(n.x,n.y,n.r+2,'255,224,138',.9,5);burst(n.x,n.y,60,['#ffe08a','#e8c46a','#ffffff'],{sp:10,life:1});b2Prog();
+  banner('Le filet est tranché !','Rán est à découvert : frappez-la avec vos drakkars de guerre.','boon');b2Log('Le filet de Rán est tranché : envoyez vos drakkars sur le grand maelström, vite !','good')}
+function b2rGreat(E,B,dt){const W=G.W;let f=G.foes.find(o=>o.uid===E.gm&&!o.dead);
+  if(!f){if(E.hp<=0)return;let i=-1;for(let k=0;k<6&&i<0;k++){const c=b2aCoast(1);if(c>=0)i=b2aSea(c,3,6)}if(i<0)return;const mx=(20000+8000*(run?run.act:1))*E.mul*G.K2;
+   f={k:'mael',big:1,t:i,x:i%W+.5,y:(i/W|0)+.5,o:B.id,hp:mx*E.hp/33,max:mx,next:1e12,rn:G.time+b2s(10),uid:++uidc,born:G.time};G.foes.push(f);E.gm=f.uid;E.away=1;
+   shake(.7);flashScr(.15,'120,180,255');sfx('splash');ring(f.x,f.y,E.nr+5,'90,170,255',1.2,6);burst(f.x,f.y,90,['#9ed2df','#2a6f9a','#ffffff','#e8c46a'],{sp:12,life:1.2,up:3});b2rCast(E,B,f);return}
+  if(G.time>=f.rn){f.rn=G.time+b2s(18);b2rRaid(f,B,.1)}
+  const n=E.net;if(n){f.hp=Math.max(f.hp,f.lk||0);f.lk=f.hp;for(const w of b2aShips(w=>w.nt===n.id)){w.x=w.nx;w.y=w.ny;w.px=w.nx;w.py=w.ny;w.nv=null;w.hp-=w.max*.02*dt;if(w.hp<=0)w.dead=true}return}
+  f.lk=0;const tg=33*f.hp/f.max;if(E.hp>tg+.01){const v=b2Hit(E.hp-tg,f.x,f.y,1);E.acc=(E.acc||0)+v;b2Prog();if(E.won)return}
+  if(E.acc>.05&&G.time-(E.fxT||0)>b2s(1.2)){E.fxT=G.time;ring(f.x,f.y,4,'255,214,120',.5,3);G.fx.push({x:f.x,y:f.y-2,r:0,t:G.time,col:'255,214,120',txt:'−'+E.acc.toFixed(1)+'\u202f%',sz:1.1});E.acc=0;sfx('clang')}
+  if(G.time>=E.vul&&!E.z.some(z=>z.k==='net'))b2Zone({k:'net',x:f.x,y:f.y,r:E.nr,lab:'Filet de Rán',col:'232,170,60'},4.5)}
+// flotte de Rán sortie d’un maelström vers la côte humaine la plus proche par la mer
+function b2rRaid(f,B,k){const W=G.W,N=G.N,prev=new Int32Array(N).fill(-2),q=new Int32Array(N);let qh=0,qt=0;prev[f.t]=-1;q[qt++]=f.t;let end=-1,land=-1;
+  while(qh<qt&&end<0){const c=q[qh++],x=c%W;for(const j of [x>0?c-1:-1,x<W-1?c+1:-1,c-W,c+W]){if(j<0||j>=N)continue;if(G.terrain[j]){if(b2Team(G.owner[j])&&!G.blocked[j]){end=c;land=j;break}continue}if(prev[j]!==-2)continue;prev[j]=c;q[qt++]=j}}
+  if(end<0)return false;const path=[];for(let c=end;c!==-1;c=prev[c])path.push(c);path.reverse();path.push(land);const tr=B.troops*k;if(tr<50)return false;B.troops-=tr;
+  G.boats.push({owner:B.id,troops:tr,path,k:0,land,tgt:G.owner[land],uid:++uidc});b2Log('Une flotte de Rán surgit du maelström et fait voile vers vos côtes : vos drakkars peuvent la couler.','bad');return true}
+/* ===== /EA:boss2a ===== */
 /* ===== EA:mpeq ===== */
 // Mêmes droits pour tous en multijoueur : votes d'équipe pour les choix communs, choix personnels en parallèle
 // (feu de camp, marchand, améliorations), actions de bataille des invités (prêt, pause, vitesse, capitulation, offres d'alliance), PvE pour chaque clan.
