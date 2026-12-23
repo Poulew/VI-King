@@ -1591,7 +1591,7 @@ const BOSSES={
  surtr:{n:'Surtr, Géant de Muspell',style:'continent',d:"Son sanctuaire est imprenable : seul son cœur peut tomber, en trois phases. Ses autels surgissent un à un et font pleuvoir le feu sur vos terres (cercles annoncés) : prenez la case de chacun. Une pierre de garde détourne les flammes. Puis des fleuves de lave coulent vers vos bâtiments : un fort les arrête, et ses autels ne se prennent que refroidis. Enfin, son épée balaie la carte en ligne droite : retirez vos offensives de la ligne, puis prenez vite les braises qu’elle laisse.",col:[205,75,20]},
  ymir:{n:'Ymir, Père des Géants',style:'continent',d:"Ymir n'a pas de royaume : ses géants déferlent par des portails de Jötunheim, de plus en plus près de vous. Prenez la case d'un portail pour le refermer : chacun brisé l'affaiblit.",col:[175,215,240]},
  jorm:{n:'Jörmungandr, le Serpent-Monde',style:'serpent',d:"Le dernier ennemi du Ragnarök. Ses anneaux surgissent le long de vos côtes et les broient, ses rejetons rôdent en mer, et affaibli il fait pleuvoir le venin sur votre capitale. Frappez ses anneaux d’un clic ou avec vos drakkars.",col:[40,120,95]},
- odin:{n:'Odin Borgne, le Père-de-Tout',style:'bifrost',d:"Le maître d’Ásgard. Ses Valkyries fondent sur vos bâtiments ; affaibli, il retourne vos terres par les ruses qu’il a prises à Loki.",col:[214,186,110]},
+ odin:{n:'Odin Borgne, le Père-de-Tout',style:'bifrost',d:"Le maître d’Ásgard. Son sanctuaire est imprenable : seul son cœur peut tomber, en trois phases. Ses corbeaux Huginn et Muninn veillent sur ses autels : sous leur regard, vos attaques sont repoussées et il reprend tout autel vu. Prenez un autel et tenez-le 10 s hors de leur vue ; attirez-les ailleurs, ou abattez-les d’un clic. Puis la foudre suit Muninn sur vos terres : une pierre de garde la détourne. Enfin, il lance Gungnir sur une ligne annoncée : retirez vos offensives, et frappez pendant que ses corbeaux rentrent.",col:[214,186,110]},
  hel:{n:'Hel, Reine des Morts',style:'fleuve',d:"Son sanctuaire est imprenable : seul son cœur peut tomber, en trois phases. Le jour, tenez ses quatre lanternes autour de son domaine : plus vous en tenez, plus elle saigne. La nuit, elle est intouchable, elle éteint les lanternes sans fort, et ses draugr se lèvent de vos cases perdues. Chaque case qu’elle vous prend la soigne. Puis sa main s’abat sur vos bâtiments à la tombée de la nuit. Enfin, la nuit ne finit plus : tenez les quatre lanternes ensemble pour faire lever l’aube.",col:[115,125,145]},
  graf:{n:'Grafvitnir, le Ronge-Racines',style:'littoral',d:"Le dragon creuse sous vos terres vers vos bâtiments, et derrière lui le sol s’effondre en gouffres. Sous terre, il est intouchable et ses racines protègent son royaume. Posez des forts sur sa route : ils le freinent et le détournent. S’il heurte une côte, il reste échoué : frappez-le alors d’un clic, ou tenez des terres tout près. Trois blessures le tuent.",col:[150,100,55]},
  logi:{n:'Logi, le Feu Dévorant',style:'continent',d:"Un mur de flammes entoure son royaume et s’avance sur le monde en brûlant tout. Personne ne le traverse. Prenez les cases de cendres froides (pierres bleues) devant le mur : chacune y ouvre une brèche pour un temps. Passez-y et prenez la case de son épée flamboyante. Trois coups, et Logi s’éteint.",col:[235,110,30]},
@@ -7022,6 +7022,68 @@ function b2eRise(E,B,n,at){const W=G.W;if(G.mobs.filter(m=>m.b2&&m.hel).length>=
    const t=b2TeamTile(s%W+.5,(s/W|0)+.5,30);if(t<0)return;const path=b2Path(s,t);if(!path)continue;const str=Math.round((380+170*G.cfg.d)*MK.str*.8*E.mul*(E.ph>1?1.2:1));
    G.mobs.push({uid:++uidc,x:s%W+.5,y:(s/W|0)+.5,str,max:str,path,k:0,phase:'walk',lair:null,sp:MK.sp*G.K,vx:0,vy:0,tgt:-1,life:0,b2:1,hel:1});ring(s%W+.5,(s/W|0)+.5,4,'150,170,200',.8,4);burst(s%W+.5,(s/W|0)+.5,20,['#9fb3c8','#4f6b62','#1d2a2e'],{sp:5,life:1,up:2})}
   if(!E.rL||G.time-E.rL>b2s(40)){E.rL=G.time;b2Log('Des draugr se lèvent de vos cases perdues : cliquez dessus pour les combattre, les forts les repoussent.','bad')}}
+
+// ---------- Odin Borgne, le Père-de-Tout : Huginn et Muninn, autels hors de leur vue, Gungnir ----------
+B2.odin={
+ ph0:['Les corbeaux d’Odin','Huginn et Muninn veillent sur ses autels : sous leur regard, vos attaques sont repoussées. Prenez un autel et tenez-le 10 s hors de leur vue, ou abattez un corbeau d’un clic.'],
+ ph:[['Le regard du Père-de-Tout !','Muninn survole vos bâtiments : là où il passe, la foudre suit (cercle annoncé). Une pierre de garde la détourne.'],['Gungnir !','Odin lance sa lance sur une ligne annoncée, vers vos offensives : retirez-les de la ligne. Après chaque lancer, ses corbeaux reviennent à lui : frappez ses autels.']],
+ setup(E,B){E.al=[];E.a0=rng();E.aq=3;E.an=0;E.cut=0;E.fx=-1;E.fy=-1;E.th=b2s(14);E.gu=b2s(6);E.bk=0;E.mt=0;E.gl=null;const hp=b2oHp(E);
+  E.rv=[{n:'Huginn',x:E.cx-1,y:E.cy-2,hp,max:hp,dn:0,id:++E.n,vx:1},{n:'Muninn',x:E.cx+1,y:E.cy-2,hp,max:hp,dn:0,id:++E.n,vx:-1}]},
+ phase(E,B,ph){E.al=[];E.a0=rng();E.aq=3;E.an=0;E.cut=0;E.th=b2s(10);E.gu=b2s(4);E.bk=0;for(const r of E.rv){r.dn=0;r.hp=r.max=b2oHp(E)}},
+ why(E){return 'prenez ses autels hors de la vue de ses corbeaux'},
+ mul(E,a,t){if(!b2Team(a.att)||a.tgt!==E.B)return 1;const x=t%G.W+.5,y=(t/G.W|0)+.5;E.fx=x;E.fy=y;const r=b2oSee(E,x,y);if(!r)return 1;
+  if(G.time-(E.wl||-99)>b2s(9)&&a.att===0){E.wl=G.time;log(r.n+' voit votre offensive : Odin la repousse. Frappez hors de sa vue, ou abattez-le d’un clic.','bad')}return 5},
+ tick(E,B,dt){const ph0=E.ph,W=G.W;
+  // les autels se dressent : deux à la fois (trois en phase III)
+  const up=E.al.filter(l=>!l.dn).length;if(E.aq>0&&G.time>=E.an&&up<(E.ph===1?2:1)){const k=3-E.aq,t=b2qSite(E,B,E.ph===1?E.Rt*.6:E.ph===2?E.Rt*.45:E.R+3.4,E.a0+k/3,E.al,6);
+   if(t>=0){const x=t%W+.5,y=(t/W|0)+.5;b2qClaim(x,y,1.6,B);E.al.push({t,x,y,dn:0,id:++E.n});E.aq--;E.an=G.time+b2s(3);ring(x,y,8,'240,210,120',.9,5);burst(x,y,40,['#fff6d0','#e8c870','#8a6a30'],{sp:9,life:.9});sfx('horn');
+    if(k===0||E.ph<3)b2Log('Un autel d’Odin se dresse sur ses terres : prenez sa case loin de ses corbeaux.','warn')}else E.an=G.time+b2s(2)}
+  for(const l of E.al){if(l.dn)continue;if(!b2Team(G.owner[l.t])){l.h=Math.max(0,(l.h||0)-dt*.5);continue}const r=b2oSee(E,l.x,l.y);
+   if(r){capture(l.t,B.id);b2qClaim(l.x,l.y,1.3,B);l.h=0;ring(l.x,l.y,5,'255,110,80',.7,4);burst(l.x,l.y,24,['#120d0a','#ffe08a'],{sp:7,life:.7});sfx('whoosh');if(G.time-(E.rl||-99)>b2s(6)){E.rl=G.time;b2Log(r.n+' a vu votre prise : Odin reprend son autel. Tenez-le hors de vue des corbeaux.','bad')}continue}
+   l.h=(l.h||0)+dt;b2Prog();if(l.h>=b2s(10)){b2oFall(E,l);if(E.won||E.ph!==ph0)return}}
+  // les corbeaux
+  const L=E.al.filter(l=>!l.dn),fx=E.fx>=0?E.fx:E.cx,fy=E.fx>=0?E.fy:E.cy,near=L.slice().sort((a,b)=>Math.hypot(a.x-fx,a.y-fy)-Math.hypot(b.x-fx,b.y-fy));
+  if(E.ph===2&&G.time>=E.mt){E.mt=G.time+b2s(12);const t=b2TeamBld();E.mb=t>=0?t:b2HumCap()}
+  for(const [i,r] of E.rv.entries()){if(r.dn>G.time){r.x=E.cx+(i?1:-1);r.y=E.cy-2;continue}if(r.dn){r.dn=0;r.hp=r.max;ring(r.x,r.y,4,'240,210,120',.7,4);b2Log(r.n+' revient au côté d’Odin.','warn')}
+   let tx=E.cx,ty=E.cy-2;const back=E.bk>G.time;
+   if(!back){if(i===0&&near[0]){tx=near[0].x;ty=near[0].y}else if(i===1&&E.ph===2&&E.mb>=0){tx=E.mb%W+.5;ty=(E.mb/W|0)+.5}else if(i===1&&near.length){const o=near[1]||near[0];tx=o.x;ty=o.y}}
+   tx+=Math.cos(G.time*.9+i*3)*1.6;ty+=Math.sin(G.time*.9+i*3)*1.2;const dx=tx-r.x,dy=ty-r.y,d=Math.hypot(dx,dy),sp=(back?6:3.2)*G.K*dt;if(d>.05){r.x+=dx/d*Math.min(d,sp);r.y+=dy/d*Math.min(d,sp);if(Math.abs(dx)>.1)r.vx=dx}}
+  // phase II : la foudre suit Muninn sur vos terres
+  if(E.ph===2){E.th-=dt;if(E.th<=0){E.th=b2s(16);const r=E.rv[1];if(!(r.dn>G.time)){const t=Math.floor(r.y)*W+Math.floor(r.x);if(t>=0&&t<G.N&&b2Team(G.owner[t])){b2Zone({k:'bolt',x:r.x,y:r.y,r:Math.max(3,Math.round(3*G.K)),lab:'Foudre d’Odin',col:'255,230,120'},4);b2Log('Muninn désigne vos terres : la foudre d’Odin va frapper le cercle. Une pierre de garde la détourne.','warn')}else E.th=b2s(3)}}}
+  // phase III : Gungnir
+  if(E.ph===3){E.gu-=dt;if(E.gu<=0&&!E.z.some(z=>z.k==='gun')){E.gu=b2s(26);const A=G.attacks.filter(a=>!a.dead&&b2Team(a.att)).sort((a,b)=>b.troops-a.troops)[0];let x=0,y=0;if(A){x=A.fx+.5;y=A.fy+.5}else{const c=b2HumCap();x=c%W+.5;y=(c/W|0)+.5}
+    const L2=b2qAcross(E.cx,E.cy,Math.atan2(y-E.cy,x-E.cx));let x1=E.cx,y1=E.cy,x2=L2[2],y2=L2[3];b2Zone({k:'gun',x:x1,y:y1,x2,y2,w:Math.max(2,2.2*G.K),lab:'Gungnir',col:'255,210,90'},5);sfx('horn');
+    b2Log('Odin lève Gungnir vers vos troupes : la bande dorée va être transpercée. Retirez vos offensives de la ligne !','warn')}}
+  if(E.gl&&G.time-E.gl.t>b2s(1.6))E.gl=null},
+ strike(E,B,z){if(z.k==='bolt'){const w=b2Bld(z.x,z.y,z.r+3*G.K,'ward');if(w){ring(z.x,z.y,z.r+1,'170,210,255',.7,5);sfx('ward');b2Log('Votre pierre de garde détourne la foudre d’Odin.','good');return}
+   const n=b2Grab(z.x,z.y,z.r,Math.round(12*G.K2),-1);shake(.5);sfx('boom');flashScr(.12,'255,245,200');burst(z.x,z.y,50,['#ffffff','#fff3b0','#e8c870'],{sp:11,life:.8});if(n)b2Log('La foudre d’Odin brûle '+n+' de vos cases et ce qui s’y dressait.','bad')}
+  else if(z.k==='gun'){const r=b2qBand(z,null,.85);E.gl={x:z.x,y:z.y,x2:z.x2,y2:z.y2,t:G.time};shake(.8);sfx('boom');flashScr(.15,'255,236,170');for(let k=0;k<10;k++){const f=k/9;burst(z.x+(z.x2-z.x)*f,z.y+(z.y2-z.y)*f,8,['#ffffff','#ffe08a','#e8c870'],{sp:6,life:.7})}
+   E.bk=G.time+b2s(10);b2Prog();b2Log('Gungnir transperce '+r[0]+' de vos cases'+(r[1]?' et '+fmt(r[1])+' troupes en marche':'')+'. Ses corbeaux rentrent à lui pour 10 s : frappez ses autels !','bad')}},
+ click(E,t){const x=t%G.W+.5,y=(t/G.W|0)+.5;let r=null,bd=2.8*2.8;for(const o of E.rv){if(o.dn>G.time)continue;const d=(o.x-x)**2+(o.y-y)**2;if(d<bd){bd=d;r=o}}if(!r)return false;
+  b2Fight(r,r.n,0,.5,.6);if(r.hp<=0){r.dn=G.time+b2s(E.ph===3?15:24);ring(r.x,r.y,5,'255,224,138',.7,4);burst(r.x,r.y,30,['#120d0a','#3a3040','#ffe08a'],{sp:7,life:.8});sfx('clang');G.nations[0].gold+=50;b2Prog();b2Log(r.n+' est abattu ! Odin est aveugle de ce côté pour '+Math.round((r.dn-G.time)/PACE)+' s. +50 or.','good')}return true},
+ obj(E){const n=E.cut,w=E.al.filter(l=>!l.dn&&b2oSee(E,l.x,l.y)).length,u=E.al.filter(l=>!l.dn).length;const hl=E.al.find(l=>!l.dn&&l.h>0&&b2Team(G.owner[l.t]));let o='Tenez les autels d’Odin 10 s hors de vue des corbeaux : '+n+'/3';if(hl)o+=' · autel tenu : '+Math.max(0,Math.ceil((b2s(10)-hl.h)/PACE))+' s';
+  if(E.ph===3&&E.bk>G.time)return o+' · corbeaux rappelés : '+Math.ceil((E.bk-G.time)/PACE)+' s';if(u)o+=w===u?' · tous sont surveillés : abattez un corbeau':' · '+(u-w)+' autel'+(u-w>1?'s':'')+' sans regard';return o},
+ hint(E){return 'Un autel sous le cercle doré d’un corbeau repousse vos attaques, et Odin reprend aussitôt un autel vu. Il faut le tenir 10 s hors de leur vue. Lancez une offensive ailleurs pour attirer Huginn, puis frappez l’autre autel ; ou cliquez sur un corbeau proche de vos terres pour l’abattre.'+(E.ph===2?' Bâtissez des pierres de garde près de vos bâtiments contre la foudre.':E.ph===3?' Esquivez la ligne de Gungnir : juste après, ses corbeaux s’éloignent.':'')},
+ draw(c,S,E,air){if(!air)return;const q=performance.now()/1000,X=x=>ox+x*S,Y=y=>oy+y*S,u0=Math.max(8,S*1.4);
+  if(E.gl){const a=1-clamp((G.time-E.gl.t)/b2s(1.6),0,1);c.strokeStyle=`rgba(255,240,180,${a})`;c.lineWidth=Math.max(3,S*.8);c.beginPath();c.moveTo(X(E.gl.x),Y(E.gl.y));c.lineTo(X(E.gl.x2),Y(E.gl.y2));c.stroke()}
+  for(const l of E.al){if(l.dn)continue;const x=X(l.x),y=Y(l.y),pu=RM?.5:.5+.5*Math.sin(q*3+l.id),r=b2oSee(E,l.x,l.y),col=r?'255,110,80':'240,210,120',rr=u0*2.2;
+   c.fillStyle=`rgba(${col},${.12+.1*pu})`;c.beginPath();c.arc(x,y,rr,0,7);c.fill();b2qO(c,x,y,rr,col,.6+.3*pu,3);c.fillStyle='#6a6458';c.fillRect(x-u0*.8,y-u0*.9,u0*1.6,u0*1.5);c.fillStyle='#3a362e';c.fillRect(x-u0*1,y+u0*.5,u0*2,u0*.4);
+   drawIcon(c,'eye',x,y-u0*.2,u0*1.2,r?'#ffb0a0':'#ffe08a');if(l.h>0&&b2Team(G.owner[l.t])){c.strokeStyle='#ffe08a';c.lineWidth=Math.max(3,S*.6);c.beginPath();c.arc(x,y,rr,-Math.PI/2,-Math.PI/2+Math.min(1,l.h/b2s(10))*Math.PI*2);c.stroke()}b2Txt(c,r?'Vu par '+r.n:'Autel d’Odin',x,y+rr+clamp(S,8,13),clamp(S*1.3,11,15),r?'#ffc0b0':'#ffe9a8')}
+  for(const r of E.rv){if(r.dn>G.time)continue;const x=X(r.x),y=Y(r.y),z=Math.max(12,S*2.6),vr=b2oVr(E)*S,pu=RM?.5:.5+.5*Math.sin(q*2+r.id);
+   if(!LQ.on){c.fillStyle=`rgba(242,193,78,${.06+.04*pu})`;c.beginPath();c.arc(x,y,vr,0,7);c.fill()}c.setLineDash([Math.max(6,S),Math.max(4,S*.7)]);c.lineDashOffset=RM?0:-q*10;b2qO(c,x,y,vr,'242,193,78',.55+.25*pu,2);c.setLineDash([]);
+   const w=RM?0:Math.sin(q*9+r.id),d=r.vx<0?-1:1;c.fillStyle='rgba(0,0,0,.25)';c.beginPath();c.ellipse(x,y+z*1.1,z*.9,z*.25,0,0,7);c.fill();
+   c.strokeStyle='#120d0a';c.lineWidth=Math.max(3,z*.22);c.lineCap='round';c.beginPath();c.moveTo(x-z,y-w*z*.5);c.quadraticCurveTo(x-z*.4,y-z*.45-w*z*.3,x,y);c.quadraticCurveTo(x+z*.4,y-z*.45-w*z*.3,x+z,y-w*z*.5);c.stroke();
+   c.fillStyle='#1a1418';c.beginPath();c.ellipse(x,y,z*.42,z*.26,0,0,7);c.fill();c.beginPath();c.arc(x+d*z*.42,y-z*.1,z*.18,0,7);c.fill();c.fillStyle='#ffd24a';c.beginPath();c.arc(x+d*z*.47,y-z*.13,Math.max(1.5,z*.06),0,7);c.fill();
+   b2Txt(c,r.n,x,y-z*1.1,clamp(S*1.4,11,16),'#ffe9a8');foeBar(c,x,y+z*.6,z*2,r.hp/r.max,'#ffd24a')}},
+ ai(E,B,P){const R=G.ratio;const L=E.al.filter(l=>!l.dn).sort((a,b)=>Math.hypot(a.x-P.cx,a.y-P.cy)-Math.hypot(b.x-P.cx,b.y-P.cy));const free=L.find(l=>!b2oSee(E,l.x,l.y));
+  const r=E.rv.find(o=>!(o.dn>G.time)&&b2Near(o.x,o.y,7));if(r&&(!free||rng()<.3)&&P.troops*.5>r.hp/.85){G.ratio=.5;B2.odin.click(E,Math.floor(r.y)*G.W+Math.floor(r.x));G.ratio=R}
+  const l=free||L[0];if(l)b2Steer(l.x,l.y,free?.35:.5);
+  if(E.ph===2){const c=b2HumCap();if(c>=0&&P.gold>bCost(P,'ward')+60&&rng()<.4){const W=G.W,T=[];for(let k=0;k<30;k++){const a=k*.8,d=2+k*.18;T.push(Math.round((c/W|0)+Math.sin(a)*d)*W+Math.round(c%W+Math.cos(a)*d))}b2AutoFort(T.filter(t=>t>=0&&t<G.N),'ward')}}G.ratio=R}};
+function b2oHp(E){return (500+250*Math.min(4,run?run.act:3))*E.mul*G.K2}
+function b2oVr(E){return (E.ph===1?5:6)*G.K}
+function b2oSee(E,x,y){if(E.ph===3&&E.bk>G.time)return null;const v=b2oVr(E);for(const r of E.rv)if(!(r.dn>G.time)&&(r.x-x)**2+(r.y-y)**2<=v*v)return r;return null}
+function b2oFall(E,l){l.dn=1;const lo=E.ph===1?66:E.ph===2?33:0,dm=(E.hp-lo)/Math.max(1,3-E.cut);E.cut++;shake(.5);sfx('clang');ring(l.x,l.y,10,'240,210,120',.8,5);burst(l.x,l.y,60,['#ffffff','#ffe08a','#8a6a30'],{sp:10,life:1});
+  E.an=Math.max(E.an,G.time+b2s(E.ph===3?10:20));b2Log('Un autel d’Odin tombe ('+E.cut+'/3) !','good');b2Hit(dm+.01,l.x,l.y)}
 /* ===== /EA:boss2b ===== */
 /* ===== EA:actes ===== */
 // Un thème par acte : I forêts et rivières, II la mer et les drakkars, III-IV le royaume choisi (Grand Froid, Destruction, Hommes, Calamités),

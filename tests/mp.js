@@ -234,6 +234,12 @@ const ok=(c,m)=>{console.log((c?'ok     ':'ÉCHEC  ')+m);if(!c)fails.push(m)};
    await H.evaluate(k=>{const B=window.__bdg,G=B.G,E=G.b2;E.sw=G.time+60;for(const l of E.ln)B.capture(l.t,k);B.mq.setPaused(false)},k);await W(2000);
    const h=await hp();ok(h>0&&h<100,'boss2 : un invité allume les lanternes de Hel ('+h+')');
    ok(await A.evaluate(()=>{const E=window.__bdg.G.b2;return !!E&&E.k==='hel'&&E.hp<100&&E.lit>0}),'boss2 : l’invité voit Hel saigner et ses lanternes allumées')}
+  // B2B:odin
+  await boss('odin',3);{const k=await kq();await prep(k);await W(1500);
+   ok(await H.evaluate(()=>{const E=window.__bdg.G.b2;return !!E&&E.k==='odin'&&E.al.length>0&&E.rv.length===2}),'boss2 : Odin, ses autels et ses corbeaux se jouent en multijoueur');
+   await H.evaluate(k=>{const B=window.__bdg,G=B.G,E=G.b2;for(const r of E.rv)r.dn=G.time+600;const l=E.al.find(l=>!l.dn);if(l){B.capture(l.t,k);l.h=99}B.mq.setPaused(false)},k);await W(1500);
+   const h=await hp();ok(h>0&&h<100,'boss2 : un invité abat un autel d’Odin hors de vue des corbeaux ('+h+')');
+   ok(await A.evaluate(()=>{const E=window.__bdg.G.b2;return !!E&&E.k==='odin'&&E.hp<100&&E.al.some(l=>l.dn)}),'boss2 : l’invité voit l’autel d’Odin tombé')}
   // B2B:fin
  }
  for(const e of errs)fails.push('erreur JS : '+e);
