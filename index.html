@@ -1582,7 +1582,7 @@ function seasonAt(t){const c=G&&G.cfg;if(!c||!c.seasons)return null;const L=c.wi
 const floodOn=()=>!!(G&&G.cfg&&G.cfg.maree&&G.time>(G.cfg.truce||0)&&(G.time%40)>=28);
 const BOSSES={
  jarl:{n:'Hrafnir, Jarl de Fer',style:'vallees',d:"Son sanctuaire est imprenable : seul son cœur peut tomber, en trois phases. D’abord, prenez les cases de ses trois bannières de guerre. Puis tenez ses bannières repliées malgré ses huscarls. Enfin, brisez son ost en marche avec des forts et des pierres de garde sur sa route.",col:[150,30,40]},
- fenrir:{n:'Fenrir, le Loup-Monde',style:'serpent',d:"Ses meutes jaillissent de tanières autour de son domaine et ne l'attaquent jamais. Rasez-les avant de le frapper : affaibli, il hurle et toutes les meutes chargent.",col:[95,82,70]},
+ fenrir:{n:'Fenrir, le Loup-Monde',style:'serpent',d:"Son sanctuaire est imprenable. Tenez en même temps les trois pierres runiques de Gleipnir : Fenrir est enchaîné quelques secondes, frappez-le alors d’un clic. Ses meutes chassent votre frontière la plus faible. À la fin, il brise sa chaîne et fonce sur vos bâtiments : chaque fort qu’il heurte le blesse.",col:[95,82,70]},
  valk:{n:'Sigrún, Reine des Valkyries',style:'bifrost',d:"Ses cavalières ailées survolent terres et mers pour emporter vos bâtiments. Forts et pierres de garde les abattent au passage ; cliquez dessus pour les combattre. Ses terres se défendent mal.",col:[205,205,235]},
  ran:{n:'Rán, Reine des Marées',style:'archipel',d:"Ses maelströms se lèvent près de vos côtes : ils engloutissent navires et flottes, et ses raids en surgissent. Détruisez-les avec vos drakkars de guerre, ou depuis la côte d’un clic. Affaiblie, la marée redouble.",col:[40,60,150]},
  kraken:{n:'Le Kraken des Abysses',style:'littoral',d:"Ses tentacules surgissent le long de vos côtes et les broient tant qu’elles vivent. Frappez-les d’un clic ou avec vos drakkars. Gardez vos bâtiments loin du rivage.",col:[70,35,100]},
@@ -6334,6 +6334,88 @@ function b2jOst(E,B,dt){const W=G.W;const o=E.u.find(u=>u.k==='o');
   if(o.i>=o.p.length-1){const t=o.p[o.p.length-1],x=t%W+.5,y=(t/W|0)+.5;const n=b2Grab(x,y,3.2,Math.round(26*G.K2),B.id);const H=G.nations[G.owner[t]];if(H&&b2Team(H.id))H.troops*=.85;
    o.hp=0;E.u=E.u.filter(u=>u.hp>0);E.on=G.time+b2s(6);shake(.8);flashScr(.18,'226,83,62');sfx('boom');burst(x,y,70,['#e2533e','#ffb23a','#2a1a10'],{sp:12,life:1});b2Heal(4,E.cx,E.cy);
    b2Log('L’ost de Hrafnir ravage vos terres ('+n+' cases) et rentre victorieux : le Jarl reprend des forces.','bad')}}
+// ---------- Fenrir, le Loup-Monde : pierres de Gleipnir, loups gardiens, course ----------
+B2.fenrir={
+ ph0:['Gleipnir attend','Tenez les trois pierres runiques en même temps : Fenrir sera enchaîné et vous pourrez frapper son cœur d’un clic.'],
+ ph:[['Fenrir se débat !','Des loups gardiens veillent sur les pierres : abattez-les d’un clic avant de les tenir. Son hurlement ravage vos frontières.'],['Fenrir brise Gleipnir !','Il fonce sur vos bâtiments par une route annoncée : chaque fort qu’il heurte le blesse et l’étourdit.']],
+ setup(E,B){E.st=[];for(let k=0;k<3;k++)b2fStone(E,B,k,0);E.ch=0;E.chD=0;E.hn=0;E.pk=b2s(22);E.hw=b2s(30);E.gT=0;E.w=null},
+ phase(E,B,ph){E.ch=0;E.hn=0;if(ph===2){E.gT=0;for(const s of E.st)b2fGuard(E,s);E.hw=b2s(14)}else{for(const s of E.st)burst(s.x,s.y,30,['#9ed2df','#ffffff','#5a6a7a'],{sp:8,life:.9});E.st=[];E.u=[];E.pk=b2s(30);E.away=1;E.w={x:E.cx,y:E.cy,st:'rest',t:G.time+b2s(1.5),p:null,i:0,stun:0,hit:[],vx:1}}},
+ why(E){return E.ph<3?(E.ch>G.time?'frappez Fenrir lui-même d’un clic':'enchaînez-le en tenant les trois pierres de Gleipnir'):'faites-le se briser contre vos forts'},
+ tick(E,B,dt){
+  if(E.ph<3){let n=0;for(const s of E.st){const g=E.u.some(u=>u.k==='g'&&u.s===s.i&&u.hp>0),o=G.owner[s.t];s.g=g?1:0;s.on=b2Team(o)&&!g?1:0;if(s.on)n++;
+    // une pierre tenue longtemps par un autre clan (souvent un allié) roule ailleurs : l'objectif ne reste jamais bloqué
+    s.ot=!s.on&&o!==E.B&&!b2Team(o)&&(o>=0||E.st.some(z=>z.on))?(s.ot||0)+dt:0;if(s.ot>b2s(40)){b2fStone(E,B,s.i,1);b2Log('Une pierre de Gleipnir hors d’atteinte roule plus près de vous.','warn')}}
+   if(n>E.hn)b2Prog();E.hn=n;
+   if(!E.ch&&n===3){E.ch=G.time+b2s(E.ph===1?15:12);E.chD=0;banner('Fenrir est enchaîné !','Cliquez sur le loup pour frapper son cœur, vite !','boon');sfx('ward');shake(.4);for(const s of E.st)ring(s.x,s.y,5,'158,210,223',.8,4);ring(E.cx,E.cy,E.R+4,'158,210,223',1,5);b2Prog()}
+   if(E.ch&&G.time>=E.ch){E.ch=0;b2fBreak(E,B)}
+   if(E.ph===2){if(E.gT&&G.time>=E.gT){E.gT=0;for(const s of E.st)if(!E.u.some(u=>u.k==='g'&&u.s===s.i))b2fGuard(E,s)}
+    for(const u of E.u){if(u.k!=='g')continue;const f=b2Bld(u.x,u.y,3*G.K,'fort')||b2Bld(u.x,u.y,3.4*G.K,'ward');if(f){u.hp-=u.max*.08*dt;if(u.hp<=0){b2fGDie(E,u,false);continue}}
+     u.cd-=dt;if(u.cd<=0){u.cd=b2s(2.5);b2Grab(u.x,u.y,2,2,-1)}}E.u=E.u.filter(u=>u.hp>0);
+    E.hw-=dt;if(E.hw<=0){E.hw=b2s(30);const t=b2Weak();if(t>=0)b2Zone({k:'howl',x:t%G.W+.5,y:(t/G.W|0)+.5,r:Math.max(3,Math.round(3*G.K)),lab:'Hurlement de Fenrir'},4.5)}}}
+  else b2fRun(E,B,dt);
+  E.pk-=dt;if(E.pk<=0){E.pk=b2s(E.ph===1?26:E.ph===2?21:32);b2fPack(E,B,E.ph===2?2:1)}},
+ strike(E,B,z){if(z.k==='run'&&E.w){E.w.st='run';sfx('growl');shake(.4)}
+  else if(z.k==='howl'){const f=b2Bld(z.x,z.y,z.r+1.5,'fort');if(f){ring(z.x,z.y,z.r+1,'170,210,255',.7,5);sfx('ward');b2Log('Votre fort tient bon sous le hurlement de Fenrir.','good');return}
+   const n=b2Grab(z.x,z.y,z.r,Math.round(18*G.K2),-1);shake(.4);sfx('growl');burst(z.x,z.y,40,['#5a4a40','#9ed2df','#2a1a10'],{sp:9,life:.8});if(n)b2Log('Le hurlement de Fenrir arrache '+n+' cases à vos frontières.','bad')}},
+ click(E,t){const x=t%G.W+.5,y=(t/G.W|0)+.5;
+  const g=b2At(x,y,2.4,u=>u.k==='g');if(g){b2Fight(g,'Le loup gardien',0,.34);if(g.hp<=0)b2fGDie(E,g,true);return true}
+  if(E.ph<3&&Math.hypot(x-E.cx,y-E.cy)<=E.R+1.5){if(!(E.ch>G.time)){log('Fenrir est libre : tenez les trois pierres de Gleipnir pour l’enchaîner.','warn');return true}return b2fStrike(E,E.cx,E.cy,2.8)}
+  const w=E.w;if(E.ph===3&&w&&Math.hypot(x-w.x,y-w.y)<3){if(!(w.stun>G.time)){log('Fenrir court trop vite : placez un fort sur sa route, il s’y fracassera.','warn');return true}return b2fStrike(E,w.x,w.y,2)}
+  return false},
+ obj(E){if(E.ph<3){if(E.ch>G.time)return 'Fenrir est enchaîné : cliquez sur lui pour frapper ! ('+Math.ceil((E.ch-G.time)/PACE)+' s)';const n=E.st.filter(s=>s.on).length,g=E.u.filter(u=>u.k==='g').length;
+   return (E.ph===2&&g?'Abattez les loups gardiens ('+g+'), puis tenez':'Tenez')+' les trois pierres de Gleipnir en même temps : '+n+'/3'}
+  const w=E.w;return 'Fenrir fonce sur vos bâtiments : chaque fort heurté le blesse'+(w&&w.stun>G.time?' · il est sonné, frappez-le !':'')},
+ hint(E){return E.ph<3?(E.ch>G.time?'Fenrir est enchaîné : étendez vos terres jusqu’à sa capitale (moins de '+(E.R+7)+' cases) et cliquez sur lui avec au moins '+fmt(b2fNeed(E))+' troupes.':'Les pierres de Gleipnir sont les cercles bleus loin de Fenrir. Prenez-les toutes les trois'+(E.ph===2?' (cliquez d’abord sur leurs loups gardiens)':'')+' et tenez-les en même temps.'):
+  'Posez des forts sur vos terres le long de la course rouge de Fenrir : il s’y brise, se blesse et reste sonné ; cliquez alors sur lui.'},
+ draw(c,S,E,air){const q=performance.now()/1000,X=x=>ox+x*S,Y=y=>oy+y*S,u0=Math.max(8,S*1.4),ch=E.ch>G.time;
+  if(air){for(const s of E.st){const x=X(s.x),y=Y(s.y),pu=RM?.5:.5+.5*Math.sin(q*2.5+s.i*2),col=s.on?'120,220,255':s.g?'226,120,90':'170,190,210';
+    if(ch){c.strokeStyle=`rgba(255,226,140,${.55+.3*pu})`;c.lineWidth=Math.max(2,S*.4);c.setLineDash([S*.8,S*.5]);c.lineDashOffset=RM?0:-q*S*2;c.beginPath();c.moveTo(x,y);c.lineTo(X(E.cx),Y(E.cy));c.stroke();c.setLineDash([])}
+    c.fillStyle=`rgba(${col},${.12+.1*pu})`;c.beginPath();c.arc(x,y,u0*2.4,0,7);c.fill();c.strokeStyle=`rgba(${col},${.6+.35*pu})`;c.lineWidth=2.5;c.beginPath();c.arc(x,y,u0*2.4+pu*2,0,7);c.stroke();
+    if(pxOn())pxDraw(c,'deco','rune',x,y+u0*.6,u0*2.6/20,null,12,22);else{c.fillStyle='#6a7a88';c.beginPath();c.moveTo(x-u0*.7,y+u0*.6);c.lineTo(x-u0*.5,y-u0*1.4);c.lineTo(x+u0*.5,y-u0*1.6);c.lineTo(x+u0*.7,y+u0*.6);c.fill()}
+    b2Txt(c,s.on?'ᚷ ✓':'ᚷ',x,y-u0*2.9,clamp(S*1.5,11,17),s.on?'#bfefff':'#e8e0d0')}
+   for(const u of E.u){if(u.k!=='g')continue;const x=X(u.x)+Math.max(16,S*2.4)*1.3,y=Y(u.y),z=Math.max(16,S*2.4);c.fillStyle='rgba(0,0,0,.35)';c.beginPath();c.ellipse(x,y+z*.55,z*1.1,z*.35,0,0,7);c.fill();if(pxOn()){const sh=crSh('wolf');pxDraw(c,sh,pxFr(sh,'wolf',q+u.id*.3,5),x,y+z*.6,z*2.4/20,[255,150,120],12,21)}else{c.fillStyle='#5a4a40';c.beginPath();c.arc(x,y,z*.6,0,7);c.fill()}foeBar(c,x,y+z*.9,z*2.2,u.hp/u.max,'#ff9a7a')}
+   if(ch){const x=X(E.cx),y=Y(E.cy),r=(E.R+1.2)*S,pu=RM?.5:.5+.5*Math.sin(q*6);c.strokeStyle=`rgba(255,226,140,${.6+.4*pu})`;c.lineWidth=Math.max(3,S*.6);for(let k=0;k<3;k++){c.beginPath();c.arc(x,y,r+k*S*.5,k,k+5.2);c.stroke()}
+    b2Txt(c,'Frappez !',x,y-r-S*1.6,clamp(S*2,13,22),'#ffe9a8')}
+   const w=E.w;if(E.ph===3&&w){const x=X(w.x),y=Y(w.y),k=clamp(S*5.5,50,110)*1.5/46,stun=w.stun>G.time;c.fillStyle='rgba(0,0,0,.35)';c.beginPath();c.ellipse(x,y-k,k*15,k*3.5,0,0,7);c.fill();
+    if(pxOn()&&(obPx(),PXS.obx.cells.includes('fenrir')))pxDraw(c,'obx',stun||RM?'fenrir':pxFr('obx','fenrir',q,3),x,y,k,null,24,47,(w.vx||1)<0?-1:1);else{c.fillStyle='#5f5246';c.beginPath();c.ellipse(x,y-k*12,k*14,k*9,0,0,7);c.fill()}
+    if(stun){for(let j=0;j<3;j++){const a=(RM?0:q*4)+j*2.09;b2Txt(c,'✦',x+Math.cos(a)*k*12,y-k*44+Math.sin(a)*k*4,k*9,'#ffe9a8')}b2Txt(c,'Sonné : frappez !',x,y-k*52,clamp(S*1.8,12,20),'#ffe9a8')}}}},
+ ai(E,B,P){const r=G.ratio;
+  if(E.ph<3){if(E.ch>G.time){if(b2Near(E.cx,E.cy,E.R+7)){G.ratio=.5;for(let k=0;k<2;k++)B2.fenrir.click(E,B.cap);G.ratio=r}else b2Steer(E.cx,E.cy,.15);return}
+   const g=E.u.find(u=>u.k==='g'&&b2Near(u.x,u.y,7));if(g&&P.troops*.35>g.max*.34/.85){G.ratio=.35;B2.fenrir.click(E,Math.floor(g.y)*G.W+Math.floor(g.x));G.ratio=r}
+   const s=E.st.filter(s=>!s.on).sort((a,b)=>Math.hypot(a.x-P.cx,a.y-P.cy)-Math.hypot(b.x-P.cx,b.y-P.cy))[0];if(s)b2Steer(s.x,s.y,.3);else b2Steer(E.cx,E.cy,.3)}
+  else{const w=E.w;if(!w)return;if(w.p&&w.st!=='rest'){const a=Math.floor(w.i)+Math.ceil(BT.fort*2.8*G.K*(w.st==='warn'?.3:1))+4;b2AutoFort(w.p.slice(a,a+70))}if(w.stun>G.time&&b2Near(w.x,w.y,8)){G.ratio=.4;B2.fenrir.click(E,Math.floor(w.y)*G.W+Math.floor(w.x));G.ratio=r}}}};
+function b2fNeed(E){return Math.round((260+160*(run?run.act:1))*E.mul*G.K2)}
+function b2fStrike(E,x,y,dmg){const P=G.nations[0];if(!b2Near(x,y,E.R+7)){log('Étendez vos terres jusqu’à Fenrir (moins de '+(E.R+7)+' cases) pour le frapper.','bad');return true}
+  if(P.b2cd>G.time)return true;const need=b2fNeed(E),send=P.troops*G.ratio;if(send<need){log('Il faut au moins '+fmt(need)+' troupes pour frapper Fenrir (vous en envoyez '+fmt(send)+').','bad');return true}
+  if(E.ph<3&&E.chD>=11){log('Fenrir se débat : la chaîne ne retient plus vos coups. Attendez qu’elle se resserre.','warn');return true}
+  const w=E.w;if(E.ph===3&&w&&w.sd>=2.5){log('Fenrir se relève : il faudra un autre fort pour l’étourdir.','warn');return true}
+  P.troops-=need;P.b2cd=G.time+b2s(.45);const v=b2Hit(dmg,x,y);if(E.ph<3)E.chD+=v;else if(w)w.sd=(w.sd||0)+v;return true}
+function b2fStone(E,B,i,wild){const W=G.W,H=G.H;if(E.a0==null)E.a0=rng()*6.28;let best=-1;
+  for(let tr=0;tr<700&&best<0;tr++){const a=(wild?rng()*6.283:E.a0+i*2.094)+(rng()-.5)*(tr<300?.9:3),d=Math.min(W,H)*(tr<300?.27+rng()*.12:.14+rng()*.34),x=Math.round(E.cx+Math.cos(a)*d),y=Math.round(E.cy+Math.sin(a)*d*.85);
+   if(x<2||y<2||x>=W-2||y>=H-2)continue;const t=y*W+x;if(!G.terrain[t]||G.blocked[t]||G.owner[t]===B.id||G.bAt.has(t)||(wild&&b2Team(G.owner[t])&&tr<500))continue;if(E.st.some(s=>s.i!==i&&Math.hypot(s.x-x,s.y-y)<10))continue;const o=G.owner[t];if(wild&&o>=0&&o!==B.id&&(tr<350||tr<600&&!b2Team(o)))continue;best=t}
+  if(best<0)return;E.st=E.st.filter(o=>o.i!==i);E.st.push({i,t:best,x:best%W+.5,y:(best/W|0)+.5,on:0,g:0});E.st.sort((a,b)=>a.i-b.i)}
+function b2fBreak(E,B){const H=G.nations.filter(n=>(n.player||n.human)&&n.alive);let s=null,bd=1e9;for(const o of E.st)for(const n of H){const d=Math.hypot(o.x-n.cx,o.y-n.cy);if(d<bd){bd=d;s=o}}
+  shake(.5);sfx('growl');ring(E.cx,E.cy,E.R+6,'226,120,90',.9,5);if(s){burst(s.x,s.y,30,['#9ed2df','#ffffff'],{sp:7,life:.8});b2fStone(E,B,s.i,1)}
+  if(E.ph===2)E.gT=G.time+b2s(24);b2Log('Fenrir arrache sa chaîne : une pierre de Gleipnir roule plus loin. Reprenez-la !','warn')}
+function b2fGuard(E,s){const hp=(560+300*(run?run.act:1))*E.mul*G.K2;E.u.push({k:'g',s:s.i,x:s.x,y:s.y,hp,max:hp,cd:b2s(2),id:++E.n});ring(s.x,s.y,4,'226,120,90',.7,4)}
+function b2fGDie(E,u,byP){u.hp=0;ring(u.x,u.y,4,'255,224,138',.7,4);burst(u.x,u.y,24,['#ffffff','#ffe08a','#5a4a40'],{sp:6,life:.8});sfx('clang');if(byP)G.nations[0].gold+=60;b2Prog();b2Log('Un loup gardien tombe : sa pierre de Gleipnir est libre'+(byP?' ! +60 or.':'.'),'good');E.u=E.u.filter(o=>o.hp>0)}
+function b2fPack(E,B,n){const W=G.W,K=MOB[G.mobKind]||MOB[0];for(let k=0;k<n;k++){let t=-1;const hs=E.st.filter(s=>s.on);if(hs.length&&rng()<.55)t=pick(hs).t;else t=b2Weak();if(t<0)return;
+  let s=-1,bd=1e9;for(let j=0;j<400;j++){const i=ri(G.N);if(G.owner[i]!==B.id||G.b2m[i])continue;const d=(i%W-t%W)**2+((i/W|0)-(t/W|0))**2;if(d<bd){bd=d;s=i}}if(s<0)s=B.cap;
+  const path=b2Path(s,t);if(!path)continue;const str=Math.round((380+170*G.cfg.d)*K.str*.95*E.mul);
+  G.mobs.push({uid:++uidc,x:s%W+.5,y:(s/W|0)+.5,str,max:str,path,k:0,phase:'walk',lair:null,sp:K.sp*G.K,vx:0,vy:0,tgt:-1,life:0,b2:1});ring(t%W+.5,(t/W|0)+.5,4,'226,120,90',.8,4)}
+  if(!E.pkL||G.time-E.pkL>b2s(60)){E.pkL=G.time;b2Log('Une meute de Fenrir traque votre frontière la plus faible : cliquez dessus pour la combattre, les forts la repoussent.','bad')}}
+function b2fRun(E,B,dt){const w=E.w,W=G.W;if(!w)return;
+  if(w.st==='rest'){if(G.time<w.t)return;const g=b2TeamBld(),tg=g>=0?g:b2HumCap(),s=Math.floor(w.y)*W+Math.floor(w.x),p=b2Route(G.terrain[s]?s:B.cap,tg);if(!p||p.length<2){w.t=G.time+b2s(2);return}
+   w.p=p;w.i=0;w.st='warn';w.hit=[];b2Zone({k:'run',p:b2Samp(p,2),lab:'Course de Fenrir'},5);b2Log('Fenrir flaire vos bâtiments : sa course est tracée en rouge. Un fort sur sa route le blessera !','warn');return}
+  if(w.st!=='run'||w.stun>G.time)return;let sp=2.8*G.K;if(b2Bld(w.x,w.y,3.4*G.K,'ward'))sp*=.45;
+  const i0=Math.floor(w.i);w.i=Math.min(w.p.length-1,w.i+sp*dt);const i1=Math.floor(w.i);
+  for(let i=i0;i<=i1;i++){const t=w.p[i],x=t%W+.5,y=(t/W|0)+.5;if(x!==w.x)w.vx=x-w.x;w.x=x;w.y=y;if(b2Team(G.owner[t]))b2Grab(x,y,1.3,4,-1);
+   const R=2.2*G.K,f=G.bld.find(b=>b.type==='fort'&&b2Team(G.owner[b.t])&&!w.hit.includes(b.t)&&(b.t%W+.5-x)**2+((b.t/W|0)+.5-y)**2<=R*R);
+   if(f){w.hit.push(f.t);w.i=i;w.stun=G.time+b2s(3.5);w.sd=0;w.st='rest';w.t=w.stun+b2s(6);G.bld.splice(G.bld.indexOf(f),1);G.bAt.delete(f.t);shake(.6);sfx('boom');flashScr(.1,'200,230,255');burst(f.t%W+.5,(f.t/W|0)+.5,50,ASH.concat(['#cfe6ff','#ffffff']),{sp:10,life:1,sq:1,up:1});
+    b2Log('Fenrir se fracasse contre votre fort ! Il est sonné : cliquez sur lui pour frapper.','good');b2Hit(3.5,x,y);return}}
+  if(w.i>=w.p.length-1){const t=w.p[w.p.length-1],x=t%W+.5,y=(t/W|0)+.5,b=G.bAt.get(t),bn=b&&b2Team(G.owner[t])?BLD[b.type].n.toLowerCase():'';if(bn){G.bld.splice(G.bld.indexOf(b),1);G.bAt.delete(t)}const n=b2Grab(x,y,2.6,Math.round(14*G.K2),-1);
+   shake(.6);sfx('growl');burst(x,y,50,['#5a4a40','#2a1a10','#e2533e'],{sp:10,life:.9});b2Log('Fenrir dévore '+(bn?'votre '+bn:'vos terres')+(n?' ('+n+' cases)':'')+' !','bad');w.st='rest';w.t=G.time+b2s(6)}}
+
 /* ===== /EA:boss2 ===== */
 /* ===== EA:mpeq ===== */
 // Mêmes droits pour tous en multijoueur : votes d'équipe pour les choix communs, choix personnels en parallèle

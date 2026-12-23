@@ -203,6 +203,10 @@ const ok=(c,m)=>{console.log((c?'ok     ':'ÉCHEC  ')+m);if(!c)fails.push(m)};
   ok(await H.evaluate(k=>{const B=window.__bdg,G=B.G,E=G.b2,t=E.cy*G.W+E.cx|0;B.capture(G.nations[E.B].cap,k);return G.owner[G.nations[E.B].cap]===E.B},k1),'boss2 : le sanctuaire résiste à la prise');
   await prep(k1);await H.evaluate(k=>{const B=window.__bdg,G=B.G,b=G.b2.bn[0];B.capture(b.t,k);B.mq.setPaused(false)},k1);await W(1500);
   {const v=await A.evaluate(()=>{const G=window.__bdg.G,bb=document.querySelector('#bossbar');return [!!G.b2,G.b2&&G.b2.k,G.b2&&G.b2.bn.length,bb.className]});ok(v[0]&&v[1]==='jarl'&&v[2]===3&&/b2/.test(v[3])&&!/hidden/.test(v[3]),'boss2 : l’invité voit le cœur de Hrafnir et ses bannières '+JSON.stringify(v))}const h1=await hp();ok(h1>0&&h1<100,'boss2 : un invité abat une bannière de Hrafnir ('+h1+')');await W(800);
-  ok(await A.evaluate(()=>window.__bdg.G.b2&&window.__bdg.G.b2.hp<100),'boss2 : l’invité voit le cœur de Hrafnir baisser');}
+  ok(await A.evaluate(()=>window.__bdg.G.b2&&window.__bdg.G.b2.hp<100),'boss2 : l’invité voit le cœur de Hrafnir baisser');
+  await boss('fenrir',2);const k2=await kq();await prep(k2);
+  const c2=await H.evaluate(k=>{const B=window.__bdg,G=B.G,E=G.b2,W=G.W;for(let y=-E.R-6;y<=E.R+6;y++)for(let x=-E.R-6;x<=E.R+6;x++){const d=Math.hypot(x,y);if(d<=E.R+1||d>E.R+5)continue;const i=(E.cy+y|0)*W+(E.cx+x|0);if(i>=0&&i<G.N&&G.terrain[i]&&!G.blocked[i])B.capture(i,k)}E.ch=G.time+20;E.chD=0;G.nations[0].b2cd=0;G.nations[k].b2cd=0;B.mq.setPaused(false);return G.nations[E.B].cap},k2);
+  await W(600);await A.evaluate(t=>{window.__bdg.G.ratio=1;window.__bdg.act(null,t)},c2);await W(1500);
+  const h2=await hp();ok(h2>0&&h2<100,'boss2 : un invité frappe Fenrir enchaîné ('+h2+')');}
  for(const e of errs)fails.push('erreur JS : '+e);
  console.log('échecs multijoueur',fails.length,fails);await b.close();process.exitCode=fails.length?1:0})();
