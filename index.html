@@ -3195,6 +3195,7 @@ function capture(t,n){
   if(o>0&&n===0&&G.mods.decap&&G.phase==='play'&&G.nations[o].cap===t&&!G.nations[o].decapd){const D=G.nations[o];D.decapd=1;D.troops*=.6;G.nations[0].gold+=120;log('Décapitation ! '+D.name+' perd sa capitale et 40 % de ses troupes : +120 or.','good')}
   if(n===0&&Math.random()<.025)burst(t%G.W+.5,(t/G.W|0)+.5,2,['#ffe08a','#fff6d0'],{sp:4,life:.5,size:.8});
   else if(o===0&&Math.random()<.05)burst(t%G.W+.5,(t/G.W|0)+.5,2,['#ff6a4a','#ffb09a'],{sp:4,life:.6,size:.9});
+  if(o>=0&&o!==n&&BQ.G===G&&BQ.at.has(t))bqSack(t,o,n);
   // seul le fort est rasé à la prise ; les autres bâtiments changent de mains
   const b=G.bAt.get(t);if(b&&b.type==='fort'&&o!==n&&n===0&&G.mods.setDef&&G.phase==='play'){if(o>0)log('Fort ennemi pris intact : il est à vous.','good')}else if(b&&b.type==='fort'&&o!==n){G.bld.splice(G.bld.indexOf(b),1);G.bAt.delete(t);if(o===0)log('Votre fort est tombé et a été rasé.','bad');else if(n===0)log('Fort ennemi pris et rasé.','good');
     burst(t%G.W+.5,(t/G.W|0)+.5,24,ASH.concat(FIRE.slice(1,3)),{sp:5,life:1,size:1.4,sq:1,up:1});if(o===0||n===0)shake(.15)}
@@ -3279,7 +3280,7 @@ const rMiss=(n,c)=>{const m=[];if((n.wood||0)<c.w)m.push(fmt(c.w-(n.wood||0))+' 
 const rTxt=c=>[c.w?c.w+' bois':'',c.s?c.s+' pierre':''].filter(Boolean).join(', ');
 function rPay(n,c){n.wood=(n.wood||0)-c.w;n.stone=(n.stone||0)-c.s}
 function rTick(n,dt){const wm=MO(n).woodMul,sm=MO(n).stoneMul;if(MO(n).fortStone&&n.forts)n.stone=(n.stone||0)+n.forts*.3*dt;
-  n.wood=(n.wood||0)+(RBASE.w+(n.lumbers||0)*RPROD.lumber.w)*wm*dt;n.stone=(n.stone||0)+(RBASE.s+(n.mines||0)*RPROD.mine.s)*sm*dt}
+  n.wood=(n.wood||0)+(RBASE.w+(n.lumbers||0)*RPROD.lumber.w+(n.bqW||0))*wm*dt;n.stone=(n.stone||0)+(RBASE.s+(n.mines||0)*RPROD.mine.s+(n.bqS||0))*sm*dt}
 const ACTN={
  ship:{n:'Drakkar',full:'Drakkar de guerre',key:'N',cost:250,need:'port',d:'Cliquez dessus puis sur une côte ennemie. À 3 cases : bloque les ports, pille 1 or/s, −25 % de pertes pour vos attaques et protège vos flottes des serpents. Un drakkar ennemi proche annule ses effets. Entretien 0,5 or/s.'},
  meteor:{n:'Météore',full:'Météore de Surt',key:'M',cost:500,need:'altar',d:'Ravage un rayon de 6 cases et tue une part des troupes des clans touchés. Cliquez sur la cible.'},
@@ -5077,7 +5078,7 @@ function tick(){
   if(G.cfg.peste&&G.phase==='play'&&G.time>=(G.nextPlague||30)){G.nextPlague=G.time+30;const L=G.nations.filter(n=>n.alive&&!n.micro).sort((a,b)=>b.tiles-a.tiles)[0];
     if(L){L.troops*=.92;ring(L.lx+.5,L.ly+.5,8*G.K,'150,200,90',1,4);log(L.player?'La peste frappe votre clan, le plus étendu : −8 % de troupes.':'La peste frappe '+L.name+', le clan le plus étendu : −8 % de troupes.',L.player?'bad':'')}}
   if(G.cfg.maree&&G.tide){const f=floodOn();if(f&&!G.fl0)log('La marée monte : les côtes sont submergées pendant 12 s.','warn');G.fl0=f}
-  G.leadT=0;for(const n of G.nations)if(n.alive&&!n.player&&!n.micro&&n.tiles>G.leadT)G.leadT=n.tiles;
+  bqTick();G.leadT=0;for(const n of G.nations)if(n.alive&&!n.player&&!n.micro&&n.tiles>G.leadT)G.leadT=n.tiles;
   for(const n of G.nations){if(!n.alive)continue;
     n.max=(900+n.tiles*(n.boss?15:22)/G.K2+n.cities*bv(n,'city','cityMax')+(n.forts||0)*bv(n,'fort','fortMax'))*n.m.maxT*(G.cfg.fest?1.2:1);
     const p=Math.min(1,n.troops/n.max);
@@ -5089,6 +5090,7 @@ function tick(){
     if(MN.earlyGrow)r*=1+MN.earlyGrow*Math.max(0,1-n.tiles/(G.landN*.1));
     if(G.throne&&G.throne.king===n.id)r*=1.2;
     if(n.eamG)r*=n.eamG;
+    if(n.bqG)r*=1+n.bqG;
     if(n.fren)n.fren=Math.max(0,n.fren-.08*dt);
     if(n.rg)n.rg=Math.max(0,n.rg-.35/15*dt);
     if(MN.intel&&G.phase==='play'&&G.time>=(n.hugT||G.cfg.truce)){n.hugT=G.time+25;const th=[...n.nb.keys()].map(o=>G.nations[o]).filter(e=>e&&e.alive&&!e.micro&&!e.human&&!e.player&&!allied(n.id,e.id)).sort((a,b)=>b.troops-a.troops)[0];if(th){n.mark=th.id;n.markE=G.time+20;th.troops*=.92;if(n.player)log('Huginn démasque '+th.name+' (−8 % de troupes) : vos terres lui résistent 25 % mieux pendant 20 s.','good')}}
@@ -5100,7 +5102,7 @@ function tick(){
     if(n.player&&G.mods.goldT&&G.phase==='play'&&n.gold>400){const g=(n.gold-400)*.1*dt;n.gold-=g;n.troops+=g*1.5}
     n.rate=n.troops<n.max?Math.min(r,(n.max-n.troops)/dt):0;if(n.troops<n.max)n.troops=Math.min(n.max,n.troops+r*dt);else if(n.player&&G.mods.horde){n.troops+=n.max*.032*n.m.growth*.85*.6*dt}else n.troops-=(n.troops-n.max)*.3*dt;
     rTick(n,dt);
-    n.gold+=((1.5+n.tiles*.035/G.K2+n.cities*bv(n,'city','cityGold'))*n.m.gold+((n.posts||0)*bv(n,'post','postGold')+Math.max(0,(n.ports||0)-(n.pBlk||0))*bv(n,'port','portGold'))*(MO(n).trade))*dt*(G.season?SEAS[G.season].o:1)*(G.cfg.biome==='automne'?1.12:1)*(G.runeH===n.id&&G.ev&&G.ev.k==='runev'?1.4:1);
+    n.gold+=((1.5+n.tiles*.035/G.K2+n.cities*bv(n,'city','cityGold')+(n.bqO||0))*n.m.gold+((n.posts||0)*bv(n,'post','postGold')+Math.max(0,(n.ports||0)-(n.pBlk||0))*bv(n,'port','portGold'))*(MO(n).trade))*dt*(G.season?SEAS[G.season].o:1)*(G.cfg.biome==='automne'?1.12:1)*(G.runeH===n.id&&G.ev&&G.ev.k==='runev'?1.4:1);
   }
   for(const a of G.attacks)if(!a.dead)stepAttack(a,dt);
   G.attacks=G.attacks.filter(a=>!a.dead);
@@ -5921,6 +5923,46 @@ function bgDraw(c,dt){if(!bgOn())return;const t0=performance.now();if(BG.G!==G){
 function bgAll(){return BG}
 function bgStat(){return{n:BG.cl.length,ms:+BG.ms.toFixed(3),v:[scale,ox,oy],cl:BG.cl.map(c=>({o:c.o,tier:BGT[c.tier].n,m:c.m,city:c.city,x:c.cx,y:c.cy,houses:c.nh||0,cand:c.nc}))}}
 /* ===== /EA:bourgs ===== */
+/* ===== EA:quartiers ===== */
+/* Les bâtiments proches d'un même clan forment un hameau, un village, un bourg ou une ville (même regroupement que les bourgs
+   dessinés). Chaque grappe dope la production de ses propres bâtiments (bois, pierre, or) et la croissance du clan. En échange,
+   une grappe dense est une proie : quand l'ennemi y prend un bâtiment, il la pille, et le feu gagne les bâtiments voisins. */
+const BQT=[null,{n:'hameau',s:.15,g:.02},{n:'village',s:.3,g:.04},{n:'bourg',s:.5,g:.07},{n:'ville',s:.75,g:.1,f:1}];
+const BQ={G:null,t:-9,cl:[],at:new Map(),bt:new Map(),ann:-9};
+function bqGold(N,b){return b.type==='city'?bv(N,'city','cityGold'):b.type==='post'?bv(N,'post','postGold'):b.type==='port'?bv(N,'port','portGold'):0}
+function bqScan(){BQ.t=G.time;const W=G.W,own=G.owner,B=G.bld.filter(b=>own[b.t]>=0&&G.terrain[b.t]),n=B.length,D2=(6.5*G.K)**2,p=B.map((_,i)=>i),f=i=>p[i]===i?i:(p[i]=f(p[i]));
+  for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){const a=B[i].t,b=B[j].t;if(own[a]!==own[b])continue;const dx=a%W-b%W,dy=(a/W|0)-(b/W|0);if(dx*dx+dy*dy<=D2)p[f(i)]=f(j)}
+  const gs=new Map();for(let i=0;i<n;i++){const r=f(i);if(!gs.has(r))gs.set(r,[]);gs.get(r).push(B[i])}
+  for(const N of G.nations){N.bqW=0;N.bqS=0;N.bqO=0;N.bqG=0}
+  const cl=[],at=new Map(),bt=new Map();
+  for(const g of gs.values()){if(g.length<2)continue;const o=own[g[0].t],N=G.nations[o],city=g.some(b=>b.type==='city'),m=g.length,tier=m>=8||(m>=5&&city)?4:m>=5?3:m>=3?2:1,T=BQT[tier];
+    let cx=0,cy=0,gold=0,lum=0,min=0,by=0;for(const b of g){cx+=b.t%W+.5;cy+=(b.t/W|0)+.5;by=Math.max(by,(b.t/W|0)+1);gold+=bqGold(N,b);if(b.type==='lumber')lum++;else if(b.type==='mine')min++}
+    const c={o,tier,m,city,b:g,cx:cx/m,cy:cy/m,by,lum,min,gold};cl.push(c);for(const b of g){at.set(b.t,c);bt.set(b.t,tier)}
+    N.bqW+=lum*RPROD.lumber.w*T.s;N.bqS+=min*RPROD.mine.s*T.s;N.bqO+=gold*T.s;N.bqG+=T.g}
+  for(const N of G.nations)N.bqG=Math.min(.25,N.bqG);
+  // annonce quand une grappe du joueur monte de rang (une annonce par passage)
+  if(G.phase==='play'&&G.logTo==null)for(const c of cl){if(c.o!==0)continue;const was=Math.max(0,...c.b.map(b=>BQ.bt.get(b.t)||0));
+    if(c.tier>was&&c.tier>=2){BQ.ann=G.time;const T=BQT[c.tier];G.fx.push({x:c.cx,y:c.cy-1.5,r:0,t:G.time,col:'255,226,150',txt:T.n[0].toUpperCase()+T.n.slice(1)+' !',sz:1.2});ring(c.cx,c.cy,6*G.K,'255,214,120',.8,4);sfx('ui');
+      log('Vos bâtiments forment un '+T.n+' : leur production augmente de '+Math.round(T.s*100)+' % et votre croissance de '+Math.round(T.g*100)+' %. Mais une grappe dense attire les pillards : si l’ennemi y entre, il la met à sac et le feu se propage.','good');break}}
+  BQ.cl=cl;BQ.at=at;BQ.bt=bt}
+function bqTick(){if(BQ.G!==G){BQ.G=G;BQ.t=-9;BQ.cl=[];BQ.at=new Map();BQ.bt=new Map();BQ.ann=-9}if(G.time-BQ.t>=1||G.time<BQ.t)bqScan()}
+// mise à sac : l'ennemi prend un bâtiment d'un village, d'un bourg ou d'une ville
+function bqSack(t,o,n){const c=BQ.at.get(t);if(!c||c.o!==o||c.tier<2||G.phase!=='play')return;if(G.time<(c.sk||0))return;c.sk=G.time+8;
+  const D=G.nations[o],A=G.nations[n],W=G.W,T=BQT[c.tier],loot=Math.round(Math.min(D.gold,20+30*c.tier)+15*c.tier);D.gold=Math.max(0,D.gold-loot);A.gold+=loot;
+  const ch=Math.min(.3,.075*c.tier);let burnt=0;
+  for(const b of c.b){if(burnt>=c.tier-1)break;if(b.t===t||G.owner[b.t]!==o||!G.bAt.has(b.t)||rng()>=ch)continue;G.bld.splice(G.bld.indexOf(b),1);G.bAt.delete(b.t);burnt++;
+    const x=b.t%W+.5,y=(b.t/W|0)+.5;burst(x,y,30,FIRE.concat(ASH),{sp:6,life:1.2,up:4,size:1.3});G.scorch&&(G.scorch[b.t]=Math.max(G.scorch[b.t],G.time+25))}
+  ring(c.cx,c.cy,5*G.K,'255,120,60',.9,5);G.fx.push({x:c.cx,y:c.cy-1,r:0,t:G.time,col:'255,140,90',txt:'Mis à sac',sz:1.1});BQ.t=-9;
+  if(o===0){shake(.3);sfx('boom');log('Votre '+T.n+(T.f?' est mise':' est mis')+' à sac par '+A.name+' : −'+fmt(loot)+' or'+(burnt?', '+burnt+' bâtiment'+(burnt>1?'s':'')+' en flammes':'')+'.','bad')}
+  else if(n===0){sfx('coin');log('Vous mettez à sac '+(T.f?'la ':'le ')+T.n+' de '+D.name+' : +'+fmt(loot)+' or'+(burnt?', '+burnt+' bâtiment'+(burnt>1?'s':'')+' en flammes':'')+'.','good')}}
+// étiquette des grappes : les vôtres en or, celles des autres clans dès le bourg (des proies)
+function bqDraw(c){if(!BQ.cl.length||scale<3.2||G.phase!=='play'&&G.phase!=='spawn')return;const S=scale,Wd=innerWidth,Hd=innerHeight;c.save();c.textAlign='center';c.textBaseline='middle';
+  for(const k of BQ.cl){if(k.o!==0&&k.tier<3)continue;const x=ox+k.cx*S,y=oy+k.by*S+Math.max(12,S*1.6*G.K);if(x<-80||y<-30||x>Wd+80||y>Hd+30)continue;
+    const T=BQT[k.tier],me=k.o===0,tx=(T.n[0].toUpperCase()+T.n.slice(1))+(me?' · +'+Math.round(T.s*100)+' %':''),fs=Math.round(13*UIS);c.font='700 '+fs+'px "Averia Serif Libre",Georgia,serif';
+    const w=c.measureText(tx).width+12;c.fillStyle=me?'rgba(30,20,8,.78)':'rgba(20,16,14,.62)';c.fillRect(x-w/2,y-fs*.75,w,fs*1.5);c.strokeStyle=me?'rgba(232,192,110,.9)':'rgba(200,190,175,.55)';c.lineWidth=1;c.strokeRect(x-w/2+.5,y-fs*.75+.5,w-1,fs*1.5-1);
+    c.fillStyle=me?'#ffe2a0':'#d8cfc0';c.fillText(tx,x,y+1)}
+  c.restore()}
+/* ===== /EA:quartiers ===== */
 /* ===== EA:life ===== */
 /* Vie de la carte : villageois, bûcherons, mineurs, linge, bannières, barques, mouettes, baleines, phoques, poissons, bêtes sauvages, moutons,
    feux de camp, lanternes, corbeaux des champs de bataille, braises, débris, traces dans la neige, patineurs, variantes de biome.
@@ -7492,7 +7534,7 @@ function render(){
     if(pxOn()&&n.bossKind&&(obPk(n.bossKind)||PXS.boss.cells.includes(n.bossKind)||PXS.ebp&&PXS.ebp.cells.includes(n.bossKind))){const sz=clamp(S*5,56,100),py=y-R*.62-sz*.35;ctx.save();ctx.fillStyle='rgba(8,6,4,.78)';ctx.strokeStyle=`rgb(${n.col})`;ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,py,sz*.56,0,7);ctx.fill();ctx.stroke();
       ctx.beginPath();ctx.arc(x,py,sz*.53,0,7);ctx.clip();if(n.bossKind==='nornes'&&PXS.ebc){const k=sz/24,f=k*.6;pxDraw(ctx,'ebc','urd',x-k*7,py+k*10.5,f,null,24,30);pxDraw(ctx,'ebc','skuld',x+k*7,py+k*10.5,f,null,24,30);pxDraw(ctx,'ebc','verd',x,py+k*12.5,f,null,24,30)}else pxDraw(ctx,obPk(n.bossKind)||(PXS.boss.cells.includes(n.bossKind)?'boss':'ebp'),n.bossKind,x,py,sz/24,null,12,12);ctx.restore()}}
   obBDraw(ctx,S);hdPost(ctx,adt);gradeSync();
-  if(!R3.on)drawNames(ctx,(a,b)=>[tx(a),ty(b)],S);
+  if(!R3.on){bqDraw(ctx);drawNames(ctx,(a,b)=>[tx(a),ty(b)],S)}
   drawFoes(ctx,S,1);ebBDraw(ctx,S,1);if(!R3.on)drawTitan(ctx,S,1);
   drawBirds(ctx,adt);drawSky(ctx,jdt);
   fightFx(ctx,jdt);juiceDraw(ctx,jdt);
@@ -8902,7 +8944,7 @@ function actBg(W,H,segs){const P=3,w=Math.ceil(W/P),h=Math.ceil(H/P),key=(run&&r
 uiSkin();toTitle();icInit();sndUI();
 
 /* outil de test (non utilisé en jeu) */
-window.__bdg={VZ,STORY,pxbuf:()=>px,paint:f=>paintPixels(f),NET,FA,JU,LQ,EVENTS,finish:(w,y)=>finish(w,y),CLAN,MODS,BOSSES,PASSIVES,ART,PACTS,SETS,setCounts:p=>setCounts(p),volvaMenu:n=>volvaMenu(n),pactOffer:(n,g)=>pactOffer(n,g),artOffer:(a,b,c,d)=>artOffer(a,b,c,d),relicOffer:d=>relicOffer(d),sendBoat:(a,t,r)=>sendBoat(a,t,r),rCost:(n,k)=>rCost(n,k),isUnl:o=>isUnl(o),PBY,EVENTS,PASSIVES,PROF,lockable:()=>lockable(),xpTxt:r=>xpTxt(r),gainXP:n=>gainXP(n),rollPassives:(k,w)=>rollPassives(k,w),showEvent:n=>showEvent(n),showMap:()=>showMap(),computeMods:p=>computeMods(p),canDeal:n=>canDeal(n),passiveCard:p=>passiveCard(p),showModal:(a,b,c,d)=>showModal(a,b,c,d),hideModal:()=>hideModal(),newRun:()=>newRun(),enterNode:n=>enterNode(n),available:()=>available(),act:(e,t)=>act(e,t),mpCreate:()=>mpCreate(),mpJoin:c=>mpJoin(c),mpStart:()=>mpStart(),mpLobby:()=>mpLobby(),newStory:()=>newStory(),storyPlay:()=>storyPlay(),storyAdvance:()=>storyAdvance(),titanSpawn:k=>titanSpawn(k),castPower:(k,t)=>castPower(k,t),fightTitan:f=>fightTitan(f),titanHit:(f,d,b)=>titanHit(f,d,b),powerBuild:()=>powerBuild(),R3,r3fwd,r3unproj,view:()=>[scale,ox,oy],capture:(t,n)=>capture(t,n),dtl:()=>DTL,opt:()=>OPT,render,evStart,destroyLair,genTerrain,pickStyle,offerPassives,rollUps,SND,SFX,sfx,retreat,atkPanel,spawnWarship,launchMeteor,build,bCost,tradeTick,fightMob,assaultLair,monsterTick,launch,stats,allied,proposeAlliance,breakAlliance,openCtx,acceptChance,get G(){return G},get run(){return run},set run(v){run=v},newRun,startLevel,beginBattle,tick,genActMap,showMap,completeNode,available};
+window.__bdg={VZ,STORY,BQ,BQT,pxbuf:()=>px,paint:f=>paintPixels(f),NET,FA,JU,LQ,EVENTS,finish:(w,y)=>finish(w,y),CLAN,MODS,BOSSES,PASSIVES,ART,PACTS,SETS,setCounts:p=>setCounts(p),volvaMenu:n=>volvaMenu(n),pactOffer:(n,g)=>pactOffer(n,g),artOffer:(a,b,c,d)=>artOffer(a,b,c,d),relicOffer:d=>relicOffer(d),sendBoat:(a,t,r)=>sendBoat(a,t,r),rCost:(n,k)=>rCost(n,k),isUnl:o=>isUnl(o),PBY,EVENTS,PASSIVES,PROF,lockable:()=>lockable(),xpTxt:r=>xpTxt(r),gainXP:n=>gainXP(n),rollPassives:(k,w)=>rollPassives(k,w),showEvent:n=>showEvent(n),showMap:()=>showMap(),computeMods:p=>computeMods(p),canDeal:n=>canDeal(n),passiveCard:p=>passiveCard(p),showModal:(a,b,c,d)=>showModal(a,b,c,d),hideModal:()=>hideModal(),newRun:()=>newRun(),enterNode:n=>enterNode(n),available:()=>available(),act:(e,t)=>act(e,t),mpCreate:()=>mpCreate(),mpJoin:c=>mpJoin(c),mpStart:()=>mpStart(),mpLobby:()=>mpLobby(),newStory:()=>newStory(),storyPlay:()=>storyPlay(),storyAdvance:()=>storyAdvance(),titanSpawn:k=>titanSpawn(k),castPower:(k,t)=>castPower(k,t),fightTitan:f=>fightTitan(f),titanHit:(f,d,b)=>titanHit(f,d,b),powerBuild:()=>powerBuild(),R3,r3fwd,r3unproj,view:()=>[scale,ox,oy],capture:(t,n)=>capture(t,n),dtl:()=>DTL,opt:()=>OPT,render,evStart,destroyLair,genTerrain,pickStyle,offerPassives,rollUps,SND,SFX,sfx,retreat,atkPanel,spawnWarship,launchMeteor,build,bCost,tradeTick,fightMob,assaultLair,monsterTick,launch,stats,allied,proposeAlliance,breakAlliance,openCtx,acceptChance,get G(){return G},get run(){return run},set run(v){run=v},newRun,startLevel,beginBattle,tick,genActMap,showMap,completeNode,available};
 Object.assign(window.__bdg,{VOTE,campVPaint,campRoulette,posture,showShop,levelEnd,dailyCfg,chooseMode,forgeMenu,scoutMenu,VZ,applyView,hallMenu,completeNode,weeklyCfg,lbShow,lbPick,build,saveProf});Object.defineProperty(window.__bdg,'PROF',{get:()=>PROF});
 }
 </script>
