@@ -5952,6 +5952,7 @@ function bqSack(t,o,n){const c=BQ.at.get(t);if(!c||c.o!==o||c.tier<2||G.phase!==
   const ch=Math.min(.3,.075*c.tier);let burnt=0;
   for(const b of c.b){if(burnt>=c.tier-1)break;if(b.t===t||G.owner[b.t]!==o||!G.bAt.has(b.t)||rng()>=ch)continue;G.bld.splice(G.bld.indexOf(b),1);G.bAt.delete(b.t);burnt++;
     const x=b.t%W+.5,y=(b.t/W|0)+.5;burst(x,y,30,FIRE.concat(ASH),{sp:6,life:1.2,up:4,size:1.3});G.scorch&&(G.scorch[b.t]=Math.max(G.scorch[b.t],G.time+25))}
+  if((G.bqLog=G.bqLog||[]).length<200)G.bqLog.push({vic:o,by:n,tier:c.tier,burnt,loot});
   ring(c.cx,c.cy,5*G.K,'255,120,60',.9,5);G.fx.push({x:c.cx,y:c.cy-1,r:0,t:G.time,col:'255,140,90',txt:'Mis à sac',sz:1.1});BQ.t=-9;
   if(o===0){shake(.3);sfx('boom');log('Votre '+T.n+(T.f?' est mise':' est mis')+' à sac par '+A.name+' : −'+fmt(loot)+' or'+(burnt?', '+burnt+' bâtiment'+(burnt>1?'s':'')+' en flammes':'')+'.','bad')}
   else if(n===0){sfx('coin');log('Vous mettez à sac '+(T.f?'la ':'le ')+T.n+' de '+D.name+' : +'+fmt(loot)+' or'+(burnt?', '+burnt+' bâtiment'+(burnt>1?'s':'')+' en flammes':'')+'.','good')}}
