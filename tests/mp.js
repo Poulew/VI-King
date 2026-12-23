@@ -15,7 +15,7 @@ const ok=(c,m)=>{console.log((c?'ok     ':'ÉCHEC  ')+m);if(!c)fails.push(m)};
  await H.evaluate(()=>{const N=window.__bdg.NET;N.set.mode='camp';N.set.size='p';N.set.nAI=3});
  const pA=await A.evaluate(()=>window.__bdg.NET.lob.you),pB=await B.evaluate(()=>window.__bdg.NET.lob.you);
  await H.evaluate(()=>window.__bdg.mpStart());await W(300);await H.evaluate(()=>document.querySelector('#mcard .row button.main').click());await W(500);
- await H.evaluate(()=>{const B=window.__bdg,n=B.run.map.rows[0][0];n.type='combat';n.obj='conquete';n.mod=null;n.mod2=null;B.enterNode(n)});await W(1500);
+ await H.evaluate(()=>{const B=window.__bdg,n=B.run.map.rows[0].find(Boolean);n.type='combat';n.obj='conquete';n.mod=null;n.mod2=null;B.enterNode(n)});await W(1500);
  // --- point de départ choisi par chaque invité
  const spawn=P=>P.evaluate(()=>{const G=window.__bdg.G,W=G.W;for(let k=0;k<40000;k++){const i=Math.floor(Math.random()*G.N),x=i%W,y=i/W|0;if(!G.terrain[i]||G.owner[i]!==-1||x<8||y<8||x>W-8||y>G.H-8)continue;let f=true;for(let dy=-7;dy<=7&&f;dy++)for(let dx=-7;dx<=7;dx++)if(G.owner[(y+dy)*W+x+dx]>=0){f=false;break}if(f){window.__bdg.act(null,i);return i}}return -1});
  await spawn(A);await W(300);await spawn(B);await W(700);
@@ -86,6 +86,14 @@ const ok=(c,m)=>{console.log((c?'ok     ':'ÉCHEC  ')+m);if(!c)fails.push(m)};
  {const m=await H.evaluate(([a,k])=>{const B=window.__bdg,G=B.G,m=G.nations.find(x=>!x.player&&!x.human&&x.alive&&!x.micro&&!x.boss&&!x.lord&&!B.allied(k,x.id));const f=v=>v===0?k:v===k?0:v;G.mqOf={[a]:{n:f(m.id),until:G.time+15}};B.NET.conns.find(c=>c.pid===a).send({t:'mpeq',k:'off',n:f(m.id),s:15});return m.id},[pA,kA]);
   await W(400);ok(await A.evaluate(()=>!document.querySelector('#offer').classList.contains('hidden')),'diplomatie : l’invité reçoit les offres d’alliance des bots');
   await A.evaluate(()=>document.querySelector('#offer button.main').click());await W(400);ok(await H.evaluate(([k,m])=>!!window.__bdg.allied(k,m),[kA,m]),'diplomatie : l’alliance acceptée lie le bot au clan de l’invité')}
+ // --- bourgs : les grappes de bâtiments d'un invité sont reconnues et affichées chez lui
+ {const ts=await H.evaluate(a=>{const B=window.__bdg,G=B.G,W=G.W,out=[];for(let i=0;i<G.N&&out.length<3;i++){if(G.owner[i]!==a||G.bAt.has(i)||G.blocked[i])continue;const x=i%W,y=i/W|0;if(out.every(j=>{const d=(j%W-x)**2+((j/W|0)-y)**2;return d>=9*G.K2&&d<=30*G.K2})&&G.bld.every(b=>((b.t%W)-x)**2+((b.t/W|0)-y)**2>=9*G.K2))out.push(i)}for(const i of out)B.mq.addBld(i,'city');return out.length},kA);
+  await W(1600);ok(ts<3||await A.evaluate(()=>window.__bdg.mq.BQ.cl.some(c=>c.o===0&&c.tier>=2)),'bourgs : l’invité voit ses bâtiments former un village')}
+ // --- prodiges : tirés aussi en multijoueur, visibles chez les invités
+ ok(await H.evaluate(()=>{const B=window.__bdg;B.run.wins=Math.max(1,B.run.wins|0);B.G.pdSet=null;B.G.pdDone=null;return Object.keys({chasse:1,naglfar:1,pontg:1,festin:1,hareng:1,jorm:1}).some(k=>B.mq.pdOK(k))}),'prodiges : tirés en multijoueur');
+ await H.evaluate(()=>{const B=window.__bdg;B.G.ev=null;B.mq.evStart('festin')});await W(500);
+ ok(await A.evaluate(()=>!!window.__bdg.G.ev&&window.__bdg.G.ev.k==='festin'),'prodiges : l’invité voit le Festin d’Ægir');
+ await H.evaluate(()=>{window.__bdg.G.ev=null});
  // --- pause et vitesse
  await H.evaluate(()=>window.__bdg.mq.setPaused(false));await W(300);
  await A.click('#b-pause');await W(400);ok(await H.evaluate(()=>window.__bdg.G.paused),'commandes : l’invité met en pause');

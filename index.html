@@ -6104,7 +6104,7 @@ function bqSack(t,o,n){const c=BQ.at.get(t);if(!c||c.o!==o||c.tier<2||G.phase!==
   if((G.bqLog=G.bqLog||[]).length<200)G.bqLog.push({vic:o,by:n,tier:c.tier,burnt,loot});
   ring(c.cx,c.cy,5*G.K,'255,120,60',.9,5);G.fx.push({x:c.cx,y:c.cy-1,r:0,t:G.time,col:'255,140,90',txt:'Mis à sac',sz:1.1});BQ.t=-9;
   if(o===0){shake(.3);sfx('boom');log('Votre '+T.n+(T.f?' est mise':' est mis')+' à sac par '+A.name+' : −'+fmt(loot)+' or'+(burnt?', '+burnt+' bâtiment'+(burnt>1?'s':'')+' en flammes':'')+'.','bad')}
-  else if(n===0){sfx('coin');log('Vous mettez à sac '+(T.f?'la ':'le ')+T.n+' de '+D.name+' : +'+fmt(loot)+' or'+(burnt?', '+burnt+' bâtiment'+(burnt>1?'s':'')+' en flammes':'')+'.','good')}}
+  else if(n===0){sfx('coin');log('Vous mettez à sac '+(T.f?'la ':'le ')+T.n+' de '+D.name+' : +'+fmt(loot)+' or'+(burnt?', '+burnt+' bâtiment'+(burnt>1?'s':'')+' en flammes':'')+'.','good')}mqSackTo(D,A,T,loot,burnt)}
 // étiquette des grappes : les vôtres en or, celles des autres clans dès le bourg (des proies)
 function bqDraw(c){if(!BQ.cl.length||scale<3.2||G.phase!=='play'&&G.phase!=='spawn')return;const S=scale,Wd=innerWidth,Hd=innerHeight;c.save();c.textAlign='center';c.textBaseline='middle';
   for(const k of BQ.cl){if(k.o!==0&&k.tier<3)continue;const x=ox+k.cx*S,y=oy+k.by*S+Math.max(12,S*1.6*G.K);if(x<-80||y<-30||x>Wd+80||y>Hd+30)continue;
@@ -6286,7 +6286,7 @@ function mqCT(c){if(!c.pid||!NET.pmap)return 0;const k=NET.pmap[c.pid];return k!
 // --- côté invité
 // gibier : le type part en clé (un même objet partagé serait coupé par safeRep)
 function mqGs(g){return Object.assign({},g,{T:g.T&&g.T.k})}
-function mqApply(S){G.titan=S.tt&&!S.tt.dead?S.tt:null;G.tWarn=(S.tw||[]).map(a=>({x:a[0],y:a[1],r:a[2],t0:a[3],t1:a[4],col:a[5]}));G.game=Array.isArray(S.gm)?S.gm.map(g=>Object.assign(g,{T:GAME_K.find(x=>x.k===g.T)||GAME_K[0]})):null;G.camps=Array.isArray(S.cp)?S.cp:[];mqMapC(S.x);
+function mqApply(S){mqEvC(S);G.titan=S.tt&&!S.tt.dead?S.tt:null;G.tWarn=(S.tw||[]).map(a=>({x:a[0],y:a[1],r:a[2],t0:a[3],t1:a[4],col:a[5]}));G.game=Array.isArray(S.gm)?S.gm.map(g=>Object.assign(g,{T:GAME_K.find(x=>x.k===g.T)||GAME_K[0]})):null;G.camps=Array.isArray(S.cp)?S.cp:[];mqMapC(S.x);
   const b=$('#b-pause');if(b&&!b.hidden&&b.dataset.mq!==String(!!S.pa)){b.dataset.mq=String(!!S.pa);b.innerHTML=svgIcon(S.pa?'play':'pause');b.setAttribute('aria-label',S.pa?'Reprendre':'Pause')}
   if(S.sp&&S.sp!==G.mqSp){G.mqSp=S.sp;document.querySelectorAll('[data-sp]').forEach(x=>{x.classList.toggle('on',+x.dataset.sp===S.sp);x.setAttribute('aria-pressed',+x.dataset.sp===S.sp)})}}
 function mqView(I){if(run){run.bup=I.bup||{};if(I.realm)run.realm=I.realm;run.titans=Object.assign({},I.tit||{})}NET.mbup=I.bup||{};if(!G)return;G.mqR=0;G.mqN=null;
@@ -6336,7 +6336,7 @@ function mqCShop(){const S=NET.mqShop;if(!S)return;const done=()=>{NET.mqShop=nu
     svc('Relancer l’étal','Le marchand déballe d’autres marchandises.',S.rr+' argent',S.silver<S.rr,()=>{sfx('ui');mpSend({t:'svc',k:'rr'})});
     const ks=Object.keys(S.mine).filter(k=>PBY[k]);if(S.rm&&ks.length)svc('Oublier un passif','Retirez un de vos passifs de la campagne.','25 argent',S.silver<25,()=>showModal('Oublier un passif','<p>Lequel abandonner ? (25 argent)</p><div class="choices"></div>',[{l:'Retour',f:mqCShop}],c2=>{const bx=c2.querySelector('.choices');
       for(const k of ks){const p=PBY[k],b=document.createElement('button');b.className='pc';b.dataset.r=p.r;b.style.borderColor=RAR[p.r].col;b.innerHTML=passiveCard(p,S.mine[k]>1?'×'+S.mine[k]:'');b.onclick=()=>{mpSend({t:'svc',k:'rm',id:k});sfx('ui');hideModal();setTimeout(mqCShop,0)};bx.appendChild(b)}}))})}
-setTimeout(()=>{if(window.__bdg)Object.assign(window.__bdg,{mq:{MQ,mqVote,mqCast,mqSurrVote,mqFire,mqShopOffer,mqArt,mqThing,mqPact,mqVolva,mqBlv,mqPve,pveOn,blv,thingOffer,pactOffer,surrOk,surrAsk,campOffer,enterNode,levelEnd,huntGame,assaultCamp,withPlayer,gameAt,campAt,mpRemote,setPaused,act,volvaMenu,relicOffer,artOffer,mpBattleOn,beginBattle,mqZMine,mqTeam,titanAt,mqSurr,mqSurrOk,mqAbandon,mqHum,hasPower,castPower,setPower,mqOwnsPw,POWER,mqT0}})},0);
+setTimeout(()=>{if(window.__bdg)Object.assign(window.__bdg,{mq:{MQ,mqVote,mqCast,mqSurrVote,mqFire,mqShopOffer,mqArt,mqThing,mqPact,mqVolva,mqBlv,mqPve,pveOn,blv,thingOffer,pactOffer,surrOk,surrAsk,campOffer,enterNode,levelEnd,huntGame,assaultCamp,withPlayer,gameAt,campAt,mpRemote,setPaused,act,volvaMenu,relicOffer,artOffer,mpBattleOn,beginBattle,mqZMine,mqTeam,titanAt,mqSurr,mqSurrOk,mqAbandon,mqHum,hasPower,castPower,setPower,mqOwnsPw,POWER,mqT0,BQ,pdOK,evStart,addBld}})},0);
 // --- cartes de l'accès anticipé et thèmes d'acte : mêmes cartes en multijoueur, leur état part chez les invités
 const MQ_CV={L:1,D:1,V:1,cv:1,ccv:1};
 function mqPk(v){if(ArrayBuffer.isView(v))return packV(v);if(v instanceof Map)return{__m:[...v].map(mqPk)};if(Array.isArray(v))return v.map(mqPk);if(v&&typeof v==='object'){const o={};for(const k in v)if(!MQ_CV[k])o[k]=mqPk(v[k]);return o}return v}
@@ -6347,7 +6347,7 @@ function mqHum(){if(!G.cfg.mp)return G.nations[0];const h=G.nations.filter(n=>(n
 function mqSnapX(){const B=G.blocked,L=G.mqBl,bd=[];if(L&&L.length===B.length){for(let i=0;i<B.length;i++)if(B[i]!==L[i])bd.push(i,B[i])}G.mqBl=B.slice();
   const E=G.eam;let em=0;if(E){em={k:E.k};if(E.eyes)em.h=E.eyes.map(e=>e.h);if(E.br)em.on=E.br.map(b=>(b.on?1:0)+(b.warn?2:0));if(E.g)em.g=[E.g.xi,E.g.dir];
     if(E.k==='hekla'){em.ho=E.hold;em.cn=E.coolN;em.fl=E.flow?{ks:E.flow.ks,start:E.flow.start,hit:E.flow.hit}:0}if(E.sec)em.op=E.sec.map(s=>s.open?1:0)}
-  return{bd,em,dk:G.drk||0,vd:G.vd?G.vd.R:0,eb:G.ebB?mqPk(G.ebB):0,ws:G.wsm?G.wsm.segs:0}}
+  return{bd,em,dk:G.drk||0,vd:G.vd?G.vd.R:0,eb:G.ebB?mqPk(G.ebB):0,ws:G.wsm?G.wsm.segs:0,ph:G.pdH||0,pr:G.ev&&PDE[G.ev.k]?G.nations.map(n=>n.pdDr|0):0}}
 function mqMapC(X){if(!X)return;const B=G.blocked,f=NET.f,id=h=>h<0?-1:f(h);for(let j=0;j<X.bd.length;j+=2)B[X.bd[j]]=X.bd[j+1];
   const m=X.em;let E=G.eam;if((m&&(!E||E.k!==m.k||m.cn!=null&&m.cn!==E.coolN)||X.ws&&!G.wsm)&&performance.now()-(G.mqEw||-9e9)>1500){G.mqEw=performance.now();mpSend({t:'mqe'})}
   if(m&&E&&E.k===m.k){if(m.h){let ch=0;m.h.forEach((h,j)=>{const v=id(h);if(E.eyes[j]&&E.eyes[j].h!==v){E.eyes[j].h=v;ch=1}});
@@ -6357,6 +6357,7 @@ function mqMapC(X){if(!X)return;const B=G.blocked,f=NET.f,id=h=>h<0?-1:f(h);for(
     if(m.ho!=null){E.hold=id(m.ho);E.flow=m.fl||null}if(m.op)m.op.forEach((v,j)=>{if(E.sec[j])E.sec[j].open=v})}
   if(X.eb){const E=mqUp(X.eb);E.B=f(E.B);if(E.sis)E.sis=E.sis.map(f);if(E.th)for(const h of E.th){h.a=f(h.a);h.b=f(h.b)}G.ebB=E}else G.ebB=null;
   if(X.ws&&G.wsm)G.wsm.segs=X.ws;
+  G.pdH=X.ph?Object.assign(X.ph,{tgt:X.ph.tgt>=0?f(X.ph.tgt):X.ph.tgt}):null;if(X.pr)X.pr.forEach((v,c)=>{const n=G.nations[f(c)];if(n)n.pdDr=v});try{bqTick()}catch(e){}
   const dk=X.dk||null;if(dk&&dk.at!==G.mqDk){G.mqDk=dk.at;if(f(dk.tg)===0){log('Des drakkars ennemis approchent de vos côtes ! Ils débarquent dans 8 s : renforcez la côte marquée.','bad');sfx('warhorn')}}G.drk=dk;
   if(X.vd){if(!G.vd)voidSetup();const V=G.vd;if(V.R!==X.vd){V.R=X.vd;const W=G.W,R2=V.R*V.R;V.lst=[];for(let i=0;i<G.N;i++)if(G.terrain[i]&&G.blocked[i]&&(i%W-V.cx)**2+((i/W|0)-V.cy)**2>=R2)V.lst.push(i)}}}
 // --- titans : chaque joueur garde les pouvoirs des titans qu'il abat (run.mpTit[pid]) et peut les lancer
@@ -6367,6 +6368,12 @@ function mqPw(c,o){const k=NET.pmap[c.pid],N=k!=null&&G.nations[k];if(!N||!N.ali
   withPlayer(k,c.pid,()=>{const s=G.pcd;G.pcd=N.mqPcd||(N.mqPcd={});try{castPower(o.k,clamp(o.i|0,0,G.N-1))}finally{G.pcd=s}})}
 // Serpent-Monde en coop : un anneau qui tombe emporte les clans qui n'avaient plus que cette terre ; l'équipe perd quand plus aucun clan humain ne tient
 function mqWsmKill(k){const M=G.wsm;for(const n of G.nations){if(!n||!n.alive||!(n.player||n.human))continue;let q=0;for(let i=0;i<G.N;i++)if(M.reg[i]===k&&G.owner[i]===n.id)q++;if(q&&q>=n.tiles){n.alive=false;const t='La terre qui portait votre clan est tombée dans le néant avec '+M.segs[k].nm+'.';if(n.player)log(t,'bad');else if(n.pid)mpSendTo(n.pid,{t:'log',x:t,c:'bad'})}}}
+// bourgs : les invités apprennent qu'on pille leurs grappes (ou qu'ils pillent celles des autres)
+function mqSackTo(D,A,T,loot,burnt){if(NET.role!=='host'||!G.cfg.mp)return;const fl=burnt?', '+burnt+' bâtiment'+(burnt>1?'s':'')+' en flammes':'';
+  if(D.human&&D.pid&&!D.player)mpSendTo(D.pid,{t:'log',x:'Votre '+T.n+(T.f?' est mise':' est mis')+' à sac par '+A.name+' : −'+fmt(loot)+' or'+fl+'.',c:'bad'});
+  if(A.human&&A.pid&&!A.player)mpSendTo(A.pid,{t:'log',x:'Vous mettez à sac '+(T.f?'la ':'le ')+T.n+' de '+D.name+' : +'+fmt(loot)+' or'+fl+'.',c:'good'})}
+// prodiges : identifiants de clans remis dans le repère de l'invité
+function mqEvC(S){const f=NET.f,d=S.ev&&S.ev.d;if(!d||S.ev.mq)return;S.ev.mq=1;if(typeof d.o==='number'&&d.o>=0)d.o=f(d.o);if(d.fl&&d.fl.o>=0)d.fl.o=f(d.fl.o)}
 /* ===== /EA:mpeq ===== */
 /* ===== EA:actes ===== */
 // Un thème par acte : I forêts et rivières, II la mer et les drakkars, III-IV le royaume choisi (Grand Froid, Destruction, Hommes, Calamités),
@@ -7486,7 +7493,7 @@ function wrathPick(){const bs=G.bld.filter(b=>G.owner[b.t]>=0);if(bs.length&&rng
 const PDE={chasse:1,naglfar:1,pontg:1,festin:1,hareng:1,jorm:1};
 function pdSea(){if(G.pdWf==null){let w=0;for(let i=0;i<G.N;i++)if(!G.terrain[i])w++;G.pdWf=w/G.N}return G.pdWf}
 // tirage : au plus trois prodiges possibles par bataille, chacun une seule fois ; jamais en coop, en histoire, contre un boss ni au tout premier combat
-function pdOK(k){const c=G.cfg,e=EVT[k];if(!run||run.story||c.mp||c.boss||G.mpClient||(run.act===1&&(run.wins|0)===0))return false;
+function pdOK(k){const c=G.cfg,e=EVT[k];if(!run||run.story||c.boss||G.mpClient||(run.act===1&&(run.wins|0)===0))return false;
   if(!G.pdSet){G.pdSet={};const ks=Object.keys(PDE).filter(q=>(run.act||1)>=(EVT[q].act||1)&&pdFit(q));for(let n=0;n<3&&ks.length;n++)G.pdSet[ks.splice(ri(ks.length),1)[0]]=1}
   return !!G.pdSet[k]&&!(G.pdDone&&G.pdDone[k])}
 function pdFit(k){const c=G.cfg,wf=pdSea();if(k==='festin')return c.obj!=='survie'&&c.obj!=='course';if(k==='hareng')return wf>.08;if(k==='naglfar')return wf>.08;if(k==='jorm')return wf>.16&&!!pdRingFind();if(k==='pontg')return !!pdBridgeFind();return true}
@@ -7510,7 +7517,7 @@ function pdLoss(loss){for(const[o,k]of loss){const D=G.nations[o];if(D&&D.alive)
 function pdNm(o){return o===0?'Vous':G.nations[o].name}
 // ---- départ
 function pdStart(k,v){G.pdDone=G.pdDone||{};G.pdDone[k]=1;cxSeen('v:'+k);const W=G.W,H=G.H,K=Math.max(1,G.K),d=v.d;
-  if(k==='chasse'){const ms=pdMajor(),tn=rng()<.4?G.nations[0]:ms[ri(ms.length)];let c=tn&&tn.alive?pdRandOwned(tn.id):-1;if(c<0)c=randLandTile(i=>G.isz[G.island[i]]>200);if(c<0)c=randLandTile();const a=rng()*6.283,dx=Math.cos(a),dy=Math.sin(a),cx=c%W+.5,cy=(c/W|0)+.5,cl=pdClip(cx,cy,dx,dy,6)||[-20,20];
+  if(k==='chasse'){const ms=pdMajor(),tn=rng()<.4?mqHum():ms[ri(ms.length)];let c=tn&&tn.alive?pdRandOwned(tn.id):-1;if(c<0)c=randLandTile(i=>G.isz[G.island[i]]>200);if(c<0)c=randLandTile();const a=rng()*6.283,dx=Math.cos(a),dy=Math.sin(a),cx=c%W+.5,cy=(c/W|0)+.5,cl=pdClip(cx,cy,dx,dy,6)||[-20,20];
     d.ax=cx+dx*cl[0];d.ay=cy+dy*cl[0];d.bx=cx+dx*cl[1];d.by=cy+dy*cl[1];d.hw=Math.max(2,2.4*K);d.len=Math.hypot(d.bx-d.ax,d.by-d.ay);d.T=clamp(d.len/30,6,10);v.end=v.start+d.T+9;d.z=pdLineZ(d.ax,d.ay,d.bx,d.by,d.hw);d.p=0;d.cnt=[];
     log('La Chasse sauvage arrive dans 4 s par la traînée pâle : retirez-vous du couloir, puis reprenez-le. Le clan qui en tiendra le plus à la fin recevra la faveur d’Odin.','warn');sfx('warhorn')}
   if(k==='naglfar'){const L=pdMajor().sort((a,b)=>b.tiles-a.tiles)[0];if(!L){v.end=G.time;return}d.o=L.id;const t0=pdTileOf(L),isl=t0>=0?G.island[t0]:-1,cs=[];
