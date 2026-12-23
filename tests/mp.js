@@ -32,8 +32,8 @@ const ok=(c,m)=>{console.log((c?'ok     ':'ÉCHEC  ')+m);if(!c)fails.push(m)};
  const edge=(k,own)=>H.evaluate(([k,own])=>{const G=window.__bdg.G,W=G.W;for(let i=0;i<G.N;i++)if(G.owner[i]===k){for(const j of[i+1,i-1,i+W,i-W])if(j>=0&&j<G.N&&G.terrain[j]&&G.owner[j]===own&&!G.blocked[j])return j}return -1},[k,own]);
  await H.evaluate(([a,b])=>{const G=window.__bdg.G;for(const k of[a,b]){G.nations[k].troops=5000;G.nations[k].gold=5000;G.nations[k].wood=500;G.nations[k].stone=500}},[kA,kB]);
  // --- attaque d'une terre libre par un invité
- {const t=await edge(kA,-1),t0=await H.evaluate(a=>window.__bdg.G.nations[a].troops,kA);await A.evaluate(t=>window.__bdg.act(null,t),t);await W(400);
-  ok(await H.evaluate(([a,t0])=>window.__bdg.G.attacks.some(x=>x.att===a)||window.__bdg.G.nations[a].troops<t0,[kA,t0]),'attaque : l’offensive de l’invité part de son clan')}
+ {const t=await edge(kA,-1),t0=await H.evaluate(([a,t])=>{const G=window.__bdg.G,x=t%G.W,y=t/G.W|0;G.game=G.game.filter(g=>(g.x-x)**2+(g.y-y)**2>16);return G.nations[a].troops},[kA,t]);await W(200);await A.evaluate(t=>window.__bdg.act(null,t),t);await W(400);
+  ok(await H.evaluate(([a,t0])=>window.__bdg.G.attacks.some(x=>x.att===a)||window.__bdg.G.nations[a].troops<t0,[kA,t0]),'attaque : l’offensive de l’invité part de son clan'+' (t='+t+')')}
  // --- construction
  {const t=await H.evaluate(a=>{const G=window.__bdg.G;const W=G.W,far=i=>[...G.bld,...G.sites].every(q=>((q.t%W)-(i%W))**2+((q.t/W|0)-(i/W|0))**2>=9*G.K2);for(let i=0;i<G.N;i++)if(G.owner[i]===a&&!G.blocked[i]&&far(i))return i;for(let i=0;i<G.N;i++)if(G.owner[i]===-1&&G.terrain[i]&&far(i)){window.__bdg.capture(i,a);return i}return -1},kA);
   await A.evaluate(t=>{document.querySelector('#builds .bb[data-b="city"]').click();window.__bdg.act(null,t)},t);await W(400);
@@ -50,7 +50,7 @@ const ok=(c,m)=>{console.log((c?'ok     ':'ÉCHEC  ')+m);if(!c)fails.push(m)};
   const g1=await H.evaluate(([a,ai])=>[window.__bdg.G.nations[a].gold,window.__bdg.G.nations[ai].gold],[kA,ai]);ok(g1[0]<g0[0]&&g1[1]>g0[1],'diplomatie : l’or donné par l’invité sort de son trésor')}
  // --- PvE : gibier et camps pour chaque clan, visibles et chassables
  {const pv=await H.evaluate(([a,b])=>{const G=window.__bdg.G;return[G.game.some(g=>g.pid===a),G.game.some(g=>g.pid===b),G.camps.some(c=>c.pid===a),G.camps.some(c=>c.pid===b),G.game.some(g=>!g.pid)]},[pA,pB]);
-  ok(pv.every(Boolean),'PvE : gibier et camps de pillards pour l’hôte et chaque invité');
+  ok(pv.every(Boolean),'PvE : gibier et camps de pillards pour l’hôte et chaque invité'+(pv.every(Boolean)?'':' '+JSON.stringify(pv)+' '+await H.evaluate(()=>window.__bdg.G.cfg.style)));
   await W(400);ok(await A.evaluate(()=>{const G=window.__bdg.G;return !!(G.game&&G.game.length&&G.camps&&G.camps.length&&G.game.every(g=>g.T&&g.T.c))}),'PvE : l’invité voit gibier et camps');
   const t=await edge(kA,-1);const u=await H.evaluate(([a,t])=>{const G=window.__bdg.G,g=G.game.find(x=>x.pid===a);g.x=t%G.W+.5;g.y=(t/G.W|0)+.5;return g.uid},[pA,t]);const tr0=await H.evaluate(a=>window.__bdg.G.nations[a].troops,kA);
   await W(300);await A.evaluate(t=>window.__bdg.act(null,t),t);await W(400);
@@ -63,7 +63,12 @@ const ok=(c,m)=>{console.log((c?'ok     ':'ÉCHEC  ')+m);if(!c)fails.push(m)};
   ok(await A.evaluate(()=>!!window.__bdg.G.titan),'titan : l’invité voit le titan');
   const t=await H.evaluate(a=>{const G=window.__bdg.G;let t=0;for(let i=0;i<G.N;i++)if(G.owner[i]===a){t=i;break}const f=G.titan;f.x=t%G.W+.5;f.y=(t/G.W|0)+.5;f.hp=20;f.pCd=0;return t},kA);
   await W(300);await A.evaluate(t=>window.__bdg.act(null,t),t);await W(400);
-  ok(await H.evaluate(()=>!window.__bdg.G.titan&&!!window.__bdg.G.titanSlain),'titan : l’invité porte le coup fatal')}
+  ok(await H.evaluate(()=>!window.__bdg.G.titan&&!!window.__bdg.G.titanSlain),'titan : l’invité porte le coup fatal')
+  await W(400);ok(await A.evaluate(()=>{const B=window.__bdg;return !!(B.run.titans&&B.run.titans.giant)}),'titan : le pouvoir du titan revient à l’invité qui l’abat');
+  ok(await H.evaluate(a=>{const B=window.__bdg;return !!(B.run.mpTit&&B.run.mpTit[a]&&B.run.mpTit[a].giant)&&!(B.run.titans&&B.run.titans.giant)},pA),'titan : l’hôte ne reçoit pas le pouvoir abattu par l’invité');
+  const pw=await A.evaluate(()=>{const B=window.__bdg;for(const k of Object.keys(B.mq.POWER))if(B.mq.hasPower(k)&&!B.mq.POWER[k].role)return k;return null});ok(!!pw,'titan : l’invité a le pouvoir dans sa barre');
+  if(pw){await H.evaluate(()=>window.__bdg.mq.setPaused(false));const t=await H.evaluate(([a,b])=>{const G=window.__bdg.G;for(let i=0;i<G.N;i++){const o=G.owner[i];if(o>0&&o!==a&&o!==b&&G.nations[o].alive&&!G.nations[o].micro&&!window.__bdg.allied(0,o))return i}return -1},[kA,kB]);await A.evaluate(([k,t])=>{const B=window.__bdg;B.G.pcd={};B.mq.setPower(k);B.act(null,t)},[pw,t]);await W(500);await H.evaluate(()=>window.__bdg.mq.setPaused(true));
+   ok(await H.evaluate(([a,k])=>{const N=window.__bdg.G.nations[a];return !!(N.mqPcd&&N.mqPcd[k])&&!(window.__bdg.G.pcd||{})[k]},[kA,pw]),'titan : l’invité lance le pouvoir du titan, avec sa propre recharge')}}
  // --- boss : le coup de grâce est permis aux invités
  {const r=await H.evaluate(a=>{const B=window.__bdg,G=B.G,D=G.nations.find(n=>!n.player&&!n.human&&n.alive&&!n.micro&&n.tiles>4);D.boss=true;D.peakT=D.tiles*4;let t=-1;
    for(let i=0;i<G.N&&t<0;i++)if(G.owner[i]===D.id){const W=G.W;for(const j of[i+1,i-1,i+W,i-W])if(j>=0&&G.terrain[j]&&G.owner[j]!==D.id){B.capture(j,a);t=i;break}}
@@ -124,10 +129,25 @@ const ok=(c,m)=>{console.log((c?'ok     ':'ÉCHEC  ')+m);if(!c)fails.push(m)};
  ok(await H.evaluate(b=>Object.keys(window.__bdg.run.mpBup[b]||{}).length>0,pB),'récompense : l’amélioration de l’invité est enregistrée');
  // --- cartes de l'accès anticipé en multijoueur : carte et état transmis aux invités
  for(const P of[H,A,B])await P.evaluate(()=>window.__bdg.hideModal());
- await H.evaluate(()=>{const B=window.__bdg,n=B.run.map.rows[1][0];n.type='combat';n.obj='conquete';n.mod=null;n.mod2=null;n.style='aurore';n.biome=null;n.pactAsked=1;B.enterNode(n)});await W(2500);
+ await H.evaluate(()=>{const B=window.__bdg,n=B.run.map.rows[1].find(Boolean);n.type='combat';n.obj='conquete';n.mod=null;n.mod2=null;n.style='aurore';n.biome=null;n.pactAsked=1;B.enterNode(n)});await W(2500);
  ok(await H.evaluate(()=>window.__bdg.G.cfg.style==='aurore'&&!!window.__bdg.G.eam),'cartes : une carte spéciale se joue en multijoueur');
  ok(await A.evaluate(()=>{const G=window.__bdg.G;return !!G.eam&&G.eam.k==='aurore'&&ArrayBuffer.isView(G.shape.brT)&&ArrayBuffer.isView(G.eam.mine)}),'cartes : l’invité reçoit la carte spéciale et son état');
  {const i=await H.evaluate(()=>{const G=window.__bdg.G,b=G.eam.br[0];b.on=0;for(const i of G.terrain.keys())if(G.terrain[i]&&!G.blocked[i]&&G.owner[i]<0){G.blocked[i]=1;return i}return -1});await W(600);
   ok(await A.evaluate(i=>{const G=window.__bdg.G;return G.blocked[i]===1&&G.eam.br[0].on===0},i),'cartes : les ponts et cases bloquées suivent chez l’invité')}
+ // --- boss de l'accès anticipé en coop : mécanique active, état visible chez l'invité, l'équipe compte
+ const boss=async(b,act)=>{for(const P of[H,A,B])await P.evaluate(()=>{window.__bdg.hideModal();const v=document.querySelector('#mqv');if(v)v.hidden=true});
+  await H.evaluate(([b,act])=>{const B=window.__bdg;B.run.act=act;B.run.map.boss.b=b;const n=B.run.map.boss;n.done=false;B.enterNode(n)},[b,act]);await W(2500)};
+ await boss('graf',2);
+ ok(await H.evaluate(()=>!!window.__bdg.G.ebB&&window.__bdg.G.ebB.k==='graf'),'boss : Grafvitnir se joue en multijoueur');
+ ok(await A.evaluate(()=>{const G=window.__bdg.G;return !!G.ebB&&G.ebB.k==='graf'&&!!G.ebB.w&&G.nations[G.ebB.B]&&G.nations[G.ebB.B].boss}),'boss : l’invité voit le dragon et son état');
+ await boss('logi',2);
+ {const kA2=await H.evaluate(a=>window.__bdg.NET.pmap[a],pA);ok(await H.evaluate(k=>window.__bdg.mq.mqT0(k)&&window.__bdg.mq.mqT0(0)&&!window.__bdg.mq.mqT0(-1),kA2),'boss : les terres des invités comptent pour l’équipe (épée, cendres, fils, anneaux)');
+  ok(await A.evaluate(()=>{const G=window.__bdg.G;return !!G.ebB&&G.ebB.k==='logi'&&Array.isArray(G.ebB.ash)}),'boss : l’invité voit l’épée et les cendres de Logi');
+  await boss('jorm',5);
+  ok(await H.evaluate(()=>!!window.__bdg.G.wsm),'boss : Jörmungandr et ses anneaux se jouent en multijoueur');await W(1500);
+  ok(await A.evaluate(()=>{const G=window.__bdg.G;return !!G.wsm&&G.wsm.segs.length>0&&G.wsm.reg&&G.wsm.reg.length===G.N}),'boss : l’invité voit les anneaux du Serpent');
+  const kA3=await H.evaluate(a=>window.__bdg.NET.pmap[a],pA);
+  const r=await H.evaluate(k=>{const B=window.__bdg,G=B.G,M=G.wsm,s=M.segs.find(z=>z.alive);G.phase='play';const x=s.x|0,y=s.y|0,R=s.r+1;for(let yy=y-R;yy<=y+R;yy++)for(let xx=x-R;xx<=x+R;xx++){const i=yy*G.W+xx;if(i>=0&&i<G.N&&G.terrain[i]&&!G.blocked[i]&&(xx-x)**2+(yy-y)**2<=R*R)B.capture(i,k)}M.nt=0;B.mq.setPaused(false);return M.segs.indexOf(s)},kA3);
+  await W(1500);ok(await H.evaluate(j=>!window.__bdg.G.wsm.segs[j].alive,r),'boss : un invité brise un anneau du Serpent')}
  for(const e of errs)fails.push('erreur JS : '+e);
  console.log('échecs multijoueur',fails.length,fails);await b.close();process.exitCode=fails.length?1:0})();
