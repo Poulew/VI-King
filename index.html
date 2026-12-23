@@ -6133,6 +6133,33 @@ function sp4Dom(){try{if(!sp4Ok())return;sp4Css();
  }catch(e){}}
 if(typeof document!=='undefined'){if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',sp4Dom);else setTimeout(sp4Dom,0)}
 /* ===== /EA:sprites4 ===== */
+/* ===== EA:graph1 ===== */
+// revue graphique (planche Pixelwright « Bourgs EA graph1 ») : grande halle tenue dans son emprise (version compacte de 16 px si la grande ne tient pas).
+const G1={hc:["aa............aa","akja..aEa...ajka",".aJIa.aDa..aIJa.","..aJIaaDaaaIJa..","..aJJJJJJJIIHa..",".aJJJJJIIIHHHGa.","aIIIIHHHHHHHGGGa","aGHGHGHGHGHGHGGa","aBAhgAByyBABhgza","aBAgfAyyyyABgfza","aAzAAzyykyAzAzza","aaaaaaaaaaaaaaaa"],
+ hw:{2:".aJLa.aDa..aLJa.",3:"..aKLaaDaaaLKa..",4:"..aJKLLJLLLKHa..",5:".aJJJKKIKKKHHGa."}};
+// la halle compacte (été, hiver) rejoint la planche des bourgs sur quatre cases ; planche invalide : rien ne change
+function g1Px(){if(PXS.g1)return;PXS.g1=1;try{const B=PXS.brg;if(!B||!B.cells.includes('hall')||B.cells.includes('hallC'))return;const R=B.rows.split('/'),n=B.cells.length*12,p='........';
+  const out=R.map((r,y)=>r+G1.hc[y]+p+(G1.hw[y]||G1.hc[y])+p).join('/');if(!sp5Ok(out,n+48,12))return;B.old1=B.rows;B.rows=out;B.cells=B.cells.concat(['hallC','hallCR','hallCW','hallCWR']);
+  for(const k in PXS.cache)if(k.startsWith('brg'))delete PXS.cache[k];for(const k in BGF)if(typeof BGF[k]!=='function')delete BGF[k];
+  for(const k of['hall','hallW','hallC','hallCW'])BGF[k]=sp5Fp(B.cells.indexOf(k),24)}catch(e){}}
+// emprise (en pixels d'art de la grappe) des bâtiments de jeu : sprite de 24 px et socle
+function g1Fp(c){const s=bSz(c.o,c.S)/c.S,A=c.A,W=G.W;return c.pts.map(q=>{const x=(q[0]-c.x0)*A,y=(q[1]-c.y0)*A,b=G.bAt.get(Math.floor(q[1])*W+Math.floor(q[0])),fl=b&&(b.type==='city'||b.type==='fort');
+  return[x-1.9*s*A,y-(fl?3.3:2.4)*s*A,x+(fl?2.7:1.9)*s*A,y+1.3*s*A]})}
+function g1Free(c,F,x,y,w,h){if(x<0||y<0||x+w>c.cw||y+h>c.ch)return false;for(const r of F)if(x<r[2]+1&&x+w>r[0]-1&&y<r[3]+1&&y+h>r[1]-1)return false;
+  const W=G.W;for(let yy=y;yy<y+h;yy+=2)for(let xx=x;xx<x+w;xx+=2){const j=yy*c.cw+xx;if(c.dn[j]>.8)return false;const i=Math.floor(c.y0+(yy+.5)/c.A)*W+Math.floor(c.x0+(xx+.5)/c.A);if(G.owner[i]!==c.o||G.terrain[i]!==1&&G.terrain[i]!==2)return false}return true}
+// place de la ville : la grande halle là où elle ne touche aucun bâtiment de jeu, près du centre ; sinon la compacte ; sinon l'ancien puits
+function g1Off(R){const C=g1Off.c||(g1Off.c={});if(C[R])return C[R];const o=[];for(let dy=-R;dy<=R;dy++)for(let dx=-R;dx<=R;dx++)o.push([dx,dy,Math.hypot(dx,dy*1.3)]);o.sort((a,b)=>a[2]-b[2]);return C[R]=o}
+function g1Sq(c,tier,wn,spr,put,sx,sy,low){if(tier!==4||!BGF.hall)return false;const A=c.A,F=g1Fp(c),R=Math.ceil(Math.max(c.cw,c.ch)/2),fd=[];
+  for(const kk of['hall','hallC']){const f=BGF[kk+wn];if(!f)continue;for(const[dx,dy,d]of g1Off(R)){const xx=sx-(f.w>>1)+dx,yy=sy-f.h+4+dy;if(g1Free(c,F,xx,yy,f.w,f.h)){fd.push([kk+wn,xx,yy,d]);break}}}
+  // la grande halle si elle tient à peu près aussi près du centre que la compacte
+  const pk=fd.length>1&&fd[0][3]>fd[1][3]+2.5*A?fd[1]:fd[0];if(!pk)return false;const[k,x,y]=pk,f=BGF[k];
+  for(let i=spr.length-1;i>=0;i--){const[g,gx,gy]=spr[i];if(gx<x+f.w+1&&gx+g.w>x-1&&gy<y+f.h+1&&gy+g.h>y-1)spr.splice(i,1)}
+  c.hz=c.hz.filter(z=>{const zx=(z[0]-c.x0)*A,zy=(z[1]-c.y0)*A;return!(zx>=x-1&&zx<=x+f.w+1&&zy>=y-1&&zy<=y+f.h+1)});
+  put(k,x,y);for(const vx of k.startsWith('hallC')?[7]:[7,16])c.hz.push([c.x0+(x+vx+.5)/A,c.y0+(y+1.5)/A]);
+  if(!low){const fs=BGF.stall||bgFp('stall');for(const sx2 of[x-fs.w+3,x+f.w-3]){const sy2=y+f.h-fs.h+3;if(g1Free(c,F,sx2,sy2,fs.w,fs.h))put('stall',sx2,sy2)}}
+  // halle loin de la place : le puits reste au milieu des pavés
+  const fw=bgFp('well'),wx=sx-(fw.w>>1),wy=sy-(fw.h>>1);if(pk[3]>2*A&&!(wx<x+f.w&&wx+fw.w>x&&wy<y+f.h&&wy+fw.h>y)&&g1Free(c,F,wx,wy,fw.w,fw.h))put('well',wx,wy);return true}
+/* ===== /EA:graph1 ===== */
 /* ===== EA:mpeq ===== */
 // Mêmes droits pour tous en multijoueur : votes d'équipe pour les choix communs, choix personnels en parallèle
 // (feu de camp, marchand, améliorations), actions de bataille des invités (prêt, pause, vitesse, capitulation, offres d'alliance), PvE pour chaque clan.
@@ -6823,7 +6850,7 @@ function sp5Fp(i,w){const R=PXS.brg.rows.split('/');let x0=w,y0=12,x1=-1,y1=-1;f
 function sp5Px(){if(PXS.sp5)return;PXS.sp5=1;try{const B=PXS.brg;if(!B||!sp5Ok(SP5.brg,(B.cells.length+4)*12,12))return;B.old5=B.rows;B.rows=SP5.brg;B.cells=B.cells.concat(['hall','hallR','hallW','hallWR']);
   for(const k in PXS.cache)if(k.startsWith('brg'))delete PXS.cache[k];for(const k in BGF)if(typeof BGF[k]!=='function')delete BGF[k];BGF.hall=sp5Fp(B.cells.indexOf('hall'),24);BGF.hallW=sp5Fp(B.cells.indexOf('hallW'),24)}catch(e){}}
 // place de la ville : la grande halle (fumée par ses deux évents), les maisons qu'elle recouvre s'effacent, deux étals devant ; faux = l'ancien puits et ses étals
-function sp5Sq(c,tier,wn,spr,put,sx,sy,low){if(tier!==4||!BGF.hall)return false;const f=BGF['hall'+wn],x=sx-(f.w>>1),y=sy-f.h+4,A=c.A;
+function sp5Sq(c,tier,wn,spr,put,sx,sy,low){if(typeof g1Sq==='function')return g1Sq(c,tier,wn,spr,put,sx,sy,low);if(tier!==4||!BGF.hall)return false;const f=BGF['hall'+wn],x=sx-(f.w>>1),y=sy-f.h+4,A=c.A;
   for(let i=spr.length-1;i>=0;i--){const[g,gx,gy]=spr[i];if(gx<x+f.w+1&&gx+g.w>x-1&&gy<y+f.h+1&&gy+g.h>y-1)spr.splice(i,1)}
   c.hz=c.hz.filter(z=>{const zx=(z[0]-c.x0)*A,zy=(z[1]-c.y0)*A;return!(zx>=x-1&&zx<=x+f.w+1&&zy>=y-1&&zy<=y+f.h+1)});
   put('hall'+wn,x,y);for(const vx of[7,16])c.hz.push([c.x0+(x+vx+.5)/A,c.y0+(y+1.5)/A]);
@@ -6843,7 +6870,7 @@ function sp5Sh(c,n,x,y,h){if(!pxOn()||!n||!n.col||h<9||h>60)return false;try{con
     if(N<20)return false;SP5S[key]=cv}
   const P=Math.max(1,Math.round(h/14)),w=cv.width*P;c.save();c.imageSmoothingEnabled=false;c.drawImage(cv,Math.round(x-w/2),Math.round(y-w/2),w,w);c.restore();
   if(n.em)drawIcon(c,n.em,x,y-h*.03,h*.54,emCol(n));return true}catch(e){return false}}
-sp5Px();
+sp5Px();g1Px();
 /* ===== /EA:sprites5 ===== */
 function hdPost(c,dt){if(!hd2On())return;const W=innerWidth,H=innerHeight,q=RM?0:performance.now()/1000,z=VZ.z||1,v=G.ev,on=v&&G.time>=v.start,dark=on&&(v.k==='storm'||v.k==='typhoon'||v.k==='wrath'),win=G.winter;
   c.save();
