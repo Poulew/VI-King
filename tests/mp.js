@@ -225,6 +225,8 @@ const ok=(c,m)=>{console.log((c?'ok     ':'ÉCHEC  ')+m);if(!c)fails.push(m)};
   await boss('nornes',2);k=await kq();await prep(k);
   await H.evaluate(k=>{const B=window.__bdg,G=B.G;G.b2.lk=0;B.capture(G.ebB.th[0].n,k);B.mq.setPaused(false)},k);await W(1500);
   {const h=await hp();ok(h>0&&h<100,'boss2 : un invité coupe un fil des Nornes ('+h+')');ok(await A.evaluate(()=>{const G=window.__bdg.G;return !!G.b2&&G.b2.k==='nornes'&&G.b2.ct>=1}),'boss2 : l’invité voit le fil coupé')}
-  }
+  await boss('hrung',3);k=await kq();await prep(k);
+  await H.evaluate(k=>{const B=window.__bdg,G=B.G,E=G.b2,m=G.ebB.mt[E.hk],W=G.W;E.rise=0;for(let y=-2;y<=2;y++)for(let x=-2;x<=2;x++){const i=m.t+y*W+x;if(x*x+y*y<=4&&G.terrain[i])B.capture(i,k)}E.cA=G.time+99;B.mq.setPaused(false)},k);await W(2500);
+  {const h=await hp();ok(h>0&&h<100,'boss2 : un invité tient la montagne du cœur de Hrungnir ('+h+')')}}
  for(const e of errs)fails.push('erreur JS : '+e);
  console.log('échecs multijoueur',fails.length,fails);await b.close();process.exitCode=fails.length?1:0})();

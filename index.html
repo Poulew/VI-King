@@ -1596,7 +1596,7 @@ const BOSSES={
  graf:{n:'Grafvitnir, le Ronge-Racines',style:'littoral',d:"Son sanctuaire est imprenable : seules les blessures du dragon le font tomber, en trois phases. D’abord, il creuse vers vos bâtiments : quand il jaillit pour les dévorer ou s’échoue contre une côte, frappez-le d’un clic ou cernez-le de vos terres. Puis il ne remonte plus qu’en heurtant vos forts. Enfin, il jaillit à des points annoncés : un fort dans le cercle l’assomme.",col:[150,100,55]},
  logi:{n:'Logi, le Feu Dévorant',style:'continent',d:"Son sanctuaire est imprenable. Un mur de flammes entoure son royaume : prenez les cendres froides (pierres bleues) devant le mur pour ouvrir une brèche, puis prenez la case de son épée flamboyante. Trois coups par phase. Ensuite, la brèche ne tient que tant que vous gardez les cendres. Enfin, il souffle des traînées de feu annoncées : prenez la cendre froide sur leur trajet pour les éteindre.",col:[235,110,30]},
  nornes:{n:'Les Nornes, Tisseuses du Destin',style:'lacs',d:"Urd, Verðandi et Skuld sont reliées par des fils d’or ; seuls les fils tranchés les blessent. Prenez la case du fuseau au milieu d’un fil pour le couper ; après chaque coupe, les fils se tendent un moment. Ensuite, il faut tenir un fuseau 8 s, et des clans rivaux sont liés aux Nornes. Enfin, coupez les fils dans l’ordre marqué, et tranchez d’un clic les fils noirs que Skuld lance sur vos bâtiments.",col:[215,185,115]},
- hrung:{n:'Hrungnir, le Géant de Pierre',style:'vallees',d:"Le géant est invulnérable : il marche sur vos terres et les piétine, et son domaine résiste à tout. Son cœur de pierre est caché sous l’une des trois montagnes qui l’entourent. Prenez la bonne et il s’effondre ; chaque mauvaise montagne s’écroule sur vos guerriers. Les indices viennent avec le temps.",col:[135,128,118]},
+ hrung:{n:'Hrungnir, le Géant de Pierre',style:'vallees',d:"Le géant est invulnérable et piétine vos terres. Un éclat de son cœur de pierre se cache sous l’une des montagnes : prenez la bonne et tenez-la pour le briser, mais une mauvaise s’écroule sur vos guerriers. À mi-chemin, l’éclat s’enfuit sous une autre. Ensuite, il change de montagne : guettez son battement rouge. Enfin, Hrungnir jette sa pierre à aiguiser sur la montagne que vous tenez : une pierre de garde tout près la brise.",col:[135,128,118]},
 };
 const BPOOL=[['jarl','fenrir','valk'],['ran','kraken','loki','ymir','graf','nornes'],['hydra','surtr','hel','ymir','logi','hrung']];
 function bossId(){const b=run&&run.valh&&run.valhB||run&&run.map&&run.map.boss&&run.map.boss.b||typeof G!=='undefined'&&G&&G.node&&G.node.b;return BOSSES[b]?b:BPOOL[clamp((run?run.act:1)-1,0,2)][0]}
@@ -7169,6 +7169,75 @@ function b2nCut(E,B,h){const e=G.ebB,left=e.th.filter(o=>!o.cut).length,x=ebX(h.
 function b2nBlack(E,B){const e=G.ebB,s=G.nations[e.sis[2]],S=s&&s.alive?s:B;let t=b2TeamBld();if(t<0)t=b2HumCap();if(t<0||S.cap==null)return;const p=b2Line(S.cap,t);if(p.length<4)return;
   const z=b2Zone({k:'bt',p:b2Samp(p,2),lab:'Fil noir de Skuld',col:'150,90,220'},7),m=p[Math.floor(p.length*.8)],hp=Math.round((260+140*(run?run.act:1))*E.mul*G.K2);
   E.u.push({k:'bt',x:ebX(m),y:ebY(m),t,tx:ebX(t),ty:ebY(t),hp,max:hp,z:z.id,id:++E.n});b2Log('Skuld lance un fil noir vers un de vos bâtiments : cliquez sur son nœud pour le trancher avant qu’il ne se noue !','warn')}
+
+// ---------- Hrungnir, le Géant de Pierre : montagnes, cœur errant, pierre à aiguiser ----------
+B2.hrung={
+ ph0:['Hrungnir se met en marche','Un éclat de son cœur de pierre se cache sous l’une des trois montagnes. Prenez la bonne et tenez-la pour le briser ; une mauvaise s’écroule sur vous.'],
+ ph:[['Le cœur de Hrungnir s’enfuit !','Quatre montagnes neuves : l’éclat saute de l’une à l’autre. Guettez son battement rouge, puis prenez et tenez la bonne.'],['Hrungnir lance sa pierre à aiguiser !','Il défend la montagne que vous tenez et y jette sa pierre : une pierre de garde ou un fort tout près la brise.']],
+ setup(E,B){const e=b2cEb(E,B);E.hk=Math.max(0,e.mt.findIndex(m=>m.h));for(const m of e.mt){m.h=false;m.ph=1}E.pt=0;E.hn=0;E.hv=b2s(45);E.ws=b2s(10);E.dm=0},
+ phase(E,B,ph){const e=G.ebB,m0=e.mt[E.hk];if(m0){m0.st=3;ring(m0.x,m0.y,14,'255,120,80',1.2,7);burst(m0.x,m0.y,140,['#ff6a4a','#ffe08a','#8a8a8a','#ffffff'],{sp:14,life:1.5,size:1.6});sfx('fell')}
+  for(const m of e.mt)if(m.st!==1&&m.st!==3){m.st=1;burst(m.x,m.y,40,['#8a8070','#5a5048','#c9c0b0'],{sp:8,life:1})}
+  b2Log('L’éclat du cœur se brise ! '+(ph===2?'Hrungnir chancelle : un autre éclat fuit sous de nouvelles montagnes.':'Il ne reste qu’un éclat, le dernier.'),'good');b2hMounts(E,B,ph===2?4:3);E.pt=G.time+b2s(5);E.rise=G.time+b2s(28);E.hn=0;E.hv=b2s(45);E.ws=b2s(8);E.beat=E.pt},
+ why(E){return 'seul son cœur de pierre, caché sous une montagne, peut le faire tomber'},
+ mul(E,a,t){const e=G.ebB,near=e.mt.some(m=>(m.st===0||m.st===2||m.st===4)&&ebD(t,m.x,m.y)<3.2);if(a.att===E.B)return ebD(t,e.cx,e.cy)>e.R+3&&!near?25:1;if(G.owner[t]!==E.B)return 1;if(G.time<(E.rise||0)&&e.mt.some(m=>m.ph===E.ph&&m.st!==1&&m.st!==3&&ebD(t,m.x,m.y)<2.3))return 1e4;return !near?7:e.mt.some(m=>(m.st===0||m.st===2||m.st===4)&&ebD(t,m.x,m.y)<2.3)?4:1},
+ tick(E,B,dt){const e=G.ebB,g=e.g,K=G.K,W=G.W,ph=E.ph;if(!E.pt)E.pt=G.time;const tp=G.time-E.pt;if(!e.mt.some(m=>m.ph===ph&&(m.st===0||m.st===2||m.st===4)))b2hMounts(E,B,ph===2?4:3);if(G.time<(E.rise||0))return;
+  for(let j=0;j<e.mt.length;j++){const m=e.mt[j];if(m.ph!==ph||m.st===1||m.st===3)continue;const own=b2Team(G.owner[m.t]);
+   if(j===E.hk){const fr=own?b2hFr(m):0;m.f=fr;if(own&&fr>=.7){if(G.time>=(E.cA||0)){E.cA=G.time+b2s(7);launch(E.B,m.t,B.troops*.3,{x:m.x,y:m.y})}if(m.st!==4){m.st=4;sfx('horn');shake(.4);ring(m.x,m.y,8,'255,120,80',.9,5);b2Log('Le cœur de pierre bat sous '+m.nm+' ! Tenez la montagne pour briser l’éclat.','good');banner('Le cœur bat sous '+m.nm+' !','Tenez la montagne : l’éclat se brise peu à peu.','boon')}
+     b2Prog();E.dm+=b2Hit(34/b2s(60)*dt,m.x,m.y,1);if(G.time-(E.dmT||0)>b2s(1.5)&&E.dm>0){E.dmT=G.time;G.fx.push({x:m.x,y:m.y-1.6,r:0,t:G.time,col:'255,170,120',txt:'−'+E.dm.toFixed(1)+'\u202f%',sz:1.1});E.dm=0;sfx('clang');burst(m.x,m.y,12,['#ff6a4a','#ffe08a'],{sp:5,life:.5})}
+     if(E.won){g.st='fall';g.fallT=G.time;m.st=3;return}if(E.ph!==ph)return;
+     // à mi-phase, l'éclat s'enfuit sous une autre montagne
+     const lo=ph===1?66:ph===2?33:0;if(E.half!==ph&&E.hp<=lo+(ph===1?17:16.5)){E.half=ph;b2hFlee(E,B,j);return}}
+    continue}
+   if(own){m.st=1;const r=Math.round(5*K),x=m.x,y=m.y,ow=G.owner[m.t];const k=b2cRaze(x,y,r,1);if(b2Team(ow))G.nations[ow].troops*=.85;
+    shake(.8);ring(x,y,r,'160,150,140',1,7);burst(x,y,120,['#8a8070','#5a5048','#c9c0b0','#2a2420'],{sp:12,life:1.4,up:4,g:9,size:1.6});sfx('boom');b2Log('Éboulement ! Ce n’était pas '+m.nm+' : la montagne s’écroule sur vos guerriers'+(k?' ('+k+' cases)':'')+'.','bad')}}
+  // indices : les corbeaux désignent une mauvaise montagne ; en phase II le cœur change de montagne
+  const wrong=e.mt.filter((m,j)=>m.ph===ph&&j!==E.hk&&m.st===0),lim=ph===1?[50,120]:ph===2?[90]:[40,90];
+  if(E.hn<lim.length&&wrong.length&&tp>b2s(lim[E.hn])){E.hn++;const m=pick(wrong);m.st=2;sfx('ward');ring(m.x,m.y,6,'158,210,223',.9,4);banner(E.hn===1?'Les corbeaux murmurent':'Un skalde se souvient','Le cœur ne bat pas sous '+m.nm+'.','boss');b2Log('Les corbeaux le disent : le cœur ne bat pas sous '+m.nm+'.','warn')}
+  if(ph===2){const hm=e.mt[E.hk];E.hv-=dt;if(E.hv<=0&&hm&&hm.st!==4){E.hv=b2s(45);const L=e.mt.map((m,j)=>j).filter(j=>j!==E.hk&&e.mt[j].ph===2&&e.mt[j].st===0);if(L.length){E.hk=pick(L);E.beat=G.time;sfx('growl');b2Log('Le sol tremble : l’éclat du cœur a changé de montagne. Guettez son battement !','warn')}}
+   if(G.time-(E.beat||0)>b2s(18))E.beat=G.time}
+  if(ph===3){E.ws-=dt;if(E.ws<=0&&!E.z.some(z=>z.k==='ws')){E.ws=b2s(24);b2hStone(E,B)}}
+  // le géant marche sur vos bâtiments ; en phase III il défend la montagne que vous tenez
+  if(g.st==='fall')return;if(g.st==='idle'){g.st='walk';g.tgt=-1}const hm=e.mt[E.hk];
+  if(hm&&hm.st===4&&(ph===3||rng()<.02))g.tgt=hm.t;else if(g.tgt<0||!b2Team(G.owner[g.tgt])){g.tgt=ebTgt();if(g.tgt<0)return}
+  const tx=ebX(g.tgt),ty=ebY(g.tgt),d=Math.hypot(tx-g.x,ty-g.y),sp=[.75,1,1.1][ph-1]*K;g.a=Math.atan2(ty-g.y,tx-g.x);
+  if(d>1){g.x+=Math.cos(g.a)*Math.min(d,sp*dt);g.y+=Math.sin(g.a)*Math.min(d,sp*dt)}g.step+=dt*(ph>1?2.4:1.8);
+  g.stomp-=dt;if(g.stomp<=0||d<1.2){const big=d<1.2&&!(ph===3&&hm&&g.tgt===hm.t);g.stomp=b2s(ph>1?2.6:3.4);const r=big?Math.round(4*K):ph>1?3:2,cx=Math.floor(g.x),cy=Math.floor(g.y);let k=0;
+   for(let y=cy-r;y<=cy+r;y++)for(let x=cx-r;x<=cx+r;x++){if(x<0||y<0||x>=W||y>=G.H||(x-cx)**2+(y-cy)**2>r*r)continue;const i=y*W+x,o=G.owner[i];if(o>=0&&o!==E.B&&!G.nations[o].boss&&G.nations[o].cap!==i&&!(b2Team(o)&&G.nations[o].tiles<k+14)){neutralize(i);k++}}
+   if(k)stats();shake(big?.6:.25);ring(g.x,g.y,r+1,'190,180,160',.6,big?6:3);burst(g.x,g.y,big?70:18,['#8a8070','#5a5048','#c9c0b0'],{sp:big?10:5,life:.8,up:2,g:6});if(big){sfx('boom');b2Log('Hrungnir piétine vos terres'+(k?' ('+k+' cases)':'')+' !','bad');g.tgt=-1}}},
+ strike(E,B,z){if(z.k!=='ws')return;const f=b2cDef(z.x,z.y,z.r+1.5);
+  if(f){shake(.4);sfx('ward');ring(z.x,z.y,z.r+1,'170,210,255',.8,5);burst(z.x,z.y,50,['#cfe6ff','#ffffff','#8a8070'],{sp:9,life:.8});b2Log('Votre '+(f.type==='fort'?'fort':'pierre de garde')+' brise la pierre à aiguiser de Hrungnir en éclats !','good');return}
+  const k=b2cRaze(z.x,z.y,z.r);shake(.8);flashScr(.15,'190,180,160');sfx('boom');burst(z.x,z.y,90,['#8a8070','#5a5048','#c9c0b0','#2a2420'],{sp:12,life:1.2,up:4,g:9,size:1.5});
+  const hm=G.ebB.mt[E.hk];let hl='';if(hm&&hm.st===4&&Math.hypot(hm.x-z.x,hm.y-z.y)<=z.r+1){hm.st=0;b2Heal(5,hm.x,hm.y);hl=' L’éclat du cœur se referme.'}
+  b2Log('La pierre à aiguiser de Hrungnir écrase vos terres'+(k?' ('+k+' cases)':'')+'.'+hl+' Une pierre de garde tout près l’aurait brisée.','bad')},
+ click(E,t){const g=G.ebB.g,x=t%G.W+.5,y=(t/G.W|0)+.5;if(g.st==='fall'||Math.hypot(g.x-x,g.y-y)>=3.5)return false;log('Hrungnir est invulnérable : prenez la montagne qui cache son cœur de pierre, et tenez-la.','warn');return true},
+ obj(E){const e=G.ebB,hm=e.mt[E.hk],n=e.mt.filter(m=>m.ph===E.ph&&(m.st===0||m.st===4)).length;
+  if(G.time<(E.rise||0))return 'Les montagnes se dressent : elles sont imprenables encore '+Math.ceil((E.rise-G.time)/PACE)+' s · cherchez la bonne';
+  if(hm&&hm.st===4)return 'Tenez la montagne du cœur ('+Math.round((hm.f||0)*100)+' %, 70 % requis) : l’éclat se brise'+(b2Team(G.owner[hm.t])?'':' · reprenez-la !')+(E.ph===3?' · gare à la pierre à aiguiser':'');
+  return (E.ph===1?'Trouvez la montagne du cœur (il rougeoie peu à peu)':E.ph===2?'Guettez le battement rouge : le cœur change de montagne':'Trouvez la montagne du cœur ; une pierre de garde tout près brise sa pierre')+' · '+n+' montagne'+(n>1?'s':'')},
+ hint(E){return E.ph===1?'La montagne du cœur rougeoie de plus en plus. Les corbeaux désignent les mauvaises (croix bleue). Prenez la bonne et gardez-la : l’éclat se brise.':
+  E.ph===2?'Une montagne bat en rouge par instants : c’est elle qui cache l’éclat. Il en change toutes les 45 s tant que vous ne le tenez pas.':'Bâtissez une pierre de garde près de la montagne que vous visez : la pierre à aiguiser de Hrungnir s’y brisera. Le géant viendra la reprendre : tenez bon.'},
+ draw(c,S,E,air){const e=G.ebB;if(!e||!air)return;const X=x=>ox+x*S,Y=y=>oy+y*S,u=Math.max(7,S*1.4),q=performance.now()/1000,hm=e.mt[E.hk];if(!hm||hm.st===1||hm.st===3)return;const x=X(hm.x),y=Y(hm.y);
+  let k=0;if(hm.st===4)k=1;else if(E.ph===1)k=clamp((G.time-E.pt)/b2s(200),0,1)*(RM?.6:.5+.5*Math.max(0,Math.sin(q*4.2)));else if(E.ph===2){const s=(G.time-(E.beat||0))/PACE;k=s<3.5?(RM?.8:.5+.5*Math.abs(Math.sin(q*7))):0}
+  if(k>.02&&!LQ.on){const g=c.createRadialGradient(x,y-u,0,x,y-u,u*4.5);g.addColorStop(0,`rgba(255,80,50,${.55*k})`);g.addColorStop(1,'rgba(255,80,50,0)');c.fillStyle=g;c.beginPath();c.arc(x,y-u,u*4.5,0,7);c.fill()}
+  else if(k>.02){c.strokeStyle=`rgba(255,90,60,${.8*k})`;c.lineWidth=3;c.beginPath();c.arc(x,y-u*.5,u*2.6,0,7);c.stroke()}
+  if(hm.st===4){b2cRing(c,x,y-u*.5,u*3.2,1-(E.hp-(E.ph===1?66:E.ph===2?33:0))/(E.ph===1?34:33),'#ff9a6a');b2Txt(c,'Cœur de pierre',x,y-u*4.2,clamp(S*1.5,11,17),'#ffd0b0')}},
+ ai(E,B,P){const e=G.ebB,hm=e.mt[E.hk],tp=G.time-E.pt;
+  if(E.ph===3&&hm){const L=b2cNear([hm.t],5).filter(t=>G.owner[t]===0);if(L.length&&!b2cDef(hm.x,hm.y,5))b2AutoFort(L,'ward')}
+  if(hm&&(hm.st===4||E.ph===1&&tp>b2s(140)||E.ph===2&&G.time-(E.beat||0)<b2s(4)||E.ph===3&&tp>b2s(70))){E.aiK=E.hk;b2Steer(hm.x,hm.y,.2);return}
+  const m=E.aiK!=null&&e.mt[E.aiK]&&e.mt[E.aiK].st===0&&e.mt[E.aiK].ph===E.ph?e.mt[E.aiK]:e.mt.filter(m=>m.ph===E.ph&&m.st===0).sort((a,b)=>Math.hypot(a.x-P.cx,a.y-P.cy)-Math.hypot(b.x-P.cx,b.y-P.cy))[0];if(m&&tp>b2s(25))b2Steer(m.x,m.y,.3)}};
+function b2hMounts(E,B,n){const e=G.ebB,W=G.W,K=G.K,a0=rng()*6.28,i0=e.mt.length,ok=m=>(m.st===0||m.st===2||m.st===4);
+  for(let k=0;k<n;k++){let s=-1;for(let tr=0;tr<60&&s<0;tr++){const a=a0+k*6.283/n+(rng()-.5)*.7,d=e.R+(8+rng()*9)*K,f=tr<30?i=>G.owner[i]===-1:i=>!b2Team(G.owner[i])&&!G.b2m[i]&&!(G.owner[i]>=0&&G.nations[G.owner[i]].cap===i);
+    const c=ebLand(e.cx+Math.cos(a)*d,e.cy+Math.sin(a)*d,tr<50?5:9,tr<50?f:i=>!G.b2m[i]&&!G.bAt.has(i)&&!(G.owner[i]>=0&&(G.nations[G.owner[i]].cap===i||G.nations[G.owner[i]].tiles<=30)));if(c>=0&&!e.mt.some(m=>ok(m)&&ebD(c,m.x,m.y)<6))s=c}
+   if(s<0)continue;const sx=s%W,sy=s/W|0;for(let y=sy-2;y<=sy+2;y++)for(let x=sx-2;x<=sx+2;x++){const i=y*W+x;if(i<0||i>=G.N||(x-sx)**2+(y-sy)**2>4||!G.terrain[i]||G.blocked[i]||G.b2m[i])continue;const o=G.owner[i];if(o>=0&&(G.nations[o].cap===i||G.nations[o].tiles<=8))continue;const b=G.bAt.get(i);if(b&&o!==B.id){G.bld.splice(G.bld.indexOf(b),1);G.bAt.delete(i)}capture(i,B.id)}
+   e.mt.push({t:s,x:sx+.5,y:sy+.5,nm:'',h:false,st:0,ph:E.ph})}
+  const used=new Set(e.mt.filter(m=>m.ph!==E.ph).map(m=>m.nm));for(const m of e.mt.slice(i0)){const d=ebDir(m.x,m.y),b='le mont '+({est:'de l’est',ouest:'de l’ouest'}[d]||'du '+d);m.nm=used.has(b)?b.replace('le mont','le pic'):b;used.add(m.nm)}
+  const L=e.mt.map((m,j)=>j).filter(j=>j>=i0);E.hk=L.length?pick(L):E.hk;for(const m of e.mt.slice(i0))ring(m.x,m.y,5,'190,180,160',.8,4)}
+function b2hFr(m){const W=G.W,x=m.t%W,y=m.t/W|0;let a=0,k=0;for(let yy=y-2;yy<=y+2;yy++)for(let xx=x-2;xx<=x+2;xx++){const i=yy*W+xx;if(i<0||i>=G.N||(xx-x)**2+(yy-y)**2>4||!G.terrain[i]||G.blocked[i])continue;a++;if(b2Team(G.owner[i]))k++}return a?k/a:0}
+function b2hFlee(E,B,j){const e=G.ebB,m=e.mt[j];m.st=1;shake(.5);sfx('growl');ring(m.x,m.y,8,'255,120,80',.9,5);burst(m.x,m.y,60,['#8a8070','#ff6a4a','#c9c0b0'],{sp:9,life:1});
+  let L=e.mt.map((o,k)=>k).filter(k=>k!==j&&e.mt[k].ph===E.ph&&e.mt[k].st===0);if(!L.length){b2hMounts(E,B,2);L=e.mt.map((o,k)=>k).filter(k=>k!==j&&e.mt[k].ph===E.ph&&e.mt[k].st===0)}
+  if(L.length)E.hk=pick(L);E.beat=G.time;E.rise=G.time+b2s(22);E.pt=G.time-b2s(E.ph===1?60:30);b2Log('L’éclat du cœur s’enfuit sous une autre montagne ! Retrouvez-le.','warn');banner('L’éclat s’enfuit !','Il se cache sous une autre montagne : retrouvez-le.','boss')}
+function b2hStone(E,B){const e=G.ebB,g=e.g,hm=e.mt[E.hk];let x,y;if(hm&&hm.st===4){x=hm.x;y=hm.y}else{let t=b2TeamBld();if(t<0)t=b2HumCap();if(t<0)return;x=ebX(t);y=ebY(t)}
+  b2Zone({k:'ws',x,y,r:Math.max(3,Math.round(3.2*G.K)),lab:'Pierre à aiguiser',fx:g.x,fy:g.y},5.5);sfx('growl');b2Log('Hrungnir lève sa pierre à aiguiser : elle va s’abattre dans le cercle. Une pierre de garde ou un fort tout près la brisera.','warn')}
 /* ===== /EA:boss2c ===== */
 /* ===== EA:sprites1 ===== */
 // revue des sprites de carte (planches Pixelwright « Bâtiments de carte EA », « Navires EA », « Décor de carte EA ») : pignons et croisillons des halles, palissade en arc, flamme à langues,
