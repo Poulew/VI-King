@@ -1587,7 +1587,7 @@ const BOSSES={
  ran:{n:'Rán, Reine des Marées',style:'archipel',d:"Ses maelströms se lèvent près de vos côtes : ils engloutissent navires et flottes, et ses raids en surgissent. Détruisez-les avec vos drakkars de guerre, ou depuis la côte d’un clic. Affaiblie, la marée redouble.",col:[40,60,150]},
  kraken:{n:'Le Kraken des Abysses',style:'littoral',d:"Ses tentacules surgissent le long de vos côtes et les broient tant qu’elles vivent. Frappez-les d’un clic ou avec vos drakkars. Gardez vos bâtiments loin du rivage.",col:[70,35,100]},
  loki:{n:'Loki le Trompeur',style:'rune',d:"Par ses ruses, il retourne des terres autour de vos bâtiments. Affaibli, il se dédouble en illusions.",col:[30,160,140]},
- hydra:{n:'Níðhögg, le Roi-Serpent',style:'ygg',d:"Coupez-lui la moitié de son royaume et il se scindera en trois têtes. L'hiver ne le quitte jamais.",col:[60,120,40]},
+ hydra:{n:'Níðhögg, le Roi-Serpent',style:'ygg',d:"Son sanctuaire est imprenable : seul son cœur peut tomber, en trois phases. Ses têtes surgissent une à une sur ses terres. Prenez la souche d’une tête, puis cautérisez-la : tenez-la 10 s, ou bâtissez un fort tout près. Sinon, deux têtes repoussent. Viennent ensuite des têtes jumelles, à trancher ensemble. À la fin, son souffle de givre balaie la carte et fait repousser les souches. L’hiver ne le quitte jamais.",col:[60,120,40]},
  surtr:{n:'Surtr, Géant de Muspell',style:'continent',d:"Ses autels font pleuvoir le feu sur votre capitale toutes les 40 s. Pierres de garde conseillées. Affaibli, il déchaîne le Ragnarök.",col:[205,75,20]},
  ymir:{n:'Ymir, Père des Géants',style:'continent',d:"Ymir n'a pas de royaume : ses géants déferlent par des portails de Jötunheim, de plus en plus près de vous. Prenez la case d'un portail pour le refermer : chacun brisé l'affaiblit.",col:[175,215,240]},
  jorm:{n:'Jörmungandr, le Serpent-Monde',style:'serpent',d:"Le dernier ennemi du Ragnarök. Ses anneaux surgissent le long de vos côtes et les broient, ses rejetons rôdent en mer, et affaibli il fait pleuvoir le venin sur votre capitale. Frappez ses anneaux d’un clic ou avec vos drakkars.",col:[40,120,95]},
@@ -6817,6 +6817,91 @@ function mqFxPlay(L){if(!G||!G.mpClient||!Array.isArray(L))return;for(const e of
 const mqPaW=o=>function(...a){const s=G.mqPas;G.mqPas=1;try{return o.apply(this,a)}finally{G.mqPas=s}};
 eaTick=mqPaW(eaTick);eaThor=mqPaW(eaThor);eaCap=mqPaW(eaCap);eaLaunch=mqPaW(eaLaunch);eaRoll=mqPaW(eaRoll);eaReborn=mqPaW(eaReborn);eaClick=mqPaW(eaClick);
 /* ===== /EA:mpeq ===== */
+/* ===== EA:boss2b ===== */
+// Boss du socle EA:boss2 (suite) : Níðhögg (têtes et souches), Surtr (autels, lave, épée), Hel (jour et nuit, lanternes), Odin (corbeaux, autels, Gungnir).
+// Outils communs b2q* ; chaque boss s'enregistre par B2.<id>={…} (voir l'API en tête de EA:boss2).
+// case du boss à environ d cases de sa capitale (angle a en tours), loin des sites déjà posés (L : [{x,y}]) ; -1 si rien
+function b2qSite(E,B,d,a,L,gap,sp){const W=G.W;let best=-1;for(let tr=0;tr<600&&best<0;tr++){const rr=tr<400?d*(.85+rng()*.3):E.R+2+rng()*Math.max(3,d),an=a*6.283+(rng()-.5)*(tr<250?(sp||.6):tr<400?1.6:6.3),x=Math.round(E.cx-.5+Math.cos(an)*rr),y=Math.round(E.cy-.5+Math.sin(an)*rr);
+  if(x<1||y<1||x>=W-1||y>=G.H-1)continue;const t=y*W+x;if(!G.terrain[t]||G.blocked[t]||G.b2m[t]||G.bAt.has(t))continue;if(Math.hypot(x+.5-E.cx,y+.5-E.cy)<E.R+1.6)continue;
+  if(G.owner[t]!==B.id&&tr<300)continue;if(b2Team(G.owner[t])&&tr<500)continue;const o=G.owner[t];if(o>=0&&G.nations[o].cap===t)continue;if((L||[]).some(s=>Math.hypot(s.x-x-.5,s.y-y-.5)<(gap||5)))continue;best=t}return best}
+// peint un petit disque de terres pour le boss (sans prendre de capitale ni achever un clan)
+function b2qClaim(x,y,r,B){const W=G.W;for(let yy=Math.floor(y-r);yy<=y+r;yy++)for(let xx=Math.floor(x-r);xx<=x+r;xx++){if(xx<0||yy<0||xx>=W||yy>=G.H)continue;const i=yy*W+xx;if(!G.terrain[i]||G.blocked[i]||G.owner[i]===B.id||Math.hypot(xx+.5-x,yy+.5-y)>r)continue;
+  const o=G.owner[i];if(o>=0&&(G.nations[o].cap===i||G.nations[o].tiles<=4))continue;capture(i,B.id)}}
+// distance d'un point à un segment
+function b2qSeg(x,y,x1,y1,x2,y2){const dx=x2-x1,dy=y2-y1,l=dx*dx+dy*dy||1,k=clamp(((x-x1)*dx+(y-y1)*dy)/l,0,1);return Math.hypot(x-x1-dx*k,y-y1-dy*k)}
+// ligne qui traverse toute la carte en passant par (x,y), d'angle a
+function b2qAcross(x,y,a){const c=Math.cos(a),s=Math.sin(a),W=G.W,H=G.H,f=(sg)=>{let k=0;while(k<W+H){const px=x+c*k*sg,py=y+s*k*sg;if(px<0||py<0||px>W||py>H)break;k+=1}return k};const k1=f(-1),k2=f(1);return [x-c*k1,y-s*k1,x+c*k2,y+s*k2]}
+// la bande frappe : cases du camp humain neutralisées (hors capitales), offensives dont le front est dans la bande décimées
+function b2qBand(z,keep,atk){const W=G.W,w=z.w||2;let n=0,lost=0;const x0=Math.max(0,Math.floor(Math.min(z.x,z.x2)-w-1)),x1=Math.min(W-1,Math.ceil(Math.max(z.x,z.x2)+w+1)),y0=Math.max(0,Math.floor(Math.min(z.y,z.y2)-w-1)),y1=Math.min(G.H-1,Math.ceil(Math.max(z.y,z.y2)+w+1));
+  for(let yy=y0;yy<=y1;yy++)for(let xx=x0;xx<=x1;xx++){const i=yy*W+xx;if(!G.terrain[i]||b2qSeg(xx+.5,yy+.5,z.x,z.y,z.x2,z.y2)>w)continue;G.scorch[i]=Math.max(G.scorch[i]||0,G.time+20);const o=G.owner[i];if(!b2Team(o))continue;const D=G.nations[o];if(D.cap===i||D.tiles<=6)continue;if(keep&&keep(i))continue;neutralize(i);n++}
+  for(const a of G.attacks){if(a.dead||!b2Team(a.att))continue;if(b2qSeg(a.fx+.5,a.fy+.5,z.x,z.y,z.x2,z.y2)<=w+1.5){lost+=a.troops*(atk||.75);a.troops*=1-(atk||.75);if(a.troops<5){a.troops=0;a.dead=true}}}
+  for(const n of G.nations)if(b2Team(n.id)&&n.alive)n.troops*=.96;return [n,Math.round(lost)]}
+function b2qFx(x,y,cols,n){burst(x,y,n||40,cols,{sp:9,life:.9});ring(x,y,6,'255,214,120',.7,4)}
+function b2qHum(){return G.nations.filter(n=>(n.player||n.human)&&n.alive)}
+// le dessin d'un cercle discret autour d'un site
+function b2qO(c,x,y,r,col,a,w){c.strokeStyle=`rgba(${col},${a})`;c.lineWidth=w||2.5;c.beginPath();c.arc(x,y,r,0,7);c.stroke()}
+
+// ---------- Níðhögg, le Roi-Serpent : têtes tranchées, souches à cautériser, souffle de givre ----------
+B2.hydra={
+ ph0:['Les têtes de Níðhögg','Prenez la souche d’une tête, puis cautérisez-la : tenez-la 10 s ou bâtissez un fort tout près. Sinon, deux têtes repoussent.'],
+ ph:[['Les têtes jumelles !','Ses têtes vont par paires liées : une souche ne se cautérise que si sa jumelle est tranchée aussi.'],['Le souffle du Fimbulvetr !','Níðhögg souffle le givre en ligne droite (annoncé 5 s) : il gèle vos terres et fait repousser les têtes tranchées qu’il touche.']],
+ setup(E,B){for(const b of G.bld.slice())if(b.type==='altar'&&G.owner[b.t]===B.id){G.bld.splice(G.bld.indexOf(b),1);G.bAt.delete(b.t)}B.metCd=1e12;
+  E.hd=[];E.need=3;E.cz=0;E.a0=rng();E.q=3;E.ne=0;E.gap=b2s(30);E.bt=b2s(24);E.bf=b2s(12)},
+ phase(E,B,ph){E.hd=[];E.cz=0;E.a0=rng();E.ne=0;if(ph===2){E.need=4;E.q=2;E.gap=b2s(30);E.bt=b2s(14)}else{E.need=3;E.q=3;E.gap=b2s(26);E.bt=b2s(18);E.bf=b2s(9)}},
+ why(E){return 'tranchez ses têtes et cautérisez leurs souches'},
+ mul(E,a,t){if(!b2Team(a.att))return 1;const x=t%G.W+.5,y=(t/G.W|0)+.5,r=Math.max(2,2.2*G.K);for(const h of E.hd)if(h.st===0&&(h.x-x)**2+(h.y-y)**2<=r*r)return 1.5;return 1},
+ tick(E,B,dt){const ph0=E.ph;b2nEmerge(E,B);
+  for(const h of E.hd){if(h.st===2)continue;const own=b2Team(G.owner[h.t]);
+   if(h.st===0){if(own){h.st=1;h.h=0;h.dl=G.time+b2s(E.ph===3?16:22);shake(.35);sfx('clang');burst(h.x,h.y,50,['#7fd06a','#2f6a2a','#ffe08a'],{sp:9,life:.9});b2Prog();
+     b2Log('Une tête de Níðhögg est tranchée ! Cautérisez la souche : tenez-la 10 s, ou bâtissez un fort tout près, avant '+Math.round((h.dl-G.time)/PACE)+' s.','good')}continue}
+   const tw=h.tw>=0?E.hd[h.tw]:null,tok=!tw||tw.st>=1;h.w=tok?0:1;
+   if(own&&tok&&b2Bld(h.x,h.y,3*G.K,'fort')){b2nBurn(E,h,1);if(E.won||E.ph!==ph0)return;continue}
+   if(own&&tok){h.h+=dt;b2Prog();if(h.h>=b2s(10)){b2nBurn(E,h,0);if(E.won||E.ph!==ph0)return;continue}}else if(!own)h.h=Math.max(0,h.h-dt*.5);
+   if(G.time>=h.dl)b2nGrow(E,B,h,1)}
+  // les têtes vivantes mordent vos frontières (zone annoncée) et crachent des assauts
+  E.bt-=dt;if(E.bt<=0){E.bt=b2s(E.ph===1?24:E.ph===2?20:22);const L=E.hd.filter(h=>h.st===0);if(L.length){const h=pick(L);let t=b2TeamTile(h.x,h.y,26);if(t<0)t=b2Weak({x:h.x,y:h.y});
+    if(t>=0)b2Zone({k:'bite',x:t%G.W+.5,y:(t/G.W|0)+.5,r:Math.max(3,Math.round(3.2*G.K)),lab:'Morsure de Níðhögg',fx:h.x,fy:h.y},4.5)}}
+  if(E.ph===3){E.bf-=dt;if(E.bf<=0){E.bf=b2s(26);const H=b2qHum(),n=H.length?pick(H):null;const cut=E.hd.filter(h=>h.st===1);const tg=cut.length&&rng()<.6?pick(cut):n?{x:n.cx,y:n.cy}:null;
+    if(tg){const a=Math.atan2(tg.y-E.cy,tg.x-E.cx)+(rng()-.5)*.25,L=b2qAcross(tg.x,tg.y,a);b2Zone({k:'frost',x:L[0],y:L[1],x2:L[2],y2:L[3],w:Math.max(2,2.2*G.K),lab:'Souffle de givre',col:'140,200,255'},5);b2Log('Níðhögg prend son souffle : la bande bleue va geler. Les souches tranchées qu’elle touche repousseront !','warn')}}}
+  if(G.time>=(E.gT||0)){E.gT=G.time+b2s(1);const n=E.hd.filter(h=>h.st===0).length;B.troops=Math.min(B.max||B.troops,B.troops+n*6*G.K2)}},
+ strike(E,B,z){if(z.k==='bite'){const f=b2Bld(z.x,z.y,z.r+1.5,'fort')||b2Bld(z.x,z.y,z.r+2,'ward');
+   if(f){ring(z.x,z.y,z.r+1,'170,210,255',.7,5);sfx('ward');b2Log('Votre '+(f.type==='fort'?'fort':'pierre de garde')+' repousse la morsure de Níðhögg.','good');return}
+   const n=b2Grab(z.x,z.y,z.r,Math.round(14*G.K2),B.id);shake(.4);sfx('growl');burst(z.x,z.y,40,['#7fd06a','#2f6a2a','#2a1a10'],{sp:9,life:.8});if(n){b2Heal(1.5,E.cx,E.cy);b2Log('Níðhögg mord vos terres ('+n+' cases) et s’en nourrit.','bad')}}
+  else if(z.k==='frost'){const r=b2qBand(z,i=>!!b2Bld(i%G.W+.5,(i/G.W|0)+.5,2.4*G.K,'fort'),.5);shake(.5);sfx('wind');flashScr(.12,'200,230,255');
+   let g=0;for(const h of E.hd)if(h.st===1&&b2qSeg(h.x,h.y,z.x,z.y,z.x2,z.y2)<=z.w+1){b2nGrow(E,B,h,0);g++}
+   for(let k=0;k<8;k++){const f=k/7;burst(z.x+(z.x2-z.x)*f,z.y+(z.y2-z.y)*f,8,['#ffffff','#cfe6ff','#8ab8e6'],{sp:5,life:.8})}
+   b2Log('Le souffle de givre gèle '+r[0]+' de vos cases'+(r[1]?' et '+fmt(r[1])+' troupes en marche':'')+(g?' ; '+g+' souche'+(g>1?'s':'')+' repousse'+(g>1?'nt':''):'')+'. Un fort protège les cases voisines.','bad')}},
+ obj(E){const c=E.hd.find(h=>h.st===1);let o='Tranchez et cautérisez les têtes : '+E.cz+'/'+E.need;if(!E.hd.some(h=>h.st<2)&&E.q>0&&E.ne<1e11)return o+' · '+(E.ph===2?'deux têtes surgissent':'une tête surgit')+' dans '+Math.max(0,Math.ceil((E.ne-G.time)/PACE))+' s';
+  if(c)o+=c.w?' · tranchez aussi sa jumelle':' · souche tranchée : '+(b2Team(G.owner[c.t])?'tenez-la '+Math.max(0,Math.ceil((b2s(10)-c.h)/PACE))+' s ou bâtissez un fort':'reprenez-la')+' (repousse dans '+Math.max(0,Math.ceil((c.dl-G.time)/PACE))+' s)';return o},
+ hint(E){return E.ph===2?'Les têtes jumelles sont reliées par un trait vert : tranchez les deux (prenez leurs souches) presque en même temps, puis tenez-les 10 s ou bâtissez un fort tout près.':
+  'Prenez la case d’une souche (tête verte sur ses terres), puis gardez-la 10 s. Un fort bâti à moins de 3 cases la cautérise d’un coup. Si vous la perdez trop longtemps, deux têtes repoussent.'+(E.ph===3?' Évitez la bande bleue du souffle : elle fait repousser les souches.':'')},
+ draw(c,S,E,air){if(!air)return;const q=performance.now()/1000,X=x=>ox+x*S,Y=y=>oy+y*S,u0=Math.max(8,S*1.4);
+  for(const h of E.hd){if(h.tw<0||h.tw<E.hd.indexOf(h))continue;const o=E.hd[h.tw];if(h.st===2&&o.st===2)continue;c.beginPath();c.moveTo(X(h.x),Y(h.y));c.lineTo(X(o.x),Y(o.y));c.strokeStyle='rgba(10,20,8,.6)';c.lineWidth=6;c.stroke();c.setLineDash([8,6]);c.lineDashOffset=RM?0:-q*10;c.strokeStyle='rgba(160,255,120,.95)';c.lineWidth=3;c.stroke();c.setLineDash([])}
+  for(const h of E.hd){const x=X(h.x),y=Y(h.y),pu=RM?.5:.5+.5*Math.sin(q*3+h.id);
+   if(h.st===2){c.fillStyle='rgba(40,30,24,.7)';c.beginPath();c.ellipse(x,y,u0*.9,u0*.45,0,0,7);c.fill();b2Txt(c,'✓',x,y-u0*.6,clamp(S*1.4,10,16),'#ffe9a8');continue}
+   if(h.st===0){const rr=Math.max(u0*2,Math.max(2,2.2*G.K)*S);c.fillStyle=`rgba(120,230,90,${.12+.1*pu})`;c.beginPath();c.arc(x,y,rr,0,7);c.fill();b2qO(c,x,y,rr,'150,255,110',.6+.35*pu,3);const k=clamp(S*3.4,30,66)*1.5/46,bob=RM?0:Math.sin(q*2.4+h.id)*k*1.5;
+    if(pxOn()&&(obPx(),PXS.obx.cells.includes('hydra')))pxDraw(c,'obx',RM?'hydra':pxFr('obx','hydra',q+h.id*.4,2.2),x,y+bob,k,null,24,47);else{c.fillStyle='#3c7830';c.beginPath();c.ellipse(x,y-k*14,k*8,k*12,0,0,7);c.fill()}
+    b2Txt(c,h.tw>=0?'Tête jumelle':'Tête',x,y+rr+clamp(S,8,13),clamp(S*1.3,11,15),'#d8ffc8')}
+   else{c.fillStyle='#4a2e1c';c.beginPath();c.ellipse(x,y,u0*1.1,u0*.6,0,0,7);c.fill();c.fillStyle='#b8402a';c.beginPath();c.ellipse(x,y-u0*.15,u0*.7,u0*.35,0,0,7);c.fill();
+    const left=Math.max(0,(h.dl-G.time)/PACE),k=Math.min(1,h.h/b2s(10));b2qO(c,x,y,u0*2.4,'255,120,80',.35+.35*pu,2);
+    c.strokeStyle=h.w?'#ff9a7a':'#ffe08a';c.lineWidth=Math.max(3,S*.6);c.beginPath();c.arc(x,y,u0*2.4,-Math.PI/2,-Math.PI/2+k*Math.PI*2);c.stroke();
+    b2Txt(c,h.w?'Jumelle !':'Souche · '+Math.ceil(left)+' s',x,y-u0*3.2,clamp(S*1.5,11,17),left<6?'#ffb0a0':'#ffe9a8')}}},
+ ai(E,B,P){const r=G.ratio;const up=E.hd.filter(h=>h.st===0),cut=E.hd.filter(h=>h.st===1);
+  for(const h of cut)if(b2Team(G.owner[h.t])&&(!(h.tw>=0)||E.hd[h.tw].st>=1)){const L=[];for(let k=0;k<24;k++){const a=k*.9,d=1+k*.09,t=Math.round(h.y-.5+Math.sin(a)*d)*G.W+Math.round(h.x-.5+Math.cos(a)*d);if(t>=0&&t<G.N)L.push(t)}b2AutoFort(L);break}
+  let tg=cut.find(h=>!b2Team(G.owner[h.t]));if(!tg){const tw=cut.find(h=>h.tw>=0&&E.hd[h.tw].st===0);tg=tw?E.hd[tw.tw]:up.sort((a,b)=>Math.hypot(a.x-P.cx,a.y-P.cy)-Math.hypot(b.x-P.cx,b.y-P.cy))[0]}
+  if(tg)b2Steer(tg.x,tg.y,cut.length?.25:.4);G.ratio=r}};
+function b2nEmerge(E,B){if(E.q<=0||G.time<E.ne)return;const k=(E.ph===1?3:E.ph===2?2:3)-E.q;let ok=0;
+  if(E.ph===2){const a=E.a0+k/2,i=b2nHead(E,B,E.Rt*.5,a-.05,-1),j=i>=0?b2nHead(E,B,E.Rt*.5,a+.05,-1):-1;if(i>=0&&j>=0){E.hd[i].tw=j;E.hd[j].tw=i;ok=2}else if(i>=0){E.hd[i].st=2;E.hd.splice(i,1)}}
+  else ok=b2nHead(E,B,E.ph===1?E.Rt*.6:E.R+3.5,E.a0+k/3,-1)>=0?1:0;
+  if(!ok){E.ne=G.time+b2s(2);return}E.q--;E.ne=1e12;const L=E.hd.slice(-ok);for(const h of L){ring(h.x,h.y,9,'120,220,90',.9,5);burst(h.x,h.y,50,['#7fd06a','#2f6a2a','#2a1a10'],{sp:10,life:1})}shake(.4);sfx('growl');
+  b2Log(ok===2?'Deux têtes jumelles de Níðhögg surgissent des racines : tranchez-les ensemble !':'Une tête de Níðhögg surgit des racines ('+(k+1)+'/'+(E.ph===1?3:3)+') : prenez sa souche.','warn')}
+function b2nHead(E,B,d,a,tw){const t=b2qSite(E,B,d,a,E.hd,5);if(t<0)return -1;const x=t%G.W+.5,y=(t/G.W|0)+.5;b2qClaim(x,y,1.6,B);E.hd.push({t,x,y,st:0,h:0,dl:0,tw,w:0,id:++E.n});return E.hd.length-1}
+function b2nBurn(E,h,fort){const lo=E.ph===1?66:E.ph===2?33:0,dm=(E.hp-lo)/Math.max(1,E.need-E.cz);h.st=2;E.cz++;shake(.45);sfx('boom');ring(h.x,h.y,8,'255,140,60',.8,5);burst(h.x,h.y,60,FIRE.concat(['#2a1a10']),{sp:10,life:1});
+  b2Log('Souche cautérisée'+(fort?' par votre fort':'')+' : la tête ne repoussera plus ('+E.cz+'/'+E.need+') !','good');if(!E.hd.some(o=>o.st<2))E.ne=G.time+E.gap;b2Hit(dm+.01,h.x,h.y)}
+function b2nGrow(E,B,h,two){const W=G.W;h.st=0;h.h=0;b2qClaim(h.x,h.y,1.6,B);capture(h.t,B.id);shake(.4);sfx('growl');burst(h.x,h.y,50,['#7fd06a','#2f6a2a','#cfe6ff'],{sp:9,life:.9});ring(h.x,h.y,7,'120,220,90',.8,5);
+  let nw=0;if(two&&E.hd.filter(o=>o.st<2).length<7){const a=Math.atan2(h.y-E.cy,h.x-E.cx)/6.283+(rng()<.5?.07:-.07),i=b2nHead(E,B,Math.max(E.R+3,Math.hypot(h.x-E.cx,h.y-E.cy)),a,-1);if(i>=0){nw=1;E.need++}}
+  b2Log(two?'La souche n’a pas été cautérisée : deux têtes repoussent'+(nw?' (une de plus à trancher)':'')+' !':'Le givre fait repousser une tête de Níðhögg !','bad')}
+/* ===== /EA:boss2b ===== */
 /* ===== EA:actes ===== */
 // Un thème par acte : I forêts et rivières, II la mer et les drakkars, III-IV le royaume choisi (Grand Froid, Destruction, Hommes, Calamités),
 // V le Serpent-Monde (terres volantes au-dessus du néant). Le destin de la campagne choisit le boss final et ouvre ou ferme des routes.

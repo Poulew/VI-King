@@ -12,6 +12,7 @@ const GAME=require('url').pathToFileURL(require('path').join(__dirname,'..','ind
   const P=['natal','tresor','pion','bast','logi','elan','mont','levee','terre','blitz','ecole','forge','hege','skald','cita'];
   const ids=IDS.split(',');
   const act={jarl:1,fenrir:1,valk:1,ran:2,kraken:2,loki:2,ymir:2,hydra:3,surtr:3,hel:3};
+  if(act.odin==null)act.odin=3; // Odin (acte VI) se teste avec les forces d’un acte III
   const fails=[];for(const id of ids){let w=0,ts=[],wt=[],logs=new Set(),cnt={},b2=false;
    for(let k=0;k<K||b2&&!w&&k<2*K+2;k++){ // boss2 : quelques essais de plus si le joueur automatique (fragile face aux clans) n’a pas encore gagné
     B.newRun();B.run.act=act[id];B.run.map=B.genActMap(act[id]);B.run.map.boss.b=id;

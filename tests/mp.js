@@ -212,5 +212,17 @@ const ok=(c,m)=>{console.log((c?'ok     ':'ÉCHEC  ')+m);if(!c)fails.push(m)};
   const f3=await H.evaluate(k=>{const B=window.__bdg,G=B.G,E=G.b2,c=G.nations[k].cap,W=G.W;let s0=c;for(let q=0;q<400;q++){const i=c+Math.round(Math.random()*8-4)+Math.round(Math.random()*8-4)*W;if(i>=0&&i<G.N&&G.owner[i]===k&&Math.hypot(i%W-c%W,(i/W|0)-(c/W|0))>=3){s0=i;break}}const f={k:'rider',x:s0%W+.5,y:(s0/W|0)+.5,tt:c,o:E.B,hp:500,max:500,sp:.01,uid:9e6+Math.floor(Math.random()*1e5),ph:0};G.foes.push(f);E.rd.push({u:f.uid,t:c,x:f.x,y:f.y,k:0});E.wv=99;B.mq.setPaused(false);return s0},k3);
   if(f3==null)fails.push('boss2 : aucune Valkyrie créée');else{await W(500);await A.evaluate(t=>{window.__bdg.G.ratio=1;window.__bdg.act(null,t)},f3);await W(1500);
    const h3=await hp();ok(h3>0&&h3<100,'boss2 : un invité abat une Valkyrie de Sigrún ('+h3+')')}}
+ // --- socle EA:boss2 (suite EA:boss2b) : Níðhögg, Surtr, Hel, Odin ; un invité fait avancer l'objectif
+ {const hp=()=>H.evaluate(()=>window.__bdg.G.b2?window.__bdg.G.b2.hp:-1),kq=()=>H.evaluate(a=>window.__bdg.NET.pmap[a],pA);
+  const prep=k=>H.evaluate(k=>{const B=window.__bdg,G=B.G;G.phase='play';G.time=Math.max(G.time,G.cfg.truce+1);G.nations[k].troops=Math.max(G.nations[k].troops,4e6);G.nations[k].maxT=Math.max(G.nations[k].maxT||0,4e6);B.mq.setPaused(false);return 1},k);
+  // B2B:hydra
+  await boss('hydra',3);{const k=await kq();await prep(k);await W(1500);
+   ok(await H.evaluate(()=>{const E=window.__bdg.G.b2;return !!E&&E.k==='hydra'&&E.hd.length>0}),'boss2 : Níðhögg et ses têtes se jouent en multijoueur');
+   await H.evaluate(k=>{const B=window.__bdg,G=B.G,h=G.b2.hd.find(h=>h.st===0);if(h)B.capture(h.t,k);B.mq.setPaused(false)},k);await W(1000);
+   await H.evaluate(()=>{const G=window.__bdg.G;for(const h of G.b2.hd)if(h.st===1)h.h=99});await W(1200);
+   const h=await hp();ok(h>0&&h<100,'boss2 : un invité tranche et cautérise une tête de Níðhögg ('+h+')');
+   ok(await A.evaluate(()=>{const E=window.__bdg.G.b2;return !!E&&E.k==='hydra'&&E.hp<100&&E.hd.some(h=>h.st===2)}),'boss2 : l’invité voit la souche cautérisée de Níðhögg')}
+  // B2B:fin
+ }
  for(const e of errs)fails.push('erreur JS : '+e);
  console.log('échecs multijoueur',fails.length,fails);await b.close();process.exitCode=fails.length?1:0})();
