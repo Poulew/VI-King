@@ -1594,7 +1594,7 @@ const BOSSES={
  odin:{n:'Odin Borgne, le Père-de-Tout',style:'bifrost',d:"Le maître d’Ásgard. Son sanctuaire est imprenable : seul son cœur peut tomber, en trois phases. Ses corbeaux Huginn et Muninn veillent sur ses autels : sous leur regard, vos attaques sont repoussées et il reprend tout autel vu. Prenez un autel et tenez-le 10 s hors de leur vue ; attirez-les ailleurs, ou abattez-les d’un clic. Puis la foudre suit Muninn sur vos terres : une pierre de garde la détourne. Enfin, il lance Gungnir sur une ligne annoncée : retirez vos offensives, et frappez pendant que ses corbeaux rentrent.",col:[214,186,110]},
  hel:{n:'Hel, Reine des Morts',style:'fleuve',d:"Son sanctuaire est imprenable : seul son cœur peut tomber, en trois phases. Le jour, tenez ses quatre lanternes autour de son domaine : plus vous en tenez, plus elle saigne. La nuit, elle est intouchable, elle éteint les lanternes sans fort, et ses draugr se lèvent de vos cases perdues. Chaque case qu’elle vous prend la soigne. Puis sa main s’abat sur vos bâtiments à la tombée de la nuit. Enfin, la nuit ne finit plus : tenez les quatre lanternes ensemble pour faire lever l’aube.",col:[115,125,145]},
  graf:{n:'Grafvitnir, le Ronge-Racines',style:'littoral',d:"Son sanctuaire est imprenable : seules les blessures du dragon le font tomber, en trois phases. D’abord, il creuse vers vos bâtiments : quand il jaillit pour les dévorer ou s’échoue contre une côte, frappez-le d’un clic ou cernez-le de vos terres. Puis il ne remonte plus qu’en heurtant vos forts. Enfin, il jaillit à des points annoncés : un fort dans le cercle l’assomme.",col:[150,100,55]},
- logi:{n:'Logi, le Feu Dévorant',style:'continent',d:"Son sanctuaire est imprenable. Un mur de flammes entoure son royaume : prenez les cendres froides (pierres bleues) devant le mur pour ouvrir une brèche, puis prenez la case de son épée flamboyante. Trois coups par phase. Ensuite, la brèche ne tient que tant que vous gardez les cendres. Enfin, il souffle des traînées de feu annoncées : prenez la cendre froide sur leur trajet pour les éteindre.",col:[235,110,30]},
+ logi:{n:'Logi, le Feu Dévorant',style:'continent',d:"Son sanctuaire est imprenable. Un mur de flammes entoure son royaume : prenez les cendres froides (pierres bleues) devant le mur pour ouvrir une brèche, puis atteignez son épée flamboyante (une case voisine suffit). Trois coups par phase. Ensuite, la brèche ne tient que tant que vous gardez les cendres. Enfin, il souffle des traînées de feu annoncées : prenez la cendre froide sur leur trajet pour les éteindre.",col:[235,110,30]},
  nornes:{n:'Les Nornes, Tisseuses du Destin',style:'lacs',d:"Urd, Verðandi et Skuld sont reliées par des fils d’or ; seuls les fils tranchés les blessent. Prenez la case du fuseau au milieu d’un fil pour le couper ; après chaque coupe, les fils se tendent un moment. Ensuite, il faut tenir un fuseau 8 s, et des clans rivaux sont liés aux Nornes. Enfin, coupez les fils dans l’ordre marqué, et tranchez d’un clic les fils noirs que Skuld lance sur vos bâtiments.",col:[215,185,115]},
  hrung:{n:'Hrungnir, le Géant de Pierre',style:'vallees',d:"Le géant est invulnérable et piétine vos terres. Un éclat de son cœur de pierre se cache sous l’une des montagnes : prenez la bonne et tenez-la pour le briser, mais une mauvaise s’écroule sur vos guerriers. À mi-chemin, l’éclat s’enfuit sous une autre. Ensuite, il change de montagne : guettez son battement rouge. Enfin, Hrungnir jette sa pierre à aiguiser sur la montagne que vous tenez : une pierre de garde tout près la brise.",col:[135,128,118]},
 };
@@ -7641,21 +7641,22 @@ function b2gErupt(E,B){let t=b2TeamBld();if(t<0)t=b2HumCap();if(t<0)return;const
 
 // ---------- Logi, le Feu Dévorant : cendres froides, brèches, épée, souffles ----------
 B2.logi={
- ph0:['Le mur de flammes se lève','Prenez les cendres froides (pierres bleues) devant le mur : une brèche s’ouvre. Passez-y et prenez la case de l’épée de Logi.'],
+ ph0:['Le mur de flammes se lève','Prenez les cendres froides (pierres bleues) devant le mur : une brèche s’ouvre. Passez-y et atteignez l’épée de Logi : une case voisine suffit.'],
  ph:[['Logi rugit !','Le mur s’emballe et l’épée change de place. Une brèche ne reste ouverte que tant que vous tenez ses cendres.'],['Le feu dévore le monde !','Logi souffle des traînées de feu annoncées vers vos terres : prenez la cendre froide sur leur trajet pour les éteindre, ou perdez tout sur la bande.']],
- setup(E,B){const e=b2cEb(E,B);e.hits=0;e.br=[];e.ash=[];e.rM=Math.min(e.rM,e.r0+Math.round(12*G.K));E.sh=0;E.swT=0;E.bl=b2s(10);b2lSword(E,B)},
- phase(E,B,ph){const e=G.ebB;E.sh=0;e.hits=0;e.br=[];for(const o of e.ash)o.hb=0;E.swT=G.time+b2s(45);E.bl=b2s(8)},
+ setup(E,B){const e=b2cEb(E,B);e.hits=0;e.br=[];e.ash=[];e.rM=Math.min(e.rM,e.r0+Math.round(12*G.K));E.sh=0;E.swT=0;E.bl=b2s(10);E.lh=G.time;b2lSword(E,B)},
+ phase(E,B,ph){const e=G.ebB;E.sh=0;e.hits=0;e.br=[];for(const o of e.ash)o.hb=0;E.swT=G.time+b2s(45);E.bl=b2s(8);E.lh=G.time},
  why(E){return 'seule son épée flamboyante peut l’éteindre'},
  mul(E,a,t){const e=G.ebB,d=ebD(t,e.cx,e.cy);if(a.att===E.B)return d>e.r+1?25:1;if(Math.abs(d-e.r)<=1.6)return ebBreach(t)?1:1e4;return d<e.r&&!e.br.some(b=>b.until>G.time)?1e4:1},
  tick(E,B,dt){const e=G.ebB,K=G.K,W=G.W,ph=E.ph;
-  e.r+=e.dir*[.24,.4,.3][ph-1]*K*dt;if(e.r>=e.rM){e.r=e.rM;e.dir=-1}else if(e.r<=e.r0){e.r=e.r0;e.dir=1;if(!e.lw||G.time-e.lw>b2s(40)){e.lw=G.time;b2Log('Le mur de flammes repart vers le monde.','bad')}}
+  // une brèche ouverte fige le mur
+  const opn=e.br.some(b=>b.until>G.time);if(!opn){e.r+=e.dir*[.24,.4,.3][ph-1]*K*dt;if(e.r>=e.rM){e.r=e.rM;e.dir=-1}else if(e.r<=e.r0){e.r=e.r0;e.dir=1;if(!e.lw||G.time-e.lw>b2s(40)){e.lw=G.time;b2Log('Le mur de flammes repart vers le monde.','bad')}}}
   e.br=e.br.filter(b=>b.until>G.time);
   // cendres froides : de quoi ouvrir une brèche
-  e.ashT-=dt;if(e.ashT<=0&&e.ash.filter(o=>!o.q).length<3){e.ashT=b2s([13,11,13][ph-1]);let s=-1;const hc=b2HumCap(),ha=hc>=0?Math.atan2(ebY(hc)-e.cy,ebX(hc)-e.cx):0;for(let tr=0;tr<50&&s<0;tr++){const a=tr<25&&hc>=0?ha+(rng()-.5)*2.4:rng()*6.283,d=e.r+(4+rng()*8)*K,i=ebLand(e.cx+Math.cos(a)*d,e.cy+Math.sin(a)*d,3,tr<35?j=>G.owner[j]===-1&&b2Near(ebX(j),ebY(j),9):j=>G.owner[j]!==E.B&&!b2Team(G.owner[j]));if(i>=0&&!e.ash.some(o=>ebD(i,o.x,o.y)<14))s=i}
+  e.ashT-=dt;if(e.ashT<=0&&e.ash.filter(o=>!o.q).length<3){e.ashT=b2s([10,9,10][ph-1]);let s=-1;const hc=b2HumCap(),ha=hc>=0?Math.atan2(ebY(hc)-e.cy,ebX(hc)-e.cx):0;for(let tr=0;tr<50&&s<0;tr++){const a=tr<25&&hc>=0?ha+(rng()-.5)*2.4:rng()*6.283,d=e.r+(4+rng()*8)*K,i=ebLand(e.cx+Math.cos(a)*d,e.cy+Math.sin(a)*d,3,tr<35?j=>G.owner[j]===-1&&b2Near(ebX(j),ebY(j),9):j=>G.owner[j]!==E.B&&!b2Team(G.owner[j]));if(i>=0&&!e.ash.some(o=>ebD(i,o.x,o.y)<14))s=i}
    if(s>=0){e.ash.push({t:s,x:ebX(s),y:ebY(s),born:G.time});ring(ebX(s),ebY(s),5,'170,220,255',.8,4);if(!e.ah){e.ah=1;b2Log('Des cendres froides apparaissent devant le mur : prenez leur case pour ouvrir une brèche.','warn')}}}
   for(const o of e.ash){const own=b2Team(G.owner[o.t]),a=Math.atan2(o.y-e.cy,o.x-e.cx);
-   if(o.hb){if(own&&G.time-o.hb<b2s(60)){const b=e.br.find(b=>b.a===a);if(b)b.until=G.time+b2s(1.5);else e.br.push({a,until:G.time+b2s(1.5)})}else{o.dead=1;if(!own)b2Log('Vous lâchez les cendres froides : la brèche se referme.','warn')}continue}
-   if(own){e.br.push({a,until:G.time+b2s(ph===2?1.5:ph===1?40:30)});b2lSword(E,B,a);if(ph===2){o.hb=G.time}else o.dead=1;sfx('ward');shake(.3);ring(o.x,o.y,8,'170,220,255',.9,5);burst(o.x,o.y,60,['#e6f6ff','#9ed2df','#6a8aa0'],{sp:9,life:1});b2Prog();
+   if(o.hb){if(own&&G.time-o.hb<b2s(60))b2lBr(a,b2s(1.5));else{o.dead=1;b2lBr(a,b2s(8));if(!own)b2Log('Vous lâchez les cendres froides : la brèche se referme dans quelques secondes.','warn')}continue}
+   if(own){b2lBr(a,b2s(ph===2?1.5:ph===1?40:28));if(G.time>=(E.exT||0))b2lSword(E,B,a);if(ph===2){o.hb=G.time}else o.dead=1;sfx('ward');shake(.3);ring(o.x,o.y,8,'170,220,255',.9,5);burst(o.x,o.y,60,['#e6f6ff','#9ed2df','#6a8aa0'],{sp:9,life:1});b2Prog();
     if(o.q){const z=E.z.find(z=>z.id===o.q);if(z){E.z=E.z.filter(q=>q!==z);b2Log('Les cendres froides éteignent le souffle de Logi, et ouvrent une brèche !','good')}}
     else b2Log(ph===2?'Une brèche s’ouvre vers Logi : tenez les cendres froides pour la garder ouverte !':'Les cendres froides éteignent le mur : une brèche s’ouvre vers Logi !','good');
     if(!e.bh){e.bh=1;banner('Une brèche dans le mur !','Passez-y vite et marchez sur l’épée de Logi.','boon')}}
@@ -7668,7 +7669,13 @@ B2.logi={
      if(ebBreach(i)||e.ash.some(o=>o.t===i))continue;G.scorch[i]=Math.max(G.scorch[i],G.time+18);const o=G.owner[i];if(o<0||o===E.B)continue;
      if(G.nations[o].tiles<16)continue;if(rng()<.55){neutralize(i);if(b2Team(o))k++}}}
    if(k){stats();if(G.time>(e.lb||0)){e.lb=G.time+b2s(20);b2Log('Le mur de flammes dévore vos terres ('+k+' cases) !','bad')}}}
+  // brèche ouverte : il suffit d'atteindre l'épée (une case voisine)
+  if(e.sw>=0&&G.owner[e.sw]===E.B&&e.br.some(b=>b.until>G.time)){const T=b2TeamTile(ebX(e.sw),ebY(e.sw),G.time<(E.exT||0)?3.5:1.6);if(T>=0){b2lHit(E,B,G.nations[G.owner[T]]);if(E.won||E.ph!==ph)return}}
   if(e.sw>=0&&G.owner[e.sw]!==E.B){if(b2Team(G.owner[e.sw]))b2lHit(E,B,G.nations[G.owner[e.sw]]);else b2lSword(E,B);if(E.won||E.ph!==ph)return}
+  // Logi s'épuise si personne ne l'a frappé depuis longtemps : son mur cède de lui-même face au joueur
+  if(G.time-(E.lh||0)>b2s(70)){let hc=-1,hd=1e9;for(let i=0;i<G.N;i++)if(b2Team(G.owner[i])){const d=ebD(i,e.cx,e.cy);if(d<hd){hd=d;hc=i}}if(hc>=0){const a=Math.atan2(ebY(hc)-e.cy,ebX(hc)-e.cx);E.lh=G.time-b2s(35);E.exT=G.time+b2s(30);b2lBr(a,b2s(30));
+   // l'épée se pose sur la case de Logi la plus proche de vos terres
+   let s=-1,sd=1e9;const hx=ebX(hc),hy=ebY(hc);for(let i=0;i<G.N;i++)if(G.owner[i]===B.id&&!G.b2m[i]){const d=(ebX(i)-hx)**2+(ebY(i)-hy)**2;if(d<sd){sd=d;s=i}}if(s>=0)e.sw=s;else b2lSword(E,B,a);ring(e.cx+Math.cos(a)*e.r,e.cy+Math.sin(a)*e.r,8,'170,220,255',.9,5);sfx('ward');b2Log('Logi s’épuise : son mur cède face à vous ! Une brèche s’ouvre, foncez sur l’épée.','good');b2Prog()}}
   if(ph>1&&G.time>=E.swT){E.swT=G.time+b2s(45);if(!e.br.length){b2lSword(E,B);b2Log('L’épée de Logi change de place dans son royaume.','warn')}}
   if(ph===3){E.bl-=dt;if(E.bl<=0){E.bl=b2s(28);b2lBlast(E,B)}}},
  strike(E,B,z){if(z.k!=='bl')return;const e=G.ebB,W=G.W;for(const o of e.ash)if(o.q===z.id)o.dead=1;e.ash=e.ash.filter(o=>!o.dead);
@@ -7677,22 +7684,25 @@ B2.logi={
    const ow=G.owner[i];if(!b2Team(ow))continue;const b=G.bAt.get(i);if(b){G.bld.splice(G.bld.indexOf(b),1);G.bAt.delete(i);kb++}const D=G.nations[ow];if(D.cap===i||D.tiles<14)continue;neutralize(i);k++}
   if(k)stats();shake(.7);flashScr(.2,'255,150,60');sfx('boom');for(let s=0;s<L;s+=Math.max(3,L/12))burst(z.x+ux*s,z.y+uy*s,14,['#ffb23a','#ff6a20','#ffe08a'],{sp:6,life:.8});
   b2Log('Le souffle de Logi brûle '+k+' de vos cases'+(kb?' et '+kb+' bâtiment'+(kb>1?'s':''):'')+'. Prenez sa cendre froide à temps pour l’éteindre.','bad')},
- obj(E){const e=G.ebB,n=E.sh+'/3';if(e.br.length)return 'Une brèche est ouverte : prenez la case de l’épée de Logi ! · coups '+n+(E.ph===2?' · gardez les cendres':'');
+ obj(E){const e=G.ebB,n=E.sh+'/3';if(e.br.length)return 'Une brèche est ouverte : atteignez l’épée de Logi (une case voisine suffit) ! · coups '+n+(E.ph===2?' · gardez les cendres':'');
   return (E.ph===2?'Prenez et tenez des cendres froides pour ouvrir une brèche':'Prenez des cendres froides pour ouvrir une brèche')+', puis l’épée · coups '+n+(E.ph===3&&E.z.some(z=>z.k==='bl')?' · éteignez le souffle : prenez sa cendre !':'')},
  hint(E){return E.ph===2?'Prenez une cendre froide (pierre bleue) et gardez sa case : la brèche reste ouverte tant que vous la tenez. Envoyez alors une offensive par la brèche vers l’épée.':
-  E.ph===3?'Quand Logi annonce un souffle (bande rouge), une cendre froide apparaît sur son trajet, hors du mur : prenez-la avant la fin du compte à rebours pour l’éteindre.':'Prenez la case d’une cendre froide (pierre bleue) devant le mur : une brèche s’ouvre en face. Attaquez par là jusqu’à la case de l’épée flamboyante.'},
+  E.ph===3?'Quand Logi annonce un souffle (bande rouge), une cendre froide apparaît sur son trajet, hors du mur : prenez-la avant la fin du compte à rebours pour l’éteindre.':'Prenez la case d’une cendre froide (pierre bleue) devant le mur : une brèche s’ouvre en face. Attaquez par là jusqu’à l’épée flamboyante : prendre une case voisine suffit.'},
  draw(c,S,E,air){const e=G.ebB;if(!e||!air)return;if(E.won){e.free=1;e.r=Math.max(0,e.r-.6)}const X=x=>ox+x*S,Y=y=>oy+y*S,u=Math.max(7,S*1.4),q=performance.now()/1000;
   for(const o of e.ash){if(!o.q&&!o.hb)continue;const x=X(o.x),y=Y(o.y),pu=RM?.5:.5+.5*Math.sin(q*6);c.strokeStyle=o.q?`rgba(255,140,60,${.6+.4*pu})`:'rgba(170,220,255,.9)';c.lineWidth=2.5;c.beginPath();c.arc(x,y,u*2.2+pu*2,0,7);c.stroke();
    b2Txt(c,o.q?'Éteint le souffle':'Tenez-la',x,y-u*2.8,clamp(S*1.4,11,16),o.q?'#ffd0a0':'#cfeaff')}},
  ai(E,B,P){const e=G.ebB;const z=E.z.find(z=>z.k==='bl'),qa=z&&e.ash.find(o=>o.q===z.id);if(qa){b2cGo(qa.t,.15);return}
   if(e.br.length&&e.sw>=0){b2cGo(e.sw,.15);return}const L=e.ash.filter(o=>!o.q&&!o.hb).sort((a,b)=>Math.hypot(a.x-P.cx,a.y-P.cy)-Math.hypot(b.x-P.cx,b.y-P.cy));if(L[0])b2cGo(L[0].t,.2)}};
+// ouvre (ou prolonge) une brèche large autour de l'angle a
+function b2lBr(a,d){const e=G.ebB;for(const da of[-.12,0,.12]){const b=e.br.find(b=>b.a===a+da);if(b)b.until=Math.max(b.until,G.time+d);else e.br.push({a:a+da,until:G.time+d})}}
 function b2lSword(E,B,an){const e=G.ebB,W=G.W,H=G.nations.filter(n=>b2Team(n.id)&&n.alive&&n.tiles);let s=-1,bd=-1;
   // l'épée se dresse face à la brèche : sur la case la plus avancée du royaume dans cette direction
-  if(an!=null){for(let d=E.R+1.5;d<e.r;d+=.5)for(const da of[0,.05,-.05,.1,-.1]){const i=Math.round(e.cy-.5+Math.sin(an+da)*d)*W+Math.round(e.cx-.5+Math.cos(an+da)*d);if(i>=0&&i<G.N&&G.owner[i]===B.id&&G.terrain[i]&&!G.b2m[i])s=i}if(s>=0){e.sw=s;return}}
+  // (de plus en plus loin derrière le mur à chaque phase : il faut s'enfoncer par la brèche)
+  if(an!=null){const dp=e.r-[2,5,7][E.ph-1]*G.K;let bq=1e9;for(let d=E.R+1.5;d<e.r;d+=.5)for(const da of[0,.05,-.05,.1,-.1]){const i=Math.round(e.cy-.5+Math.sin(an+da)*d)*W+Math.round(e.cx-.5+Math.cos(an+da)*d);if(i>=0&&i<G.N&&G.owner[i]===B.id&&G.terrain[i]&&!G.b2m[i]&&Math.abs(d-dp)<bq){bq=Math.abs(d-dp);s=i}}if(s>=0){e.sw=s;return}}
   for(let tr=0;tr<400;tr++){const a=rng()*6.283,d=E.R+1.5+rng()*Math.max(1,e.r-E.R-3),i=Math.round(e.cy-.5+Math.sin(a)*d)*W+Math.round(e.cx-.5+Math.cos(a)*d);if(i<0||i>=G.N||G.owner[i]!==B.id||!G.terrain[i]||G.b2m[i]||i===e.sw)continue;
    const pd=-(H.length?Math.min(...H.map(n=>ebD(i,n.cx,n.cy))):0)*(.4+rng()*1.2);if(pd>bd||s<0){bd=pd;s=i}}
   if(s<0)for(let i=0;i<G.N;i++)if(G.owner[i]===B.id&&!G.b2m[i]){s=i;break}e.sw=s}
-function b2lHit(E,B,P){const e=G.ebB,left=3-E.sh;E.sh++;e.hits=E.sh;e.ash=e.ash.filter(o=>o.q);e.ashT=b2s(12);const x=ebX(e.sw),y=ebY(e.sw);shake(.7);flashScr(.22,'255,200,120');ring(x,y,12,'255,180,80',1,6);burst(x,y,120,['#ffffff','#ffe08a','#ff8a3d','#c9302a'],{sp:13,life:1.2,size:1.5});sfx('clang');
+function b2lHit(E,B,P){const e=G.ebB,left=3-E.sh;E.sh++;e.hits=E.sh;e.ash=e.ash.filter(o=>o.q);e.ashT=b2s(9);E.lh=G.time;E.exT=0;const x=ebX(e.sw),y=ebY(e.sw);shake(.7);flashScr(.22,'255,200,120');ring(x,y,12,'255,180,80',1,6);burst(x,y,120,['#ffffff','#ffe08a','#ff8a3d','#c9302a'],{sp:13,life:1.2,size:1.5});sfx('clang');
   G.fx.push({x,y:y-1.6,r:0,t:G.time,col:'255,200,120',txt:'COUP '+E.sh+' / 3',sz:1.6});P.gold+=150;B.troops*=.7;e.br=[];for(const o of e.ash)if(o.hb)o.dead=1;
   let kn=0;for(let i=0;i<G.N;i++){const o=G.owner[i];if(b2Team(o)&&G.terrain[i]&&ebD(i,e.cx,e.cy)<e.r-1.5&&G.nations[o].tiles>16&&G.nations[o].cap!==i){neutralize(i);G.scorch[i]=G.time+15;kn++}}
   if(kn){stats();b2Log('L’épée de Logi embrase son royaume : vos '+kn+' cases derrière le mur partent en fumée.','bad')}e.r=Math.min(e.rM,e.r+6*G.K);e.dir=1;b2lSword(E,B);E.swT=G.time+b2s(45);
