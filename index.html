@@ -2976,7 +2976,7 @@ function drawIcon(c,k,x,y,sz,col){const I=ICON[k];if(!I)return;c.save();c.transl
   if(I.s){c.strokeStyle=col;c.lineWidth=I.w||2;c.lineCap='round';c.lineJoin='round';c.stroke(p2(I.s))}c.restore()}
 const lum=c=>.299*c[0]+.587*c[1]+.114*c[2];
 const emCol=n=>lum(n.col)>165?'#1d1408':'#f3ecd9';
-function drawShield(c,n,x,y,h){c.save();c.translate(x-h/2,y-h/2);c.scale(h/24,h/24);const P=p2(shpPath(n));
+function drawShield(c,n,x,y,h){if(sp5Sh(c,n,x,y,h))return;c.save();c.translate(x-h/2,y-h/2);c.scale(h/24,h/24);const P=p2(shpPath(n));
   c.fillStyle=`rgb(${n.col})`;c.fill(P);c.lineJoin='round';c.lineWidth=3.2;c.strokeStyle='rgba(0,0,0,.7)';c.stroke(P);
   c.lineWidth=1.5;c.strokeStyle=n.player?'#ffe08a':n.boss||n.lord?'#d6a243':'rgba(255,255,255,.55)';c.stroke(P);c.restore();
   if(n.em)drawIcon(c,n.em,x,y-h*.03,h*.54,emCol(n))}
@@ -6030,15 +6030,15 @@ function bgPaint(c,S){const W=G.W,own=G.owner,ter=G.terrain,P=fxP(S),A=S/P,cw=Ma
     for(let tr=0;tr<500&&k<ne;tr++){const x=Math.floor(bgH(tr,c.x0*7+tier)*cw),y=Math.floor(bgH(c.y0*5,tr+3)*ch),j=y*cw+x;if(!M[j]||dn[j]<.2||dn[j]>.86)continue;
       const kk=tier===1?'logs':['pen','gard','logs','gard'][(tr+k)&3],f=bgFp(kk+(kk==='logs'?'':wn));if(!clr(x-1,y-1,f.w+2,f.h+2))continue;mark(x-1,y-1,f.w+2,f.h+2);put(kk+(kk==='logs'?'':wn),x,y);k++}}
   // maisons de remplissage : dans les cases libres du clan, serrées en ville, plus éparses au bourg, quelques-unes au village
-  {const stx=tier===4?3:4,sty=tier===4?3:4,cap=(tier===4?40:tier===3?14:tier===2?3:0)>>(low?1:0),ks=['h1','h2','h3','h4'];let nh=0;
+  {const stx=tier===4?3:4,sty=tier===4?3:4,cap=(tier===4?40:tier===3?14:tier===2?5:2)>>(low?1:0),ks=['h1','h2','h3','h4'];let nh=0;
     const cand=[];if(cap)for(let y=0;y<ch-4;y+=sty)for(let x=0;x<cw-4;x+=stx){const jx=x+Math.floor(bgH(x,y+c.x0)*4)-1,jy=y+Math.floor(bgH(y,x+c.y0)*3),j=jy*cw+jx;if(jx<0||jy<0||jx>=cw||jy>=ch||!M[j])continue;cand.push([jx,jy,dn[j]+bgH(jx,jy)*(tier===4?.25:.5)])}
     cand.sort((a,b)=>a[2]-b[2]);c.nh=0;c.nc=cand.length;
-    for(const[x,y]of cand){if(nh>=cap)break;const kk=ks[tier===2?nh&1:Math.floor(bgH(x*3,y*7)*4)]+wn,f=bgFp(kk),hh=f.h+(V.bog?1:0);
+    for(const[x,y]of cand){if(nh>=cap)break;const kk=ks[tier<3?nh&tier-1:Math.floor(bgH(x*3,y*7)*4)]+wn,f=bgFp(kk),hh=f.h+(V.bog?1:0);
       // l'intérieur ne touche ni rue, ni place, ni mur, ni bâtiment
       let fit=true;for(let yy=y+1;yy<y+hh-1&&fit;yy++)for(let xx=x+1;xx<x+f.w-1;xx++){if(xx>=cw||yy>=ch){fit=false;break}const k=yy*cw+xx;if(!M[k]||L[k]!==1||busy[k]){fit=false;break}}
       if(!fit)continue;mark(x,y,f.w,hh);put(kk,x,y);nh++;c.nh=nh;if(f.ci>=0&&(nh&1||tier<4))c.hz.push([c.x0+(x+f.ci+.5)/A,c.y0+(y+.5)/A])}}
   // place : puits au bourg ; puits et étals à la ville
-  if(c.sq){const sx=Math.round((c.sq[0]-c.x0)*A),sy=Math.round((c.sq[1]-c.y0)*A),rr=sqr*A,fw=bgFp('well');put('well',sx-(fw.w>>1),sy-(fw.h>>1));
+  if(c.sq&&!sp5Sq(c,tier,wn,spr,put,Math.round((c.sq[0]-c.x0)*A),Math.round((c.sq[1]-c.y0)*A),low)){const sx=Math.round((c.sq[0]-c.x0)*A),sy=Math.round((c.sq[1]-c.y0)*A),rr=sqr*A,fw=bgFp('well');put('well',sx-(fw.w>>1),sy-(fw.h>>1));
     if(tier===4){const fs=bgFp('stall');for(let k=0;k<(low?2:4);k++){const a=k*1.5708+.6;put('stall',Math.round(sx+Math.cos(a)*rr*.66-fs.w/2),Math.round(sy+Math.sin(a)*rr*.6-fs.h/2))}}}
   // tours aux angles, portes, bannières du clan
   if(tier===4){const ws=[];for(let j=0;j<N;j++)if(L[j]===9&&wd[j]===1)ws.push(j);const tw=[],tk=(stone?'towS':'towW')+wn,ft=bgFp(tk);
@@ -6382,7 +6382,7 @@ function lifeDraw(c,dt,L){if(!lifeOn())return;if(LIFE.G!==G){LIFE.G=G;LIFE.e=[];
   const Ls=L?['raven','deb','leaf','wisp','ember']:['vill','wild','herd','boat','whale','fish','seal','skate','heron'],D=E.filter(e=>Ls.includes(e.k));if(!L)D.sort((a,b)=>(a.y||a.cy||0)-(b.y||b.cy||0));
   if(L||near)for(const e of D){const f=e.l/e.L,al=Math.min(1,e.l*2.5,(e.L-e.l)*2.5);
     switch(e.k){
-      case'vill':{const x=ox+e.x*S,y=oy+e.y*S;if(!vis(x,y,20))break;const fr=Math.floor(e.l*6)%2;lfShadow(c,x,y,P*3,P);lfPut(c,lfSpr((e.sk?'vs':'v')+(fr?'B':'A'),lfPal(e.o,e.H),lfK(e.o)+e.H),x,y+(fr?0:-P*0),P,e.fl||1,al);break}
+      case'vill':{const x=ox+e.x*S,y=oy+e.y*S;if(!vis(x,y,20))break;const fr=Math.floor(e.l*6)%2;lfShadow(c,x,y,P*3,P);lfPut(c,lfSpr(sp5V(e)+(fr?'B':'A'),lfPal(e.o,e.H),lfK(e.o)+e.H),x,y+(fr?0:-P*0),P,e.fl||1,al);break}
       case'wild':{const x=ox+e.x*S,y=oy+e.y*S;if(!vis(x,y,30))break;const fl=Math.cos(e.a)<0?-1:1,fr=e.mv?Math.floor(e.l*(e.s==='hare'?8:6))%2:0,wh=e.wh,ash=G.cfg.biome==='cendres';
         const pal=e.s==='fox'?(wh?{N:'#e8f1fa',y:'#626773',o:'#ffffff'}:ash?{N:'#5f6579',y:'#1d1922',o:'#d39b3a'}:{N:'#d06a28',y:'#3e2a22',o:'#f4f1e8'}):e.s==='hare'?(wh?{q:'#f4f1e8',o:'#ffffff'}:{q:'#9a8a72',o:'#f4f1e8'}):{};
         const k={fox:'fo',hare:'ha',deer:'de',bear:'be'}[e.s],hop=e.s==='hare'&&e.mv&&fr?-P:0;lfShadow(c,x,y,P*(e.s==='hare'?3:6),P);lfPut(c,lfSpr(k+(fr?'B':'A'),pal,(wh?'w':ash?'a':'')),x,y+hop,P,fl,al);break}
@@ -6448,6 +6448,38 @@ function sp3Px(){if(PXS.sp3)return;PXS.sp3=1;for(const nm in SP3)try{sp3Put(nm,S
     shA:['.oo.o..','ooooobb','oeooobo','.eeee..','.a..a..'],shB:['.oo.o..','oooooo.','oeoooob','.eeeebb','..a.a..']})}catch(e){}}
 sp3Px();
 /* ===== /EA:sprites3 ===== */
+/* ===== EA:sprites5 ===== */
+// bourgs refaits (planche Pixelwright « Bourgs EA 2 ») : hutte au toit de tourbe, maison longue à bouclier du clan, maison haute à cheminée, chaumière au toit du clan,
+// puits, étal, tours, portes, bannière, enclos, potager, palissade à pieux clairs, rempart crénelé, bûches ; en plus, la grande halle (24 px) au cœur de la ville.
+// Mêmes cases (12 px) dans le même ordre, puis « hall » sur deux cases ; si la planche est invalide, l'ancienne reste et la place garde son puits.
+const SP5={brg:"...............................aEa.............................................aEa..........................................aaaa........aaaa.....aha....aha..aha....aha..a..............................................................aaaa........aaaa........................................aa....................aaaa....................aa/.............................a.aDa...........................................a.aDa.........................................ahhhga......ahhhga....agfa..agfa..agfa..agfa.aka............................................................aLLLLa......aLLLLa.......................................akja..aEa......aEa..ajkaakja..aEa......aEa..ajka/............................ahaaDa.......aEa................................aLaaDa.......aEa..............................ahhhggga....ahhhggga...aaaa..aaaa.aFaEaaaFaEaaayhhhhga......................................................aLKKKKLa....aLKKKKLa.......................................aJIa.aDa......aDa.aIJa..aJLa.aDa......aDa.aLJa./...........................ahhgaDa......aaDaa..............................aLKLaDa......aaDaa......aaaaaa....aaaaaaaaaa..aaaaaaaaaa..aFaFaEaDaa.aBAAyaaBAAzaaFEEDaaFEEDaayhhkhgfa....................................................aaaaaaaaaa..aFaFaEaDaa.......................................aJIaaDaaaaaaaaDaaIJa....aKLaaDaaaaaaaaDaaLKa../.....aEa......aDa.........ahhhggaa.....ahhhgga.......aEa......aDa.........aLKhKLaa.....aLLhLLa....aAAAAAza..aohohohohoha.aBAyAAyAza..aFEEEEEDCa.aBAzyyyyBAzaaFEDDDDDEEDaayhkkkgfa....aaaaaaaaaa..aaaaaaaaaa..aaaaaaaaaa..aaaaaaaaaa..aLAyAAyALa..aFEEEEEDCa.......................................aJJJJJJJJJJJJJJIIIHa....aJKLLJLLLLLLLLJLLKHa../...aaIJaa....aaDaaaaaaa..ahhhgggffa...ahhhgggga....aaLJaa....aaDaaaaaaa..aLKhggKfLa...aLKKgKKLa...ayaaaaya..ahohohohohoa.aaaaaaaaaa..aaaaaaaaaa.aBAyaaaayAzaaFEDaaaaDEDaayhhkhgfa....aByByByBya.aAyAyAyAyAza.aLLLLLLLLa.aLLLLLLLLLLa.aaaaaaaaaa..aaaaaaaaaa......................................aJJJJJIIIIIIIIIIIHHHGa..aJJJKKIKKKKKKKKIKKHHGa./..aIJJJIHa..aJJJJJJIIIHaahhgggggfffa.ahhhggggffa..aLLKJLLa..aLLJLLLLLLLaaLKgggggfKLa.aLKhggggKLa...ya..ya....aaaaaaaaaa...aBAAAza.....aFEEEDa...aBAyaaaayAzaaFEDaaaaDEDaayggggffa....a.oo...oa..amutumtumtma.a.oo...oa..aKKKKKKKKKKa..aBAAAza.....aFEEEDa..............................aaaaaa...aIIIIHHHHHHHHHHHHHHHGGGaaIIIIHHHHHHHHHHHHHHHGGGa/.aIJJIIIHGa.aIIIIIHHHHGa.aBBAAAAzza.agggggggfffa.aLKKIIKKLa.aKKIKKKKKKKa.aBBAAAAzza.aLKgggggffKa..aFEEEEDa...ay......ya...aByAAza.....aEayEDa...aBAyaaaayAzaaFEDaaaaDEDaayjgjgfa.....aaooaaooa..am1m1m1m1m1a.aaooaaooa..am1m1m1m1m1a..aByAAza.....aEayEDa.............................aBAzaBAa..aGHGHGHGHGHGHGHGHGHGHGGaaGHGHGHGHGHGHGHGHGHGHGGa/aIIIHHHHHGGaaGHGHGHGHGGa.aBOAAAOAza..aFEaOaEEDa.aLKIHHHHHKLaaGHGHGHGHGGa.aBOAAAOAza..aFEaOaEEDa..aFwxwwwDCa..ayjOtuNkya...aBAAAza.....aFEEDCa...aBAyaaaayAzaaFEDaaaaDEDaaya.j.........aeaoooo.a.amtumutmutma..aeaoooo.a.amtumutmutma..aBAAAza.....aFEEDCa...IBBaIBBaIBBaFFEaFFEaFFEa.aBAzaBAzza.aBAhgABAABOAAOBAABAhgAzaaBAhgABAABOAAOBAABAhgAza/.aAByyAAzza.aBABAyyBAhAa.aBAAyyAAza..aEDEyyEDCa..aAByyAAzza.aBABAyyBAhAa.aBAAyyAAza..aEDEyyEDCa..aEDEEEDDCa.aBBAAAAAAzza..aBAyAza.....aEDEDCa...aBAyaaaayAzaaEDDaaaaDDCaaya..........aByByByBya.am1m1m1m1m1a.aByByByBya.am1m1m1m1m1a..aBAyAza.....aEDEDCa...BAAyBAAyBAAyEEDEEEDEEEDEaBJAaBJAaBAaaBAgfABAAyyyyyyAABAgfAzaaBAgfABAAyyyyyyAABAgfAza/.aAByyAAzza.aAzAzyyAzgza.aBAAyyAzza..aDCDyyDCCa..aAByyAAzza.aAzAzyyAzgza.aBAAyyAzza..aDCDyyDCCa..aDCDDDCCCa..azaaaaaaza..aBBAAAzza...aFEEDDCCa..azzy....yzzaaDCC....DCCaaya..........aAyAyAyAya.aAyAyAyAyAza.aAyAyAyAya.aAyAyAyAyAza.aBBAAAzza...aFEEDDCCa..yzyayzyayzyaCDCCDCCCDCCDaAzyaAzyaAzaaAzAAzAzAyykOyyAzAAzAzzaaAzAAzAzAyykOyyAzAAzAzza/.aaaaaaaaaa.aaaaaaaaaaaa.aaaaaaaaaa..aaaaaaaaaa..aaaaaaaaaa.aaaaaaaaaaaa.aaaaaaaaaa..aaaaaaaaaa...aaaaaaaa...aza....aza..aaaaaaaaa...aaaaaaaaa...aaa....aaa..aaa....aaa..a...........aaaaaaaaaa..aaaaaaaaaa..aaaaaaaaaa..aaaaaaaaaa..aaaaaaaaa...aaaaaaaaa..yyyyyyyyyyyyaaaaaaaaaaaa.aaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"};
+function sp5Ok(r,w,h){const R=r.split('/');return R.length===h&&R.every(l=>l.length===w)&&[...new Set(r.replace(/[./]/g,''))].every(c=>c in PXP)}
+function sp5Fp(i,w){const R=PXS.brg.rows.split('/');let x0=w,y0=12,x1=-1,y1=-1;for(let y=0;y<12;y++)for(let x=0;x<w;x++)if(R[y][i*12+x]!=='.'){x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y)}return{sx:i*12+x0,sy:y0,w:x1-x0+1,h:y1-y0+1,ci:-1}}
+function sp5Px(){if(PXS.sp5)return;PXS.sp5=1;try{const B=PXS.brg;if(!B||!sp5Ok(SP5.brg,(B.cells.length+4)*12,12))return;B.old5=B.rows;B.rows=SP5.brg;B.cells=B.cells.concat(['hall','hallR','hallW','hallWR']);
+  for(const k in PXS.cache)if(k.startsWith('brg'))delete PXS.cache[k];for(const k in BGF)if(typeof BGF[k]!=='function')delete BGF[k];BGF.hall=sp5Fp(B.cells.indexOf('hall'),24);BGF.hallW=sp5Fp(B.cells.indexOf('hallW'),24)}catch(e){}}
+// place de la ville : la grande halle (fumée par ses deux évents), les maisons qu'elle recouvre s'effacent, deux étals devant ; faux = l'ancien puits et ses étals
+function sp5Sq(c,tier,wn,spr,put,sx,sy,low){if(tier!==4||!BGF.hall)return false;const f=BGF['hall'+wn],x=sx-(f.w>>1),y=sy-f.h+4,A=c.A;
+  for(let i=spr.length-1;i>=0;i--){const[g,gx,gy]=spr[i];if(gx<x+f.w+1&&gx+g.w>x-1&&gy<y+f.h+1&&gy+g.h>y-1)spr.splice(i,1)}
+  c.hz=c.hz.filter(z=>{const zx=(z[0]-c.x0)*A,zy=(z[1]-c.y0)*A;return!(zx>=x-1&&zx<=x+f.w+1&&zy>=y-1&&zy<=y+f.h+1)});
+  put('hall'+wn,x,y);for(const vx of[7,16])c.hz.push([c.x0+(x+vx+.5)/A,c.y0+(y+1.5)/A]);
+  if(!low){const fs=BGF.stall||bgFp('stall');put('stall',x-fs.w+3,y+f.h-fs.h+3);put('stall',x+f.w-3,y+f.h-fs.h+3)}return true}
+// villageois refaits (planche Pixelwright « Villageois EA ») : paysan à la fourche, pêcheur au bonnet avec canne et poisson (près d'un port du clan), porteur sous sa caisse ;
+// deux images de marche chacun, tunique aux couleurs du clan ; petites bannières de ville à bande d'or et queue fendue, trois images de vent
+try{const V={"paA":[".HH...",".rr..j","hgg.my","gggf.y",".mm..y",".l.l..","l...l."],"paB":[".HH..j",".rr..y","hggmy.","gggf..",".mm...","..l...",".l.l.."],"peA":["......m",".ww..m.",".rr.m..","hggm...","gggfd..",".mmde..","l..l..."],"peB":[".....m.",".ww.m..",".rrm...","hggm...","gggfd..",".mmde..",".ll...."],"poA":["AABBA.","zzAAz.",".rr...","hggf..","gggf..",".mm...","l..l.."],"poB":["AABBA.","zzAAz.",".rr...","hggf..","gggf..",".mm...",".ll..."],"bn0":["k......","yhhhhhh","yggjggf","yjjjjjf","yggjggf","ygf.gf.","y......","y......"],"bn1":["k......","yhhhhh.","yggjggh","yjjjjjf","yggjgff","yg..gf.","y......","y......"],"bn2":["k......","yhhhhhh","yggjggg","yjjjjjf","yggjggf","yggf.gf","y......","y......"]};if(Object.values(V).every(r=>r.every(l=>l.length===r[0].length&&[...l.replace(/\./g,'')].every(c=>c in PXP||'gfhH'.includes(c)))))Object.assign(LFR,V)}catch(e){}
+function sp5V(e){if(!LFR.paA)return e.sk?'vs':'v';if(!e.vk){const W=G.W;e.vk=e.sk?'po':G.bld.some(b=>b.type==='port'&&G.owner[b.t]===e.o&&Math.hypot(b.t%W+.5-e.x,(b.t/W|0)+.5-e.y)<12)&&Math.random()<.6?'pe':'pa'}return e.vk}
+// écu du clan en pixel art (à côté du nom) : la forme de l'écu du clan tramée sur 12 px, contour sombre, liseré (or pour vous, laiton pour les seigneurs, fer sinon),
+// champ aux couleurs du clan éclairé en haut à gauche ; l'emblème garde son dessin. Repli sur l'écu vectoriel hors pixel art ou si la forme manque.
+const SP5S={};
+function sp5Sh(c,n,x,y,h){if(!pxOn()||!n||!n.col||h<9||h>60)return false;try{const sp=shpPath(n),rk=n.player?1:n.boss||n.lord?2:0,key=sp+'|'+n.col+'|'+rk;let cv=SP5S[key];
+  if(!cv){const Z=12,m=lmCv(Z,Z),g=m.getContext('2d');g.scale(Z/24,Z/24);g.fill(p2(sp));const d=g.getImageData(0,0,Z,Z).data,on=(i,j)=>i>=0&&j>=0&&i<Z&&j<Z&&d[(j*Z+i)*4+3]>100;
+    cv=lmCv(Z+2,Z+2);const o=cv.getContext('2d'),C=n.col,rgb=a=>`rgb(${a.map(v=>Math.max(0,Math.min(255,v|0)))})`,hi=rgb(C.map(v=>v*1.1+40)),mid=rgb(C),lo=rgb(C.map(v=>v*.62)),rim=['#93a0b0','#ffd860','#d39b3a'][rk],rimD=['#5f6579','#d39b3a','#8a5a24'][rk];let N=0;
+    for(let j=-1;j<=Z;j++)for(let i=-1;i<=Z;i++){let col=null;if(on(i,j)){N++;const e=!on(i-1,j)||!on(i+1,j)||!on(i,j-1)||!on(i,j+1);col=e?(i+j<Z?rim:rimD):i+j<Z*.55?hi:i+j>Z*1.25?lo:mid}
+      else if(on(i-1,j)||on(i+1,j)||on(i,j-1)||on(i,j+1))col='#1d1922';if(col){o.fillStyle=col;o.fillRect(i+1,j+1,1,1)}}
+    if(N<20)return false;SP5S[key]=cv}
+  const P=Math.max(1,Math.round(h/14)),w=cv.width*P;c.save();c.imageSmoothingEnabled=false;c.drawImage(cv,Math.round(x-w/2),Math.round(y-w/2),w,w);c.restore();
+  if(n.em)drawIcon(c,n.em,x,y-h*.03,h*.54,emCol(n));return true}catch(e){return false}}
+sp5Px();
+/* ===== /EA:sprites5 ===== */
 function hdPost(c,dt){if(!hd2On())return;const W=innerWidth,H=innerHeight,q=RM?0:performance.now()/1000,z=VZ.z||1,v=G.ev,on=v&&G.time>=v.start,dark=on&&(v.k==='storm'||v.k==='typhoon'||v.k==='wrath'),win=G.winter;
   c.save();
   // rayons de lumière obliques
