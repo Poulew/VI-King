@@ -7364,7 +7364,7 @@ B2.hel={
   return 'Nuit : Hel est intouchable, ses draugr se lèvent · l’aube dans '+Math.max(0,Math.ceil((E.sw-G.time)/PACE))+' s'},
  hint(E){return E.day?'Prenez les cases des lanternes (lueurs autour de son domaine) : plus vous en tenez, plus elle saigne. Bâtissez un fort près d’une lanterne : la nuit ne pourra pas l’éteindre.':
   E.ph===3?'La nuit ne finira que si vous tenez les quatre lanternes en même temps pendant 4 s : lancez vos offensives sur celles qui vous manquent.':'La nuit, préparez-vous : bâtissez des forts près des lanternes et de vos bâtiments, cliquez sur les draugr pour les combattre. Chaque case perdue la soigne.'},
- draw(c,S,E,air){if(!air)return;const q=performance.now()/1000,X=x=>ox+x*S,Y=y=>oy+y*S,u0=Math.max(8,S*1.4),day=E.day;
+ draw(c,S,E,air){if(!air)return g2Hel(c,S,E);const q=performance.now()/1000,X=x=>ox+x*S,Y=y=>oy+y*S,u0=Math.max(8,S*1.4),day=E.day;
   if(!day&&E.hp>0){const x=X(E.cx),y=Y(E.cy),r=Math.max(60,(E.Rt+2)*S);if(!LQ.on){const g=c.createRadialGradient(x,y,r*.3,x,y,r);g.addColorStop(0,'rgba(150,180,220,0)');g.addColorStop(.75,'rgba(150,180,220,.12)');g.addColorStop(1,'rgba(150,180,220,0)');c.fillStyle=g;c.beginPath();c.arc(x,y,r,0,7);c.fill()}
    b2qO(c,x,y,r*.92,'190,210,240',.35,2)}
   for(const l of E.ln){const x=X(l.x),y=Y(l.y),on=b2Team(G.owner[l.t]),pu=RM?.5:.5+.5*Math.sin(q*3+l.id),gl=on?'255,214,120':'150,170,200',rr=u0*2.3;
@@ -7372,8 +7372,8 @@ B2.hel={
    b2qO(c,x,y,rr,gl,.5+.35*pu,2.5);c.strokeStyle='#2a1a10';c.lineWidth=Math.max(2,u0*.25);c.beginPath();c.moveTo(x,y+u0*.6);c.lineTo(x,y-u0*1.6);c.lineTo(x+u0*.6,y-u0*1.6);c.stroke();
    c.fillStyle=on?'#ffe08a':'#5a6878';c.fillRect(x+u0*.25,y-u0*1.5,u0*.75,u0*1);c.strokeStyle='#1d1410';c.lineWidth=1.5;c.strokeRect(x+u0*.25,y-u0*1.5,u0*.75,u0*1);
    b2Txt(c,on?'Lanterne ✓':'Lanterne',x,y+rr+clamp(S,8,13),clamp(S*1.3,11,15),on?'#ffe9a8':'#cfd8e6')}
-  if(E.hp>0){const x=X(E.cx),y=Y(E.cy-E.R-1.6),s=clamp(S*2.2,16,28);if(day){c.fillStyle='rgba(255,220,120,.9)';c.beginPath();c.arc(x,y,s*.45,0,7);c.fill();b2Txt(c,'Jour',x,y-s*.9,clamp(S*1.4,11,16),'#ffe9a8')}
-   else{c.fillStyle='rgba(220,230,255,.95)';c.beginPath();c.arc(x,y,s*.45,0,7);c.fill();c.fillStyle='rgba(30,36,50,.95)';c.beginPath();c.arc(x+s*.18,y-s*.08,s*.38,0,7);c.fill();b2Txt(c,'Nuit · intouchable',x,y-s*.9,clamp(S*1.4,11,16),'#dfe9ff')}}},
+  if(E.hp>0){const s=clamp(S*3.4,32,48),x=X(E.cx),y=Y(E.cy-E.R-1.6)-s*.8;if(day){c.fillStyle='rgba(255,220,120,.9)';c.beginPath();c.arc(x,y,s*.45,0,7);c.fill();b2Txt(c,'Jour',x,y-s*.9,clamp(S*1.4,11,16),'#ffe9a8')}
+   else{if(!LQ.on){const g=c.createRadialGradient(x,y,s*.3,x,y,s*1.3);g.addColorStop(0,'rgba(190,215,255,.45)');g.addColorStop(1,'rgba(190,215,255,0)');c.fillStyle=g;c.beginPath();c.arc(x,y,s*1.3,0,7);c.fill()}c.fillStyle='rgba(232,240,255,.98)';c.strokeStyle='#0c1020';c.lineWidth=2;c.beginPath();c.arc(x,y,s*.45,0,7);c.fill();c.stroke();c.fillStyle='rgba(30,36,50,.95)';c.beginPath();c.arc(x+s*.2,y-s*.1,s*.36,0,7);c.fill();b2Txt(c,'Nuit · intouchable',x,y-s*.85,clamp(S*1.6,13,18),'#dfe9ff')}}},
  ai(E,B,P){const r=G.ratio;const L=E.ln.filter(l=>!b2Team(G.owner[l.t])).sort((a,b)=>Math.hypot(a.x-P.cx,a.y-P.cy)-Math.hypot(b.x-P.cx,b.y-P.cy));
   if(L.length&&(E.day||E.ph===3||G.time>E.sw-b2s(8)))b2Steer(L[0].x,L[0].y,E.day?.3:.25);
   const own=E.ln.filter(l=>b2Team(G.owner[l.t])&&!b2Bld(l.x,l.y,3*G.K,'fort'));if(own.length){const l=own[0],T=[];for(let k=0;k<24;k++){const a=k*.9,d=1+k*.09;T.push(Math.round(l.y-.5+Math.sin(a)*d)*G.W+Math.round(l.x-.5+Math.cos(a)*d))}b2AutoFort(T.filter(t=>t>=0&&t<G.N))}G.ratio=r}};
