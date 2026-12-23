@@ -2481,15 +2481,6 @@ function valhHall(){if(!run.vnode){valhNext();return}if(run.camp&&NET.role!=='ho
         b.innerHTML=`<span class="med">${svgIcon('sun')}</span><em>Portail ${['I','II','III'][o.pi|0]} · ${o.type==='elite'?'élite':'bataille'}</em><b>${esc(OBJ[o.obj]?OBJ[o.obj].n:'')}</b><span>${OBJ[o.obj]&&OBJ[o.obj].d?esc(OBJ[o.obj].d):''}</span><span>${md.length?md.map(k=>esc(MODS[k].n)+(MODS[k].d?' : '+esc(MODS[k].d):'')).join(' · '):'Aucun modificateur'}</span><small>Butin : ${LN[o.loot]||'—'}</small>`;
         b.onclick=()=>{run.vnode=o;run.vopts=null;save();hideModal();enterNode(o)};box.appendChild(b)}
       (dl||c.firstChild).before(box)})}
-/* ---------- Ragnarök : acte secret ---------- */
-// Ragnarök : 2 bannières perdues au plus sur la campagne (3 avec la Grande salle)
-function ragnaOk(){return (run.lostB||0)<=(run.hallB?3:2)}
-function ragnaOffer(){if(run.camp&&NET.role!=='host')return;
-  const go=()=>{chron('Le Ragnarök s’éveille : le clan défie la fin du monde.');run.ragna=1;run.map=genActMap(4);run.pos=null;drawMap.scrolled=0;save();if(run.camp)campStatus('Le Ragnarök commence : un acte secret, court et impitoyable.');
-    showModal('Acte IV — Le Ragnarök',`<p>Le ciel se déchire. Trois étapes vous séparent de <b>Jörmungandr, le Serpent-Monde</b>. Chaque bataille porte un modificateur, et les clans n’ont jamais été aussi forts.</p>`,[{l:'Affronter la fin du monde',main:1,f:showMap}])};
-  if(run.camp){NET.rv={};mpBroadcast({t:'camp',s:'rq'})}sfx('horn');
-  showModal('Le Ragnarök s’éveille',`<p>Vous avez traversé les trois actes avec vos bannières presque intactes. Le cor de Heimdall résonne : le Serpent-Monde sort des flots.</p><p>Affrontez l’acte secret pour une gloire éternelle (éclats de runes, succès), ou rentrez en héros dès maintenant : votre saga est déjà gagnée.</p>${run.camp?'<p class="evv" id="rvv">Vos alliés votent…</p>':''}`,
-    [{l:'Affronter le Ragnarök',main:1,f:go},{l:'Rentrer en héros',f:()=>{run.act=3;victory()}}])}
 /* ---------- défi de la semaine et classements en ligne ---------- */
 const WRULES={
  verre:{n:'Bannière de verre',d:'Une seule bannière : la première défaite met fin au défi.'},
@@ -6190,7 +6181,7 @@ function mqSurr(){const camp=mqTeamM();if(!G.mpClient&&!(camp&&NET.role==='host'
   const go=()=>G.mpClient?mpSend({t:'surr'}):mqSurrVote('h'),solo=()=>mpSend({t:'surr',solo:1}),B=[{l:camp?'Proposer le vote':'Abandonner',f:camp?go:solo}];if(camp&&G.mpClient)B.push({l:'Abandonner seul',f:solo});B.push({l:'Annuler',main:1});
   showModal(camp?'Proposer de capituler ?':'Abandonner la bataille ?',camp?'<p>Toute l’équipe vote. Si la majorité accepte, la bataille est perdue pour tous, avec ses conséquences habituelles. À égalité, le combat continue.</p>'+(G.mpClient?'<p>Vous pouvez aussi abandonner seul : un chef de clan reprend votre clan, l’équipe continue.</p>':''):'<p>Un chef de clan reprend votre clan. Vous regardez la suite de la bataille et serez de la prochaine.</p>',B);return true}
 function mqSurrVote(pid){if(MQ.v||!G||G.over||!G.cfg.mp)return;mqVote('Capituler ?',mqName(pid)+' propose de déposer les armes. Si la majorité accepte, la bataille est perdue pour toute l’équipe.',[{k:'n',l:'Continuer le combat'},{k:'y',l:'Capituler'}],
-  k=>{if(k==='y'&&G&&!G.over&&G.cfg.mp){log('L’équipe dépose les armes.','warn');if(run&&run.camp)finish(false,'L’équipe a capitulé.');else{const r={k:'coop',w:0,why:'L’équipe a capitulé.'};G.over={win:false,why:r.why};mpBroadcast(Object.assign({t:'end'},r));sfx('lose');setTimeout(()=>mpEndShow(r),1200)}}},{def:'n',t:20000,tie:1})}
+  k=>{if(k==='y'&&G&&!G.over&&G.cfg.mp){log('L’équipe dépose les armes.','warn');if(run&&run.camp)finish(false,'L’équipe a capitulé.');else{const r={k:'coop',w:0,why:'L’équipe a capitulé.'};G.over={win:false,why:r.why};mpBroadcast(Object.assign({t:'end'},r));sfx('lose');setTimeout(()=>mpEndShow(r),1200)}}},{def:'n',t:20000,tie:1});if(MQ.v&&MQ.v.v&&pid){MQ.v.v[pid]='y';mqPaint(MQ.v,true)}}
 function mqAbandon(c){const k=NET.pmap[c.pid],n=k!=null&&G.nations[k];if(!n||!n.human)return;n.human=false;n.ai.next=G.time+1;const p=NET.players.find(x=>x.pid===c.pid);if(p)p.spec=1;
   c.send({t:'mpeq',k:'spec'});const t=mqName(c.pid)+' abandonne la bataille : un chef de clan reprend son clan.';log(t,'warn');mpBroadcast({t:'log',x:t,c:'warn'})}
 // --- améliorations de bâtiments propres à chaque invité (run.mpBup[pid])
@@ -9087,7 +9078,6 @@ function mpHostMsg(c,o){if(mqHost(c,o))return;
   if(o.t==='evp'&&run&&run.camp&&NET.evp){const E=NET.evp,i=o.i|0,ch=E.e.ch[i],q=NET.players.find(x=>x.pid===c.pid),nm=q?q.name:'Un allié';if(E.res[c.pid])return;E.res[c.pid]=1;
     if(ch){let ok=true;campAs(c.pid,()=>{if(ch.ok&&!ch.ok())ok=false});if(ok){const l=typeof ch.l==='function'?ch.l():ch.l;log(nm+' choisit « '+l+' ».','good');const s0=shSnap();campAs(c.pid,()=>ch.f(()=>{}));E.d.push(shDelta(s0,shSnap()));shRestore(s0);save()}}
     evTry(!!$('#mtitle')&&$('#mtitle').textContent==='En attente de vos alliés');return}
-  if(o.t==='rv'&&run&&run.camp&&NET.rv){NET.rv[c.pid]=o.v?1:0;const y=Object.values(NET.rv).filter(Boolean).length,n=Object.keys(NET.rv).length-y,el=$('#rvv');if(el)el.textContent='Voix de vos alliés : '+y+' pour affronter le Ragnarök, '+n+' pour rentrer en héros. Vous tranchez.';return}
   if(o.t==='evv'&&run&&run.camp&&NET.evb){const i=o.i|0;if(i>=0&&i<NET.evb.ch.length){NET.evv[c.pid]=i;evPaint()}return}
   if(o.t==='buy'&&run&&run.camp){campBuy(c,String(o.id));return}
   if(o.t==='vote'&&run&&run.camp){campCast(String(o.k),c.pid);return}
@@ -9304,7 +9294,6 @@ function campClient(o){if(mqCampC(o))return;
   if(o.s==='ev'){const E=EVENTS.find(x=>x.t===o.ti),ch=(o.ch||[]).slice(0,6).map(String);
     const dis=Array.isArray(o.dis)?o.dis:[];showModal(esc(String(o.ti||'Événement')),`<p>${esc(String(o.d||(E&&typeof E.d==='string'?E.d:'')))}</p><p class="evv">Les passifs et reliques de votre choix sont pour vous. La gloire, l’argent et les bannières communs suivent la moyenne des choix de l’équipe.</p>`,ch.map((l,i)=>({l,dis:!!dis[i],f:()=>{mpSend({t:'evp',i});campWait('Votre choix : « '+l+' ».')}})));return}
   if(o.s==='q'){for(const k of (Array.isArray(o.q)?o.q:[]).slice(0,8))if(typeof k==='string')qEv(k,k==='kill'?clamp(o.kills|0,1,9):undefined);return}
-  if(o.s==='rq'){showModal('Le Ragnarök s’éveille','<p>Vous avez traversé les trois actes. Le Serpent-Monde sort des flots. Votre voix compte : l’hôte voit les votes et tranche.</p>',[{l:'Affronter le Ragnarök',main:1,f:()=>{mpSend({t:'rv',v:1});campWait('Vous votez pour affronter le Ragnarök.')}},{l:'Rentrer en héros',f:()=>{mpSend({t:'rv',v:0});campWait('Vous votez pour rentrer en héros.')}}]);return}
   if(o.s==='msg'){const t=String(o.txt||'').slice(0,400);log(t,'good');if(!$('#mcard .choices'))campWait(t);return}
   if(o.s==='shop'){NET.cshop={opts:(o.opts||[]).filter(id=>PBY[id]),glory:o.glory|0};campCShop();return}
   if(o.s==='shopg'){if(NET.cshop){NET.cshop.glory=o.glory|0;if(o.no){log('Pas assez de gloire dans la bourse commune.','bad');const id=String(o.id||'');if(run&&run.passives[id]){run.passives[id]--;if(run.passives[id]<=0)delete run.passives[id]}if(PBY[id]&&!NET.cshop.opts.includes(id))NET.cshop.opts.push(id)}if($('#mtitle')?.textContent==='Votre étal')campCShop()}return}

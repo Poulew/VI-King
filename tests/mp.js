@@ -157,5 +157,18 @@ const ok=(c,m)=>{console.log((c?'ok     ':'ÉCHEC  ')+m);if(!c)fails.push(m)};
   const kA3=await H.evaluate(a=>window.__bdg.NET.pmap[a],pA);
   const r=await H.evaluate(k=>{const B=window.__bdg,G=B.G,M=G.wsm,s=M.segs.find(z=>z.alive);G.phase='play';const x=s.x|0,y=s.y|0,R=s.r+1;for(let yy=y-R;yy<=y+R;yy++)for(let xx=x-R;xx<=x+R;xx++){const i=yy*G.W+xx;if(i>=0&&i<G.N&&G.terrain[i]&&!G.blocked[i]&&(xx-x)**2+(yy-y)**2<=R*R)B.capture(i,k)}M.nt=0;B.mq.setPaused(false);return M.segs.indexOf(s)},kA3);
   await W(1500);ok(await H.evaluate(j=>!window.__bdg.G.wsm.segs[j].alive,r),'boss : un invité brise un anneau du Serpent')}
+ // --- parties rapides : nouvel onglet hôte + 2 invités, mode coop ou chacun-pour-soi
+ const quick=async mode=>{const cx=await b.newContext({viewport:{width:1280,height:800}});await cx.addInitScript(()=>{if(!sessionStorage.x){localStorage.setItem('bdg_prof',JSON.stringify({tut:3,mapc:1,pasc:1,xp:500,wins:{0:1}}));localStorage.setItem('bdg_opt',JSON.stringify({tips:false}));sessionStorage.x=1}});
+  const P=[];for(let i=0;i<3;i++){const p=await cx.newPage();p.on('pageerror',e=>errs.push(mode+' onglet '+i+' : '+e.message));await p.goto(GAME);P.push(p)}await W(700);
+  await P[0].evaluate(()=>window.__bdg.mpCreate());await W(400);const cd=await P[0].evaluate(()=>window.__bdg.NET.code);for(const q of[P[1],P[2]]){await q.evaluate(c=>window.__bdg.mpJoin(c),cd);await W(300)}await W(800);
+  await P[0].evaluate(m=>{const N=window.__bdg.NET;N.set.mode=m;N.set.size='p';N.set.nAI=3},mode);await P[0].evaluate(()=>window.__bdg.mpStart());await W(1500);
+  for(const q of P)await spawn(q);await W(600);await P[0].evaluate(()=>{const s=document.querySelector('#b-start');s.disabled=false;s.click()});await W(400);
+  await P[0].evaluate(()=>{const G=window.__bdg.G;if(G.phase==='spawn')window.__bdg.beginBattle()});await W(800);return{cx,P}};
+ {const{cx,P}=await quick('coop'),[h,a,c]=P;
+  ok(await h.evaluate(()=>window.__bdg.G.phase==='play'&&window.__bdg.G.cfg.mp==='coop'),'partie rapide coop : la bataille part');
+  await a.evaluate(()=>window.__bdg.mq.surrAsk());await W(200);await a.evaluate(()=>[...document.querySelectorAll('#mcard .row button')].find(x=>/Proposer/.test(x.textContent)).click());await W(500);
+  ok(await c.evaluate(()=>/Capituler/.test(document.querySelector('#mqv')?.textContent||'')),'partie rapide coop : le vote de capitulation s’ouvre chez chacun');
+  for(const q of[h,c])await q.evaluate(()=>[...document.querySelectorAll('#mqv .o button')].find(x=>/Capituler/.test(x.textContent)).click());await W(1800);
+  ok(await h.evaluate(()=>!!window.__bdg.G.over)&&await c.evaluate(()=>!!window.__bdg.G.over),'partie rapide coop : la majorité capitule, la fin arrive chez les invités');await cx.close()}
  for(const e of errs)fails.push('erreur JS : '+e);
  console.log('échecs multijoueur',fails.length,fails);await b.close();process.exitCode=fails.length?1:0})();
