@@ -1592,7 +1592,7 @@ const BOSSES={
  ymir:{n:'Ymir, Père des Géants',style:'continent',d:"Ymir n'a pas de royaume : ses géants déferlent par des portails de Jötunheim, de plus en plus près de vous. Prenez la case d'un portail pour le refermer : chacun brisé l'affaiblit.",col:[175,215,240]},
  jorm:{n:'Jörmungandr, le Serpent-Monde',style:'serpent',d:"Le dernier ennemi du Ragnarök. Ses anneaux surgissent le long de vos côtes et les broient, ses rejetons rôdent en mer, et affaibli il fait pleuvoir le venin sur votre capitale. Frappez ses anneaux d’un clic ou avec vos drakkars.",col:[40,120,95]},
  odin:{n:'Odin Borgne, le Père-de-Tout',style:'bifrost',d:"Le maître d’Ásgard. Ses Valkyries fondent sur vos bâtiments ; affaibli, il retourne vos terres par les ruses qu’il a prises à Loki.",col:[214,186,110]},
- hel:{n:'Hel, Reine des Morts',style:'fleuve',d:"Un hiver sans fin. Ses draugr sortent de son royaume pour ravager vos terres, sans jamais la toucher.",col:[115,125,145]},
+ hel:{n:'Hel, Reine des Morts',style:'fleuve',d:"Son sanctuaire est imprenable : seul son cœur peut tomber, en trois phases. Le jour, tenez ses quatre lanternes autour de son domaine : plus vous en tenez, plus elle saigne. La nuit, elle est intouchable, elle éteint les lanternes sans fort, et ses draugr se lèvent de vos cases perdues. Chaque case qu’elle vous prend la soigne. Puis sa main s’abat sur vos bâtiments à la tombée de la nuit. Enfin, la nuit ne finit plus : tenez les quatre lanternes ensemble pour faire lever l’aube.",col:[115,125,145]},
  graf:{n:'Grafvitnir, le Ronge-Racines',style:'littoral',d:"Le dragon creuse sous vos terres vers vos bâtiments, et derrière lui le sol s’effondre en gouffres. Sous terre, il est intouchable et ses racines protègent son royaume. Posez des forts sur sa route : ils le freinent et le détournent. S’il heurte une côte, il reste échoué : frappez-le alors d’un clic, ou tenez des terres tout près. Trois blessures le tuent.",col:[150,100,55]},
  logi:{n:'Logi, le Feu Dévorant',style:'continent',d:"Un mur de flammes entoure son royaume et s’avance sur le monde en brûlant tout. Personne ne le traverse. Prenez les cases de cendres froides (pierres bleues) devant le mur : chacune y ouvre une brèche pour un temps. Passez-y et prenez la case de son épée flamboyante. Trois coups, et Logi s’éteint.",col:[235,110,30]},
  nornes:{n:'Les Nornes, Tisseuses du Destin',style:'lacs',d:"Urd, Verðandi et Skuld règnent sur trois domaines reliés par des fils d’or. Deux royaumes liés partagent leurs troupes et leurs pertes, et le destin les garde : tant qu’un fil la tient, une Norne ne tombe pas. Prenez la case du fuseau au milieu de chaque fil pour le couper.",col:[215,185,115]},
@@ -6969,6 +6969,59 @@ B2.surtr={
   else{const b=E.br.filter(b=>!b.dn).sort((a,b)=>Math.hypot(a.x-P.cx,a.y-P.cy)-Math.hypot(b.x-P.cx,b.y-P.cy))[0];if(b)b2Steer(b.x,b.y,.2)}G.ratio=r}};
 function b2uFall(E,l){l.dn=1;shake(.5);sfx('clang');ring(l.x,l.y,10,'255,140,60',.8,5);burst(l.x,l.y,70,FIRE.concat(['#2a1a10','#ffffff']),{sp:11,life:1});const n=E.al.filter(o=>o.dn).length,lo=E.ph===1?66:33;
   b2Log('Un autel de Surtr s’éteint ! ('+n+'/3)','good');if(E.aq>0)E.an=Math.min(E.an,G.time+b2s(E.ph===1?26:22));b2Hit((E.hp-lo)/Math.max(1,3-n+1)+.01,l.x,l.y)}
+
+// ---------- Hel, Reine des Morts : jour et nuit, lanternes, draugr de vos cases perdues ----------
+B2.hel={
+ ph0:['Le jour et la nuit de Hel','Le jour, tenez ses lanternes autour de son domaine : chacune allumée la blesse. La nuit, elle est intouchable et ses draugr se lèvent de vos cases perdues.'],
+ ph:[['Le glas de Hel !','À chaque tombée de la nuit, sa main s’abat sur vos bâtiments (cercles annoncés) : un fort la repousse. Chaque case perdue la soigne davantage.'],['La nuit sans fin !','La nuit ne finit plus d’elle-même : tenez les quatre lanternes en même temps pour faire lever l’aube.']],
+ setup(E,B){E.ln=[];const a0=rng();for(let k=0;k<4;k++){const t=b2qSite(E,B,E.Rt*.85,a0+k/4,E.ln,6,.35);if(t<0)continue;const x=t%G.W+.5,y=(t/G.W|0)+.5;b2qClaim(x,y,1.5,B);E.ln.push({t,x,y,id:++E.n})}
+  E.day=1;E.sw=0;E.lost=[];E.hb=0;E.tt=-1;E.dr=b2s(4);E.dh=0;E.nn=0;E.dm=0},
+ phase(E,B,ph){if(ph===3&&E.day){E.sw=G.time+b2s(12)}else if(ph===3&&!E.day)E.sw=1e12;E.dh=0},
+ why(E){return E.day?'tenez ses lanternes de jour : elles seules la blessent':'la nuit, Hel est intouchable'},
+ mul(E,a,t){return !E.day&&a.tgt===E.B&&b2Team(a.att)?1.5:1},
+ cap(E,t,o,n){if(b2Team(o)&&!b2Team(n)){E.lost.push(t);if(E.lost.length>40)E.lost.shift();if(n===E.B)E.hb+=E.ph===1?.02:.035}},
+ tick(E,B,dt){const W=G.W;if(!E.sw)E.sw=G.time+b2s(40);
+  // chaque case perdue la soigne
+  for(const m of G.mobs)if(m.hel&&m.phase==='raid'&&!m.fed){m.fed=1;E.hb+=E.ph===1?.6:1}if(E.hb>0){const v=Math.min(E.hb,.5*dt);E.hb-=v;b2Heal(v)}
+  const lit=E.ln.filter(l=>b2Team(G.owner[l.t])).length;E.lit=lit;
+  if(E.day){if(lit){const v=[0,.15,.32,.5,.72][lit]*dt/PACE;E.dm+=b2Hit(v,null,null,1);b2Prog();if(G.time-(E.fxT||0)>b2s(1.4)&&E.dm>0){E.fxT=G.time;for(const l of E.ln)if(b2Team(G.owner[l.t]))ring(l.x,l.y,3,'255,230,150',.5,3);G.fx.push({x:E.cx,y:E.cy-E.R-1,r:0,t:G.time,col:'255,214,120',txt:'−'+E.dm.toFixed(1)+'\u202f%',sz:1.1});E.dm=0;sfx('clang')}if(E.won)return}
+   if(G.time>=E.sw)b2eNight(E,B)}
+  else{E.dr-=dt;if(E.dr<=0){E.dr=b2s(E.ph===1?8:6);b2eRise(E,B,1)}
+   if(E.ph===3){if(lit===4){E.dh+=dt;b2Prog();if(E.dh>=b2s(4))b2eDawn(E,B)}else E.dh=Math.max(0,E.dh-dt)}else if(G.time>=E.sw)b2eDawn(E,B)}},
+ strike(E,B,z){if(z.k!=='glas')return;const f=b2Bld(z.x,z.y,z.r+1.5,'fort')||b2Bld(z.x,z.y,z.r+2,'ward');
+  if(f){ring(z.x,z.y,z.r+1,'170,210,255',.7,5);sfx('ward');b2Log('Votre '+(f.type==='fort'?'fort':'pierre de garde')+' repousse la main de Hel.','good');return}
+  const n=b2Grab(z.x,z.y,z.r,Math.round(12*G.K2),B.id);shake(.45);sfx('growl');burst(z.x,z.y,40,['#9fb3c8','#4f6b62','#1d2a2e'],{sp:8,life:1,up:2});const t=Math.floor(z.y)*G.W+Math.floor(z.x);E.lost.push(t);b2eRise(E,B,2,t);if(n)b2Log('La main de Hel arrache '+n+' de vos cases : des draugr s’en lèvent.','bad')},
+ obj(E){const lit=E.lit||0;if(E.day)return 'Jour : tenez ses lanternes ('+lit+'/4 allumées) · la nuit tombe dans '+Math.max(0,Math.ceil((E.sw-G.time)/PACE))+' s';
+  if(E.ph===3)return 'Nuit sans fin : tenez les quatre lanternes ensemble pour l’aube : '+lit+'/4'+(E.dh>0?' · '+Math.max(0,Math.ceil((b2s(4)-E.dh)/PACE))+' s':'');
+  return 'Nuit : Hel est intouchable, ses draugr se lèvent · l’aube dans '+Math.max(0,Math.ceil((E.sw-G.time)/PACE))+' s'},
+ hint(E){return E.day?'Prenez les cases des lanternes (lueurs autour de son domaine) : plus vous en tenez, plus elle saigne. Bâtissez un fort près d’une lanterne : la nuit ne pourra pas l’éteindre.':
+  E.ph===3?'La nuit ne finira que si vous tenez les quatre lanternes en même temps pendant 4 s : lancez vos offensives sur celles qui vous manquent.':'La nuit, préparez-vous : bâtissez des forts près des lanternes et de vos bâtiments, cliquez sur les draugr pour les combattre. Chaque case perdue la soigne.'},
+ draw(c,S,E,air){if(!air)return;const q=performance.now()/1000,X=x=>ox+x*S,Y=y=>oy+y*S,u0=Math.max(8,S*1.4),day=E.day;
+  if(!day&&E.hp>0){const x=X(E.cx),y=Y(E.cy),r=Math.max(60,(E.Rt+2)*S);if(!LQ.on){const g=c.createRadialGradient(x,y,r*.3,x,y,r);g.addColorStop(0,'rgba(150,180,220,0)');g.addColorStop(.75,'rgba(150,180,220,.12)');g.addColorStop(1,'rgba(150,180,220,0)');c.fillStyle=g;c.beginPath();c.arc(x,y,r,0,7);c.fill()}
+   b2qO(c,x,y,r*.92,'190,210,240',.35,2)}
+  for(const l of E.ln){const x=X(l.x),y=Y(l.y),on=b2Team(G.owner[l.t]),pu=RM?.5:.5+.5*Math.sin(q*3+l.id),gl=on?'255,214,120':'150,170,200',rr=u0*2.3;
+   if(!LQ.on){const g=c.createRadialGradient(x,y-u0,0,x,y-u0,rr*1.6);g.addColorStop(0,`rgba(${gl},${on?.55+.2*pu:.18})`);g.addColorStop(1,`rgba(${gl},0)`);c.fillStyle=g;c.beginPath();c.arc(x,y-u0,rr*1.6,0,7);c.fill()}
+   b2qO(c,x,y,rr,gl,.5+.35*pu,2.5);c.strokeStyle='#2a1a10';c.lineWidth=Math.max(2,u0*.25);c.beginPath();c.moveTo(x,y+u0*.6);c.lineTo(x,y-u0*1.6);c.lineTo(x+u0*.6,y-u0*1.6);c.stroke();
+   c.fillStyle=on?'#ffe08a':'#5a6878';c.fillRect(x+u0*.25,y-u0*1.5,u0*.75,u0*1);c.strokeStyle='#1d1410';c.lineWidth=1.5;c.strokeRect(x+u0*.25,y-u0*1.5,u0*.75,u0*1);
+   b2Txt(c,on?'Lanterne ✓':'Lanterne',x,y+rr+clamp(S,8,13),clamp(S*1.3,11,15),on?'#ffe9a8':'#cfd8e6')}
+  if(E.hp>0){const x=X(E.cx),y=Y(E.cy-E.R-1.6),s=clamp(S*2.2,16,28);if(day){c.fillStyle='rgba(255,220,120,.9)';c.beginPath();c.arc(x,y,s*.45,0,7);c.fill();b2Txt(c,'Jour',x,y-s*.9,clamp(S*1.4,11,16),'#ffe9a8')}
+   else{c.fillStyle='rgba(220,230,255,.95)';c.beginPath();c.arc(x,y,s*.45,0,7);c.fill();c.fillStyle='rgba(30,36,50,.95)';c.beginPath();c.arc(x+s*.18,y-s*.08,s*.38,0,7);c.fill();b2Txt(c,'Nuit · intouchable',x,y-s*.9,clamp(S*1.4,11,16),'#dfe9ff')}}},
+ ai(E,B,P){const r=G.ratio;const L=E.ln.filter(l=>!b2Team(G.owner[l.t])).sort((a,b)=>Math.hypot(a.x-P.cx,a.y-P.cy)-Math.hypot(b.x-P.cx,b.y-P.cy));
+  if(L.length&&(E.day||E.ph===3||G.time>E.sw-b2s(8)))b2Steer(L[0].x,L[0].y,E.day?.3:.25);
+  const own=E.ln.filter(l=>b2Team(G.owner[l.t])&&!b2Bld(l.x,l.y,3*G.K,'fort'));if(own.length){const l=own[0],T=[];for(let k=0;k<24;k++){const a=k*.9,d=1+k*.09;T.push(Math.round(l.y-.5+Math.sin(a)*d)*G.W+Math.round(l.x-.5+Math.cos(a)*d))}b2AutoFort(T.filter(t=>t>=0&&t<G.N))}G.ratio=r}};
+function b2eNight(E,B){E.day=0;E.nn++;E.sw=E.ph===3?1e12:G.time+b2s(E.ph===1?25:30);E.dh=0;E.dr=b2s(2);sfx('horn');shake(.3);ring(E.cx,E.cy,E.Rt+3,'190,210,240',1.2,5);
+  let k=0;for(const l of E.ln)if(b2Team(G.owner[l.t])&&!b2Bld(l.x,l.y,3*G.K,'fort')&&!b2Bld(l.x,l.y,3*G.K,'ward')){b2qClaim(l.x,l.y,1.6,B);capture(l.t,B.id);burst(l.x,l.y,24,['#9fb3c8','#1d2a2e'],{sp:6,life:.8});k++}
+  if(E.ph>=2){const used=[];for(let j=0;j<2;j++){let t=b2TeamBld();for(let q=0;q<4&&used.includes(t);q++)t=b2TeamBld();if(t<0||used.includes(t))t=b2HumCap();if(t<0)continue;used.push(t);b2Zone({k:'glas',x:t%G.W+.5,y:(t/G.W|0)+.5,r:Math.max(3,Math.round(3*G.K)),lab:j?'':'Glas de Hel',col:'150,170,255'},4.5)}}
+  if(E.nn===1)banner('La nuit tombe','Hel est intouchable : ses draugr se lèvent de vos cases perdues.','boss');
+  b2Log('La nuit tombe : Hel est intouchable'+(k?' et elle éteint '+k+' lanterne'+(k>1?'s':'')+' sans fort':'')+'.'+(E.ph===3?' L’aube ne viendra que si vous tenez les quatre lanternes.':'')+(E.ph>=2?' Sa main va s’abattre sur les cercles annoncés.':''),'warn')}
+function b2eDawn(E,B){E.day=1;E.sw=G.time+b2s(E.ph===1?40:E.ph===2?36:30);E.dh=0;sfx('ward');ring(E.cx,E.cy,E.Rt+3,'255,224,138',1.2,5);flashScr(.1,'255,236,190');
+  let n=0;for(const m of G.mobs)if(m.b2&&m.hel){m.dead=true;n++;burst(m.x,m.y,14,['#fff6d0','#9fb3c8'],{sp:5,life:.7})}G.mobs=G.mobs.filter(m=>!m.dead);b2Prog();
+  b2Log('L’aube se lève'+(n?' : '+n+' draugr tombent en poussière':'')+'. Tenez ses lanternes pour la blesser !','good')}
+function b2eRise(E,B,n,at){const W=G.W;if(G.mobs.filter(m=>m.b2&&m.hel).length>=8)return;const MK=MOB[1]||MOB[0];
+  for(let k=0;k<n;k++){let s=at!=null?at:-1;if(s<0){const L=E.lost.filter(t=>!b2Team(G.owner[t])&&G.terrain[t]);if(L.length)s=pick(L)}if(s<0){for(let j=0;j<200;j++){const i=ri(G.N);if(G.owner[i]===B.id&&!G.b2m[i]){s=i;break}}}if(s<0)return;
+   const t=b2TeamTile(s%W+.5,(s/W|0)+.5,30);if(t<0)return;const path=b2Path(s,t);if(!path)continue;const str=Math.round((380+170*G.cfg.d)*MK.str*.8*E.mul*(E.ph>1?1.2:1));
+   G.mobs.push({uid:++uidc,x:s%W+.5,y:(s/W|0)+.5,str,max:str,path,k:0,phase:'walk',lair:null,sp:MK.sp*G.K,vx:0,vy:0,tgt:-1,life:0,b2:1,hel:1});ring(s%W+.5,(s/W|0)+.5,4,'150,170,200',.8,4);burst(s%W+.5,(s/W|0)+.5,20,['#9fb3c8','#4f6b62','#1d2a2e'],{sp:5,life:1,up:2})}
+  if(!E.rL||G.time-E.rL>b2s(40)){E.rL=G.time;b2Log('Des draugr se lèvent de vos cases perdues : cliquez dessus pour les combattre, les forts les repoussent.','bad')}}
 /* ===== /EA:boss2b ===== */
 /* ===== EA:actes ===== */
 // Un thème par acte : I forêts et rivières, II la mer et les drakkars, III-IV le royaume choisi (Grand Froid, Destruction, Hommes, Calamités),

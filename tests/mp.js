@@ -228,6 +228,12 @@ const ok=(c,m)=>{console.log((c?'ok     ':'ÉCHEC  ')+m);if(!c)fails.push(m)};
    await H.evaluate(k=>{const B=window.__bdg,G=B.G,l=G.b2.al.find(l=>!l.dn);if(l)B.capture(l.t,k);B.mq.setPaused(false)},k);await W(1500);
    const h=await hp();ok(h>0&&h<100,'boss2 : un invité éteint un autel de Surtr ('+h+')');
    ok(await A.evaluate(()=>{const E=window.__bdg.G.b2;return !!E&&E.k==='surtr'&&E.hp<100&&E.al.some(l=>l.dn)}),'boss2 : l’invité voit l’autel éteint de Surtr')}
+  // B2B:hel
+  await boss('hel',3);{const k=await kq();await prep(k);await W(1200);
+   ok(await H.evaluate(()=>{const E=window.__bdg.G.b2;return !!E&&E.k==='hel'&&E.ln.length>=2&&E.day===1}),'boss2 : Hel, ses lanternes et le jour se jouent en multijoueur');
+   await H.evaluate(k=>{const B=window.__bdg,G=B.G,E=G.b2;E.sw=G.time+60;for(const l of E.ln)B.capture(l.t,k);B.mq.setPaused(false)},k);await W(2000);
+   const h=await hp();ok(h>0&&h<100,'boss2 : un invité allume les lanternes de Hel ('+h+')');
+   ok(await A.evaluate(()=>{const E=window.__bdg.G.b2;return !!E&&E.k==='hel'&&E.hp<100&&E.lit>0}),'boss2 : l’invité voit Hel saigner et ses lanternes allumées')}
   // B2B:fin
  }
  for(const e of errs)fails.push('erreur JS : '+e);
