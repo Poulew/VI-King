@@ -146,6 +146,9 @@ const ok=(c,m)=>{console.log((c?'ok     ':'ÉCHEC  ')+m);if(!c)fails.push(m)};
  ok(await B.evaluate(()=>/Réessayer/.test(document.querySelector('#mqv')?.textContent||'')),'boss vaincu : les invités votent pour réessayer ou revenir à la carte');
  for(const P of[H,A,B])await P.evaluate(()=>[...document.querySelectorAll('#mqv .o button')].find(x=>/carte/.test(x.textContent)).click());await W(600);
  ok(await H.evaluate(()=>!document.querySelector('#mqv')||document.querySelector('#mqv').hidden),'boss vaincu : le vote est tranché');
+ // --- vassaux de l'équipe : bonus de troupes pour chaque clan humain
+ {const r=await H.evaluate(([a,b])=>{const B=window.__bdg,G=B.G,ks=G.nations.filter(n=>(n.player||n.human)&&n.alive).map(n=>n.id),t0=ks.map(k=>G.nations[k].troops);B.run.vas=2;B.mq.mqVas();return{ok:ks.length>=2&&ks.every((k,i)=>Math.abs(G.nations[k].troops-t0[i]*1.1)<1),left:B.run.vas,n:ks.length,ph:G.phase}},[pA,pB]);
+  ok(r.ok&&!r.left,'vassaux : +5 % de troupes par vassal pour chaque clan humain de l’équipe '+JSON.stringify(r))}
  // --- destin de l'acte V : vassaux et clans écrasés décidés par l'équipe, destin montré à tous
  {const f0=await H.evaluate(()=>{const B=window.__bdg,r=B.run,ns=B.G.nations.filter(n=>!n.player&&!n.human&&!n.micro&&!n.boss&&!n.lord).slice(0,2);window.__fd=0;const o=[r.fV|0,r.fX|0];B.mq.mqSurrC(ns,()=>{window.__fd=1});return o});await W(400);
   ok(await A.evaluate(()=>/se rend/.test(document.querySelector('#mqv')?.textContent||'')),'destin : les invités votent le sort des clans qui se rendent');
