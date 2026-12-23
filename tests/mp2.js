@@ -50,6 +50,8 @@ const ok=(c,m)=>{console.log((c?'ok     ':'ÉCHEC  ')+m);if(!c)fails.push(m)};
   const gt=await a.evaluate(()=>{const G=window.__bdg.G,g=G.eaGoat&&G.eaGoat[0];return g?Math.floor(g.y)*G.W+Math.floor(g.x):-1});
   if(gt>=0){await a.evaluate(t=>window.__bdg.act(null,t),gt);await W(600)}
   ok(gt>=0&&await h.evaluate(k=>{const S=window.__bdg.G.nations[k].eaS;return !!(S.eaGoat&&S.eaGoat[0].dead)&&!window.__bdg.G.eaGoat},ka),'passifs accès anticipé : l’invité sacrifie SES chèvres de Thor d’un clic');
+  {await W(400);const n=P=>P.evaluate(()=>window.__bdg.G.mqFxN||{});const fa=await n(a),fc=await n(c);
+   ok(fa.ring>0&&fa.burst>0&&fa.sfx>0&&fa.flash>0&&fa.shake>0&&fc.ring>0&&fc.burst>0&&!fc.sfx&&!fc.flash&&!fc.shake,'passifs accès anticipé : la foudre de Thor de l’invité (anneaux, éclats) se voit chez tous, flash, secousse et bruitage chez lui seul '+JSON.stringify([fa,fc]))}
   {const fx=P=>P.evaluate(()=>window.__bdg.G.fx.some(f=>/THOR|Hips/.test(f.txt||'')));await h.evaluate(([k,p])=>{const B=window.__bdg,n=B.G.nations[k];B.mq.withPlayer(k,p,()=>B.mq.eaSay(n.lx,n.ly,'Hips !','255,190,90',1.1))},[ka,pa]);await W(300);
    const d=[await fx(a),!(await h.evaluate(()=>window.__bdg.G.fx.some(f=>/Hips/.test(f.txt||'')))),!(await fx(c))];
    ok(d.every(Boolean),'passifs accès anticipé : les effets flottants (« Hips ! », « ⚡ THOR »…) s’affichent chez l’invité concerné seulement '+JSON.stringify(d))}

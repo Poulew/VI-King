@@ -1170,7 +1170,7 @@ function noise(d,v=.2,f=1000,type='lowpass',to=null,dl=0,q=1){
   fl.type=type;fl.Q.value=q;fl.frequency.setValueAtTime(f,t);if(to)fl.frequency.exponentialRampToValueAtTime(to,t+d);
   src.connect(fl);fl.connect(g);g.connect(SND.fx);env(g,t,Math.min(.03,d/4),v,d);src.start(t,Math.random());src.stop(t+d+.05);
 }
-function sfx(k){if(typeof G!=='undefined'&&G&&G.logTo!=null)return;if(!SND.on||!SND.ctx||SND.ctx.state!=='running')return;const d=SFX[k];if(!d)return;const now=performance.now();
+function sfx(k){if(typeof G!=='undefined'&&G&&G.logTo!=null){if(G.mqPas)mqFxQ('sfx',[k]);return}if(!SND.on||!SND.ctx||SND.ctx.state!=='running')return;const d=SFX[k];if(!d)return;const now=performance.now();
   if(now-(SND.last[k]||0)<d[0]*1000)return;const gap=now-(SND.last[k]||0);SND.last[k]=now;
   let det=1+(SFXDET[k]?(Math.random()*2-1)*SFXDET[k]:0);if(k==='coin'){SND.cs=gap<1200?Math.min(5,(SND.cs||0)+1):0;det*=Math.pow(1.0595,SND.cs)}
   SND.det=det;try{d[1]()}catch(e){}SND.det=1}
@@ -5201,7 +5201,7 @@ function bannerShow(t,s,tn){const dur=tn==='boss'?3000:2200;banner.until=perform
   const bb=$('#bossbanner');bb.className='t-'+tn;bb.innerHTML=`<h2>${esc(t)}</h2><p>${esc(s)}</p>`;bb.style.opacity=1;clearTimeout(banner.tm);banner.tm=setTimeout(()=>{bb.style.opacity=0;{const tp=$('#tip');if(tp)tp.classList.remove('under')}clearTimeout(banner.nx);banner.nx=setTimeout(()=>{const n=(banner.q||[]).shift();if(n&&G&&!G.over)bannerShow(n.t,n.s,n.tn)},550)},dur)}
 function bannerClear(){{const tp=$('#tip');if(tp)tp.classList.remove('under')}document.body.classList.remove('bnr');banner.q=[];banner.until=0;clearTimeout(banner.tm);clearTimeout(banner.nx);const bb=$('#bossbanner');if(bb)bb.style.opacity=0}
 // bandeau compact pour les grands moments (un clan tombe)
-function bannerS(t,s){if(G&&G.logTo!=null)return;banner(t,s,'fell')}
+function bannerS(t,s){if(G&&G.logTo!=null){if(G.mqPas&&NET.role==='host')banner(t,s,'fell');return}banner(t,s,'fell')}
 
 /* ---------- tick ---------- */
 // rythme global : 10 pas par seconde, chacun avance la partie de 0,07 s (parties plus longues, sans perdre en fluidité)
@@ -5256,7 +5256,7 @@ function tick(){
   siteTick();
   evTick(dt);
   monsterTick(dt);beastTick(dt);pveTick(dt);
-  if(G.eaOn)eaTick(dt);if(G.mqEa)mqEaTick(dt);
+  if(G.eaOn)eaTick(dt);if(G.mqEa)mqEaTick(dt);if(NET.mqFQ)mqFxFlush();
   portalTick(dt);foeTick(dt);titanTick(dt);
   tradeTick(dt);navTick(dt);
   bossTick(dt);if(G.ebB)ebBTick(dt);
@@ -6286,6 +6286,7 @@ function mqView(I){if(G&&I.fsp){G.fsp=1;setTimeout(()=>{if(G&&G.fsp&&!G.spec)$('
     document.querySelectorAll('#b-pause,[data-sp]').forEach(x=>{x.disabled=false;x.hidden=false})}}
 function mqC(o){if(!G||!G.mpClient)return;
   if(o.k==='ea'){mqEaC(o.S||{});return}
+  if(o.k==='pfx'){mqFxPlay(o.L);return}
   if(o.k==='fx'){if(isFinite(o.x)&&isFinite(o.y)){const q={x:+o.x,y:o.y-.6,r:0,t:G.time,col:String(o.col||'255,230,170'),txt:String(o.txt||'').slice(0,40),sz:+o.sz||1};G.fx.push(q);(G.mqFx=G.mqFx||[]).push(q)}return}
   if(o.k==='eam'){G.eam=o.e?mqUp(o.e):null;if(o.w){G.wsm=mqUp(o.w);G.wsm.B=NET.f(G.wsm.B)}G.mqEw=-9e9;return}
   if(o.k==='tit'&&TITAN[o.n]){run.titans=run.titans||{};run.titans[o.n]=true;PROF.tk=PROF.tk||{};PROF.tk[o.n]=1;saveProf();unlockAch('titan');powerBuild();return}
@@ -6331,7 +6332,7 @@ function mqCShop(){const S=NET.mqShop;if(!S)return;const done=()=>{NET.mqShop=nu
     svc('Relancer l’étal','Le marchand déballe d’autres marchandises.',S.rr+' argent',S.silver<S.rr,()=>{sfx('ui');mpSend({t:'svc',k:'rr'})});
     const ks=Object.keys(S.mine).filter(k=>PBY[k]);if(S.rm&&ks.length)svc('Oublier un passif','Retirez un de vos passifs de la campagne.','25 argent',S.silver<25,()=>showModal('Oublier un passif','<p>Lequel abandonner ? (25 argent)</p><div class="choices"></div>',[{l:'Retour',f:mqCShop}],c2=>{const bx=c2.querySelector('.choices');
       for(const k of ks){const p=PBY[k],b=document.createElement('button');b.className='pc';b.dataset.r=p.r;b.style.borderColor=RAR[p.r].col;b.innerHTML=passiveCard(p,S.mine[k]>1?'×'+S.mine[k]:'');b.onclick=()=>{mpSend({t:'svc',k:'rm',id:k});sfx('ui');hideModal();setTimeout(mqCShop,0)};bx.appendChild(b)}}))})}
-setTimeout(()=>{if(window.__bdg)Object.assign(window.__bdg,{mq:{MQ,mqVote,mqCast,mqSurrVote,mqFire,mqShopOffer,mqArt,mqThing,mqPact,mqVolva,mqBlv,mqPve,pveOn,blv,thingOffer,pactOffer,surrOk,surrAsk,campOffer,enterNode,levelEnd,huntGame,assaultCamp,withPlayer,gameAt,campAt,mpRemote,setPaused,act,volvaMenu,relicOffer,artOffer,mpBattleOn,beginBattle,mqZMine,mqTeam,titanAt,mqSurr,mqSurrOk,mqAbandon,mqHum,hasPower,castPower,setPower,mqOwnsPw,POWER,mqT0,BQ,pdOK,evStart,addBld,mqPer,mqLA,banner,mqHostAband,mqSurrVote,mqRetry,relicOffer,mqSurrC,mqFateTo,mqVas,eaSay,mqRollDraw,eaRoll,withPlayer,mqEP,EAP,mqFsp,fspTarget,fateOf,fateHTML,surrSet,levelEnd:typeof levelEnd==='function'?levelEnd:null}})},0);
+setTimeout(()=>{if(window.__bdg)Object.assign(window.__bdg,{mq:{MQ,mqVote,mqCast,mqSurrVote,mqFire,mqShopOffer,mqArt,mqThing,mqPact,mqVolva,mqBlv,mqPve,pveOn,blv,thingOffer,pactOffer,surrOk,surrAsk,campOffer,enterNode,levelEnd,huntGame,assaultCamp,withPlayer,gameAt,campAt,mpRemote,setPaused,act,volvaMenu,relicOffer,artOffer,mpBattleOn,beginBattle,mqZMine,mqTeam,titanAt,mqSurr,mqSurrOk,mqAbandon,mqHum,hasPower,castPower,setPower,mqOwnsPw,POWER,mqT0,BQ,pdOK,evStart,addBld,mqPer,mqLA,banner,mqHostAband,mqSurrVote,mqRetry,relicOffer,mqSurrC,mqFateTo,mqVas,mqFxQ,eaThor,eaSay,mqRollDraw,eaRoll,withPlayer,mqEP,EAP,mqFsp,fspTarget,fateOf,fateHTML,surrSet,levelEnd:typeof levelEnd==='function'?levelEnd:null}})},0);
 // --- cartes de l'accès anticipé et thèmes d'acte : mêmes cartes en multijoueur, leur état part chez les invités
 const MQ_CV={L:1,D:1,V:1,cv:1,ccv:1};
 function mqPk(v){if(ArrayBuffer.isView(v))return packV(v);if(v instanceof Map)return{__m:[...v].map(mqPk)};if(Array.isArray(v))return v.map(mqPk);if(v&&typeof v==='object'){const o={};for(const k in v)if(!MQ_CV[k])o[k]=mqPk(v[k]);return o}return v}
@@ -6435,6 +6436,17 @@ function mqRollDraw(ctx,S,tx,ty){const T=RM?0:performance.now()/1000,W=G.W;
     for(const d of[-.5,.5]){const wx=x+d*s,wy=y+s*.35;ctx.fillStyle='#3a2414';ctx.beginPath();ctx.arc(wx,wy,s*.28,0,7);ctx.fill();ctx.strokeStyle='#c8a060';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(wx+Math.cos(sp)*s*.25,wy+Math.sin(sp)*s*.25);ctx.lineTo(wx-Math.cos(sp)*s*.25,wy-Math.sin(sp)*s*.25);ctx.stroke()}}}
 // effets flottants reçus par l'invité : gardés à travers les instantanés de l'hôte
 function mqFxL(){if(!G.mqFx||!G.mqFx.length)return[];G.mqFx=G.mqFx.filter(f=>G.time-f.t<2.2&&G.time>=f.t-1);return G.mqFx}
+// anneaux, éclats, flashs, secousses et bruitages des passifs : sur la carte pour tous, à l'écran du seul joueur concerné ; regroupés à chaque tour de jeu
+function mqFxQ(k,a){if(!(NET.role==='host'&&G.cfg&&G.cfg.mp&&NET.conns.length))return false;const me=k==='sfx'||k==='shake'||k==='flash',to=me?G.logTo:'*';if(me&&to==null)return false;
+  const Q=NET.mqFQ||(NET.mqFQ={});const L=Q[to]||(Q[to]=[]);if(L.length<40)L.push([k,a]);return me}
+function mqFxFlush(){const Q=NET.mqFQ;NET.mqFQ=null;if(!Q)return;const all=Q['*']||[];
+  for(const c of NET.conns){const L=all.concat(Q[c.pid]||[]);if(L.length)c.send({t:'mpeq',k:'pfx',L:L.slice(0,60)})}}
+function mqFxPlay(L){if(!G||!G.mpClient||!Array.isArray(L))return;for(const e of L.slice(0,60)){if(!Array.isArray(e)||!Array.isArray(e[1]))continue;const a=e[1];G.mqFxN=G.mqFxN||{};G.mqFxN[e[0]]=(G.mqFxN[e[0]]|0)+1;try{
+  if(e[0]==='ring')ring(+a[0],+a[1],+a[2],String(a[3]||''),+a[4]||.7,+a[5]||3);else if(e[0]==='burst')burst(+a[0],+a[1],Math.min(80,+a[2]|0),Array.isArray(a[3])?a[3].map(String):['#fff'],a[4]&&typeof a[4]==='object'?a[4]:{});
+  else if(e[0]==='sfx')sfx(String(a[0]));else if(e[0]==='shake')shake(Math.min(1,+a[0]||0));else if(e[0]==='flash')flashScr(Math.min(1,+a[0]||0),String(a[1]||'255,255,255'))}catch(x){}}}
+// le code des passifs est marqué pour que ses effets soient relayés
+const mqPaW=o=>function(...a){const s=G.mqPas;G.mqPas=1;try{return o.apply(this,a)}finally{G.mqPas=s}};
+eaTick=mqPaW(eaTick);eaThor=mqPaW(eaThor);eaCap=mqPaW(eaCap);eaLaunch=mqPaW(eaLaunch);eaRoll=mqPaW(eaRoll);eaReborn=mqPaW(eaReborn);eaClick=mqPaW(eaClick);
 /* ===== /EA:mpeq ===== */
 /* ===== EA:actes ===== */
 // Un thème par acte : I forêts et rivières, II la mer et les drakkars, III-IV le royaume choisi (Grand Froid, Destruction, Hommes, Calamités),
@@ -7997,14 +8009,14 @@ function drawSky(c,dt){const v=G.ev,on=v&&G.time>=v.start,W=innerWidth,H=innerHe
 }
 /* ---------- JUICE : tremblement, particules, ondes, éclairs ---------- */
 const JU={tr:0,parts:[],rings:[],lights:[],flash:0,flashC:'255,200,120',t:performance.now()};
-function shake(a){if(!RM)JU.tr=Math.min(1,JU.tr+a)}
-function flashScr(a,c){if(RM&&a>.14)return;JU.flash=Math.max(JU.flash,RM?Math.min(.05,a*.35):a);JU.flashC=c||'255,200,120'}
+function shake(a){if(typeof G!=='undefined'&&G&&G.mqPas&&mqFxQ('shake',[a]))return;if(!RM)JU.tr=Math.min(1,JU.tr+a)}
+function flashScr(a,c){if(typeof G!=='undefined'&&G&&G.mqPas&&mqFxQ('flash',[a,c]))return;if(RM&&a>.14)return;JU.flash=Math.max(JU.flash,RM?Math.min(.05,a*.35):a);JU.flashC=c||'255,200,120'}
 // x,y en cases ; sp en cases/s ; g = gravité (cases/s²) ; up = poussée vers le haut
-function burst(x,y,n,cols,o={}){if(RM)n=Math.ceil(n/3);if(JU.parts.length>900)return;if(cols===FIRE&&n>=8)hdLight(x,y,Math.max(1.5,(o.sp||6)*.35),'255,150,60',.6,(o.life||.9)*.8);const sp=o.sp||6,L=o.life||.9;
+function burst(x,y,n,cols,o={}){if(typeof G!=='undefined'&&G&&G.mqPas)mqFxQ('burst',[x,y,n,cols,o]);if(RM)n=Math.ceil(n/3);if(JU.parts.length>900)return;if(cols===FIRE&&n>=8)hdLight(x,y,Math.max(1.5,(o.sp||6)*.35),'255,150,60',.6,(o.life||.9)*.8);const sp=o.sp||6,L=o.life||.9;
   for(let i=0;i<n;i++){const a=Math.random()*6.283,v=sp*(.25+Math.random()*.75);
     JU.parts.push({x:x+(Math.random()-.5)*(o.jit||0),y:y+(Math.random()-.5)*(o.jit||0),vx:Math.cos(a)*v,vy:Math.sin(a)*v-(o.up||0),g:o.g||0,dr:o.drag==null?2.2:o.drag,
       l:L*(.5+Math.random()*.5),L,c:cols[i%cols.length],s:(o.size||1)*(.6+Math.random()*.8),sq:o.sq||0,add:cols===FIRE})}}
-function ring(x,y,r,col,dur,w){if(RM)return;JU.rings.push({x,y,r,col,d:dur||.7,t:0,w:w||3});if(r<24)hdLight(x,y,r*1.3,col,.55,(dur||.7)*.8)}
+function ring(x,y,r,col,dur,w){if(typeof G!=='undefined'&&G&&G.mqPas)mqFxQ('ring',[x,y,r,col,dur,w]);if(RM)return;JU.rings.push({x,y,r,col,d:dur||.7,t:0,w:w||3});if(r<24)hdLight(x,y,r*1.3,col,.55,(dur||.7)*.8)}
 // éclair de lumière HD-2D (coordonnées en cases) : halo additif qui s'éteint
 function hdLight(x,y,r,col,a,d){if(RM||!hd2On()||JU.lights.length>60)return;JU.lights.push({x,y,r,col,a,d:d||.5,t:0})}
 function juiceDraw(c,dt){
