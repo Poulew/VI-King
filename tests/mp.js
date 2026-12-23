@@ -258,5 +258,31 @@ const ok=(c,m)=>{console.log((c?'ok     ':'ÉCHEC  ')+m);if(!c)fails.push(m)};
   await boss('hrung',3);k=await kq();await prep(k);
   await H.evaluate(k=>{const B=window.__bdg,G=B.G,E=G.b2,m=G.ebB.mt[E.hk],W=G.W;E.rise=0;for(let y=-2;y<=2;y++)for(let x=-2;x<=2;x++){const i=m.t+y*W+x;if(x*x+y*y<=4&&G.terrain[i])B.capture(i,k)}E.cA=G.time+99;B.mq.setPaused(false)},k);await W(2500);
   {const h=await hp();ok(h>0&&h<100,'boss2 : un invité tient la montagne du cœur de Hrungnir ('+h+')')}}
+ // --- socle EA:boss2a : Rán, le Kraken, Loki, Ymir ; un invité fait avancer l'objectif
+ {const hp=()=>H.evaluate(()=>window.__bdg.G.b2?window.__bdg.G.b2.hp:-1),kq=()=>H.evaluate(a=>window.__bdg.NET.pmap[a],pA);
+  const prep=k=>H.evaluate(k=>{const B=window.__bdg,G=B.G;G.phase='play';G.time=Math.max(G.time,G.cfg.truce+1);G.nations[k].troops=Math.max(G.nations[k].troops,4e6);G.nations[k].maxT=Math.max(G.nations[k].maxT||0,4e6);G.nations[k].b2cd=0;return 1},k);
+  // case de mer ouverte voisine d'une case de terre (hors sanctuaire), donnée à l'invité k
+  const shore=k=>H.evaluate(k=>{const B=window.__bdg,G=B.G,W=G.W,E=G.b2;for(let n=0;n<40000;n++){const i=Math.floor(Math.random()*G.N);if(!G.terrain[i]||G.blocked[i]||G.b2m&&G.b2m[i])continue;const o=G.owner[i];if(o>=0&&G.nations[o].cap===i)continue;
+    for(const j of[i+1,i-1,i+W,i-W])if(j>=0&&j<G.N&&!G.terrain[j]&&(!G.foes||!G.foes.some(f=>(f.x-j%W)**2+(f.y-(j/W|0))**2<64))){B.capture(i,k);if(G.owner[i]===k)return [i,j]}}return null},k);
+  await boss('ran',2);const k4=await kq();await prep(k4);
+  ok(await A.evaluate(()=>{const G=window.__bdg.G;return !!G.b2&&G.b2.k==='ran'&&G.b2.hp===100}),'boss2a : l’invité voit le cœur de Rán');
+  {const s=await shore(k4);if(!s)fails.push('boss2a : aucune côte pour le maelström');else{const m=await H.evaluate(([k,j])=>{const B=window.__bdg,G=B.G,E=G.b2,W=G.W;G.foes.push({k:'mael',t:j,x:j%W+.5,y:(j/W|0)+.5,o:E.B,hp:60,max:6000,next:1e12,rn:1e12,uid:9e6+Math.floor(Math.random()*1e5),born:G.time});E.mc=1e9;B.mq.setPaused(false);return j},s);
+   await W(700);ok(await A.evaluate(j=>window.__bdg.G.foes.some(f=>f.k==='mael'&&f.t===j),m),'boss2a : l’invité voit le maelström de Rán');
+   await A.evaluate(t=>{window.__bdg.G.ratio=1;window.__bdg.act(null,t)},m);await W(1500);const h=await hp();ok(h>0&&h<100,'boss2a : un invité détruit un maelström de Rán depuis la côte ('+h+')')}}
+  await boss('kraken',2);const k5=await kq();await prep(k5);
+  {const s=await shore(k5);if(!s)fails.push('boss2a : aucune côte pour la tête du Kraken');else{const j=await H.evaluate(([k,j])=>{const B=window.__bdg,G=B.G,E=G.b2,W=G.W;E.hd={x:j%W+.5,y:(j/W|0)+.5,t0:G.time,t2:G.time+60,stun:0,sh:0,s:0,c:0};E.hc=1e9;E.tc=1e9;B.mq.setPaused(false);return j},s);
+   await W(700);ok(await A.evaluate(()=>{const E=window.__bdg.G.b2;return !!E&&E.k==='kraken'&&!!E.hd}),'boss2a : l’invité voit surgir la tête du Kraken');
+   await A.evaluate(t=>{window.__bdg.G.ratio=1;window.__bdg.act(null,t)},j);await W(1500);const h=await hp();ok(h>0&&h<100,'boss2a : un invité frappe la tête du Kraken ('+h+')')}}
+  await boss('loki',2);const k6=await kq();await prep(k6);
+  {const t=await H.evaluate(k=>{const B=window.__bdg,G=B.G,E=G.b2,W=G.W;for(let n=0;n<40000;n++){const i=Math.floor(Math.random()*G.N);if(G.owner[i]!==E.B||G.blocked[i]||G.nations[E.B].cap===i||G.b2m&&G.b2m[i])continue;const x=i%W,y=i/W|0;let c=0;
+    for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){const j=(y+dy)*W+x+dx;if((dx||dy)&&j>=0&&j<G.N&&G.terrain[j]&&!(G.b2m&&G.b2m[j])&&G.nations[G.owner[j]]?.cap!==j){B.capture(j,k);if(G.owner[j]===k)c++}}
+    if(c&&G.owner[i]===E.B){E.fc=[{t:i,x:x+.5,y:y+.5,tr:1,dn:0,rv:0}];E.ft=G.time;E.rz=1e9;E.lu=1e12;B.mq.setPaused(false);return i}}return -1},k6);
+   if(t<0)fails.push('boss2a : aucune case pour le vrai Loki');else{await W(700);ok(await A.evaluate(()=>{const E=window.__bdg.G.b2;return !!E&&E.k==='loki'&&E.fc.some(m=>m.tr&&!m.dn)}),'boss2a : l’invité voit les doubles de Loki');
+   await A.evaluate(t=>{const G=window.__bdg.G,m=G.b2.fc.find(m=>m.tr&&!m.dn);G.ratio=1;window.__bdg.act(null,m?m.t:t)},t);await W(1500);const h=await hp();ok(h>0&&h<100,'boss2a : un invité frappe le vrai Loki ('+h+')')}}
+  await boss('ymir',2);const k7=await kq();await prep(k7);
+  {const t=await H.evaluate(k=>{const B=window.__bdg,G=B.G,E=G.b2,W=G.W,L=G.nations[E.B];for(let n=0;n<40000;n++){const i=Math.floor(Math.random()*G.N);if(G.owner[i]!==k||G.nations[k].cap===i||G.b2m[i])continue;let j=-1;for(const d of[1,-1,W,-W])if(G.terrain[i+d]&&!G.blocked[i+d]&&G.owner[i+d]!==k&&!G.b2m[i+d]&&!G.bAt.has(i+d)&&G.nations[G.owner[i+d]]?.cap!==i+d)j=i+d;if(j<0)continue;
+    B.capture(j,L.id);if(G.owner[j]!==L.id)continue;const p={t:j,x:j%W+.5,y:(j/W|0)+.5,o:L.id,born:G.time,next:G.time+1e6,hp:1};G.portals.push(p);E.yp.push({t:j,x:p.x,y:p.y,dn:0,on:1,fz:0,vw:G.time+1e6});E.pz=1e9;E.ini=1;B.mq.setPaused(false);return j}return -1},k7);
+   if(t<0)fails.push('boss2a : aucune case pour un portail d’Ymir');else{await W(700);ok(await A.evaluate(j=>window.__bdg.G.portals.some(p=>p.t===j),t),'boss2a : l’invité voit le portail d’Ymir');
+   await A.evaluate(t=>{window.__bdg.G.ratio=1;window.__bdg.act(null,t)},t);await W(3000);const h=await hp();ok(h>0&&h<100,'boss2a : un invité referme un portail d’Ymir ('+h+')')}}}
  for(const e of errs)fails.push('erreur JS : '+e);
  console.log('échecs multijoueur',fails.length,fails);await b.close();process.exitCode=fails.length?1:0})();
