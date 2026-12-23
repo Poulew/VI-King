@@ -194,5 +194,15 @@ const ok=(c,m)=>{console.log((c?'ok     ':'ÉCHEC  ')+m);if(!c)fails.push(m)};
   const kA3=await H.evaluate(a=>window.__bdg.NET.pmap[a],pA);
   const r=await H.evaluate(k=>{const B=window.__bdg,G=B.G,M=G.wsm,s=M.segs.find(z=>z.alive);G.phase='play';const x=s.x|0,y=s.y|0,R=s.r+1;for(let yy=y-R;yy<=y+R;yy++)for(let xx=x-R;xx<=x+R;xx++){const i=yy*G.W+xx;if(i>=0&&i<G.N&&G.terrain[i]&&!G.blocked[i]&&(xx-x)**2+(yy-y)**2<=R*R)B.capture(i,k)}M.nt=0;B.mq.setPaused(false);return M.segs.indexOf(s)},kA3);
   await W(1500);ok(await H.evaluate(j=>!window.__bdg.G.wsm.segs[j].alive,r),'boss : un invité brise un anneau du Serpent')}
+ // --- socle EA:boss2 : cœur du boss, sanctuaire, état chez l'invité ; un invité fait avancer l'objectif
+ {const hp=()=>H.evaluate(()=>window.__bdg.G.b2?window.__bdg.G.b2.hp:-1),kq=()=>H.evaluate(a=>window.__bdg.NET.pmap[a],pA);
+  const prep=k=>H.evaluate(k=>{const B=window.__bdg,G=B.G;G.phase='play';G.time=Math.max(G.time,G.cfg.truce+1);G.nations[k].troops=Math.max(G.nations[k].troops,4e6);G.nations[k].maxT=Math.max(G.nations[k].maxT||0,4e6);return 1},k);
+  await boss('jarl',1);const k1=await kq();
+  ok(await H.evaluate(()=>{const G=window.__bdg.G;return !!G.b2&&G.b2.k==='jarl'&&G.b2.hp===100&&!!G.b2m}),'boss2 : Hrafnir et son cœur se jouent en multijoueur');await W(1200);
+  
+  ok(await H.evaluate(k=>{const B=window.__bdg,G=B.G,E=G.b2,t=E.cy*G.W+E.cx|0;B.capture(G.nations[E.B].cap,k);return G.owner[G.nations[E.B].cap]===E.B},k1),'boss2 : le sanctuaire résiste à la prise');
+  await prep(k1);await H.evaluate(k=>{const B=window.__bdg,G=B.G,b=G.b2.bn[0];B.capture(b.t,k);B.mq.setPaused(false)},k1);await W(1500);
+  {const v=await A.evaluate(()=>{const G=window.__bdg.G,bb=document.querySelector('#bossbar');return [!!G.b2,G.b2&&G.b2.k,G.b2&&G.b2.bn.length,bb.className]});ok(v[0]&&v[1]==='jarl'&&v[2]===3&&/b2/.test(v[3])&&!/hidden/.test(v[3]),'boss2 : l’invité voit le cœur de Hrafnir et ses bannières '+JSON.stringify(v))}const h1=await hp();ok(h1>0&&h1<100,'boss2 : un invité abat une bannière de Hrafnir ('+h1+')');await W(800);
+  ok(await A.evaluate(()=>window.__bdg.G.b2&&window.__bdg.G.b2.hp<100),'boss2 : l’invité voit le cœur de Hrafnir baisser');}
  for(const e of errs)fails.push('erreur JS : '+e);
  console.log('échecs multijoueur',fails.length,fails);await b.close();process.exitCode=fails.length?1:0})();
