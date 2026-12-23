@@ -22,10 +22,10 @@ const ok=(c,m)=>{console.log((c?'ok     ':'ÉCHEC  ')+m);if(!c)fails.push(m)};
   for(const q of[h,c])await q.evaluate(()=>[...document.querySelectorAll('#mqv .o button')].find(x=>/Capituler/.test(x.textContent)).click());await W(1800);
   ok(await h.evaluate(()=>!!window.__bdg.G.over)&&await c.evaluate(()=>!!window.__bdg.G.over),'partie rapide coop : la majorité capitule, la fin arrive chez les invités');await cx.close()}
  // --- passifs « accès anticipé » : chacun garde les siens, appliqués à son clan
- {const{cx,P}=await quick('coop',async P=>{const pa=await P[1].evaluate(()=>window.__bdg.NET.lob.you);await P[0].evaluate(pa=>{const r=window.__bdg.run;r.passives={piece:1};r.mpPass=r.mpPass||{};r.mpPass[pa]={fourmi:1,mouton:1,chevres:1}},pa)}),[h,a,c]=P;
+ {const{cx,P}=await quick('coop',async P=>{const pa=await P[1].evaluate(()=>window.__bdg.NET.lob.you);await P[0].evaluate(pa=>{const r=window.__bdg.run;r.passives={piece:1,mouton:1};r.mpPass=r.mpPass||{};r.mpPass[pa]={fourmi:1,mouton:1,chevres:1}},pa)}),[h,a,c]=P;
   const pa=await a.evaluate(()=>window.__bdg.NET.lob.you),ka=await h.evaluate(p=>window.__bdg.NET.pmap[p],pa);
-  const r=await h.evaluate(k=>{const G=window.__bdg.G,S=G.nations[k].eaS||{};return{host:Object.keys(G.eaP||{}).join(),hostCoin:!!G.eaCoin,g:Object.keys(S.eaP||{}).sort().join(),gOn:!!S.eaOn,gCoin:!!S.eaCoin,gSh:!!S.eaSh}},ka);
-  ok(r.host==='piece'&&r.hostCoin&&r.g==='chevres,fourmi,mouton'&&r.gOn&&!r.gCoin&&r.gSh,'passifs accès anticipé : l’hôte et l’invité ont chacun les leurs '+JSON.stringify(r));
+  const r=await h.evaluate(k=>{const G=window.__bdg.G,S=G.nations[k].eaS||{};return{host:Object.keys(G.eaP||{}).sort().join(),hostCoin:!!G.eaCoin,g:Object.keys(S.eaP||{}).sort().join(),gOn:!!S.eaOn,gCoin:!!S.eaCoin,gSh:!!S.eaSh}},ka);
+  ok(r.host==='mouton,piece'&&r.hostCoin&&r.g==='chevres,fourmi,mouton'&&r.gOn&&!r.gCoin&&r.gSh,'passifs accès anticipé : l’hôte et l’invité ont chacun les leurs '+JSON.stringify(r));
   const t0=await h.evaluate(k=>window.__bdg.G.nations[k].tiles,ka);await W(3500);const t1=await h.evaluate(k=>window.__bdg.G.nations[k].tiles,ka);
   ok(t1>=t0+4,'passifs accès anticipé : les fourmis de l’invité étendent SON clan ('+t0+' → '+t1+')');
   ok(await a.evaluate(()=>{const G=window.__bdg.G;return G.eaOn&&!!G.eaP.fourmi&&!G.eaP.piece&&G.eaSh instanceof Map}),'passifs accès anticipé : l’invité voit l’état de ses passifs');
@@ -33,6 +33,13 @@ const ok=(c,m)=>{console.log((c?'ok     ':'ÉCHEC  ')+m);if(!c)fails.push(m)};
   const ok2=await h.evaluate(k=>{const B=window.__bdg,G=B.G,W=G.W;let t=-1;for(let i=0;i<G.N&&t<0;i++)if(G.owner[i]===k)for(const j of[i+1,i-1,i+W,i-W])if(j>=0&&j<G.N&&G.terrain[j]&&G.owner[j]===-1&&!G.blocked[j]){t=j;break}
     const g0=G.nations[k].gold;G.nations[k].eaS.eaSh.set(t,G.time);B.capture(t,k);const bo=G.nations.find(n=>!n.player&&!n.human&&n.alive&&!n.micro&&!n.boss);B.capture(t,bo.id);return !G.nations[k].eaS.eaSh.has(t)},ka);
   ok(ok2,'passifs accès anticipé : un troupeau de l’invité se perd quand on lui prend la case');
+  // pendant qu'un invité agit, les passifs de l'hôte restent les siens
+  {const pc=await c.evaluate(()=>window.__bdg.NET.lob.you),kc=await h.evaluate(p=>window.__bdg.NET.pmap[p],pc);
+   const q=await h.evaluate(([ka,pa,kc,pc])=>{const B=window.__bdg,G=B.G,W=G.W,o={};let t=-1;for(let i=0;i<G.N&&t<0;i++)if(G.owner[i]===0&&i!==G.nations[0].cap)t=i;
+     G.eaSh.set(t,G.time);const bo=G.nations.find(n=>!n.player&&!n.human&&n.alive&&!n.micro&&!n.boss);
+     B.mq.withPlayer(kc,pc,()=>{o.cEa=Object.keys(G.eaP||{}).length;o.hostP=!!B.mq.mqEP(kc).piece;B.capture(t,bo.id===kc?0:bo.id)});
+     B.mq.withPlayer(ka,pa,()=>{o.aEa=Object.keys(G.eaP||{}).sort().join()});o.lost=!G.eaSh.has(t);o.backP=!!G.eaP.piece&&!!G.eaCoin;return o},[ka,pa,kc,pc]);
+   ok(q.cEa===0&&q.aEa==='chevres,fourmi,mouton'&&q.hostP&&q.lost&&q.backP,'passifs accès anticipé : quand un invité agit, l’hôte garde ses passifs et l’invité n’en hérite pas '+JSON.stringify(q))}
   const gt=await a.evaluate(()=>{const G=window.__bdg.G,g=G.eaGoat&&G.eaGoat[0];return g?Math.floor(g.y)*G.W+Math.floor(g.x):-1});
   if(gt>=0){await a.evaluate(t=>window.__bdg.act(null,t),gt);await W(600)}
   ok(gt>=0&&await h.evaluate(k=>{const S=window.__bdg.G.nations[k].eaS;return !!(S.eaGoat&&S.eaGoat[0].dead)&&!window.__bdg.G.eaGoat},ka),'passifs accès anticipé : l’invité sacrifie SES chèvres de Thor d’un clic');

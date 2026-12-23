@@ -3313,7 +3313,7 @@ function capture(t,n){
   // seul le fort est rasé à la prise ; les autres bâtiments changent de mains
   const b=G.bAt.get(t);if(b&&b.type==='fort'&&o!==n&&n===0&&G.mods.setDef&&G.phase==='play'){if(o>0)log('Fort ennemi pris intact : il est à vous.','good')}else if(b&&b.type==='fort'&&o!==n){G.bld.splice(G.bld.indexOf(b),1);G.bAt.delete(t);if(o===0)log('Votre fort est tombé et a été rasé.','bad');else if(n===0)log('Fort ennemi pris et rasé.','good');
     burst(t%G.W+.5,(t/G.W|0)+.5,24,ASH.concat(FIRE.slice(1,3)),{sp:5,life:1,size:1.4,sq:1,up:1});if(o===0||n===0)shake(.15)}
-  if(G.eaOn&&G.phase==='play')eaCap(t,o,n);if(G.mqEa&&!G.mqSw&&G.phase==='play')mqEaCap(t,o,n);
+  if(G.eaOn&&G.phase==='play')eaCap(t,o,n);if(G.mqEa&&G.phase==='play')mqEaCap(t,o,n);
 }
 function kill(D,by){
   D.alive=false;D.troops=0;G.allies=G.allies.filter(x=>x.a!==D.id&&x.b!==D.id);if(G.offer&&G.offer.n===D.id)closeOffer();
@@ -4027,7 +4027,7 @@ function eaSetup(){G.eaOn=false;G.eaP={};if(!run||!run.passives||(G.cfg.mp||run.
   if(hasP('fourmi'))L.push('Les fourmis se mettent en marche : vos frontières avancent seules, mais aucune attaque contre un clan avant 60 s.');
   {const lt=G.logTo;setTimeout(()=>{const s=G.logTo;G.logTo=lt;try{for(const x of L)log(x,'good')}finally{G.logTo=s}},1400)}}
 // coût d'une case : un seul point d'entrée pour tous les passifs
-function eaCost(a,t,A,D){let k=G.mqEa&&!G.mqSw?mqEaCostX(a,t,A,D):1;const h=G.eaHam;if(h&&G.owner[h.t]===a.att)k*=.5;
+function eaCost(a,t,A,D){let k=G.mqEa?mqEaCostX(a,t,A,D):1;const h=G.eaHam;if(h&&G.owner[h.t]===a.att)k*=.5;
   if(!A.player){if(D&&D.player&&G.eaHy&&G.eaHy[t]>G.time)k*=1.6;return k}
   if(G.eaGr&&G.terrain[t]===2&&G.eaGr[t]&&!MO(A).forestFree)k/=1+.6*A.m.rough;
   if(D&&!D.micro&&G.eaP.corbx){if(D.eaBusy>G.time)k*=.65;if(D.eaWarn>G.time)k*=1.3}
@@ -6331,7 +6331,7 @@ function mqCShop(){const S=NET.mqShop;if(!S)return;const done=()=>{NET.mqShop=nu
     svc('Relancer l’étal','Le marchand déballe d’autres marchandises.',S.rr+' argent',S.silver<S.rr,()=>{sfx('ui');mpSend({t:'svc',k:'rr'})});
     const ks=Object.keys(S.mine).filter(k=>PBY[k]);if(S.rm&&ks.length)svc('Oublier un passif','Retirez un de vos passifs de la campagne.','25 argent',S.silver<25,()=>showModal('Oublier un passif','<p>Lequel abandonner ? (25 argent)</p><div class="choices"></div>',[{l:'Retour',f:mqCShop}],c2=>{const bx=c2.querySelector('.choices');
       for(const k of ks){const p=PBY[k],b=document.createElement('button');b.className='pc';b.dataset.r=p.r;b.style.borderColor=RAR[p.r].col;b.innerHTML=passiveCard(p,S.mine[k]>1?'×'+S.mine[k]:'');b.onclick=()=>{mpSend({t:'svc',k:'rm',id:k});sfx('ui');hideModal();setTimeout(mqCShop,0)};bx.appendChild(b)}}))})}
-setTimeout(()=>{if(window.__bdg)Object.assign(window.__bdg,{mq:{MQ,mqVote,mqCast,mqSurrVote,mqFire,mqShopOffer,mqArt,mqThing,mqPact,mqVolva,mqBlv,mqPve,pveOn,blv,thingOffer,pactOffer,surrOk,surrAsk,campOffer,enterNode,levelEnd,huntGame,assaultCamp,withPlayer,gameAt,campAt,mpRemote,setPaused,act,volvaMenu,relicOffer,artOffer,mpBattleOn,beginBattle,mqZMine,mqTeam,titanAt,mqSurr,mqSurrOk,mqAbandon,mqHum,hasPower,castPower,setPower,mqOwnsPw,POWER,mqT0,BQ,pdOK,evStart,addBld,mqPer,mqLA,banner,mqHostAband,mqSurrVote,mqRetry,relicOffer,mqSurrC,mqFateTo,mqVas,mqEP,EAP,mqFsp,fspTarget,fateOf,fateHTML,surrSet,levelEnd:typeof levelEnd==='function'?levelEnd:null}})},0);
+setTimeout(()=>{if(window.__bdg)Object.assign(window.__bdg,{mq:{MQ,mqVote,mqCast,mqSurrVote,mqFire,mqShopOffer,mqArt,mqThing,mqPact,mqVolva,mqBlv,mqPve,pveOn,blv,thingOffer,pactOffer,surrOk,surrAsk,campOffer,enterNode,levelEnd,huntGame,assaultCamp,withPlayer,gameAt,campAt,mpRemote,setPaused,act,volvaMenu,relicOffer,artOffer,mpBattleOn,beginBattle,mqZMine,mqTeam,titanAt,mqSurr,mqSurrOk,mqAbandon,mqHum,hasPower,castPower,setPower,mqOwnsPw,POWER,mqT0,BQ,pdOK,evStart,addBld,mqPer,mqLA,banner,mqHostAband,mqSurrVote,mqRetry,relicOffer,mqSurrC,mqFateTo,mqVas,withPlayer,mqEP,EAP,mqFsp,fspTarget,fateOf,fateHTML,surrSet,levelEnd:typeof levelEnd==='function'?levelEnd:null}})},0);
 // --- cartes de l'accès anticipé et thèmes d'acte : mêmes cartes en multijoueur, leur état part chez les invités
 const MQ_CV={L:1,D:1,V:1,cv:1,ccv:1};
 function mqPk(v){if(ArrayBuffer.isView(v))return packV(v);if(v instanceof Map)return{__m:[...v].map(mqPk)};if(Array.isArray(v))return v.map(mqPk);if(v&&typeof v==='object'){const o={};for(const k in v)if(!MQ_CV[k])o[k]=mqPk(v[k]);return o}return v}
@@ -6399,24 +6399,27 @@ function mqFsp(){const T=fspTarget();if(!G.fsp||!T)return;const W=G.W,S=[];for(l
     if(b>=0)withPlayer(n.id,n.pid,()=>{placePlayer.f=1;try{placePlayer(b)}finally{placePlayer.f=0}})}}
 // passifs « accès anticipé » en multijoueur : chaque invité garde ses propres passifs ; leur état vit dans n.eaS et passe dans G le temps d'agir pour lui
 function mqEaSw(S){const ks=new Set(['peak']);for(const k in G)if(/^ea[A-Z0-9]/.test(k))ks.add(k);for(const k in S)ks.add(k);for(const k of ks){const v=G[k];G[k]=S[k];S[k]=v}}
-function mqEP(o){if(o===0||G.mpClient)return o===0&&G.eaP||{};const n=G.nations[o];return !G.mqSw&&n&&n.eaS&&n.eaS.eaP||{}}
+function mqEP(o){if(o===0||G.mpClient)return o===0&&G.eaP||{};for(const[n,S]of mqEaPairs())if(n.id===o)return S.eaP||{};return {}}
+// paires (clan, état de passifs) gérées hors de G : pendant qu'un invité agit, l'état de l'hôte est rangé sur la nation de l'invité
+function mqEaPairs(){const L=[];if(!G.mqEaL)return L;const g=G.mqSw?G.nations[0]:null;for(const n of G.mqEaL)if(n!==g&&n.eaS&&n.eaS.eaOn)L.push([n,n.eaS]);
+  if(g&&g.eaS&&g.eaS.eaOn&&G.nations[G.mqSw])L.push([G.nations[G.mqSw],g.eaS]);return L}
 function mqEaSetup(){G.mqEa=0;G.mqSw=0;G.mqEaL=[];G.mqEaDt=0;G.mqEaS=0;if(!(G.cfg.mp&&NET.role==='host'&&run))return;G.mqEa=1;
   for(const n of G.nations){if(!n||!n.human||!n.pid||n.player||NET.pmap[n.pid]!==n.id||!n.tiles)continue;const ps=run.mpPass&&run.mpPass[n.pid]||{};if(!EAP.some(p=>ps[p.id]))continue;
     n.eaS={};withPlayer(n.id,n.pid,()=>{const kp=run.passives;run.passives=ps;try{eaSetup()}finally{run.passives=kp}});if(n.eaS.eaOn)G.mqEaL.push(n)}
-  if(!G.mqEaL.length)G.mqEa=0}
+  if(!G.mqEaL.length&&!G.eaOn)G.mqEa=0}
 function mqEaTick(dt){G.mqEaDt+=dt;if(G.mqEaDt<.2)return;const d=G.mqEaDt;G.mqEaDt=0;G.mqEaS-=d;const snd=G.mqEaS<=0;if(snd)G.mqEaS=.3;
   for(const n of G.mqEaL){if(!n.alive||!n.eaS||!n.eaS.eaOn||NET.pmap[n.pid]!==n.id)continue;n.eaS.peak=Math.max(n.eaS.peak||0,n.tiles);withPlayer(n.id,n.pid,()=>eaTick(d));if(snd)mpSendTo(n.pid,{t:'mpeq',k:'ea',S:mqEaPk(n)})}}
-function mqEaCostX(a,t,A,D){let k=1;for(const n of G.mqEaL){const S=n.eaS;if(!S||!S.eaOn)continue;const h=S.eaHam;if(h&&G.owner[h.t]===a.att)k*=.5;
+function mqEaCostX(a,t,A,D){let k=1;for(const[n,S]of mqEaPairs()){const h=S.eaHam;if(h&&G.owner[h.t]===a.att)k*=.5;
     if(n===A){if(S.eaGr&&G.terrain[t]===2&&S.eaGr[t]&&!MO(A).forestFree)k/=1+.6*A.m.rough;if(D&&!D.micro&&S.eaP.corbx){if(D.eaBusy>G.time)k*=.65;if(D.eaWarn>G.time)k*=1.3}}
     else if(n===D&&S.eaHy&&S.eaHy[t]>G.time)k*=1.6}return k}
 function mqEaGrow(n,r){const S=n.eaS;if(S.eaP.envers)r*=eaEnvK(n);if(S.eaSh&&n.troops>=n.max*.7)r=0;return r}
 // conquêtes vues par un invité qui a des passifs : moutons, skald, hydre
-function mqEaCap(t,o,n){for(const N of G.mqEaL){const S=N.eaS,k=N.id;if(!S||!S.eaOn||o!==k&&n!==k)continue;const f=v=>v===0?k:v===k?0:v;
+function mqEaCap(t,o,n){for(const[N,S]of mqEaPairs()){const k=N.id;if(o!==k&&n!==k)continue;const f=v=>v===0?k:v===k?0:v;
   if(n===k){if(o!==k&&S.eaSh&&S.eaSh.size<Math.round(16*G.K2)&&rng()<.03){const W=G.W,x=t%W,y=t/W|0,d2=(7*G.K)**2;let near=false;for(const u of S.eaSh.keys())if((u%W-x)**2+((u/W|0)-y)**2<d2){near=true;break}if(!near)S.eaSh.set(t,G.time)}
-    if(S.eaSk&&o>=0&&o!==k&&G.nations[o]&&!G.nations[o].micro){S.eaSk[o]=(S.eaSk[o]||0)+1;if(S.eaSk[o]>=40*G.K2&&G.time>=(S.eaSkT||0)){S.eaSk[o]=0;S.eaSkT=G.time+12;const q=f(o);withPlayer(k,N.pid,()=>eaSong(q))}}}
+    if(S.eaSk&&o>=0&&o!==k&&G.nations[o]&&!G.nations[o].micro){S.eaSk[o]=(S.eaSk[o]||0)+1;if(S.eaSk[o]>=40*G.K2&&G.time>=(S.eaSkT||0)){S.eaSk[o]=0;S.eaSkT=G.time+12;const q=f(o);if(!G.mqSw&&N.pid)withPlayer(k,N.pid,()=>eaSong(q))}}}
   else{if(S.eaSh&&S.eaSh.has(t)){S.eaSh.delete(t);const A=G.nations[n];if(A)A.gold+=10}
     if(S.eaHy){const W=G.W,x=t%W;let c=0;for(const j of[x>0?t-1:-1,x<W-1?t+1:-1,t-W,t+W]){if(j<0||j>=G.N||G.owner[j]!==k)continue;S.eaHy[j]=G.time+6;const L=S.eaHyL||(S.eaHyL=[]);if(L.length<240)L.push(j);if(++c>=2)break}}
-    if(S.eaSk&&n>=0&&G.nations[n]&&!G.nations[n].micro){S.eaSkL=(S.eaSkL|0)+1;if(S.eaSkL>=40*G.K2&&G.time>=(S.eaSkB||0)){S.eaSkL=0;S.eaSkB=G.time+12;const q=f(n);withPlayer(k,N.pid,()=>eaSongBad(q))}}}}}
+    if(S.eaSk&&n>=0&&G.nations[n]&&!G.nations[n].micro){S.eaSkL=(S.eaSkL|0)+1;if(S.eaSkL>=40*G.K2&&G.time>=(S.eaSkB||0)){S.eaSkL=0;S.eaSkB=G.time+12;const q=f(n);if(!G.mqSw&&N.pid)withPlayer(k,N.pid,()=>eaSongBad(q))}}}}}
 // état envoyé à l'invité pour qu'il voie ses chèvres, son loup, sa pièce, ses moutons…
 function mqEaPk(n){const S=n.eaS,o={};for(const k in S){if(k==='eaGr'||k==='eaHy'||k==='eaHyL'||k==='eaSk'||k==='peak')continue;const v=S[k];if(v===undefined||typeof v==='function')continue;o[k]=v instanceof Map?{mqM:[...v.keys()]}:v}
   if(S.eaHy&&S.eaHyL)o.mqHy=S.eaHyL.filter(i=>S.eaHy[i]>G.time).slice(-240).map(i=>[i,S.eaHy[i]]);if(o.eaHam)o.eaHam=Object.assign({},o.eaHam);if(o.eaGrL)o.eaGrL=o.eaGrL.slice(-700);return o}
@@ -9268,7 +9271,7 @@ function swapIds(a,b){if(a===b)return;const f=v=>v===a?b:v===b?a:v,o=G.owner;for
   for(const n of ns)if(n.nb){const m=new Map();for(const[k,v]of n.nb)m.set(f(k),v);n.nb=m}
   if(G.zone&&G.zone.own){const m=new Map();for(const[k,v]of G.zone.own)m.set(f(k),v);G.zone.own=m}}
 function withPlayer(k,pid,fn){if(k===0){fn();return}const sv={build:G.build,ratio:G.ratio,power:G.power,selShip:G.selShip,mods:G.mods,logTo:G.logTo};
-  swapIds(0,k);const A=G.nations[0],B=G.nations[k];A.player=true;A.human=false;B.player=false;B.human=!B.mqAb;if(A.mods)G.mods=A.mods;G.logTo=pid;G.power=null;G.selShip=null;if(G.mqEa&&!G.mqSw){A.eaS=A.eaS||{};mqEaSw(A.eaS);G.mqSw=1}
+  swapIds(0,k);const A=G.nations[0],B=G.nations[k];A.player=true;A.human=false;B.player=false;B.human=!B.mqAb;if(A.mods)G.mods=A.mods;G.logTo=pid;G.power=null;G.selShip=null;if(G.mqEa&&!G.mqSw){A.eaS=A.eaS||{};mqEaSw(A.eaS);G.mqSw=k}
   try{fn()}catch(e){console.error(e)}finally{if(G.mqSw){G.mqSw=0;mqEaSw(G.nations[0].eaS)}swapIds(0,k);const H=G.nations[0],C=G.nations[k];H.player=!H.mqAb;H.human=false;C.player=false;C.human=true;Object.assign(G,sv)}
   document.querySelectorAll('#builds .bb').forEach(b=>b.classList.toggle('on',G.build===b.dataset.b))}
 function mpRemote(pid,k,o){withPlayer(k,pid,()=>{G.ratio=clamp(+o.r||.3,.05,1);G.build=(BLD[o.b]||ACTN[o.b])?o.b:null;
