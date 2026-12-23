@@ -146,6 +146,16 @@ const ok=(c,m)=>{console.log((c?'ok     ':'ÉCHEC  ')+m);if(!c)fails.push(m)};
  ok(await B.evaluate(()=>/Réessayer/.test(document.querySelector('#mqv')?.textContent||'')),'boss vaincu : les invités votent pour réessayer ou revenir à la carte');
  for(const P of[H,A,B])await P.evaluate(()=>[...document.querySelectorAll('#mqv .o button')].find(x=>/carte/.test(x.textContent)).click());await W(600);
  ok(await H.evaluate(()=>!document.querySelector('#mqv')||document.querySelector('#mqv').hidden),'boss vaincu : le vote est tranché');
+ // --- destin de l'acte V : vassaux et clans écrasés décidés par l'équipe, destin montré à tous
+ {const f0=await H.evaluate(()=>{const B=window.__bdg,r=B.run,ns=B.G.nations.filter(n=>!n.player&&!n.human&&!n.micro&&!n.boss&&!n.lord).slice(0,2);window.__fd=0;const o=[r.fV|0,r.fX|0];B.mq.mqSurrC(ns,()=>{window.__fd=1});return o});await W(400);
+  ok(await A.evaluate(()=>/se rend/.test(document.querySelector('#mqv')?.textContent||'')),'destin : les invités votent le sort des clans qui se rendent');
+  for(const P of[H,A,B])await P.evaluate(()=>[...document.querySelectorAll('#mqv .o button')].find(x=>/Écraser/.test(x.textContent)).click());await W(700);
+  for(const P of[H,A,B])await P.evaluate(()=>[...document.querySelectorAll('#mqv .o button')].find(x=>/Vassaliser/.test(x.textContent)).click());await W(700);
+  ok(await H.evaluate(f=>window.__fd===1&&(window.__bdg.run.fX|0)===f[1]+1&&(window.__bdg.run.fV|0)===f[0]+1,f0),'destin : vassaux et clans écrasés comptent pour l’équipe');
+  for(const P of[A,B])await P.evaluate(()=>window.__bdg.hideModal());
+  await H.evaluate(()=>{const B=window.__bdg,r=B.run;r.fV=3;r.fX=0;r.fT=0;r.fate=B.mq.fateOf();r.fateR={open:['Le Thing des rois'],shut:[]};B.mq.mqFateTo()});await W(800);
+  ok(await A.evaluate(()=>document.querySelector('#mtitle')?.textContent==='Le destin de l’équipe'&&/Suzerain/.test(document.querySelector('#mcard').textContent)),'destin : l’invité voit le destin de l’équipe');
+  for(const P of[A,B])await P.evaluate(()=>window.__bdg.hideModal())}
  for(const P of[A,B])await P.evaluate(()=>window.__bdg.hideModal());
  await H.evaluate(()=>window.__bdg.mq.campOffer({c:.72,r:.24,l:.04,upG:1},'Victoire de test.'));await W(500);
  ok(await B.evaluate(()=>[...document.querySelectorAll('#mcard .pc')].some(x=>/Amélioration/.test(x.textContent))),'récompense : l’amélioration garantie arrive aussi aux invités');

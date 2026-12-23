@@ -1954,7 +1954,7 @@ function completeNode(node){if(run&&run.story){storyAdvance();return}
     if(run.act===5){run.ragna=1;chron('Le Ragnarök s’éveille : le clan marche vers le Serpent-Monde.')}
     const cont=()=>{run.map=genActMap(run.act);run.pos=null;drawMap.scrolled=0;run.banners=Math.min(4,run.banners+1);
     save();
-    showModal(`Acte ${ROMAN[run.act-1]} — ${actName()}`,`<p>Le boss est tombé. Vous gagnez une bannière et la saga se poursuit vers de nouvelles terres, plus rudes.</p>${run.act===5?'<p class="evn">Le ciel se déchire. Les terres se détachent et flottent au-dessus du néant, qui ronge le monde. Trois étapes vous séparent du boss final.</p>'+fateHTML():run.act===4&&run.realm?'<p class="evn">'+esc(REALM_TH[run.realm]||'')+' : le royaume se durcit.</p>':''}`,[{l:'En route',main:1,f:()=>thingOffer(showMap)}]);};
+    showModal(`Acte ${ROMAN[run.act-1]} — ${actName()}`,`<p>Le boss est tombé. Vous gagnez une bannière et la saga se poursuit vers de nouvelles terres, plus rudes.</p>${run.act===5?'<p class="evn">Le ciel se déchire. Les terres se détachent et flottent au-dessus du néant, qui ronge le monde. Trois étapes vous séparent du boss final.</p>'+fateHTML()+mqFateTo():run.act===4&&run.realm?'<p class="evn">'+esc(REALM_TH[run.realm]||'')+' : le royaume se durcit.</p>':''}`,[{l:'En route',main:1,f:()=>thingOffer(showMap)}]);};
     if(run.act===3&&!run.realm&&lockOn())realmOffer(cont);else cont();
     return;
   }
@@ -5360,8 +5360,8 @@ function defeatRecap(){if(!G)return'';const t=Math.floor(G.time),pk=Math.max(G.p
   else tip='N’envoyez pas tout : vos troupes repoussent plus vite autour de la moitié de votre maximum.';
   return `<dl class="kv"><dt>Durée</dt><dd>${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}</dd><dt>Pic de terres</dt><dd>${pk.toFixed(1)} %</dd>${K?`<dt>Principal assaillant</dt><dd style="color:rgb(${K.col})">${esc(K.name)} (${fmt(km)} cases prises)</dd>`:''}<dt>Conseil</dt><dd>${esc(tip)}</dd></dl>`}
 // fin de bataille : les clans survivants se rendent. Vassaliser (réputation, tribut, guerriers pour la prochaine bataille) ou écraser (gloire, rancune)
-function surrSet(){if(!run||run.camp||run.story||run.valh||!G||G.cfg.mp)return[];const P=G.nations[0];return G.nations.filter(n=>!n.player&&!n.human&&!n.micro&&!n.boss&&!n.lord&&n.alive&&n.tiles>0&&CLAN[n.clan]&&!allied(0,n.id)&&n.tiles<=P.tiles*.6).sort((a,b)=>b.tiles-a.tiles).slice(0,4)}
-function surrender(ns,done){const ch={};const crushG=n=>8+Math.round(Math.min(12,n.tiles/G.land*60));
+function surrSet(){if(!run||run.story||run.valh||!G||(run.camp||G.cfg.mp)&&!mqCamp())return[];const P=G.nations[0],pt=run.camp?Math.max(...G.nations.filter(n=>n.player||n.human).map(n=>n.tiles)):P.tiles;return G.nations.filter(n=>!n.player&&!n.human&&!n.micro&&!n.boss&&!n.lord&&n.alive&&n.tiles>0&&CLAN[n.clan]&&!allied(0,n.id)&&n.tiles<=pt*.6).sort((a,b)=>b.tiles-a.tiles).slice(0,4)}
+function surrender(ns,done){if(mqSurrC(ns,done))return;const ch={};const crushG=n=>8+Math.round(Math.min(12,n.tiles/G.land*60));
   const apply=()=>{let v=0,g=0;const lines=[];for(const n of ns){const c=ch[n.id];if(c==='v'){v++;run.fV=(run.fV|0)+1;repAdd(n.clan,1);lines.push(n.name+' devient votre vassal')}else if(c==='x'){run.fX=(run.fX|0)+1;const gg=crushG(n);g+=gg;repAdd(n.clan,-1);lines.push(n.name+' est écrasé (+'+gg+' gloire)')}}
     if(v){run.dg=(run.dg||[]).concat(Array(v).fill(2));run.vas=Math.min(3,(run.vas|0)+v)}if(g){run.glory+=g;run.gEarn=(run.gEarn||0)+g}
     if(lines.length)chron(lines.join(', ')+'.');save();done()};
@@ -6297,6 +6297,8 @@ function mqBusy(){return !!($('#mcard .choices .pc')&&!$('#modal').classList.con
 function mqNext(){const q=(NET.pq||[]).shift();if(q){setTimeout(()=>campClient(q),0);return true}if(VOTE.pend){const v=VOTE.pend;VOTE.pend=null;setTimeout(()=>campClientMap(v),0);return true}return false}
 function mqPickTxt(p){return p.up?'Amélioration choisie : '+p.n+'.':'Passif choisi : '+p.n+'.'}
 function mqCampC(o){
+  if(o.s==='fate'&&o.F){run=run||{passives:{},bup:{}};const F=o.F;run.fate={k:String(F.k||''),n:String(F.n||''),d:String(F.d||''),b:String(F.b||'')};const R=o.R||{};run.fateR={open:(R.open||[]).map(String),shut:(R.shut||[]).map(String)};
+    showModal('Le destin de l’équipe',fateHTML(),[{l:'Continuer',main:1}]);return true}
   if(o.s==='xv'){MQ.c={id:o.id,ti:String(o.ti||''),d:String(o.d||''),o:(o.o||[]).slice(0,8).map(x=>({k:String(x.k),l:String(x.l),s:String(x.s||'')})),v:{},end:performance.now()+(+o.left||30000),n:o.n|0,mine:null,tie:!!o.tie};
     mqPaint(MQ.c,false);clearInterval(MQ.iv);MQ.iv=setInterval(()=>{if(MQ.c)mqPaint(MQ.c,false);else clearInterval(MQ.iv)},500);sfx('horn');return true}
   if(o.s==='xvt'){if(MQ.c&&MQ.c.id===o.id){MQ.c.v=o.v||{};MQ.c.n=o.n|0;MQ.c.end=performance.now()+(+o.left||0);mqPaint(MQ.c,false)}return true}
@@ -6327,7 +6329,7 @@ function mqCShop(){const S=NET.mqShop;if(!S)return;const done=()=>{NET.mqShop=nu
     svc('Relancer l’étal','Le marchand déballe d’autres marchandises.',S.rr+' argent',S.silver<S.rr,()=>{sfx('ui');mpSend({t:'svc',k:'rr'})});
     const ks=Object.keys(S.mine).filter(k=>PBY[k]);if(S.rm&&ks.length)svc('Oublier un passif','Retirez un de vos passifs de la campagne.','25 argent',S.silver<25,()=>showModal('Oublier un passif','<p>Lequel abandonner ? (25 argent)</p><div class="choices"></div>',[{l:'Retour',f:mqCShop}],c2=>{const bx=c2.querySelector('.choices');
       for(const k of ks){const p=PBY[k],b=document.createElement('button');b.className='pc';b.dataset.r=p.r;b.style.borderColor=RAR[p.r].col;b.innerHTML=passiveCard(p,S.mine[k]>1?'×'+S.mine[k]:'');b.onclick=()=>{mpSend({t:'svc',k:'rm',id:k});sfx('ui');hideModal();setTimeout(mqCShop,0)};bx.appendChild(b)}}))})}
-setTimeout(()=>{if(window.__bdg)Object.assign(window.__bdg,{mq:{MQ,mqVote,mqCast,mqSurrVote,mqFire,mqShopOffer,mqArt,mqThing,mqPact,mqVolva,mqBlv,mqPve,pveOn,blv,thingOffer,pactOffer,surrOk,surrAsk,campOffer,enterNode,levelEnd,huntGame,assaultCamp,withPlayer,gameAt,campAt,mpRemote,setPaused,act,volvaMenu,relicOffer,artOffer,mpBattleOn,beginBattle,mqZMine,mqTeam,titanAt,mqSurr,mqSurrOk,mqAbandon,mqHum,hasPower,castPower,setPower,mqOwnsPw,POWER,mqT0,BQ,pdOK,evStart,addBld,mqPer,mqLA,banner,mqHostAband,mqSurrVote,mqRetry,relicOffer,levelEnd:typeof levelEnd==='function'?levelEnd:null}})},0);
+setTimeout(()=>{if(window.__bdg)Object.assign(window.__bdg,{mq:{MQ,mqVote,mqCast,mqSurrVote,mqFire,mqShopOffer,mqArt,mqThing,mqPact,mqVolva,mqBlv,mqPve,pveOn,blv,thingOffer,pactOffer,surrOk,surrAsk,campOffer,enterNode,levelEnd,huntGame,assaultCamp,withPlayer,gameAt,campAt,mpRemote,setPaused,act,volvaMenu,relicOffer,artOffer,mpBattleOn,beginBattle,mqZMine,mqTeam,titanAt,mqSurr,mqSurrOk,mqAbandon,mqHum,hasPower,castPower,setPower,mqOwnsPw,POWER,mqT0,BQ,pdOK,evStart,addBld,mqPer,mqLA,banner,mqHostAband,mqSurrVote,mqRetry,relicOffer,mqSurrC,mqFateTo,fateOf,fateHTML,surrSet,levelEnd:typeof levelEnd==='function'?levelEnd:null}})},0);
 // --- cartes de l'accès anticipé et thèmes d'acte : mêmes cartes en multijoueur, leur état part chez les invités
 const MQ_CV={L:1,D:1,V:1,cv:1,ccv:1};
 function mqPk(v){if(ArrayBuffer.isView(v))return packV(v);if(v instanceof Map)return{__m:[...v].map(mqPk)};if(Array.isArray(v))return v.map(mqPk);if(v&&typeof v==='object'){const o={};for(const k in v)if(!MQ_CV[k])o[k]=mqPk(v[k]);return o}return v}
@@ -6379,6 +6381,14 @@ function mqHostAband(){if(!G||G.over||G.mpClient||!G.cfg.mp||G.phase!=='play')re
 // défaite contre un boss en campagne coop : l'équipe vote pour relancer l'assaut ou revenir à la carte
 function mqRetry(node,why,wp){if(!mqCamp())return false;mqVote('Défaite face au boss',plainTxt(why)+' Une bannière tombe (reste '+run.banners+'). Le boss garde ses blessures : −'+wp+'\u202f% de troupes au prochain assaut.',[{k:'r',l:'Réessayer l’assaut'},{k:'c',l:'Retour à la carte'}],
   k=>{if(k==='r')enterNode(node);else showMap()},{def:'r'});return true}
+// fin de bataille en campagne coop : l'équipe vote clan par clan (vassaliser ou écraser) ; le destin de l'acte V compte donc les choix de tous
+function mqSurrC(ns,done){if(!mqCamp())return false;const crushG=n=>8+Math.round(Math.min(12,n.tiles/G.land*60)),L=[];let v=0,g=0,i=0;
+  const next=()=>{if(i>=ns.length){if(v){run.dg=(run.dg||[]).concat(Array(v).fill(2));run.vas=Math.min(3,(run.vas|0)+v)}if(g){run.glory+=g;run.gEarn=(run.gEarn||0)+g}if(L.length)chron(L.join(', ')+'.');save();done();return}
+    const n=ns[i++];mqVote(n.name+' se rend',(CLAN[n.clan]?CLAN[n.clan].n+' · ':'')+'réputation '+((run.rep||{})[n.clan]|0)+'. Vassaliser : réputation +1, tribut d’argent. Écraser : de la gloire commune, réputation −1. Le destin de l’acte V retient les choix de l’équipe.',
+      [{k:'v',l:'Vassaliser'},{k:'x',l:'Écraser (+'+crushG(n)+' gloire)'}],k=>{if(k==='x'){run.fX=(run.fX|0)+1;const q=crushG(n);g+=q;repAdd(n.clan,-1);L.push(n.name+' est écrasé (+'+q+' gloire)')}else{v++;run.fV=(run.fV|0)+1;repAdd(n.clan,1);L.push(n.name+' devient vassal de l’équipe')}next()},{def:'v'})};
+  next();return true}
+// le destin de l'acte V s'affiche aussi chez les invités
+function mqFateTo(){if(mqCamp()&&run.fate)setTimeout(()=>mpBroadcast({t:'camp',s:'fate',F:run.fate,R:run.fateR||null}),300);return''}
 /* ===== /EA:mpeq ===== */
 /* ===== EA:actes ===== */
 // Un thème par acte : I forêts et rivières, II la mer et les drakkars, III-IV le royaume choisi (Grand Froid, Destruction, Hommes, Calamités),
