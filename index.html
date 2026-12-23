@@ -1585,7 +1585,7 @@ const BOSSES={
  fenrir:{n:'Fenrir, le Loup-Monde',style:'serpent',d:"Son sanctuaire est imprenable. Tenez en même temps les trois pierres runiques de Gleipnir : Fenrir est enchaîné quelques secondes, frappez-le alors d’un clic. Ses meutes chassent votre frontière la plus faible. À la fin, il brise sa chaîne et fonce sur vos bâtiments : chaque fort qu’il heurte le blesse.",col:[95,82,70]},
  valk:{n:'Sigrún, Reine des Valkyries',style:'bifrost',d:"Son sanctuaire est imprenable : seules ses Valkyries abattues la blessent. Forts et pierres de garde les abattent au passage ; cliquez dessus pour les combattre. Affaiblie, chaque case que vous perdez la soigne. À la fin, elle se pose sur un point annoncé : encerclez-la.",col:[205,205,235]},
  ran:{n:'Rán, Reine des Marées',style:'archipel',d:"Son sanctuaire est imprenable : seul son cœur peut tomber, en trois phases. Détruisez ses maelströms avec vos drakkars de guerre, ou d’un clic depuis une côte voisine. Puis la marée noie les côtes annoncées : un fort dans le cercle fait digue. Enfin, elle surgit dans son grand maelström sous un filet : tranchez-le d’un clic, puis frappez-la avec vos drakkars.",col:[40,60,150]},
- kraken:{n:'Le Kraken des Abysses',style:'littoral',d:"Ses tentacules surgissent le long de vos côtes et les broient tant qu’elles vivent. Frappez-les d’un clic ou avec vos drakkars. Gardez vos bâtiments loin du rivage.",col:[70,35,100]},
+ kraken:{n:'Le Kraken des Abysses',style:'littoral',d:"Son sanctuaire est imprenable : seule sa tête peut être blessée, quand elle surgit quelques secondes au cercle annoncé. Drakkars de guerre, côtes tenues tout près et clics la frappent ; ses tentacules broient vos côtes. Puis deux gardiennes la protègent : abattez-les d’abord. Enfin, il entraîne vos côtes sous les flots : un fort dans le cercle le retient.",col:[70,35,100]},
  loki:{n:'Loki le Trompeur',style:'rune',d:"Par ses ruses, il retourne des terres autour de vos bâtiments. Affaibli, il se dédouble en illusions.",col:[30,160,140]},
  hydra:{n:'Níðhögg, le Roi-Serpent',style:'ygg',d:"Coupez-lui la moitié de son royaume et il se scindera en trois têtes. L'hiver ne le quitte jamais.",col:[60,120,40]},
  surtr:{n:'Surtr, Géant de Muspell',style:'continent',d:"Ses autels font pleuvoir le feu sur votre capitale toutes les 40 s. Pierres de garde conseillées. Affaibli, il déchaîne le Ragnarök.",col:[205,75,20]},
@@ -6522,7 +6522,7 @@ function b2aDrown(L,u,E){const p=[],loss=new Map();let bl=0;for(const i of L){co
 function b2aDry(E,all){if(!E.fl)return;for(const f of E.fl)if(all||G.time>=f.u){for(const i of f.p)G.blocked[i]=0;f.dn=1}E.fl=E.fl.filter(f=>!f.dn)}
 function b2aDrawFl(c,S,E,col){if(!E.fl||!E.fl.length)return;const X=x=>ox+x*S,Y=y=>oy+y*S,q=performance.now()/1000,W=G.W;c.fillStyle=`rgba(${col},.62)`;
   for(const f of E.fl)for(const i of f.p){const x=i%W,y=i/W|0;c.fillRect(X(x),Y(y),S+.6,S+.6)}
-  for(const f of E.fl){if(!f.p.length)continue;let sx=0,sy=0;for(const i of f.p){sx+=i%W;sy+=i/W|0}sx/=f.p.length;sy/=f.p.length;c.strokeStyle='rgba(230,245,255,.75)';c.lineWidth=1.5;c.setLineDash([4,4]);for(const i of f.p){const x=i%W,y=i/W|0;if(!f.p.includes(i-W)){c.beginPath();c.moveTo(X(x),Y(y));c.lineTo(X(x+1),Y(y));c.stroke()}if(!f.p.includes(i+W)){c.beginPath();c.moveTo(X(x),Y(y+1));c.lineTo(X(x+1),Y(y+1));c.stroke()}}c.setLineDash([]);if(S>3)b2Txt(c,'Inondé · '+Math.max(0,Math.ceil((f.u-G.time)/PACE))+' s',X(sx+.5),Y(sy+.5),clamp(S*1.6,11,17),'#dff3ff')}
+  for(const f of E.fl){if(!f.p.length)continue;let sx=0,sy=0;for(const i of f.p){sx+=i%W;sy+=i/W|0}sx/=f.p.length;sy/=f.p.length;c.strokeStyle='rgba(230,245,255,.75)';c.lineWidth=1.5;c.setLineDash([4,4]);for(const i of f.p){const x=i%W,y=i/W|0;if(!f.p.includes(i-W)){c.beginPath();c.moveTo(X(x),Y(y));c.lineTo(X(x+1),Y(y));c.stroke()}if(!f.p.includes(i+W)){c.beginPath();c.moveTo(X(x),Y(y+1));c.lineTo(X(x+1),Y(y+1));c.stroke()}}c.setLineDash([]);if(S>3)b2Txt(c,f.u>1e11?'Englouti par les flots':'Inondé · '+Math.max(0,Math.ceil((f.u-G.time)/PACE))+' s',X(sx+.5),Y(sy+.5),clamp(S*1.6,11,17),'#dff3ff')}
   if(!LQ.on&&!RM&&S>5){c.strokeStyle='rgba(220,240,255,.35)';c.lineWidth=1;for(const f of E.fl)for(let j=0;j<f.p.length;j+=3){const i=f.p[j],x=X(i%W+.5),y=Y((i/W|0)+.5)+Math.sin(q*2+i)*S*.15;c.beginPath();c.moveTo(x-S*.3,y);c.lineTo(x+S*.3,y);c.stroke()}}}
 function b2aShips(f){return G.ships.filter(w=>w.kind==='war'&&!w.dead&&b2Team(w.owner)&&(!f||f(w)))}
 function b2aNet(c,x,y,r,a,col){c.save();c.beginPath();c.arc(x,y,r,0,7);c.clip();c.strokeStyle=col;c.lineWidth=Math.max(1.2,r*.025);c.globalAlpha=a;const st=Math.max(7,r/6);
@@ -6609,6 +6609,80 @@ function b2rRaid(f,B,k){const W=G.W,N=G.N,prev=new Int32Array(N).fill(-2),q=new 
   while(qh<qt&&end<0){const c=q[qh++],x=c%W;for(const j of [x>0?c-1:-1,x<W-1?c+1:-1,c-W,c+W]){if(j<0||j>=N)continue;if(G.terrain[j]){if(b2Team(G.owner[j])&&!G.blocked[j]){end=c;land=j;break}continue}if(prev[j]!==-2)continue;prev[j]=c;q[qt++]=j}}
   if(end<0)return false;const path=[];for(let c=end;c!==-1;c=prev[c])path.push(c);path.reverse();path.push(land);const tr=B.troops*k;if(tr<50)return false;B.troops-=tr;
   G.boats.push({owner:B.id,troops:tr,path,k:0,land,tgt:G.owner[land],uid:++uidc});b2Log('Une flotte de Rán surgit du maelström et fait voile vers vos côtes : vos drakkars peuvent la couler.','bad');return true}
+
+// ---------- le Kraken des Abysses : la tête qui surgit, les gardiennes, les abysses ----------
+B2.kraken={
+ ph0:['La tête du Kraken','Son sanctuaire est imprenable : sa tête surgit au cercle annoncé quelques secondes. Drakkars, côtes tenues tout près et clics la blessent.'],
+ ph:[['Les gardiennes du Kraken !','Deux tentacules gardent désormais sa tête : abattez-les avant de pouvoir frapper.'],['Les abysses s’ouvrent !','Le Kraken entraîne vos côtes sous les flots là où il est annoncé : un fort dans le cercle le retient et l’étourdit.']],
+ setup(E,B){E.hd=null;E.hc=b2s(4);E.tc=b2s(10);E.fl=[];E.dc=b2s(6);E.dm=0},
+ phase(E,B,ph){E.hd=null;E.away=0;E.hc=b2s(3);E.dc=b2s(3);for(const f of G.foes)if(f.k==='tent'&&f.g){f.dead=true;burst(f.x,f.y,20,['#c9a8ff','#2a6f9a'],{sp:6,life:.7})}G.foes=G.foes.filter(f=>!f.dead)},
+ why(E){return 'seule sa tête, quand elle surgit, peut être blessée'},
+ tick(E,B,dt){const W=G.W,act=run?run.act:1;b2aDry(E);
+  // tentacules : surgissent près de vos côtes et les broient
+  const tn=G.foes.filter(f=>f.k==='tent'&&!f.dead&&!f.g).length+E.z.filter(z=>z.k==='tent').length;E.tc-=dt;
+  if(E.tc<=0){E.tc=b2s(E.ph===1?22:18);if(tn<(E.ph===1?2:3)){const c=b2aCoast(1),i=c>=0?b2aSea(c,1,3):-1;if(i>=0)b2Zone({k:'tent',i,x:i%W+.5,y:(i/W|0)+.5,r:2.5,lab:'Tentacule',col:'170,110,230'},3.5)}}
+  for(const f of G.foes){if(f.k!=='tent'||f.dead||f.g||G.time<f.gr)continue;f.gr=G.time+b2s(9);const t=b2TeamTile(f.x,f.y,5);if(t<0)continue;const x=t%W+.5,y=(t/W|0)+.5,n=b2Grab(x,y,2.3,Math.round(9*G.K2),-1);
+   if(n){sfx('splash');shake(.2);ring(x,y,4,'170,110,230',.6,4);burst(x,y,30,['#c9a8ff','#7a4fc0','#dff6ff'],{sp:7,life:.8,up:2});if(G.time>(E.tl||0)){E.tl=G.time+b2s(25);b2Log('Les tentacules du Kraken broient vos côtes ('+n+' cases) : abattez-les d’un clic ou avec vos drakkars.','bad')}}}
+  // la tête
+  const h=E.hd;
+  if(!h){if(E.ph<3){E.hc-=dt;if(E.hc<=0&&!E.z.some(z=>z.k==='head')){E.hc=b2s(E.ph===1?20:14);b2kAnnounce(E)}}
+   else{E.dc-=dt;if(E.dc<=0&&!E.z.some(z=>z.k==='drag'||z.k==='head')){E.dc=b2s(24);const c=b2aCoast(1);if(c>=0)b2Zone({k:'drag',x:c%W+.5,y:(c/W|0)+.5,r:Math.max(3,Math.round(3.5*G.K)),lab:'Les abysses',col:'150,90,230'},5);b2Log('Le Kraken va entraîner vos côtes sous les flots (cercle violet) : un fort dans le cercle le retient. Préparez vos drakkars !','warn')}}
+   return}
+  E.away=1;h.sh=G.foes.some(f=>f.k==='tent'&&f.g&&!f.dead)?1:0;
+  if(G.time>=(h.cT||0)){h.cT=G.time+b2s(.5);h.s=Math.min(4,b2aShips(w=>(w.x-h.x)**2+(w.y-h.y)**2<36).length);h.c=Math.min(20,b2aCirc(h.x,h.y,4,i=>b2Team(G.owner[i])).length)}
+  if(!h.sh&&(h.s||h.c)){const v=b2Hit((.2*h.s+.03*h.c)*dt/PACE*(h.stun?1.5:1),h.x,h.y,1);E.dm+=v;if(v)b2Prog();if(E.won||E.hd!==h)return}
+  if(E.dm>.05&&G.time-(E.fxT||0)>b2s(1.2)){E.fxT=G.time;ring(h.x,h.y,4,'255,214,120',.5,3);G.fx.push({x:h.x,y:h.y-2.5,r:0,t:G.time,col:'255,214,120',txt:'−'+E.dm.toFixed(1)+'\u202f%',sz:1.1});E.dm=0;sfx('clang')}
+  if(G.time>=h.t2){E.hd=null;E.away=0;for(const f of G.foes)if(f.k==='tent'&&f.g)f.dead=true;G.foes=G.foes.filter(f=>!f.dead);let s=0;for(const w of b2aShips(w=>(w.x-h.x)**2+(w.y-h.y)**2<20)){w.hp-=w.max*.35;s++;if(w.hp<=0)w.dead=true}
+   shake(.35);sfx('splash');burst(h.x,h.y,50,['#c9a8ff','#2a6f9a','#dff6ff'],{sp:9,life:1,up:3});b2Log('Le Kraken replonge'+(s?' et fouette '+s+' de vos drakkars':'')+'. Guettez le prochain cercle !','warn')}},
+ strike(E,B,z){const W=G.W,act=run?run.act:1;
+  if(z.k==='tent'){const hp=(1300+800*act)*E.mul*G.K2;G.foes.push({k:'tent',t:z.i,x:z.x,y:z.y,o:B.id,hp,max:hp,next:1e12,gr:G.time+b2s(3),uid:++uidc,born:G.time});ring(z.x,z.y,4,'170,110,230',.8,4);sfx('splash')}
+  else if(z.k==='head')b2kRise(E,B,z.i,0);
+  else if(z.k==='drag'){const f=b2Bld(z.x,z.y,z.r+1,'fort'),m=b2aOc();let j=-1,bd=1e9;for(const i of b2aCirc(z.x,z.y,z.r+6,i=>m[i])){const d=(i%W+.5-z.x)**2+((i/W|0)+.5-z.y)**2;if(d<bd){bd=d;j=i}}
+   if(f){ring(z.x,z.y,z.r+1,'170,210,255',.8,5);burst(z.x,z.y,30,['#cfe6ff','#ffffff'],{sp:7,life:.8});sfx('ward');b2Log('Votre fort retient le Kraken : il se heurte à la pierre et reste sonné. Frappez sa tête !','good')}
+   else{const [n,bl]=b2aDrown(b2aCirc(z.x,z.y,z.r,i=>G.terrain[i]&&b2aWet(i,3)),1e12,E);shake(.6);flashScr(.12,'150,90,230');sfx('splash');sfx('growl');burst(z.x,z.y,70,['#c9a8ff','#7a4fc0','#2a6f9a','#dff6ff'],{sp:10,life:1.1,up:3});
+    if(n)b2Log('Le Kraken entraîne '+n+' cases'+(bl?' et '+bl+' bâtiment'+(bl>1?'s':''):'')+' sous les flots, pour toujours.','bad')}
+   if(j>=0)b2kRise(E,B,j,f?1:0)}},
+ foe(E,f,byP){if(f.k!=='tent')return;b2Prog();if(f.g&&E.hd&&!G.foes.some(o=>o.k==='tent'&&o.g&&!o.dead&&o!==f)){b2Log('Les gardiennes sont tombées : la tête du Kraken est à découvert, frappez !','good');ring(E.hd.x,E.hd.y,5,'255,224,138',.7,4)}},
+ click(E,t){const x=t%G.W+.5,y=(t/G.W|0)+.5,h=E.hd;
+  if(h&&Math.hypot(x-h.x,y-h.y)<3){if(h.sh){log('La tête du Kraken est gardée : abattez d’abord ses deux gardiennes.','warn');return true}const P=G.nations[0];if(!b2Near(h.x,h.y,7)){log('La tête est trop loin de vos côtes : envoyez vos drakkars de guerre.','bad');return true}
+   if(P.b2cd>G.time)return true;const need=b2kNeed(E),send=P.troops*G.ratio;if(send<need){log('Il faut au moins '+fmt(need)+' troupes pour frapper la tête (vous en envoyez '+fmt(send)+').','bad');return true}
+   P.troops-=need;P.b2cd=G.time+b2s(1.2);b2Hit(h.stun?1.6:1.1,h.x,h.y);return true}
+  let f=null,bd=6;for(const o of G.foes)if(o.k==='tent'&&!o.dead){const d=(o.x-x)**2+(o.y-y)**2;if(d<bd){bd=d;f=o}}if(!f)return false;
+  b2Fight(f,f.g?'La gardienne':'La tentacule',1,f.g?.5:.34,.6);if(f.hp<=0){f.hp=1;foeHit(f,2,true)}return true},
+ obj(E){const h=E.hd,tn=G.foes.filter(f=>f.k==='tent'&&!f.dead&&!f.g).length,ts=tn?' · '+tn+' tentacule'+(tn>1?'s':'')+' broie'+(tn>1?'nt':'')+' vos côtes':'';
+  if(h){const s=Math.max(0,Math.ceil((h.t2-G.time)/PACE));if(h.sh)return 'Abattez les gardiennes de la tête (clic, drakkars) · elle replonge dans '+s+' s';return 'Frappez la tête du Kraken : drakkars, côtes tenues tout près, clic · '+s+' s'+(h.stun?' · sonné !':'')}
+  if(E.ph<3)return 'Guettez la tête du Kraken : elle surgit au cercle annoncé'+ts;return 'Un fort dans le cercle des abysses retient le Kraken ; frappez sa tête quand elle surgit'+ts},
+ hint(E){return E.ph===1?'Quand le cercle « La tête du Kraken » paraît, envoyez-y vos drakkars de guerre (port, puis bouton Drakkar) et tenez les côtes voisines. Cliquez sur la tête depuis la côte avec au moins '+fmt(b2kNeed(E))+' troupes.':
+  E.ph===2?'La tête surgit avec deux gardiennes : cliquez sur elles ou envoyez vos drakkars pour les abattre, puis frappez la tête avant qu’elle ne replonge.':
+  'Bâtissez un fort dans le cercle violet des abysses : vos côtes tiennent et le Kraken, sonné, reste plus longtemps. Puis frappez sa tête.'},
+ draw(c,S,E,air){const q=performance.now()/1000,X=x=>ox+x*S,Y=y=>oy+y*S;if(!air){b2aDrawFl(c,S,E,'70,60,150');return}
+  const h=E.hd;if(!h)return;const x=X(h.x),y=Y(h.y),up=clamp((G.time-h.t0)/b2s(.8),0,1),k=clamp(S*5,50,100)*1.5/46*(.6+.4*up),pu=RM?.5:.5+.5*Math.sin(q*3);
+  c.strokeStyle=`rgba(200,170,255,${.4+.3*pu})`;c.lineWidth=Math.max(2,S*.4);for(let j=0;j<2;j++){c.beginPath();c.ellipse(x,y,(3+j*1.5)*S+pu*3,(1.3+j*.6)*S,0,0,7);c.stroke()}
+  c.fillStyle='rgba(0,0,0,.3)';c.beginPath();c.ellipse(x,y,k*14,k*3.5,0,0,7);c.fill();
+  if(pxOn()&&(obPx(),PXS.obx.cells.includes('kraken')))pxDraw(c,'obx',RM||h.stun?'kraken':pxFr('obx','kraken',q,2.2),x,y,k,null,24,47);else{c.fillStyle='#46235f';c.beginPath();c.ellipse(x,y-k*16,k*12,k*14,0,0,7);c.fill()}
+  if(h.sh){c.strokeStyle='rgba(170,110,230,.9)';c.lineWidth=Math.max(3,S*.5);c.setLineDash([6,5]);c.beginPath();c.arc(x,y-k*18,k*22,0,7);c.stroke();c.setLineDash([])}
+  const s=Math.max(0,Math.ceil((h.t2-G.time)/PACE));b2Txt(c,(h.sh?'Gardée · ':h.stun?'Sonné : frappez ! · ':'Frappez la tête ! · ')+s+' s',x,y-k*50,clamp(S*1.9,13,21),h.sh?'#e3d0ff':'#ffe9a8');
+  if(!h.sh&&S>3)b2Txt(c,(h.s||0)+' drakkar'+((h.s||0)>1?'s':'')+' · '+(h.c||0)+' cases tenues',x,y+k*6+S,clamp(S*1.4,10,15),'#f3e8ff')},
+ ai(E,B,P){const W=G.W,r=G.ratio;b2aNavy(P);const h=E.hd,z=E.z.find(z=>z.k==='head'||z.k==='drag');
+  const ws=b2aShips(w=>w.owner===0);for(const w of ws){if(G.time<(w.aiT||0))continue;w.aiT=G.time+b2s(2.5);let tx=null;
+   if(h){const g=G.foes.find(f=>f.k==='tent'&&f.g&&!f.dead);tx=g?g:{x:h.x,y:h.y,t:Math.floor(h.y)*W+Math.floor(h.x)}}else if(z){tx={x:z.x,y:z.y,t:z.i!=null?z.i:Math.floor(z.y)*W+Math.floor(z.x)}}
+   else{let bd=1e9;for(const f of G.foes)if(f.k==='tent'&&!f.dead){const d=(f.x-w.x)**2+(f.y-w.y)**2;if(d<bd){bd=d;tx=f}}}
+   if(tx&&(w.px-tx.x)**2+(w.py-tx.y)**2>4)orderShip(w,tx.t)}
+  if(h&&!h.sh&&b2Near(h.x,h.y,7)&&P.troops*.4>b2kNeed(E)){G.ratio=.4;B2.kraken.click(E,Math.floor(h.y)*W+Math.floor(h.x));G.ratio=r}
+  else for(const f of G.foes)if(f.k==='tent'&&!f.dead&&b2Near(f.x,f.y,6)&&(f.g||P.troops>P.max*.5)&&P.troops*.35>f.max*.34/.85){G.ratio=.35;B2.kraken.click(E,f.t);G.ratio=r;break}
+  const d=E.z.find(z=>z.k==='drag'&&b2Near(z.x,z.y,1));if(d)b2AutoFort(b2aCirc(d.x,d.y,d.r-.5,i=>G.owner[i]===0));
+  const m=h||z;if(m&&!b2Near(m.x,m.y,5))b2Steer(m.x,m.y,.45)}};
+function b2kNeed(E){return Math.round((240+150*(run?run.act:1))*E.mul*G.K2)}
+function b2kAnnounce(E){const W=G.W;for(let k=0;k<5;k++){const c=b2aCoast(1);if(c<0)return;const i=b2aSea(c,2,4);if(i<0)continue;b2Zone({k:'head',i,x:i%W+.5,y:(i/W|0)+.5,r:Math.max(4,Math.round(4*G.K)),lab:'La tête du Kraken',col:'170,110,230'},4.5);
+  b2Log('Les eaux bouillonnent : la tête du Kraken va surgir dans le cercle violet. Drakkars et côtes tenues tout près la blesseront !','warn');return}}
+function b2kRise(E,B,i,stun){const W=G.W,x=i%W+.5,y=(i/W|0)+.5,h=E.hd={x,y,t0:G.time,t2:G.time+b2s(stun?17:E.ph===2?20:12),stun,sh:0,s:0,c:0};E.away=1;
+  shake(.5);sfx('splash');sfx('growl');ring(x,y,6,'170,110,230',.9,5);burst(x,y,70,['#c9a8ff','#7a4fc0','#2a6f9a','#dff6ff'],{sp:10,life:1.1,up:4,g:6});
+  if(E.ph===2){const m=b2aOc(),L=b2aCirc(x,y,4.5,j=>m[j]&&Math.hypot(j%W+.5-x,(j/W|0)+.5-y)>=2);for(let k=0;k<2&&L.length;k++){const j=L.splice(ri(L.length),1)[0],hp=(650+350*(run?run.act:1))*E.mul*G.K2;G.foes.push({k:'tent',g:1,t:j,x:j%W+.5,y:(j/W|0)+.5,o:B.id,hp,max:hp,next:1e12,gr:1e12,uid:++uidc,born:G.time})}
+   b2Log('La tête du Kraken surgit, gardée par deux tentacules : abattez-les, puis frappez !','warn')}else b2Log('La tête du Kraken surgit'+(stun?', sonnée par votre fort':'')+' : frappez-la vite !','warn')}
+// joueur automatique : un port et quelques drakkars de guerre
+function b2aNavy(P){const port=G.bld.find(b=>b.type==='port'&&G.owner[b.t]===0);
+  if(!port){const L=[];for(let k=0;k<600&&L.length<40;k++){const i=ri(G.N);if(G.owner[i]===0&&G.coast[i]&&b2aOcAdj(i))L.push(i)}b2AutoFort(L,'port');return}
+  if(b2aShips(w=>w.owner===0).length<4&&P.gold>shipCost(P)+30)spawnWarship(P)}
 /* ===== /EA:boss2a ===== */
 /* ===== EA:mpeq ===== */
 // Mêmes droits pour tous en multijoueur : votes d'équipe pour les choix communs, choix personnels en parallèle

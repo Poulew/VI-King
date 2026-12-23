@@ -222,6 +222,10 @@ const ok=(c,m)=>{console.log((c?'ok     ':'ÉCHEC  ')+m);if(!c)fails.push(m)};
   ok(await A.evaluate(()=>{const G=window.__bdg.G;return !!G.b2&&G.b2.k==='ran'&&G.b2.hp===100}),'boss2a : l’invité voit le cœur de Rán');
   {const s=await shore(k4);if(!s)fails.push('boss2a : aucune côte pour le maelström');else{const m=await H.evaluate(([k,j])=>{const B=window.__bdg,G=B.G,E=G.b2,W=G.W;G.foes.push({k:'mael',t:j,x:j%W+.5,y:(j/W|0)+.5,o:E.B,hp:60,max:6000,next:1e12,rn:1e12,uid:9e6+Math.floor(Math.random()*1e5),born:G.time});E.mc=1e9;B.mq.setPaused(false);return j},s);
    await W(700);ok(await A.evaluate(j=>window.__bdg.G.foes.some(f=>f.k==='mael'&&f.t===j),m),'boss2a : l’invité voit le maelström de Rán');
-   await A.evaluate(t=>{window.__bdg.G.ratio=1;window.__bdg.act(null,t)},m);await W(1500);const h=await hp();ok(h>0&&h<100,'boss2a : un invité détruit un maelström de Rán depuis la côte ('+h+')')}}}
+   await A.evaluate(t=>{window.__bdg.G.ratio=1;window.__bdg.act(null,t)},m);await W(1500);const h=await hp();ok(h>0&&h<100,'boss2a : un invité détruit un maelström de Rán depuis la côte ('+h+')')}}
+  await boss('kraken',2);const k5=await kq();await prep(k5);
+  {const s=await shore(k5);if(!s)fails.push('boss2a : aucune côte pour la tête du Kraken');else{const j=await H.evaluate(([k,j])=>{const B=window.__bdg,G=B.G,E=G.b2,W=G.W;E.hd={x:j%W+.5,y:(j/W|0)+.5,t0:G.time,t2:G.time+60,stun:0,sh:0,s:0,c:0};E.hc=1e9;E.tc=1e9;B.mq.setPaused(false);return j},s);
+   await W(700);ok(await A.evaluate(()=>{const E=window.__bdg.G.b2;return !!E&&E.k==='kraken'&&!!E.hd}),'boss2a : l’invité voit surgir la tête du Kraken');
+   await A.evaluate(t=>{window.__bdg.G.ratio=1;window.__bdg.act(null,t)},j);await W(1500);const h=await hp();ok(h>0&&h<100,'boss2a : un invité frappe la tête du Kraken ('+h+')')}}}
  for(const e of errs)fails.push('erreur JS : '+e);
  console.log('échecs multijoueur',fails.length,fails);await b.close();process.exitCode=fails.length?1:0})();
