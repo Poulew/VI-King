@@ -5198,7 +5198,7 @@ function banner(t,s,tn){tn=tn||'boss';if(NET.role==='host'){if(G&&G.logTo!=null&
   const q=banner.q||(banner.q=[]),busy=performance.now()<(banner.until||0);
   if(busy){const it={t,s,tn};if(tn==='boss')q.unshift(it);else q.push(it);while(q.length>3){const i=q.findIndex(x=>x.tn!=='boss');q.splice(i<0?q.length-1:i,1)}return}
   bannerShow(t,s,tn)}
-function bannerShow(t,s,tn){const dur=tn==='boss'?3000:2200;banner.until=performance.now()+dur+500;{const tp=$('#tip');if(tp)tp.classList.add('under')}document.body.classList.add('bnr');clearTimeout(bannerShow.bt);bannerShow.bt=setTimeout(()=>document.body.classList.remove('bnr'),dur+400);{const L=$('#loot');if(L)L.querySelectorAll('.lt').forEach(e=>e.classList.add('out'))}
+function bannerShow(t,s,tn){const dur=(tn==='boss'?3000:2200)*g3Dur();banner.until=performance.now()+dur+500;{const tp=$('#tip');if(tp)tp.classList.add('under')}document.body.classList.add('bnr');clearTimeout(bannerShow.bt);bannerShow.bt=setTimeout(()=>document.body.classList.remove('bnr'),dur+400);{const L=$('#loot');if(L)L.querySelectorAll('.lt').forEach(e=>e.classList.add('out'))}
   if(tn==='boss'){sfx('boss');shake(.45);flashScr(.18,'190,40,40')}else if(tn==='weather'){sfx('wind');flashScr(.08,'200,230,255')}else if(tn==='boon'){sfx('ward');flashScr(.08,'168,240,176')}else{sfx('fell')}
   const bb=$('#bossbanner');bb.className='t-'+tn;bb.innerHTML=`<h2>${esc(t)}</h2><p>${esc(s)}</p>`;bb.style.opacity=1;clearTimeout(banner.tm);banner.tm=setTimeout(()=>{bb.style.opacity=0;{const tp=$('#tip');if(tp)tp.classList.remove('under')}clearTimeout(banner.nx);banner.nx=setTimeout(()=>{const n=(banner.q||[]).shift();if(n&&G&&!G.over)bannerShow(n.t,n.s,n.tn)},550)},dur)}
 function bannerClear(){{const tp=$('#tip');if(tp)tp.classList.remove('under')}document.body.classList.remove('bnr');banner.q=[];banner.until=0;clearTimeout(banner.tm);clearTimeout(banner.nx);const bb=$('#bossbanner');if(bb)bb.style.opacity=0}
@@ -6203,7 +6203,7 @@ function g2Ovl(){const now=performance.now();if(now-G2.ot<110)return;G2.ot=now;c
 function g2Css(on){const k=[...on].join(',');if(k===G2.k)return;G2.k=k;G2.on=on;const st=$('#g2s');if(st)st.textContent=G2E.map(s=>s+'{transition:filter .25s}').join('')+(k?k+'{filter:opacity(.24)!important;pointer-events:none!important}':'')}
 function g2Off(){if(!G2.on.size&&!G2.tg.length)return;G2.tg=[];g2Css(new Set())}
 // calque du dessus (après le ciel) : zones annoncées, anneaux des Valkyries
-function g2Top(c,S){const E=G&&G.b2;if(!E||G.phase!=='play'||E.won||G.over){g2Off();return}const q=performance.now()/1000,X=x=>ox+x*S,Y=y=>oy+y*S;
+function g2Top(c,S){const E=G&&G.b2;if(!E||G.phase!=='play'||E.won||G.over){g2Off();g3Ui(0);return}g3Ui(1);const q=performance.now()/1000,X=x=>ox+x*S,Y=y=>oy+y*S;
   c.save();try{
    if(G.foes)for(const f of G.foes){if(f.k!=='rider'||f.dead)continue;const x=X(f.x),y=Y(f.y),r=Math.max(17,S*2.9)+(RM?0:Math.sin(q*5+f.uid)*1.5);
     c.lineWidth=5;c.strokeStyle='rgba(12,8,6,.8)';c.beginPath();c.arc(x,y,r,0,7);c.stroke();c.lineWidth=2.2;c.strokeStyle='#eaf2ff';c.beginPath();c.arc(x,y,r,0,7);c.stroke()}
@@ -6217,6 +6217,23 @@ function g2Hel(c,S,E){const nt=!E.day&&E.hp>0?1:0;G2.hn=RM?nt:G2.hn+(nt-G2.hn)*.
   if(LQ.on)return;c.save();const n=LQ.lv>=2?3:6,R=Math.max(40,E.Rt*S*.55);
   for(let k=0;k<n;k++){const an=k*1.05+(RM?0:q*.05),d2=E.Rt*(.25+.4*((k*.37)%1)),x=ox+(E.cx+Math.cos(an)*d2)*S,y=oy+(E.cy+Math.sin(an)*d2*.8)*S,g=c.createRadialGradient(x,y,0,x,y,R);
    g.addColorStop(0,`rgba(215,228,250,${.2*a})`);g.addColorStop(1,'rgba(215,228,250,0)');c.fillStyle=g;c.beginPath();c.arc(x,y,R,0,7);c.fill()}c.restore()}
+// --- écran désencombré pendant un boss (body.g3b) : bannière d'intro brève, description du boss dans la barre du cœur
+const G3={on:0,t:0,dk:''};
+{const s=document.createElement('style');s.textContent=`body.g3b #bossbanner{transition:opacity .35s}body.g3b #bossbanner.t-boss h2{font-size:clamp(22px,3vw,38px)!important}body.g3b #bossbanner.t-boss p{display:none}
+body.g3b #bossbar{pointer-events:auto;cursor:pointer}body.g3b #bossbar:focus-visible{outline:2px solid #ffe08a;outline-offset:3px}#bossbar .g3d{display:none}
+body.g3b #bossbar.g3x .g3d{display:block;margin:6px auto 0;max-width:62ch;padding:6px 10px;font:600 calc(var(--fs-s)*var(--uis)) 'Averia Serif Libre',Georgia,serif;font-style:normal;color:#f3e6cc;text-align:left;background:rgba(14,9,6,.9);border:1px solid #8a6a3a;border-radius:4px;box-shadow:0 4px 12px rgba(0,0,0,.5)}
+body.g3b #bossbar.g3x .g3d b{display:block;font:700 calc(var(--fs-s)*var(--uis)) 'Averia Serif Libre',Georgia,serif;color:#ffe08a;text-shadow:none;letter-spacing:0;margin-bottom:2px}`;document.head.appendChild(s)}
+function g3Dur(){return G&&G.b2&&!G.b2.won&&G.phase==='play'?.5:1}
+// texte d'aide de la phase en cours (titre, consigne, conseil)
+function g3Desc(E){const D=B2[E.k];if(!D)return['',''];const T=E.ph===1?D.ph0:D.ph&&D.ph[E.ph-2];let h='';try{h=D.hint?D.hint(E):''}catch(e){}return[(T&&T[0]||'Phase '+ROMAN[E.ph-1]),((T&&T[1])||'')+(h?' '+h:'')]}
+function g3Bar(on){const bb=$('#bossbar');if(!bb)return;
+  if(!on){if(bb.dataset.g3){delete bb.dataset.g3;bb.classList.remove('g3x');bb.removeAttribute('tabindex');bb.removeAttribute('role');bb.removeAttribute('title');bb.removeAttribute('aria-expanded');bb.setAttribute('aria-hidden','true');const d=bb.querySelector('.g3d');if(d)d.remove()}return}
+  if(!bb.dataset.g3){bb.dataset.g3=1;bb.tabIndex=0;bb.setAttribute('role','button');bb.setAttribute('aria-hidden','false');bb.setAttribute('aria-expanded','false');
+   if(!bb.g3h){bb.g3h=1;const tg=e=>{if(!bb.dataset.g3)return;e.stopPropagation();const x=bb.classList.toggle('g3x');bb.setAttribute('aria-expanded',x?'true':'false')};bb.addEventListener('click',tg);bb.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tg(e)}})}}
+  let d=bb.querySelector('.g3d');if(!d){d=document.createElement('em');d.className='g3d';bb.appendChild(d)}const[t,x]=g3Desc(G.b2),k=t+'|'+x;
+  if(k!==G3.dk){G3.dk=k;d.innerHTML='<b>'+esc(t)+'</b>'+esc(x);bb.title=t+' : '+x+' (clic : afficher ou masquer)'}}
+// bascule du mode boss, appelée à chaque image par g2Top (mise à jour du DOM quatre fois par seconde)
+function g3Ui(on){on=!!on;if(on!==!!G3.on){G3.on=on;document.body.classList.toggle('g3b',on);G3.dk='';if(!on)g3Bar(false)}if(!on)return;const now=performance.now();if(now-G3.t<250)return;G3.t=now;g3Bar(true)}
 /* ===== /EA:graph2 ===== */
 /* ===== EA:boss2 ===== */
 // Socle « boss mémorables » : le boss a un cœur (G.b2, PV en % de 0 à 100) ; son territoire ne le tue plus et son sanctuaire (capitale + rayon E.R) est imprenable.
