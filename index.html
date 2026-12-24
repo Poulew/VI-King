@@ -6218,7 +6218,7 @@ function g2Hel(c,S,E){const nt=!E.day&&E.hp>0?1:0;G2.hn=RM?nt:G2.hn+(nt-G2.hn)*.
   for(let k=0;k<n;k++){const an=k*1.05+(RM?0:q*.05),d2=E.Rt*(.25+.4*((k*.37)%1)),x=ox+(E.cx+Math.cos(an)*d2)*S,y=oy+(E.cy+Math.sin(an)*d2*.8)*S,g=c.createRadialGradient(x,y,0,x,y,R);
    g.addColorStop(0,`rgba(215,228,250,${.2*a})`);g.addColorStop(1,'rgba(215,228,250,0)');c.fillStyle=g;c.beginPath();c.arc(x,y,R,0,7);c.fill()}c.restore()}
 // --- écran désencombré pendant un boss (body.g3b) : bannière d'intro brève, description du boss dans la barre du cœur
-const G3={on:0,t:0,dk:''};
+const G3={on:0,t:0,dk:'',pt:''};
 {const s=document.createElement('style');s.textContent=`body.g3b #bossbanner{transition:opacity .35s}body.g3b #bossbanner.t-boss h2{font-size:clamp(22px,3vw,38px)!important}body.g3b #bossbanner.t-boss p{display:none}
 body.g3b #bossbar{pointer-events:auto;cursor:pointer}body.g3b #bossbar:focus-visible{outline:2px solid #ffe08a;outline-offset:3px}#bossbar .g3d{display:none}
 body.g3b #bossbar.g3x .g3d{display:block;margin:6px auto 0;max-width:62ch;padding:6px 10px;font:600 calc(var(--fs-s)*var(--uis)) 'Averia Serif Libre',Georgia,serif;font-style:normal;color:#f3e6cc;text-align:left;background:rgba(14,9,6,.9);border:1px solid #8a6a3a;border-radius:4px;box-shadow:0 4px 12px rgba(0,0,0,.5)}
@@ -6232,8 +6232,16 @@ function g3Bar(on){const bb=$('#bossbar');if(!bb)return;
    if(!bb.g3h){bb.g3h=1;const tg=e=>{if(!bb.dataset.g3)return;e.stopPropagation();const x=bb.classList.toggle('g3x');bb.setAttribute('aria-expanded',x?'true':'false')};bb.addEventListener('click',tg);bb.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tg(e)}})}}
   let d=bb.querySelector('.g3d');if(!d){d=document.createElement('em');d.className='g3d';bb.appendChild(d)}const[t,x]=g3Desc(G.b2),k=t+'|'+x;
   if(k!==G3.dk){G3.dk=k;d.innerHTML='<b>'+esc(t)+'</b>'+esc(x);bb.title=t+' : '+x+' (clic : afficher ou masquer)'}}
+// une seule zone d'alertes : en haut à droite, sous le classement (ou sous le haut du HUD) ; l'alerte d'attaque devient une ligne compacte, le butin suit dessous
+{const s=document.createElement('style');s.textContent=`body.g3b #inalert{left:auto!important;right:var(--g3r,8px)!important;transform:none!important;top:var(--g3t,120px)!important;margin-top:0!important;max-width:min(330px,calc(100vw - var(--g3r,8px) - 8px));padding:3px 5px 3px 9px!important;gap:7px!important;animation:none!important}
+body.g3b #inalert small{display:none}body.g3b #inalert>div{min-width:0;flex:1}body.g3b #inalert b{font-size:calc(var(--fs-s)*var(--uis))!important;letter-spacing:0!important;line-height:1.2}
+body.g3b #inalert .ia-ic .bi{width:18px;height:18px}body.g3b #inalert button{min-height:30px;padding:2px 8px;max-width:none!important;white-space:nowrap!important}@media(pointer:coarse){body.g3b #inalert button{min-height:40px}}
+body.g3b #loot{left:auto!important;right:var(--g3r,8px)!important;transform:none!important;top:var(--g3t,120px)!important;width:min(340px,calc(100vw - 16px));align-items:flex-end}body.g3b #loot .lt{zoom:.62}`;document.head.appendChild(s)}
+function g3Pos(){let t=0;const W=innerWidth;for(const id of['board','hud-top','bossbar']){const el=document.getElementById(id);if(!el||el.classList.contains('hidden'))continue;const r=el.getBoundingClientRect();if(r.height<2||r.width<2)continue;if(id!=='hud-top'&&r.right<W-350)continue;t=Math.max(t,r.bottom)}
+  const z=document.getElementById('zoomc'),zr=z&&z.offsetParent?z.getBoundingClientRect():null,rr=zr&&zr.width>2?Math.round(W-zr.left+6):8,v=Math.round(t+8)+'px|'+rr;
+  if(v!==G3.pt){G3.pt=v;document.documentElement.style.setProperty('--g3t',Math.round(t+8)+'px');document.documentElement.style.setProperty('--g3r',rr+'px')}}
 // bascule du mode boss, appelée à chaque image par g2Top (mise à jour du DOM quatre fois par seconde)
-function g3Ui(on){on=!!on;if(on!==!!G3.on){G3.on=on;document.body.classList.toggle('g3b',on);G3.dk='';if(!on)g3Bar(false)}if(!on)return;const now=performance.now();if(now-G3.t<250)return;G3.t=now;g3Bar(true)}
+function g3Ui(on){on=!!on;if(on!==!!G3.on){G3.on=on;document.body.classList.toggle('g3b',on);G3.dk='';if(!on)g3Bar(false)}if(!on)return;const now=performance.now();if(now-G3.t<250)return;G3.t=now;g3Bar(true);g3Pos()}
 /* ===== /EA:graph2 ===== */
 /* ===== EA:boss2 ===== */
 // Socle « boss mémorables » : le boss a un cœur (G.b2, PV en % de 0 à 100) ; son territoire ne le tue plus et son sanctuaire (capitale + rayon E.R) est imprenable.
