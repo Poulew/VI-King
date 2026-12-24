@@ -6219,7 +6219,7 @@ function g2Hel(c,S,E){const nt=!E.day&&E.hp>0?1:0;G2.hn=RM?nt:G2.hn+(nt-G2.hn)*.
    g.addColorStop(0,`rgba(215,228,250,${.2*a})`);g.addColorStop(1,'rgba(215,228,250,0)');c.fillStyle=g;c.beginPath();c.arc(x,y,R,0,7);c.fill()}c.restore()}
 // --- écran désencombré pendant un boss (body.g3b) : bannière d'intro brève, description du boss dans la barre du cœur
 const G3={on:0,t:0,dk:'',pt:''};
-{const s=document.createElement('style');s.textContent=`body.g3b #bossbanner{transition:opacity .35s}body.g3b #bossbanner.t-boss h2{font-size:clamp(22px,3vw,38px)!important}body.g3b #bossbanner.t-boss p{display:none}
+{const s=document.createElement('style');s.textContent=`body.g3b #bossbanner{transition:opacity .35s;padding:10px 28px!important}body.g3b #bossbanner h2{font-size:clamp(20px,2.6vw,32px)!important}body.g3b #bossbanner p{font-size:calc(var(--fs-m)*var(--uis))!important;max-width:44ch}body.g3b #bossbanner.t-boss h2{font-size:clamp(22px,3vw,38px)!important}body.g3b #bossbanner.t-boss p{display:none}
 body.g3b #bossbar{pointer-events:auto;cursor:pointer}body.g3b #bossbar:focus-visible{outline:2px solid #ffe08a;outline-offset:3px}#bossbar .g3d{display:none}
 body.g3b #bossbar.g3x .g3d{display:block;margin:6px auto 0;max-width:62ch;padding:6px 10px;font:600 calc(var(--fs-s)*var(--uis)) 'Averia Serif Libre',Georgia,serif;font-style:normal;color:#f3e6cc;text-align:left;background:rgba(14,9,6,.9);border:1px solid #8a6a3a;border-radius:4px;box-shadow:0 4px 12px rgba(0,0,0,.5)}
 body.g3b #bossbar.g3x .g3d b{display:block;font:700 calc(var(--fs-s)*var(--uis)) 'Averia Serif Libre',Georgia,serif;color:#ffe08a;text-shadow:none;letter-spacing:0;margin-bottom:2px}`;document.head.appendChild(s)}
