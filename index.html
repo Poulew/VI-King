@@ -6240,8 +6240,18 @@ body.g3b #loot{left:auto!important;right:var(--g3r,8px)!important;transform:none
 function g3Pos(){let t=0;const W=innerWidth;for(const id of['board','hud-top','bossbar']){const el=document.getElementById(id);if(!el||el.classList.contains('hidden'))continue;const r=el.getBoundingClientRect();if(r.height<2||r.width<2)continue;if(id!=='hud-top'&&r.right<W-350)continue;t=Math.max(t,r.bottom)}
   const z=document.getElementById('zoomc'),zr=z&&z.offsetParent?z.getBoundingClientRect():null,rr=zr&&zr.width>2?Math.round(W-zr.left+6):8,v=Math.round(t+8)+'px|'+rr;
   if(v!==G3.pt){G3.pt=v;document.documentElement.style.setProperty('--g3t',Math.round(t+8)+'px');document.documentElement.style.setProperty('--g3r',rr+'px')}}
+// colonne d'actions de gauche repliée pendant un boss : icône, nombre et bouton, trois lignes au plus et « +N » ; dépliée au survol, au focus clavier ou d'une touche
+{const s=document.createElement('style');s.textContent=`body.g3b #atk{width:auto;max-width:min(400px,calc(100vw - 16px))}body.g3b #atk:not(.g3o) .ar>span{display:none}body.g3b #atk:not(.g3o) .ar{gap:6px;padding:3px 5px 3px 7px!important}
+body.g3b #atk:not(.g3o) .ar button{max-width:9em;overflow:hidden;text-overflow:ellipsis}body.g3b #atk:not(.g3o)>.ar:nth-child(n+4){display:none}
+body.g3b #atk:not(.g3o)[data-g3m]::after{content:attr(data-g3m);align-self:flex-start;min-width:44px;min-height:30px;box-sizing:border-box;padding:4px 12px;text-align:center;font:700 calc(var(--fs-s)*var(--uis)) 'Averia Serif Libre',Georgia,serif;color:#ffe08a;background:rgba(14,9,6,.92);border:1px solid #8a6a3a;border-radius:12px;cursor:pointer}`;document.head.appendChild(s)}
+function g3Atk(on){const A=$('#atk');if(!A)return;if(!on){A.classList.remove('g3o');A.removeAttribute('data-g3m');return}
+  if(!A.g3h){A.g3h=1;const op=v=>{if(document.body.classList.contains('g3b'))A.classList.toggle('g3o',v)};A.addEventListener('mouseenter',()=>op(true));A.addEventListener('mouseleave',()=>op(false));
+   A.addEventListener('focusin',()=>op(true));A.addEventListener('focusout',e=>{if(!A.contains(e.relatedTarget))op(false)});
+   A.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'&&!e.target.closest('button'))op(!A.classList.contains('g3o'))})}
+  const L=A.querySelectorAll('.ar'),m=L.length>3?'+'+(L.length-3):'';if((A.getAttribute('data-g3m')||'')!==m){if(m)A.setAttribute('data-g3m',m);else A.removeAttribute('data-g3m')}
+  for(const r of L){const t=r.children[1]&&r.children[1].textContent||'';if(r.title!==t)r.title=t}}
 // bascule du mode boss, appelée à chaque image par g2Top (mise à jour du DOM quatre fois par seconde)
-function g3Ui(on){on=!!on;if(on!==!!G3.on){G3.on=on;document.body.classList.toggle('g3b',on);G3.dk='';if(!on)g3Bar(false)}if(!on)return;const now=performance.now();if(now-G3.t<250)return;G3.t=now;g3Bar(true);g3Pos()}
+function g3Ui(on){on=!!on;if(on!==!!G3.on){G3.on=on;document.body.classList.toggle('g3b',on);G3.dk='';if(!on){g3Bar(false);g3Atk(false)}}if(!on)return;const now=performance.now();if(now-G3.t<250)return;G3.t=now;g3Bar(true);g3Pos();g3Atk(true)}
 /* ===== /EA:graph2 ===== */
 /* ===== EA:boss2 ===== */
 // Socle « boss mémorables » : le boss a un cœur (G.b2, PV en % de 0 à 100) ; son territoire ne le tue plus et son sanctuaire (capitale + rayon E.R) est imprenable.
