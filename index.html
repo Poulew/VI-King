@@ -6200,7 +6200,10 @@ function g2Ovl(){const now=performance.now();if(now-G2.ot<110)return;G2.ot=now;c
   if(T.length)for(const s of G2E){const el=$(s);if(!el||el.classList.contains('hidden'))continue;const R=el.getBoundingClientRect();if(R.width<2||R.height<2)continue;
    for(const[x,y,r]of T){const px=x+cr.left,py=y+cr.top;if(px+r>R.left&&px-r<R.right&&py+r>R.top&&py-r<R.bottom){on.add(s);break}}}
   g2Css(on)}
-function g2Css(on){const k=[...on].join(',');if(k===G2.k)return;G2.k=k;G2.on=on;const st=$('#g2s');if(st)st.textContent=G2E.map(s=>s+'{transition:filter .25s}').join('')+(k?k+'{filter:opacity(.24)!important;pointer-events:none!important}':'')}
+// panneaux à boutons (actions, alerte, offres, classement, conseil) : translucides mais toujours cliquables, opaques au survol ou au focus ; les autres laissent passer les clics vers la carte
+const G2B=new Set(['#atk','#inalert','#offer','#board','#coach']);
+function g2Css(on){const k=[...on].join(',');if(k===G2.k)return;G2.k=k;G2.on=on;const st=$('#g2s');if(!st)return;const A=[...on],B=A.filter(s=>G2B.has(s)),P=A.filter(s=>!G2B.has(s));
+  st.textContent=G2E.map(s=>s+'{transition:filter .25s}').join('')+(A.length?A.join(',')+'{filter:opacity(.28)!important}':'')+(P.length?P.join(',')+'{pointer-events:none!important}':'')+(B.length?B.map(s=>s+':hover,'+s+':focus-within').join(',')+'{filter:none!important}':'')}
 function g2Off(){if(!G2.on.size&&!G2.tg.length)return;G2.tg=[];g2Css(new Set())}
 // calque du dessus (après le ciel) : zones annoncées, anneaux des Valkyries
 function g2Top(c,S){const E=G&&G.b2;if(!E||G.phase!=='play'||E.won||G.over){g2Off();g3Ui(0);return}g3Ui(1);const q=performance.now()/1000,X=x=>ox+x*S,Y=y=>oy+y*S;
