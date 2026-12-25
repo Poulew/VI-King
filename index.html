@@ -8099,6 +8099,184 @@ function lifeDraw(c,dt,L){if(!lifeOn())return;if(LIFE.G!==G){LIFE.G=G;LIFE.e=[];
       case'ember':{const x=ox+e.x*S,y=oy+e.y*S;if(!vis(x,y,10))break;c.globalAlpha=lfA(1-f);pxSq(c,x,y,P,f<.3?'#ffd860':f<.65?'#f08a24':'#b0381c');c.globalAlpha=1;break}}}
   c.restore()}
 /* ===== /EA:life ===== */
+/* ===== EA:mev2 ===== */
+// Événements de carte, lot 2 (lacs, serpent, rune, ygg, fleuve, bifrost) : un par bataille, deux si elle dure plus de 6 min. Annoncés 10 s avant :
+// bannière, puce dans le cadre d'objectif, zones touchées qui pulsent sur la carte. Jamais en même temps qu'un événement G.ev, ni en combat de boss.
+// MV2[style] = {n nom, ic icône, dd phrase de la carte, cx texte du Codex, tip conseil (première fois), st(E) → étapes [[clé,durée,puce,titre,texte],…],
+//   plan(E) → vrai si l'événement est possible, go(E,k) entrée d'étape (hôte), run(E,k,u,dt) chaque pas (u de 0 à 1), sec(E,k) chaque seconde (hôte),
+//   fx(E,k,L) effets à l'entrée d'une étape (chez chaque joueur), draw(c,S,E,L,q,air)}.
+// État G.mv2 calculé par l'hôte (nombres, textes, objets simples, tableaux typés) ; il part chez les invités quand il change (mv2Snap → mv2View).
+// Terrain : E.cur[case] = code de peinture MV2P (0 = d'origine), E.og[case] = terrain et couleur d'origine ; E.rb compte les reconstructions du fond.
+// Caches de dessin et effets locaux : G.mv2L, jamais envoyé.
+const MV2={};
+function mv2OK(){const c=G.cfg;return !!(MV2[c.style]&&run&&!run.story&&!c.boss&&!G.b2&&!G.wsm&&!G.eam&&(c.mp||!(run.act===1&&(run.wins|0)===0))&&!((G.nov|0)<1&&G.nov!=null))}
+function mv2Tick(dt){if(G.phase!=='play'||G.over)return;let E=G.mv2;
+  if(E===undefined)E=G.mv2=mv2OK()?{k:G.cfg.style,n:0,s:-1,on:0,next:G.cfg.truce+45+rng()*20,v:1,rb:0,cur:{},og:{},tr:[],ac:0,tries:0}:0;
+  if(!E)return;const D=MV2[E.k];
+  if(!E.on){if(E.n>=2||G.time<E.next)return;if(G.ev||G.time>(G.nextEv||0)-4&&G.time<(G.nextEv||0)+1){E.next=G.time+3;return}
+    if(!D.plan(E)){E.next=G.time+25;if(++E.tries>3)E.n=2;return}mv2Begin(E,D)}
+  G.nextEv=Math.max(G.nextEv||0,E.end+8);
+  while(E.s+1<E.ts.length&&G.time>=E.ts[E.s+1]){if(E.s>=0&&D.run)D.run(E,E.sk[E.s],1,dt);E.s++;E.v++;const k=E.sk[E.s];if(E.bt[E.s])banner(E.bt[E.s],E.bx[E.s],'weather');D.go(E,k)}
+  if(G.time>=E.end){if(D.run)D.run(E,E.sk[E.s],1,dt);mv2Fin(E,D);return}
+  const k=E.sk[E.s],t0=E.ts[E.s],t1=E.s+1<E.ts.length?E.ts[E.s+1]:E.end;if(D.run)D.run(E,k,clamp((G.time-t0)/Math.max(.01,t1-t0),0,1),dt);
+  E.ac+=dt;if(E.ac>=1){E.ac=0;if(D.sec)D.sec(E,k);mv2TrTick(E)}}
+function mv2Begin(E,D){const st=D.st(E);E.sk=st.map(s=>s[0]);E.sl=st.map(s=>s[2]||'');E.bt=st.map(s=>s[3]||'');E.bx=st.map(s=>s[4]||'');E.ts=[];let t=G.time;for(const s of st){E.ts.push(t);t+=s[1]}
+  E.end=t;E.s=-1;E.on=1;E.t0=G.time;E.v++;G.nextEv=Math.max(G.nextEv||0,E.end+8);cxSeen('v:m2_'+E.k)}
+function mv2Fin(E,D){E.on=0;E.s=-1;E.n++;E.v++;E.tr=[];if(D.end)D.end(E);E.next=E.n<2?Math.max(360,G.time+100):1e9}
+// essai : lance l'événement de la carte tout de suite (tests, captures)
+function mv2Force(){if(!G||G.mpClient||!MV2[G.cfg.style])return false;let E=G.mv2;if(!E)E=G.mv2={k:G.cfg.style,n:0,s:-1,on:0,next:0,v:1,rb:0,cur:{},og:{},tr:[],ac:0,tries:0};
+  if(E.on)return false;G.ev=null;const D=MV2[E.k];if(!D.plan(E))return false;mv2Begin(E,D);return true}
+/* ---------- terrain ---------- */
+const mv2BI=()=>BIOMES[G.cfg.biome]||BIOMES.toundra;
+// codes de peinture : [terrain, r, g, b] pour la case (x,y)
+const MV2P=[null,
+  (x,y)=>{const h=lmH(x,y),k=lmH(x>>1,y>>1),cr=lmH(x,y*3)>.93;return cr?[1,96,150,196]:k>.82?[1,206,236,255]:[1,128+h*20,186+h*16,230+h*14]},// 1 glace des lacs
+  (x,y)=>{const h=lmH(x,y);return[3,110+h*30,96+h*20,80+h*14]},// 2 crête (roc)
+  (x,y)=>{const s=mv2BI().sh,h=lmH(x,y)*10-5;return[0,s[0]+h,s[1]+h,s[2]+h]},// 3 mer ouverte (détroit)
+  (x,y)=>{const h=lmH(x,y),sc=((x+(y&1)*2)%4===0)&&y%2===0;return[1,sc?214:150+h*36,sc?180:150+h*26,sc?86:72+h*18]},// 4 écailles d'or
+  (x,y)=>{const h=lmH(x,y);return[0,58+h*20,36+h*12,104+h*30]},// 5 lac runique
+  (x,y)=>{const h=lmH(x,y),r=lmH(x>>1,y>>1)>.8;return[1,r?196:132+h*24,r?170:112+h*20,r?250:176+h*30]},// 6 verre runique
+  (x,y)=>{const h=lmH(x,y),st=lmH(x*3,y*3)>.93;return[1,st?120:22+h*14,st?96:16+h*10,st?150:30+h*16]},// 7 abîme
+  (x,y)=>{const s=mv2BI().sh,h=lmH(x,y)*12;return[0,s[0]*.6+50+h,s[1]*.7+34+h,s[2]*.6+22+h]},// 8 eaux de crue
+  (x,y)=>{const h=lmH(x,y),g=lmH(x>>1,y>>1)>.78;return[1,g?96:122+h*22,g?132:98+h*16,g?60:62+h*12]},// 9 limon
+  (x,y)=>{const h=lmH(x,y);return[1,168+h*30,156+h*24,112+h*18]},// 10 gué
+  (x,y)=>{const c=EAM_RB[((x+y*2)>>1)%6],h=.82+lmH(x,y)*.18;return[1,c[0]*h,c[1]*h,c[2]*h]},// 11 pont arc-en-ciel
+];
+function mv2Pt(E,i,c){if(!c){const o=E.og[i];if(o==null)return[G.terrain[i],G.TR[i],G.TG[i],G.TB[i]];return[Math.floor(o/16777216),Math.floor(o/65536)%256,Math.floor(o/256)%256,o%256]}const p=MV2P[c](i%G.W,i/G.W|0);return[p[0],clamp(p[1],0,255)|0,clamp(p[2],0,255)|0,clamp(p[3],0,255)|0]}
+function mv2Paint(E,i,c){const p=mv2Pt(E,i,c);G.terrain[i]=p[0];G.TR[i]=p[1];G.TG[i]=p[2];G.TB[i]=p[3]}
+// change des cases (hôte) : terres englouties ou bloquées perdues avec leurs bâtiments, troupes noyées, navires et monstres retirés ; o.blk : bloquer (1) ou libérer (0)
+function mv2Set(E,ts,code,o){o=o||{};const W=G.W,loss=new Map(),wet=new Set(),dry=new Set();let ch=0;
+  for(const i of ts){if(E.cur[i]===code&&(o.blk==null||G.blocked[i]===o.blk))continue;const was=G.terrain[i],p=mv2Pt(E,i,code);if(was&&!p[0]&&!eamFree(i))continue;
+    if(E.og[i]==null)E.og[i]=was*16777216+G.TR[i]*65536+G.TG[i]*256+G.TB[i];
+    if(was&&(!p[0]||o.blk===1)){const ow=G.owner[i];if(ow>=0){const D=G.nations[ow];G.owner[i]=-1;D.tiles--;loss.set(ow,(loss.get(ow)||0)+1)}const b=G.bAt.get(i);if(b){G.bld.splice(G.bld.indexOf(b),1);G.bAt.delete(i)}}
+    if(!was&&p[0])dry.add(i);if(was&&!p[0])wet.add(i);
+    G.terrain[i]=p[0];G.TR[i]=p[1];G.TG[i]=p[2];G.TB[i]=p[3];if(o.blk!=null)G.blocked[i]=o.blk;else if(!p[0])G.blocked[i]=0;E.cur[i]=code;ch++}
+  if(!ch)return loss;
+  for(const[ow,k]of loss){const D=G.nations[ow];if(!D||!D.alive)continue;if(D.tiles<=0){kill(D,-1);continue}D.troops*=1-Math.min(o.kl||.3,k/Math.max(1,D.tiles+k)*1.2)}
+  if(dry.size)G.ships=G.ships.filter(u=>!dry.has(Math.floor(u.y)*W+Math.floor(u.x)));
+  if(wet.size){G.mobs=G.mobs.filter(m=>!wet.has(Math.floor(m.y)*W+Math.floor(m.x)));G.sites=G.sites.filter(s=>!wet.has(s.t));if(G.game)G.game=G.game.filter(g=>!wet.has(Math.floor(g.y)*W+Math.floor(g.x)))}
+  if(dry.size||wet.size)mv2Topo();else for(const a of G.attacks)if(!a.dead){a.rebuilt=false;buildHeap(a)}
+  E.v++;return loss}
+// îles (les numéros des anciennes îles sont gardés), côtes et masques recalculés
+function mv2Topo(){const{W,N,terrain}=G,old=G.island,isl=new Int32Array(N).fill(-1),q=new Int32Array(N),cs=[];
+  for(let i=0;i<N;i++){if(!terrain[i]||isl[i]!==-1)continue;let qh=0,qt=0;q[qt++]=i;isl[i]=-2;const cnt=new Map();
+    while(qh<qt){const c=q[qh++],x=c%W,o=old[c];if(o>=0)cnt.set(o,(cnt.get(o)||0)+1);for(const j of[x>0?c-1:-1,x<W-1?c+1:-1,c-W,c+W]){if(j<0||j>=N||!terrain[j]||isl[j]!==-1)continue;isl[j]=-2;q[qt++]=j}}
+    let b=-1,bc=0;for(const[o,c]of cnt)if(c>bc){bc=c;b=o}cs.push({m:q.slice(0,qt),b,n:qt})}
+  cs.sort((a,b)=>b.n-a.n);const used=new Set(),isz=new Array(Math.max(1,G.isz.length)).fill(0);let nid=isz.length;
+  for(const c of cs){let id=c.b;if(id<0||used.has(id))id=nid++;used.add(id);for(const j of c.m)isl[j]=id;isz[id]=c.n}
+  for(let k=0;k<isz.length;k++)if(isz[k]==null)isz[k]=0;G.island=isl;G.isz=isz;pdCoast();G.mmask={};
+  if(!G.mpClient)for(const a of G.attacks)if(!a.dead){a.rebuilt=false;buildHeap(a)}}
+function mv2Rb(E){E.rb++;E.v++;baseFor=null}
+// liste de cases, triée par f (petit d'abord)
+function mv2Sort(ts,f){return Int32Array.from(ts.map(i=>[f(i),i]).sort((a,b)=>a[0]-b[0]).map(a=>a[1]))}
+function mv2Mask(ts){const m=new Uint8Array(G.N);for(const i of ts)m[i]=1;return m}
+// distance (en cases, 4-voisins) depuis les cases de départ, limitée à l'ensemble m
+function mv2Dist(m,src){const N=G.N,W=G.W,d=new Int16Array(N).fill(-1),q=[];for(const i of src){d[i]=0;q.push(i)}
+  for(let h=0;h<q.length;h++){const c=q[h],x=c%W;for(const j of[x>0?c-1:-1,x<W-1?c+1:-1,c-W,c+W])if(j>=0&&j<N&&m[j]&&d[j]<0){d[j]=d[c]+1;q.push(j)}}return d}
+// IA : les clans rivaux fuient les zones annoncées et se jettent sur les ouvertures
+function mv2Avoid(m){const W=G.W;for(const a of G.attacks){if(a.dead)continue;const A=G.nations[a.att];if(!A||A.player||A.human)continue;const f=clamp(a.fy|0,0,G.H-1)*W+clamp(a.fx|0,0,W-1);if(m[f])endAttack(a)}}
+function mv2Rush(ts,fr){for(const n of G.nations){if(!n.alive||n.player||n.human||n.micro||n.boss||n.troops<120||rng()<.3)continue;let t=-1;
+    for(let k=ri(5);k<ts.length&&t<0;k+=1+ri(4)){const i=ts[k];if(G.terrain[i]&&G.owner[i]===-1&&!G.blocked[i]&&adjOwned(i,n.id))t=i}if(t>=0)launch(n.id,t,n.troops*(fr||.2),null)}}
+// pertes subies par la case et messages : chacun apprend ce qu'il a perdu
+function mv2Loss(loss,txt){mqPer(me=>{const k=loss.get(me);if(k)log(txt.replace('{n}',k),'bad')})}
+/* ---------- trésors (coffres, pommes, éclats) : le premier clan qui prend la case l'emporte ---------- */
+function mv2TrAdd(E,t,g,p,k,at){E.tr.push({t,g:Math.round(g*(1+.25*((run&&run.act||1)-1))),p,k,at:at==null?G.time:at,got:-1})}
+function mv2TrTick(E){for(const r of E.tr){if(r.got>=0||G.time<r.at)continue;const o=G.owner[r.t];if(o<0)continue;const n=G.nations[o];if(!n||n.micro||!n.alive)continue;
+    r.got=o;E.v++;n.gold+=r.g;n.troops=Math.min(n.max*1.25,n.troops+n.max*r.p);const x=r.t%G.W,y=r.t/G.W|0,nm=MV2TR[r.k]||'trésor';
+    G.fx.push({x:x+.5,y:y-.6,r:0,t:G.time,col:'255,224,138',txt:'+'+r.g+' or'+(r.p?' · +'+Math.round(r.p*100)+'\u202f% troupes':''),sz:1.1});
+    mqPer(me=>{if(o===me){log('Vous prenez '+nm+' : +'+r.g+' or'+(r.p?', +'+Math.round(r.p*100)+'\u202f% de troupes':'')+'.','good');if(me===0)sfx('coin')}else log(n.name+' s’empare de '+nm+'.')})}}
+const MV2TR={chest:'un trésor pris dans la glace',apple:'une pomme d’or d’Iðunn',shard:'un éclat de rune',horn:'le trésor de Heimdall',scale:'une écaille d’or'};
+function mv2TrDraw(c,S,E,q){const W=G.W,u=Math.max(11,S*2.3);for(const r of E.tr){if(r.got>=0||G.time<r.at)continue;const x=ox+(r.t%W+.5)*S,y=oy+((r.t/W|0)+.5)*S,b=RM?0:Math.sin(q*3+r.t)*u*.12;
+    if(!LQ.on)hdGlow(c,x,y,u*2.2,r.k==='shard'?'200,150,255':'255,214,110',.5+.2*Math.sin(q*4+r.t));
+    if(!RM){const f=(q*.7+r.t*.13)%1;c.strokeStyle=`rgba(255,226,140,${.8*(1-f)})`;c.lineWidth=2;c.beginPath();c.arc(x,y,u*(.7+f*1.1),0,7);c.stroke()}
+    c.save();c.translate(x,y-u*.3+b);c.lineWidth=Math.max(1.5,u*.12);c.strokeStyle='#2a1808';
+    if(r.k==='apple'){c.fillStyle='#ffd23a';c.beginPath();c.arc(0,0,u*.5,0,7);c.fill();c.stroke();c.fillStyle='#fff3b0';c.fillRect(-u*.25,-u*.25,u*.18,u*.18);c.fillStyle='#4c8a3a';c.fillRect(u*.05,-u*.78,u*.32,u*.2);c.fillStyle='#5a3a1a';c.fillRect(-u*.04,-u*.72,u*.1,u*.26)}
+    else if(r.k==='shard'){c.fillStyle='#c79bff';c.beginPath();c.moveTo(0,-u*.7);c.lineTo(u*.38,0);c.lineTo(0,u*.6);c.lineTo(-u*.38,0);c.closePath();c.fill();c.stroke();c.fillStyle='#f4eaff';c.fillRect(-u*.08,-u*.4,u*.14,u*.4)}
+    else if(r.k==='scale'){c.fillStyle='#f2c14e';c.beginPath();c.arc(0,0,u*.45,Math.PI,0);c.lineTo(0,u*.5);c.closePath();c.fill();c.stroke()}
+    else{c.fillStyle='#7a4a22';c.fillRect(-u*.55,-u*.2,u*1.1,u*.62);c.strokeRect(-u*.55,-u*.2,u*1.1,u*.62);c.fillStyle='#f2c14e';c.fillRect(-u*.55,-u*.48,u*1.1,u*.3);c.strokeRect(-u*.55,-u*.48,u*1.1,u*.3);c.fillStyle='#fff3c4';c.fillRect(-u*.1,-u*.2,u*.2,u*.24);
+      if(r.k==='chest'&&!LQ.on){c.fillStyle='rgba(210,236,255,.45)';c.fillRect(-u*.75,-u*.7,u*1.5,u*1.45)}}
+    c.restore()}}
+/* ---------- dessin : zones annoncées, cases peintes, libellés ---------- */
+// zone annoncée : cases hachurées qui pulsent, contour net ; k : intensité
+function mv2Hatch(c,S,ts,col,q,k,m){const W=G.W,s=Math.ceil(S),ph=RM?0:Math.floor(q*7),pu=RM?.6:.5+.5*Math.sin(q*7);k=k||1;
+  c.fillStyle=`rgba(${col},${(.14+.12*pu)*k})`;for(const i of ts)c.fillRect(ox+(i%W)*S,oy+(i/W|0)*S,s,s);
+  c.fillStyle=`rgba(${col},${(.42+.34*pu)*k})`;for(const i of ts){const x=i%W,y=i/W|0;if(((x+y+ph)&7)<2)c.fillRect(ox+x*S,oy+y*S,s,s)}
+  if(m){const lw=Math.max(1.5,S*.22);c.fillStyle=`rgba(${col},${.75+.25*pu})`;for(const i of ts){const x=i%W,y=i/W|0,X=ox+x*S,Y=oy+y*S;if(x>0&&!m[i-1])c.fillRect(X,Y,lw,s);if(x<W-1&&!m[i+1])c.fillRect(X+S-lw,Y,lw,s);if(i>=W&&!m[i-W])c.fillRect(X,Y,s,lw);if(i<G.N-W&&!m[i+W])c.fillRect(X,Y+S-lw,s,lw)}}}
+// cases peintes d'après leur code (avant la reconstruction du fond) ; teinte du clan qui les tient
+function mv2Tiles(c,S,E,ts,a,b,code,al){const W=G.W,s=Math.ceil(S);c.globalAlpha=al==null?1:al;for(let j=a;j<b;j++){const i=ts[j],p=mv2Pt(E,i,code);c.fillStyle=`rgb(${p[1]},${p[2]},${p[3]})`;c.fillRect(ox+(i%W)*S,oy+(i/W|0)*S,s,s)}
+  c.globalAlpha=.42*(al==null?1:al);for(let j=a;j<b;j++){const i=ts[j],o=G.owner[i];if(o<0||!G.nations[o])continue;c.fillStyle=`rgb(${G.nations[o].col.join(',')})`;c.fillRect(ox+(i%W)*S,oy+(i/W|0)*S,s,s)}c.globalAlpha=1}
+function mv2Cen(ts){let x=0,y=0;const W=G.W,n=Math.max(1,ts.length);for(const i of ts){x+=i%W;y+=i/W|0}return[x/n+.5,y/n+.5]}
+function mv2Lab(c,S,x,y,a,b,col){const fs=clamp(S*2.2,15,26),X=ox+x*S,Y=oy+y*S;b2Txt(c,a,X,Y,fs*1.35,'#ffffff');if(b)b2Txt(c,b,X,Y+fs*1.15,fs*.8,col||'#e6f6ff')}
+function mv2Left(E){const t1=E.s+1<E.ts.length?E.ts[E.s+1]:E.end;return Math.max(1,Math.ceil(t1-G.time))}
+// puce du cadre d'objectif
+function mv2Chip(){const E=G&&G.mv2;if(!E||!E.on||E.s<0)return'';const D=MV2[E.k],l=E.sl[E.s];if(!l)return'';return` <span class="chip" style="color:#9fe6ff" title="${esc(D.n)}">${esc(D.n)} · ${esc(l.replace('{s}',mv2Left(E)))}</span>`}
+function mv2Draw(c,S,air){const E=G.mv2;if(!E)return;const D=MV2[E.k];if(!D)return;let L=G.mv2L;if(!L||L.g!==G)L=G.mv2L={g:G,key:'',ap:{},rb:0,c:{}};const q=RM?0:performance.now()/1000;
+  if(air){const key=E.n+':'+E.s;if(key!==L.key){L.key=key;if(E.on&&E.s>=0){L.st=performance.now();if(D.fx)try{D.fx(E,E.sk[E.s],L)}catch(e){console.error(e)}
+      if(E.s===0){sfx('warhorn');PROF.mv2t=PROF.mv2t||{};if(!PROF.mv2t[E.k]&&D.tip){PROF.mv2t[E.k]=1;saveProf();log('Conseil : '+D.tip,'good')}}}}}
+  c.save();try{D.draw(c,S,E,L,q,air);if(air)mv2TrDraw(c,S,E,q)}finally{c.restore()}}
+/* ---------- multijoueur ---------- */
+function mv2Snap(full){const E=G.mv2;if(!E)return 0;if(full||E.v!==G.mv2sv){G.mv2sv=E.v;return{v:E.v,e:mqPk(E)}}return{v:E.v}}
+function mv2View(p){if(!p||!p.e||!G.mpClient)return;const E=G.mv2=mqUp(p.e);let L=G.mv2L;if(!L||L.g!==G)L=G.mv2L={g:G,key:'',ap:{},rb:0,c:{}};let ch=0;
+  for(const k in E.cur){const i=+k,c=E.cur[k];if(L.ap[i]===c)continue;const was=G.terrain[i];mv2Paint(E,i,c);L.ap[i]=c;if(!was!==!G.terrain[i])ch=1}
+  if(ch)mv2Topo();if(E.rb!==L.rb){L.rb=E.rb;baseFor=null}}
+/* ---------- Codex et description des cartes ---------- */
+function mv2Cdx(cd,X){return Object.entries(MV2).map(([k,d])=>cd(X['v:m2_'+k],d.ic,'Événement de carte · '+STYLES[k],d.n,d.cx,'#7fd8ff'))}
+setTimeout(()=>{for(const k in MV2)if(STYLE_D[k]&&MV2[k].dd&&STYLE_D[k].indexOf(MV2[k].dd)<0)STYLE_D[k]+=' '+MV2[k].dd},0);
+// avancement de l'étape en cours (0 à 1), d'après l'horloge de la bataille (la même chez l'hôte et chez les invités)
+function mv2U(E){if(!E.on||E.s<0)return 1;const t0=E.ts[E.s],t1=E.s+1<E.ts.length?E.ts[E.s+1]:E.end;return clamp((G.time-t0)/Math.max(.01,t1-t0),0,1)}
+function mv2Cache(L,E,k,f){const c=L.c[k];if(c&&c.n===E.n&&c.s===E.t0)return c.v;const v=f();L.c[k]={n:E.n,s:E.t0,v};return v}
+// fissures : polylignes en coordonnées de cases, tracées jusqu'à la fraction f
+function mv2Crack(c,S,cr,f,col){c.lineCap='round';c.lineJoin='round';for(const P of cr){const n=Math.max(1,Math.floor((P.length/2-1)*f));if(n<1)continue;c.beginPath();c.moveTo(ox+P[0]*S,oy+P[1]*S);for(let j=1;j<=n&&j*2+1<P.length;j++)c.lineTo(ox+P[j*2]*S,oy+P[j*2+1]*S);
+    c.strokeStyle='rgba(20,40,64,.85)';c.lineWidth=Math.max(2.5,S*.55);c.stroke();c.strokeStyle=col||'rgba(240,250,255,.95)';c.lineWidth=Math.max(1,S*.2);c.stroke()}}
+function mv2Walk(m,x,y,n,st){const W=G.W,P=[x,y];let a=rng()*6.283;for(let s=0;s<n;s++){a+=(rng()-.5)*.9;x+=Math.cos(a)*st;y+=Math.sin(a)*st;const i=Math.floor(y)*W+Math.floor(x);if(x<0||y<0||x>=W||y>=G.H||!m[i])break;P.push(+x.toFixed(2),+y.toFixed(2))}return P}
+/* ---------- Pays des lacs : le Dégel et le Gel ---------- */
+MV2.lacs={n:'Le Dégel et le Gel',ic:'algiz',
+  dd:'Une fois par bataille, les lacs gèlent en raccourcis… puis dégèlent d’un coup.',
+  cx:'Les lacs gèlent : on marche sur la glace pour couper au plus court et prendre les trésors pris dans les glaces (or et troupes). Le dégel est annoncé 8 s avant : tout ce qui reste sur la glace sombre, terres, bâtiments et une part des troupes.',
+  tip:'au gel, foncez sur la glace vers les coffres ; à l’annonce du dégel, cessez de vous y étendre.',
+  st(E){const b=E.n?1:0;return[['w1',10,'gel dans {s} s',b?'Le Gel revient':'Le Grand Gel','Dans 10 s, les lacs gèlent (zones bleues) : marchez sur la glace pour couper au plus court et prendre les trésors pris dans les glaces.'],
+    ['gel',4,'les lacs gèlent'],['glace',b?40:32,'glace solide · {s} s'],
+    ['w2',8,'dégel dans {s} s','Le Dégel !','Dans 8 s, la glace cède : ce qui reste dessus sombre, terres, bâtiments et une part des troupes. Ne vous y attardez pas.'],['degel',3,'la glace cède']]},
+  plan(E){const W=G.W,N=G.N,seen=new Uint8Array(N),Ls=[];
+    for(let s=0;s<N;s++){if(G.terrain[s]||seen[s])continue;const q=[s];seen[s]=1;let edge=0;for(let h=0;h<q.length;h++){const c=q[h],x=c%W;if(x===0||x===W-1||c<W||c>=N-W)edge=1;for(const j of[x>0?c-1:-1,x<W-1?c+1:-1,c-W,c+W])if(j>=0&&j<N&&!G.terrain[j]&&!seen[j]){seen[j]=1;q.push(j)}}
+      if(!edge&&q.length>=10&&q.length<=6000)Ls.push(q)}
+    if(!Ls.length){// carte sans lac fermé : une banquise se forme le long d'une côte
+      const cs=[];for(let i=0;i<N;i+=3)if(G.coast[i])cs.push(i);if(!cs.length)return false;const c0=cs[ri(cs.length)],cx=c0%W,cy=c0/W|0,R=26*Math.max(1,G.K),sea=new Uint8Array(N);for(let i=0;i<N;i++)if(!G.terrain[i])sea[i]=1;
+      const dl=mv2Dist(sea,Array.from(G.coast.keys()).filter(i=>G.coast[i]).flatMap(i=>{const x=i%W;return[x>0?i-1:-1,x<W-1?i+1:-1,i-W,i+W].filter(j=>j>=0&&j<N&&sea[j])}));
+      const q=[];for(let i=0;i<N;i++)if(sea[i]&&dl[i]>=0&&dl[i]<=3&&(i%W-cx)**2+((i/W|0)-cy)**2<R*R)q.push(i);if(q.length<40)return false;Ls.push(q)}
+    Ls.sort((a,b)=>b.length-a.length);const cap=Math.max(700,N*.05);let tot=0;const use=[];for(const q of Ls){if(tot>cap&&use.length>=2)break;use.push(q);tot+=q.length}if(tot<40)return false;
+    const all=[].concat(...use),m=mv2Mask(all),src=all.filter(i=>{const x=i%W;return(x>0&&G.terrain[i-1])||(x<W-1&&G.terrain[i+1])||(i>=W&&G.terrain[i-W])||(i<N-W&&G.terrain[i+W])}),d=mv2Dist(m,src);
+    E.z=mv2Sort(all,i=>d[i]+lmH(i%W,i/W|0)*1.5);E.lc=use.slice(0,3).map(q=>mv2Cen(q));
+    const deep=all.slice().sort((a,b)=>d[b]-d[a]),tr=[];for(const i of deep){if(tr.length>=(E.n?6:4))break;if(tr.every(j=>(j%W-i%W)**2+((j/W|0)-(i/W|0))**2>81))tr.push(i)}
+    E.tr=[];for(const t of tr)mv2TrAdd(E,t,E.n?75:55,.06,'chest',G.time+14);
+    E.cr=[];for(const q of use.slice(0,6)){const[x,y]=mv2Cen(q);for(let k=0;k<(q.length>300?4:2);k++)E.cr.push(mv2Walk(m,x,y,22,1.6))}
+    E.c=0;E.ls={};return true},
+  go(E,k){if(k==='gel')E.c=0;
+    if(k==='glace'){mtemp(Array.from(E.z),.6,Math.max(5,E.end-G.time-3));mqLA('Les lacs sont gelés : la glace se prend moins cher. Les coffres scintillent au cœur des lacs.','good');mv2Rush(E.z,.22)}
+    if(k==='w2')mv2Avoid(mv2Mask(E.z));
+    if(k==='degel'){E.c=0;E.ls={}}},
+  run(E,k,u){const n=E.z.length;
+    if(k==='gel'&&E.c<n){const to=Math.floor(u*n);if(to>=E.c+Math.max(12,n/6|0)||u>=1){mv2Set(E,E.z.subarray(E.c,u>=1?n:to),1);E.c=u>=1?n:to;if(E.c>=n)mv2Rb(E)}}
+    if(k==='degel'&&E.c<n){const to=u>=1?n:Math.floor(u*n);if(to>=E.c+Math.max(12,n/5|0)||u>=1){const L=mv2Set(E,E.z.subarray(n-to,n-E.c),0);for(const[o,v]of L)E.ls[o]=(E.ls[o]|0)+v;E.c=to;
+      if(E.c>=n){mv2Rb(E);mv2Loss(new Map(Object.entries(E.ls).map(([o,v])=>[+o,v])),'Le dégel engloutit {n} de vos terres et une part de vos guerriers.');mqLA('Les lacs ont dégelé : ils coupent de nouveau les fronts.')}}}},
+  fx(E,k,L){const lo=LQ.on||LQ.lv>=2;
+    if(k==='w1'){sfx('wind');for(const[x,y]of E.lc)ring(x,y,10,'170,230,255',1.2,4)}
+    if(k==='gel'){sfx('wind');shake(.15);for(const[x,y]of E.lc){burst(x,y,lo?10:30,['#ffffff','#dff6ff','#bfe6f5'],{sp:6,life:1.1});ring(x,y,7,'220,245,255',.9,4)}}
+    if(k==='w2'){sfx('clang');shake(.2);setTimeout(()=>sfx('clang'),450)}
+    if(k==='degel'){sfx('splash');setTimeout(()=>sfx('splash'),350);shake(.45);flashScr(.08,'210,240,255');for(const[x,y]of E.lc)burst(x,y,lo?14:44,['#dff6ff','#9ed2df','#ffffff','#5aa0c8'],{sp:8,life:1.2,up:2})}},
+  draw(c,S,E,L,q,air){const k=E.on?E.sk[E.s]:'',W=G.W,n=E.z?E.z.length:0,lo=LQ.on||LQ.lv>=2;if(!n||!k)return;const u=mv2U(E),m=mv2Cache(L,E,'m',()=>mv2Mask(E.z));
+    if(!air){
+      if(k==='gel'){const to=Math.min(n,Math.ceil(u*n));mv2Tiles(c,S,E,E.z,0,to,1);if(!RM&&!lo)for(let j=0;j<10;j++){const i=E.z[Math.max(0,to-1-Math.floor(Math.random()*Math.min(to,40)))];lmGlint(c,ox+(i%W+.5)*S,oy+((i/W|0)+.5)*S,fxP(S),j&1?'#ffffff':'#d8f0ff')}
+        if(!RM&&!lo&&Math.random()<.25){const i=E.z[Math.max(0,to-1)];burst(i%W+.5,(i/W|0)+.5,3,['#ffffff','#dff6ff'],{sp:3,life:.6})}}
+      if(k==='glace'&&!RM&&!lo){const P=fxP(S);for(let j=0;j<6;j++){const i=E.z[Math.floor(lmH(j,Math.floor(q*.8+j*.3))*n)],f=(q*.8+j*.3)%1;if(f<.4)lmGlint(c,ox+(i%W+.5)*S,oy+((i/W|0)+.5)*S,P,'#ffffff')}}
+      if(k==='w2'||k==='degel')mv2Crack(c,S,E.cr,k==='w2'?Math.min(1,u*1.4):1);
+      if(k==='degel'){const to=Math.min(n,Math.ceil(u*n));mv2Tiles(c,S,E,E.z,n-to,n,0);const s=Math.ceil(S);c.fillStyle='rgba(236,248,255,.85)';
+        for(let j=n-to;j<n;j+=3){const i=E.z[j];if(lmH(i,7)<.55)continue;const dr=RM?0:((G.time-E.ts[E.s])*1.5)%3;c.fillRect(ox+(i%W+lmH(i,3)*.4+dr*.3)*S,oy+((i/W|0)+lmH(i,5)*.4)*S,s*.8,s*.6)}
+        if(!RM&&!lo&&Math.random()<.4){const i=E.z[n-1-Math.floor(Math.random()*Math.max(1,to))];burst(i%W+.5,(i/W|0)+.5,4,['#dff6ff','#9ed2df','#ffffff'],{sp:4,life:.7,up:2})}}}
+    else{
+      if(k==='w1'){mv2Hatch(c,S,E.z,'150,225,255',q,1,m);const[x,y]=E.lc[0];mv2Lab(c,S,x,y,String(mv2Left(E)),'Les lacs vont geler')}
+      if(k==='w2'){mv2Hatch(c,S,E.z,'255,120,90',q,.85,m);const[x,y]=E.lc[0];mv2Lab(c,S,x,y,String(mv2Left(E)),'Dégel : quittez la glace','#ffd2c4')}}}};
+/* ===== /EA:mev2 ===== */
 /* ===== EA:sprites2 ===== */
 // créatures refaites (planche Pixelwright « Créatures EA ») : gibier, pillards et leur camp, loups, tanières ; greffées dans PXS au premier dessin, l'ancien rendu reste en repli
 const CRXS={crx:{cw:24,cells:['renne','renneB','sang','sangB','elan','elanB','pil','pilB','camp','campB','wolf','wolfB','den','barrow','cave'],rows:"......................................................................................................................................................................................................................................................................................................................................................................../......................................................................................................................................................................................................................................................................................................................................................................../......................................................................................................................................................................................................................................................................................................................................................................../..............4..4..4.................4..4..4..............................................................4.4.....4.4.............4.4.....4.4..........................................aaa.......a.......Aa..aA..........a.......Aa..aA................................................................................................................................/..............3..3.3..................3..3.3...............................................................43344..44334............43344..44334.................aaa....................adeda.....amagga....Aa.Aa.........amagga....Aa.Aa................................................................................................................................/...............3.33....................3.33.................................................................333333333...............333333333..................adeda...................addea.....amahhga...aaaa..........amahhga...aaaa..................................................................aaaaaa..................aaaaaa..................aaaaaa........./................33......................33....................................................................33333...................33333....................addea..............aaaa..aAaa.....amagga...ahhgga.........amagga...ahhgga...............................................................aaFFEEEDaa..............aauutttsaa..............aaLLKKKdaa......./.................3.......................3.....................................................................aaaa....................aaaa...............aaaa..aAaa.............agggga.aAa......amaa....ah44h3ga........amaa....ah44h3ga.............................................................aFFFEEEEDDDa............auuuttttsssa............aLLLKKKKddda....../................aaaa....................aaaa.........................................................aaa......azzzza.........aaa......azzzza.............agggga.aAa..............aggarqaaAa......ama....ahh44h3gga.......ama....ahh44h3gga......................a.a.....................a.a..........aFFFEEEEDDDDCa..........auuuttttssssPa..........aLLLKKKKddddca...../...............aBAAAa..................aBAAAa.......................................................aAAAaaaaaaazozzza.......aAAAaaaaaaazozzza............aggarqaaAa..............aggqrqaaAa......ama...ahhh4yy3ggga......ama...ahhh4yy3ggga....................aFaEa...................aFaEa........aFFFEEEDDDDDDCCa........auuutttssssssPPa........aLLLKKKddddddcca..../...............aAAaAAaa................aAAaAAaa....................................................aAAAAAAAAAAAazzzzzaa....aAAAAAAAAAAAazzzzzaa..........aggqrqaaAa...........aaaagHHHamma.......ama..ahhh4yyyy3ggga.....ama..ahhh4yyyy3ggga..................aEEEEEa.................aEEEEEa......aFFFEEEDaaaaDDCCCa......auuutttsEEEEssPPPa......aLLLKKKdaaaaddccca.../...............aAAAAAAaa...............aAAAAAAaa..........a.a.a.aa................a.a.a.aa........azAAAAAAAAAAAAazzzzzza..azAAAAAAAAAAAAazzzzzza......aaaagHHHamma...........aAAAa2HHH2ama.......ama.ahhh4yyaayy3ggga....ama.ahhh4yyaayy3ggga................aEEEEaEEaa..............aEEEEaEEaa....aFFEEEDaaaaaaDCCCCa.....auutttsEaaaaEsPPPPa.....aLLKKKdaaaaaadcccca../..aaaaaaaaaaaaaa4AAaaaa...aaaaaaaaaaaaaa4AAaaaa.........aa32323a23a.............aa32323a23a.......azzAAAAAAAAAAAzazzzzza..azzAAAAAAAAAAAzazzzzza.....aAAAa2HHH2ama..........aAAAAAa2222maa.......amaahhhh4yaaaay3gggga...amaahhhh4yaaaay3gggga........aaaaaaaDEEEEEEEEDa......aaaaaaaDEEEEEEEEDa..aFFEEEDaaaaaaaaDCCCCa...auutttsEaaaaaaEsPPPPa...aLLKKKdaaaaaaaadcccca./a4ABBBBBBBBBBBB4AAa.....a4ABBBBBBBBBBBB4AAa...........aa22322222222a..........aa22322222222a......azzzzzzzzzzzzzzzazaaa...azzzzzzzzzzzzzzzazaaa.....aAAAAAa2222maa..........aAAdAAammmm2a........amahhhh4yyaaaayy3gggga..amahhhh4yyaaaayy3gggga.....aaDDDDDDDDDEEE44aaa.....aaDDDDDDDDDEEE44aaa...aFFEEDayyhyyhyyaDCCCCa..auuttsEaaRaaRaaDsPPPPa..aLLKKdabbkbbkbbadcccca/.aAABBBBBBBBBBA44Aa......aAABBBBBBBBBBA44Aa.........aa222222222222o2a.......aa222222222222o2a.....ayzzzzzzzzzzzzzzza2a....ayzzzzzzzzzzzzzzza2a......aAAdAAammmm2a...........aAAAAAammmm2a.........aaaaaaaaaaaaaaaaaaaaaa..aaaaaaaaaaaaaaaaaaaaaa...aEDDDDDDDDDEEEE4a.......aEDDDDDDDDDEEEE4a.....aFFEEEDayyyyyyyyaDCCCCC.auutttsEaaaaaaaaEsPPPPP.aLLKKKdabbbbbbbbadccccc/..aAAAAAAAAAAAA44Aa.......aAAAAAAAAAAAA44Aa........a22222222222222222a.....a22222222222222222a.....ayyzzzzzzzzzzzyyaa......ayyzzzzzzzzzzzyyaa.......aAAAAAammmm2a............aAAAa2llll2a..........................M........................M.....aFEEEEEEEEEEEEEE4a......aFEEEEEEEEEEEEEE4a.....aFEEEDayyyyyyyyyyaDCCCC.autttsEaaaaaaaaaaDsPPPP.aLKKKdabbbbbbbbbbadcccc/..azAAAAAAAAAAA4Aa........azAAAAAAAAAAA4Aa........a21222222222222222qqa...a21222222222222222qqa....ayaaaaaaaaaaayya........ayaaaaaaaaaaayya..........aAAAa2llll2a.............aaaalmmmma..........................MN......................NM.....aFEaEEEEEEEEEEEEE4a.....aFEaEEEEEEEEEEEEE4a....aFEEEDDDayyyyyyyyaDDCCCCautttsssEaaaaaaaaDssPPPPaLKKKdddabbbbbbbbaddcccc/...azz4444444zzAAa.........azz4444444zzAAa........a1122222222222222qqaa...a1122222222222222qqaa....azaaaza...azaaza.........azyaaa...aayza............aaaalmmmma..................ammma...........aaaaaa..........NONM....aaaaaa..........MNON...aEa.aEEEEEEEEEEEE4a.....aEa.aEEEEEEEEEEEE4a....aEEEDDDDDayyyyyyaDDDDCCCatttsssssEaaaaaaDssssPPPaKKKdddddabbbbbbaddddccc/...aAaazaaaaazaaAa.........aaAzaaaaaaazAaa.........a11111111111112oaaa.....a11111111111112oaaa.....aza.aya...ayaaza.........azya......ayza................amama...................ammma..........azAAAza........MNONM....azAAAza.........NOONM...aa...aEEFFFFFFFEa.......aa...aEEFFFFFFFEa.......aaEEDDDDDDaaaaDDDDDDCCC.aattsssssEaaaaEsssssPPP.aaKKddddddaaaaddddddccc/...aAaaza...azaaAa..........aAza....azAa............a1a1a.....a1a1a..........a11a......a11a........aza.aya...ayaaza.........azya......ayza................amaama..................allla..........ajjkjja.......aDzzzDa...ajjkjja.......aDzzzDa........aEaaEa...aEaaEa..........aEEa.....aEEa.......aaaDD4DDDD4DDDDDCCaaa...aaassEssssEsssssPPaaa...aaaddLddddLdddddccaaa/...aAaaza...azaaAa..........aAza....azAa............a1a1a.....a1a1a..........a11a......a11a........aza.aya...ayaaza.........azya......ayza................alaala..................aaaaa..........azzjzza.......aEDEDEa...azzjzza.......aEDEDEa........aEa.aEa..aEa.aEa.........aEEa.....aEEa..........aaaaaaaaaaaaaaaa........aaaaaaaaaaaaaaaa........aaaaaaaaaaaaaaaa../...aaaaaa...aaaaaa..........aaaa....aaaa............aaaaa.....aaaaa..........aaaa......aaaa........aaaaaaaa..aaaaaa.........aaaa......aaaa................aaaaaa..................................aaaaaa........aaaaa.....aaaaaa........aaaaa.........aaa.aaa..aaa.aaa.........aaaa.....aaaa............................................................................/......................................................................................................................................................................................................................................................................................................................................................................../........................................................................................................................................................................................................................................................................................................................................................................"}};
@@ -8365,6 +8543,7 @@ const WDIR=['l’est','le sud-est','le sud','le sud-ouest','l’ouest','le nord-
 function windMsg(a){return 'Le vent tourne : il souffle vers '+WDIR[Math.round(a/(Math.PI/4))%8]+'. Vent arrière : flottes +30 %, vent de face : −30 %.'}
 function mapTick(dt){const sh=G.shape||{},W=G.W;
   if(G.eam&&!G.mpClient)eamTick(dt);
+  if(!G.mpClient)mv2Tick(dt);
   if(G.cfg.style==='archipel'&&G.phase==='play'){if(!G.wind||G.time>=G.wind.t){const a=ri(8)*Math.PI/4;G.wind={a,t:G.time+40};log(windMsg(a))}}
   if(G.cfg.style==='lacs'&&G.winter&&!G.lakeW){G.lakeW=1;log('Les lacs gèlent : leurs rives se prennent 40 % moins cher tant que dure l’hiver.','good')}else if(G.lakeW&&!G.winter)G.lakeW=0;
   // cendres refroidies, berges, etc. : multiplicateurs temporaires
@@ -8840,6 +9019,7 @@ function drawLandmarks(c,S){if(!G||!G.cfg||!pxOn())return;lmReset();const st=G.c
 
 function drawMapRules(c,S){const X=x=>ox+x*S,Y=y=>oy+y*S,W=G.W,q=performance.now()/1000;
   if(G.eam)eamDraw(c,S);
+  if(G.mv2)mv2Draw(c,S,0);
   if(G.lakeW&&pxOn())pxLakeIce(c,S,q);
   if(G.wind&&pxOn())pxWindRose(c,X(W/2),Y(G.H)-30,G.wind.a,q);else if(G.wind){const x=X(W/2),y=Y(G.H)-30,a=G.wind.a,L=18;c.save();c.translate(x,y);c.fillStyle='rgba(12,22,32,.6)';c.beginPath();c.arc(0,0,24,0,7);c.fill();c.rotate(a);c.strokeStyle='rgba(220,236,245,.9)';c.fillStyle='rgba(220,236,245,.9)';c.lineWidth=3;c.beginPath();c.moveTo(-L,0);c.lineTo(L-6,0);c.stroke();c.beginPath();c.moveTo(L,0);c.lineTo(L-9,-6);c.lineTo(L-9,6);c.closePath();c.fill();
     for(let k=0;k<3;k++){const f=(q*.8+k/3)%1;c.globalAlpha=1-f;c.fillRect(-L+f*2*L,-8+k*8,4,1.5)}c.restore()}
@@ -9585,6 +9765,7 @@ function render(){
   obBDraw(ctx,S);hdPost(ctx,adt);gradeSync();
   if(!R3.on){actesDraw(ctx,S);wsmDraw(ctx,S);bqDraw(ctx);drawNames(ctx,(a,b)=>[tx(a),ty(b)],S)}
   drawFoes(ctx,S,1);ebBDraw(ctx,S,1);if(G.b2)b2Draw(ctx,S,1);if(!R3.on)drawTitan(ctx,S,1);
+  if(G.mv2)mv2Draw(ctx,S,1);
   drawBirds(ctx,adt);drawSky(ctx,jdt);g2Top(ctx,S);
   fightFx(ctx,jdt);juiceDraw(ctx,jdt);
   // curseur clavier
@@ -9888,6 +10069,7 @@ function hud(){{const bp=$('#b-ping'),on=!!(G.cfg&&G.cfg.mp);if(bp&&bp.hidden===
   }
   let warn=G.wsm&&G.wsm.w?esc(G.wsm.w):'';{const se=seasonAt(G.time);if(se){const S2=SEAS[se],left=Math.ceil(40-(Math.max(0,G.time)%40));warn+=` <span class="chip" style="color:${S2.c}" title="${esc(S2.d)}">${esc(S2.n)}${left<=8?' · '+left+' s':''}</span>`}}
   if(G.ev){const e=EVT[G.ev.k],on=G.time>=G.ev.start;warn+=` <span class="chip" style="color:${G.ev.k==='aurora'?'#a8f0b0':'#ffcf8a'}">${esc(e.n)} ${on?Math.ceil(G.ev.end-G.time)+' s':'dans '+Math.max(1,Math.ceil(G.ev.start-G.time))+' s'}</span>`}
+  warn+=mv2Chip();
   if(G.coal)warn+=' <span class="chip" style="color:#ff8a70">Coalition contre vous</span>';else if(cfg.coalT&&cfg.obj!=='survie'&&P.tiles/G.land>cfg.coalT-.1)warn+=` <span class="chip" style="color:#ffb070">Coalition à ${Math.round(cfg.coalT*100)} %</span>`;
   const name=G.node&&G.node.story!=null?'Chapitre '+(G.node.story+1)+' · '+STORY[G.node.story].t:cfg.boss?curBoss().n:(cfg.elite?'Élite · ':'')+OBJ[cfg.obj].n;
   const tr=G.cfg.truce-G.time;
@@ -10347,7 +10529,7 @@ function cdxMore(tab){const X=PROF.cx||{},cd=(u,ic,em,n,d,col)=>`<div class="cde
   return [...Object.entries(BOSSES).map(([k,b])=>cd(X['b:'+k],'crown',k==='jorm'?'Boss secret':'Boss',b.n,b.d,'#e2533e')),
     ...Object.entries(TITAN).map(([k,t])=>ttCdx(k,cd(PROF.tk&&PROF.tk[k],'dragon','Titan',t.n,t.d+' Son pouvoir : '+POWER[t.pw].n+'.','#ffb23a'))),
     ...MOB.map((m,i)=>cd(X['mob:'+i],'skull','Monstres',m.n,'Sortent de leur repaire ('+m.lair.toLowerCase()+') pour piller les terres. Rasez le repaire pour les arrêter.','#7a6a58')),
-    ...pdCdx(cd,X),...Object.entries(MONST).map(([k,m])=>cd(X['x:'+k],k==='rav'?'raven':'eye','Créature',m.n,m.d,'#5fc8b0'))]}
+    ...pdCdx(cd,X),...mv2Cdx(cd,X),...Object.entries(MONST).map(([k,m])=>cd(X['x:'+k],k==='rav'?'raven':'eye','Créature',m.n,m.d,'#5fc8b0'))]}
 function unlCards(){const all=UNL;const got=all.filter(u=>PROF.un[u.k]).length;
   return [`<p class="cdp" style="grid-column:1/-1"><b>${got} / ${all.length}</b> exploits accomplis : ${Math.round(got/all.length*100)}\u202f% de la saga connue.</p>`,...all.map(u=>{const ok=!!PROF.un[u.k];return `<div class="cde${ok?'':' lock'}" style="--rc:${ok?'#f2c14e':'#6a5a44'}"><span class="med">${svgIcon(ok?u.ic:'help')}</span><div><em>${ok?'Débloqué':'Exploit à accomplir'}</em><b>${ok?esc(u.n):'???'}</b><small>${esc(u.d)}</small></div></div>`})]}
 function openCodex(tab){tab=tab||'p';const L=lvInfo(),all=lockable(),un=all.filter(isUnl).length;
@@ -10639,7 +10821,7 @@ function mpSnap(full){const o=G.owner,L=NET.lo;let of=null,od=null;if(full||!L){
     n:G.nations.map(n=>[Math.round(n.troops),Math.round(n.gold),Math.round(n.max),Math.round((n.rate||0)*10)/10,n.alive?1:0,n.frozen||0,n.metCd||0,Math.round(n.wood||0),Math.round(n.stone||0),Math.round(n.trust||0),n.askCd||0,n.traitT==null?-99:n.traitT]),
     a:G.attacks.filter(a=>!a.dead).map(a=>({att:a.att,tgt:a.tgt,troops:a.troops,fx:a.fx,fy:a.fy,uid:a.uid,island:a.island,t0:a.t0})),
     bo:G.boats,sh:G.ships,ca:G.caravans,me:G.meteors,b:G.bld,si:G.sites,mo:G.mobs.map(m=>Object.assign({},m,{lair:m.lair?G.lairs.indexOf(m.lair):-1})),la:G.lairs,
-    fx:G.fx.filter(f=>f.t>G.time-3),ev:G.ev||null,fo:G.foes||[],po:G.portals,bs:G.bossState,al:G.allies,co:G.coal?[...G.coal]:null,zp:G.zoneP,tr:G.traitor,zn:G.zone&&G.cfg.obj==='errant'?{x:G.zone.x,y:G.zone.y,r:G.zone.r,tot:G.zone.tot,mv:G.zoneMv}:0,ts:G.tres?[G.tres.me,G.tres.best,G.tres.goal]:0,cv:G.convoy||0,lt:G.loot||0,tl:G.trolls||0,se:G.serps||0,rv:G.ravens||0,wl:(G.walls||[]).map(w=>[w.x,w.y,w.r,w.until]),wi:G.wind||0,lw:G.lakeW||0,th:G.throne?{o:G.throne.o,king:G.throne.king,t0:G.throne.t0,c:G.throne.c}:0,as:G.ash||0,gm:G.game?G.game.map(mqGs):0,cp:G.camps||0,tt:G.titan||0,tw:(G.tWarn||[]).map(w=>[w.x,w.y,w.r,w.t0,w.t1,w.col]),b2:G.b2||0,x:mqSnapX()}}
+    fx:G.fx.filter(f=>f.t>G.time-3),ev:G.ev||null,fo:G.foes||[],po:G.portals,bs:G.bossState,al:G.allies,co:G.coal?[...G.coal]:null,zp:G.zoneP,tr:G.traitor,zn:G.zone&&G.cfg.obj==='errant'?{x:G.zone.x,y:G.zone.y,r:G.zone.r,tot:G.zone.tot,mv:G.zoneMv}:0,ts:G.tres?[G.tres.me,G.tres.best,G.tres.goal]:0,cv:G.convoy||0,lt:G.loot||0,tl:G.trolls||0,se:G.serps||0,rv:G.ravens||0,wl:(G.walls||[]).map(w=>[w.x,w.y,w.r,w.until]),wi:G.wind||0,lw:G.lakeW||0,th:G.throne?{o:G.throne.o,king:G.throne.king,t0:G.throne.t0,c:G.throne.c}:0,as:G.ash||0,gm:G.game?G.game.map(mqGs):0,cp:G.camps||0,tt:G.titan||0,tw:(G.tWarn||[]).map(w=>[w.x,w.y,w.r,w.t0,w.t1,w.col]),b2:G.b2||0,x:mqSnapX(),v2:mv2Snap(full)}}
 function mpView(I){juReset();NET.me=I.you;const k=I.you;NET.f=v=>v===0?k:v===k?0:v;const f=NET.f;run=mpRun(I.act);if(I.camp)run.camp=I.camp;run.map={boss:{b:I.bb}};run.passives=I.pass||{};run.clan=I.clan||'';run.banners=I.banners;
   const T={};for(const key in I.T)T[key]=mqUp(I.T[key]);const N=I.W*I.H;
   G=Object.assign({node:I.node,cfg:I.cfg,W:I.W,H:I.H,N,owner:new Int16Array(N).fill(-1),capO:new Int16Array(N).fill(-2),capT:new Float32Array(N).fill(-99),nations:[],attacks:[],boats:[],bld:[],bAt:new Map(),time:0,phase:'spawn',speed:1,paused:false,acc:0,
@@ -10658,7 +10840,7 @@ function mpApply(S){const f=NET.f,o=G.owner;
     if(S.ph==='play'){if(nv===0&&Math.random()<.025)burst(i%G.W+.5,(i/G.W|0)+.5,2,['#ffe08a','#fff6d0'],{sp:4,life:.5,size:.8});else if(was===0&&nv!==0&&Math.random()<.05)burst(i%G.W+.5,(i/G.W|0)+.5,2,['#ff6a4a','#ffb09a'],{sp:4,life:.6,size:.9})}}
   if(S.sf)G.scorch=fb64(S.sf,Float32Array);else for(let j=0;j<S.sd.length;j+=2)G.scorch[S.sd[j]]=S.sd[j+1];
   if(S.bl)G.blocked=fb64(S.bl,Uint8Array);
-  const was=G.phase;G.time=S.tm;G.phase=S.ph;G.paused=S.pa;G.winter=S.w;G.zoneP=S.zp;G.traitor=S.tr;if(S.zn&&G.zone&&(S.zn.x!==G.zone.x||S.zn.y!==G.zone.y)){Object.assign(G.zone,S.zn);G.zone.own=new Map()}if(S.zn)G.zoneMv=S.zn.mv;if(S.ts)G.tres={me:S.ts[0],best:S.ts[1],goal:S.ts[2]};G.convoy=S.cv||null;G.loot=S.lt||0;G.trolls=S.tl||[];G.serps=S.se||[];G.ravens=S.rv||null;if(S.wi&&(!G.wind||G.wind.a!==S.wi.a))log(windMsg(S.wi.a));G.wind=S.wi||null;if(S.lw&&!G.lakeW)log('Les lacs gèlent : leurs rives se prennent 40 % moins cher tant que dure l’hiver.','good');G.lakeW=S.lw||0;if(S.th){const T=G.throne||(G.throne={});if(S.th.king!==T.rk&&S.th.king>=0)banner('Couronnement !',(f(S.th.king)===0?'Vous régnez':G.nations[f(S.th.king)].name+' règne')+' sur le Tablier : +20 % de croissance des troupes tant que le trône est tenu.','boon');T.o=S.th.o<0?-1:f(S.th.o);T.king=S.th.king<0?-1:f(S.th.king);T.t0=S.th.t0;T.c=S.th.c;T.rk=S.th.king}G.ash=S.as||null;mqApply(S);b2View(S.b2);
+  const was=G.phase;G.time=S.tm;G.phase=S.ph;G.paused=S.pa;G.winter=S.w;G.zoneP=S.zp;G.traitor=S.tr;if(S.zn&&G.zone&&(S.zn.x!==G.zone.x||S.zn.y!==G.zone.y)){Object.assign(G.zone,S.zn);G.zone.own=new Map()}if(S.zn)G.zoneMv=S.zn.mv;if(S.ts)G.tres={me:S.ts[0],best:S.ts[1],goal:S.ts[2]};G.convoy=S.cv||null;G.loot=S.lt||0;G.trolls=S.tl||[];G.serps=S.se||[];G.ravens=S.rv||null;if(S.wi&&(!G.wind||G.wind.a!==S.wi.a))log(windMsg(S.wi.a));G.wind=S.wi||null;if(S.lw&&!G.lakeW)log('Les lacs gèlent : leurs rives se prennent 40 % moins cher tant que dure l’hiver.','good');G.lakeW=S.lw||0;if(S.th){const T=G.throne||(G.throne={});if(S.th.king!==T.rk&&S.th.king>=0)banner('Couronnement !',(f(S.th.king)===0?'Vous régnez':G.nations[f(S.th.king)].name+' règne')+' sur le Tablier : +20 % de croissance des troupes tant que le trône est tenu.','boon');T.o=S.th.o<0?-1:f(S.th.o);T.king=S.th.king<0?-1:f(S.th.king);T.t0=S.th.t0;T.c=S.th.c;T.rk=S.th.king}G.ash=S.as||null;mqApply(S);b2View(S.b2);mv2View(S.v2);
   S.n.forEach((d,c)=>{const n=G.nations[f(c)];if(!n)return;n.troops=d[0];n.gold=d[1];n.wood=d[7]||0;n.stone=d[8]||0;n.max=d[2];n.rate=d[3];n.alive=!!d[4];n.frozen=d[5];n.metCd=d[6];if(d[9]!=null)n.trust=d[9];n.askCd=d[10]||0;n.traitT=d[11]==null?-99:d[11]});G.traitor=G.nations[0].traitT;
   G.attacks=S.a.map(a=>Object.assign(a,{att:f(a.att),tgt:f(a.tgt)}));
   G.boats=S.bo.map(b=>Object.assign(b,{owner:f(b.owner),tgt:f(b.tgt)}));G.ships=S.sh.map(u=>Object.assign(u,{owner:f(u.owner),dest:u.dest!=null?f(u.dest):u.dest}));if(G.selShip)G.selShip=G.ships.find(u=>u.uid===G.selShip.uid)||null;

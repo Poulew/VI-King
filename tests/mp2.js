@@ -65,5 +65,18 @@ const ok=(c,m)=>{console.log((c?'ok     ':'ÉCHEC  ')+m);if(!c)fails.push(m)};
   const t0=await h.evaluate(k=>window.__bdg.G.nations[k].troops,ka);await a.evaluate(t=>window.__bdg.act(null,t),t);await W(500);
   ok(await h.evaluate(([k,t0])=>window.__bdg.G.attacks.some(x=>x.att===k)||window.__bdg.G.nations[k].troops<t0,[ka,t0]),'chacun-pour-soi : après l’abandon de l’hôte, l’invité joue toujours');
   await W(3000);ok(await h.evaluate(()=>{const G=window.__bdg.G;return G.nations[0].tiles>0&&!window.__bdg.G.nations[0].player}),'chacun-pour-soi : le clan de l’hôte est mené par un chef de clan');await cx.close()}
+ // --- événements de carte (EA:mev2) : l'hôte lance l'événement, l'invité voit l'annonce, les zones et le terrain changé
+ for(const st of['lacs']){const cx=await b.newContext({viewport:{width:1280,height:800}});await cx.addInitScript(()=>{if(!sessionStorage.x){localStorage.setItem('bdg_prof',JSON.stringify({tut:3,mapc:1,pasc:1,xp:500,wins:{0:1}}));localStorage.setItem('bdg_opt',JSON.stringify({tips:false}));sessionStorage.x=1}});
+  const P=[];for(let i=0;i<2;i++){const p=await cx.newPage();p.on('pageerror',e=>errs.push('mev2 '+st+' onglet '+i+' : '+e.message));await p.goto(GAME);P.push(p)}await W(700);const[h,a]=P;
+  await h.evaluate(()=>window.__bdg.mpCreate());await W(400);const cd=await h.evaluate(()=>window.__bdg.NET.code);await a.evaluate(c=>window.__bdg.mpJoin(c),cd);await W(1000);
+  await h.evaluate(st=>{const N=window.__bdg.NET;N.set.mode='coop';N.set.size='p';N.set.nAI=3;N.set.style=st},st);await h.evaluate(()=>window.__bdg.mpStart());await W(1500);
+  for(const q of P)await spawn(q);await W(600);await h.evaluate(()=>{const G=window.__bdg.G;if(G.phase==='spawn')window.__bdg.beginBattle()});await W(800);
+  const f=await h.evaluate(()=>mv2Force());await W(900);if(!f)console.log('mev2 '+st,await h.evaluate(()=>[window.__bdg.G.cfg.style,JSON.stringify(window.__bdg.G.mv2).slice(0,200)]));
+  const an=await a.evaluate(()=>{const E=window.__bdg.G.mv2;return !!(E&&E.on&&E.s===0)&&/·/.test(document.querySelector('#h-obj').textContent)&&(window.__bdg.G.dlog||[]).some(x=>x.t>=0&&x.x.length>10)});
+  // l'hôte avance l'événement jusqu'au bout, l'invité doit avoir le même terrain
+  if(f)await h.evaluate(()=>{const B=window.__bdg,G=B.G;let n=0;const t1=G.mv2.ts[2];while(G.time<t1+.5&&n<3000){B.tick();n++}});await W(1500);
+  const th=await h.evaluate(()=>{const G=window.__bdg.G;return[Object.keys(G.mv2.cur).length,Object.keys(G.mv2.cur).reduce((s,k)=>s+G.terrain[k]*7+G.blocked[k],0)]});
+  const ta=await a.evaluate(()=>{const G=window.__bdg.G;return G.mv2?[Object.keys(G.mv2.cur).length,Object.keys(G.mv2.cur).reduce((s,k)=>s+G.terrain[k]*7+G.blocked[k],0)]:[-1,-1]});
+  ok(f&&an&&th[0]>0&&th[0]===ta[0]&&th[1]===ta[1],'événement de carte '+st+' : l’invité voit l’annonce et le terrain changé '+JSON.stringify([f,an,th,ta]));await cx.close()}
  for(const e of errs)fails.push('erreur JS : '+e);
  console.log('échecs multijoueur',fails.length,fails);await b.close();process.exitCode=fails.length?1:0})();
