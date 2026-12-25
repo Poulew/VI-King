@@ -9408,6 +9408,27 @@ MV3H.littoral={
     if(g.st===1){const cx=X(g.tx),cy=Y(g.ty),R=Math.max(g.r,2.5)*S;pxRing(c,cx,cy,R,R,P,(Math.floor(q*4)&1)?'#86d6b6':'#e8f1fa',true);
       for(let j=0;j<5;j++){const an=j*1.257+q*.6,rr=Math.min(R*.6,3*S);pxSq(c,cx+Math.cos(an)*rr,cy+Math.sin(an)*rr-P,P,'#2c3a36',2);pxSq(c,cx+Math.cos(an)*rr+P*.5,cy+Math.sin(an)*rr-P,P,'#86d6b6')}
       const bw=Math.max(40,6*S),f=clamp(g.hp/g.mx,0,1);c.fillStyle='rgba(10,20,18,.85)';c.fillRect(cx-bw/2-1,cy-R-14,bw+2,7);c.fillStyle='#86d6b6';c.fillRect(cx-bw/2,cy-R-13,bw*f,5)}}}};
+/* --- Chaudron de Surtr : le Chaudron déborde --- */
+MV3H.chaudron={
+ plan(E,v){const W=G.W,H=G.H,K=mv3K(),T=G.terrain,cx=W/2,cy=H/2,cols=(G.shape&&G.shape.cols)||[0,2.1,4.2],R0=.042*H,Rb=(v?.1:.08)*H,Rf=(v?.45:.37)*H,w=(v?2.5:1.8)*K,h=E.h,d=E.d;
+  const ok=i=>T[i]&&!G.blocked[i]&&((G.mv3.tc.get(i)||0)&15)!==3;h.ba=mv3Disc(cx,cy,Rb,i=>ok(i)&&Math.hypot(i%W+.5-cx,(i/W|0)+.5-cy)>=R0);h.ba.sort((a,b)=>Math.hypot(a%W-cx,(a/W|0)-cy)-Math.hypot(b%W-cx,(b/W|0)-cy));
+  h.fl=[];d.fl=[];for(const a of cols){const ax=cx+Math.cos(a)*Rb,ay=cy+Math.sin(a)*Rb,bx=cx+Math.cos(a)*Rf,by=cy+Math.sin(a)*Rf,t=mv3Cap(ax,ay,bx,by,w,ok);if(t.length<8)continue;h.fl.push(t);d.fl.push([ax,ay,bx,by])}
+  if(!h.fl.length)return false;E.z.push({t:h.ba,c:'255,150,60'});for(const t of h.fl)E.z.push({t,c:'255,70,40'});return true},
+ run(E,dt){const tt=G.time-E.s,h=E.h,d=E.d;h.lost=h.lost||{};const hot=i=>{mv3Hit(i,h.lost);mv3Set(i,(G.terrain[i]||1)*16+3);mv3Blk(i)};
+  const ub=Math.floor(clamp(tt/2,0,1)*h.ba.length);h.bi=h.bi||0;for(;h.bi<ub;h.bi++)hot(h.ba[h.bi]);
+  const uf=clamp((tt-2)/6,0,1);d.uf=uf;h.fi=h.fi||h.fl.map(()=>0);h.fl.forEach((t,j)=>{const n=Math.floor(uf*t.length);for(;h.fi[j]<n;h.fi[j]++)hot(t[h.fi[j]])});
+  if(tt>=2&&!h.s2){h.s2=1;sfx('boom');shake(.35);mqLA('La lave déborde du bassin et dévale les trois cols !','bad')}
+  if(tt>=8.3&&!h.k1){h.k1=1;mv3Loss(h.lost,k=>'La lave engloutit '+k+' de vos terres.');mv3Commit()}
+  if(h.k1&&!h.cool){d.hud='La lave refroidit dans '+Math.max(1,Math.ceil(E.s+28-G.time))+' s';d.ht='refroidit dans '+Math.max(1,Math.ceil(E.s+28-G.time))+' s'}
+  if(tt>=28&&!h.cool){h.cool=1;const all=h.ba.concat(...h.fl);for(const i of all){mv3Unb(i);mv3Set(i,16+4)}mtemp(all,.5,20);E.inc.push({t:all,g:.035/G.K2,until:1e9});mv3Commit();mv3AIgo(all);d.hud='';d.ht='';
+    sfx('horn');mqLA('La lave refroidit en terre noire : chaque case tenue rapporte de l’or, et elle se prend à moitié prix pendant 20 s.','good')}
+  return tt>=28.4},
+ draw(E,c,S,q,P,lowP){const d=E.d,W=G.W;if(E.st!==2)return;const X=x=>ox+x*S,Y=y=>oy+y*S;
+  // lave encore chaude : braises qui palpitent
+  if(!MV3C.hot||MV3C.hk!==E.tc.size+'|'+E.cm+'|'+(G.blocked===MV3C.hb)){MV3C.hk=E.tc.size+'|'+E.cm+'|'+(G.blocked===MV3C.hb);MV3C.hb=G.blocked;MV3C.hot=[];for(const[i,cd]of E.tc)if((cd&15)===3&&G.blocked[i])MV3C.hot.push(i)}
+  const H=MV3C.hot,n=Math.min(H.length,lowP?60:260);for(let k=0;k<n;k++){const i=H[Math.floor(lmH(k,Math.floor(q*6+k*.37))*H.length)],f=lmH(i,Math.floor(q*5));c.fillStyle=f>.66?'#fff3c0':f>.33?'#ffd860':'#ff7a2a';c.fillRect(Math.floor(X(i%W+lmH(i,3)*.6)),Math.floor(Y((i/W|0)+lmH(i,5)*.6)),P,P)}
+  if(!lowP&&H.length)for(let k=0;k<3;k++){const i=H[Math.floor(Math.random()*H.length)];pxPuff(c,X(i%W+.5),Y((i/W|0)-.5-Math.random()*2),P,2+k,'smoke',.45)}
+  if(d.fl&&d.uf>0&&d.uf<1)for(const[ax,ay,bx,by]of d.fl){const hx=ax+(bx-ax)*d.uf,hy=ay+(by-ay)*d.uf;if(!lowP)hdGlow(c,X(hx),Y(hy),S*5,'255,140,40',.55);if(!RM&&Math.random()<.4)burst(hx,hy,5,FIRE,{sp:3,life:.7,up:2})}}};
 /* ===== /EA:mev3 ===== */
 function evTick(dt){
   if(G.phase!=='play')return;
