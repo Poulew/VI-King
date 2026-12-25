@@ -2710,6 +2710,186 @@ function eamDraw(c,S){const E=G.eam;if(!E)return;const W=G.W,H=G.H,q=RM?0:perfor
       if(s.rune>=0){const[x,y]=T(s.rune%W,s.rune/W|0);if(!s.open){if(!lo)hdGlow(c,x,y,S*5,'190,140,255',.4+.15*Math.sin(q*3+k));const rr=S*(2.6+(RM?0:.5*Math.sin(q*3+k)));pxRing(c,x,y,rr,rr,P,'#c79bff',true)}pxDraw(c,'deco','rune',x,y+u*.4,u*2.8/18,null)||pxSq(c,x,y,P*2,'#c79bff')}}}
   c.globalAlpha=1;c.restore()}
 /* ===== /EA:maps ===== */
+/* ===== EA:mev1 ===== */
+// « Une carte, un événement » (lot 1) : continent, mixte, archipel, iles, fjords, couronne. Chaque carte a SON grand événement, annoncé 10 s avant
+// (bannière, puce d'objectif, zones qui palpitent), qui change vraiment le terrain case par case (mer ↔ terre, gouffres, ponts, icebergs).
+// Un par bataille, un second (plus fort) après 6 min. L'hôte décide tout (G.mv1) ; l'instantané porte le plan (mv1Snap) et chaque invité
+// rejoue lui-même les changements de terrain à l'heure dite (mv1View → mv1Run). Pas en histoire, ni contre un boss qui change déjà le terrain.
+const MV1={
+ continent:{n:'Le Réveil de la Terre',ic:'axe',d:'une faille annoncée fend le continent en gouffre infranchissable, puis des ponts de pierre l’enjambent ; ses bords regorgent de filons d’or et de pierre.',
+  cx:'Une ligne rouge traverse le continent : 10 s plus tard, la terre s’y ouvre en gouffre infranchissable, coupant fronts et clans en deux (troupes et bâtiments engloutis). Des ponts de pierre se forment ensuite. Les bords de la faille se prennent à moitié prix et cachent des filons (or et pierre au premier qui les prend).',
+  tip:'Conseil : quand la terre gronde, sortez vos troupes de la ligne rouge, puis ruez-vous sur les filons dorés au bord du gouffre.'}};
+// boss qui changent déjà le terrain : pas d'événement de carte contre eux
+const MV1_NOB={ran:1,kraken:1,logi:1,surtr:1,jorm:1,hel:1,graf:1,fenrir:1,hydra:1};
+function mv1Reg(){for(const[k,e]of Object.entries(MV1)){MAP_R[k]=(MAP_R[k]?MAP_R[k]+'<br>':'')+'Grand événement — '+e.n+' : '+e.d}MQ_CV.hx=1}
+setTimeout(mv1Reg,0);
+function mv1New(k){const N=G.N;return{k,n:0,v:0,nx:-1,A:null,fr:[],rbT:-9,rbP:0,sv:new Map(),berg:new Uint8Array(N),rift:new Uint8Array(N),fo:[],fl:{},sent:-1}}
+function mv1On(){const c=G.cfg;if(!MV1[c.style]||(run&&run.story)||G.mpClient)return false;if(c.boss&&MV1_NOB[bossId()])return false;return true}
+// ---------- outils de terrain ----------
+const MV1P={sand:[[220,200,152],[198,178,132]],ice:[[204,230,246],[176,212,236]],lava:[[66,50,48],[92,60,46]],seabed:[[160,140,104],[128,114,90]],abyss:[[24,18,22],[58,30,24]],bridge:[[154,142,124],[122,112,100]],berg:[[234,246,252],[188,220,240]]};
+function mv1Col(i,pal){const W=G.W,x=i%W,y=i/W|0,h=hash2(x,y),h2=hash2(x>>1,y>>1),P=MV1P[pal]||MV1P.sand,c=P[h2>.78?1:0],k=.92+h*.16,s=pal==='seabed'&&h>.96?[226,218,198]:c;
+  G.TR[i]=clamp(s[0]*k,0,255);G.TG[i]=clamp(s[1]*k,0,255);G.TB[i]=clamp(s[2]*k,0,255)}
+function mv1Sea(i,E){const c=E.sv.get(i)||(BIOMES[G.cfg.biome]||BIOMES.toundra).sh;G.TR[i]=c[0];G.TG[i]=c[1];G.TB[i]=c[2]}
+// îles : recalcul complet, en gardant les anciens numéros (fusion : le plus grand garde le sien ; scission : un numéro neuf)
+function mv1Isl(E){const{W,N,terrain}=G,old=G.island,isl=new Int32Array(N).fill(-1),isz=[],used=new Set(),map=new Map(),q=new Int32Array(N),BG=E.berg;let nid=G.isz.length;
+  for(let s=0;s<N;s++){if(!terrain[s]||isl[s]!==-1||BG[s])continue;let qh=0,qt=0;q[qt++]=s;isl[s]=-2;const cnt=new Map();
+    while(qh<qt){const c=q[qh++],x=c%W,o=old[c];if(o>=0)cnt.set(o,(cnt.get(o)||0)+1);for(const j of[x>0?c-1:-1,x<W-1?c+1:-1,c-W,c+W]){if(j<0||j>=N||!terrain[j]||isl[j]!==-1||BG[j])continue;isl[j]=-2;q[qt++]=j}}
+    let b=-1,bc=-1;for(const[o,c]of cnt)if(!used.has(o)&&c>bc){bc=c;b=o}if(b<0)b=nid++;used.add(b);for(const[o]of cnt)if(!map.has(o))map.set(o,b);
+    for(let k=0;k<qt;k++)isl[q[k]]=b;isz[b]=qt}
+  for(let i=0;i<nid;i++)if(isz[i]==null)isz[i]=0;G.island=isl;G.isz=isz;return map}
+// distance (cases) à la terre la plus proche, sur la mer
+function mv1SeaD(){const{W,N,terrain}=G,d=new Int16Array(N).fill(-1),q=new Int32Array(N);let qt=0;for(let i=0;i<N;i++)if(terrain[i]){d[i]=0;q[qt++]=i}
+  for(let h=0;h<qt;h++){const c=q[h],x=c%W;for(const j of[x>0?c-1:-1,x<W-1?c+1:-1,c-W,c+W])if(j>=0&&j<N&&d[j]<0){d[j]=d[c]+1;q[qt++]=j}}return d}
+// parcours sur la mer depuis des cases de départ ; renvoie les distances (−1 = hors d'atteinte)
+function mv1SeaBfs(src,lim){const{W,N,terrain}=G,d=new Int16Array(N).fill(-1),q=new Int32Array(N);let qt=0;for(const s of src)if(!terrain[s]&&d[s]<0){d[s]=0;q[qt++]=s}
+  for(let h=0;h<qt;h++){const c=q[h],x=c%W,dg=d[c]&1;if(d[c]>=lim)continue;for(const j of dg?[x>0?c-1:-1,x<W-1?c+1:-1,c-W,c+W,x>0?c-W-1:-1,x<W-1?c-W+1:-1,x>0?c+W-1:-1,x<W-1?c+W+1:-1]:[x>0?c-1:-1,x<W-1?c+1:-1,c-W,c+W])if(j>=0&&j<N&&!terrain[j]&&d[j]<0){d[j]=d[c]+1;q[qt++]=j}}return d}
+// une case qu'on peut retourner sans toucher un repaire, un boss ni une capitale
+function mv1Ok(i){if(!eamFree(i)||b2San(i))return false;const o=G.owner[i];if(o>=0&&G.nations[o].boss)return false;const W=G.W,x=i%W,y=i/W|0;for(const n of G.nations)if(n.alive&&n.cap!=null&&Math.abs(n.cap%W-x)<=3&&Math.abs((n.cap/W|0)-y)<=3)return false;return true}
+// des paires d'îles proches : un trait de mer entre deux côtes
+function mv1Pairs(nmax,w0,w1,zmin){const W=G.W,H=G.H,isz=G.isz,c=[];
+  for(let k=0;k<1400;k++){const i=ri(G.N);if(!G.coast[i])continue;const A=G.island[i];if(A<0||isz[A]<zmin)continue;const x0=i%W+.5,y0=(i/W|0)+.5;
+    for(let s=0;s<16;s++){const a=s/16*6.283+rng()*.15,dx=Math.cos(a),dy=Math.sin(a);let hit=-1,wet=0;for(let d=1;d<w1+2;d++){const x=Math.floor(x0+dx*d),y=Math.floor(y0+dy*d);if(x<1||y<1||x>=W-1||y>=H-1)break;const j=y*W+x;if(G.terrain[j]){hit=j;break}wet++}
+      if(hit<0||wet<w0||wet>w1)continue;const B=G.island[hit];if(B===A||B<0||isz[B]<zmin)continue;c.push({a:i,b:hit,A:Math.min(A,B),B:Math.max(A,B),wet,mx:(x0+hit%W+.5)/2,my:(y0+(hit/W|0)+.5)/2})}}
+  c.sort((p,q)=>Math.abs(p.wet-11*G.K)-Math.abs(q.wet-11*G.K)+(rng()-.5)*3);const out=[],seen=new Map();
+  for(const p of c){if(out.length>=nmax)break;const key=p.A+':'+p.B;if((seen.get(key)|0)>=(nmax>3?2:1))continue;if(out.some(o=>Math.hypot(o.mx-p.mx,o.my-p.my)<14*G.K))continue;seen.set(key,(seen.get(key)|0)+1);out.push(p)}return out}
+// un banc entre deux côtes : cases de mer le long d'un trait un peu courbé, rangées depuis les rives vers le milieu
+function mv1Bank(p,hw,amp){const W=G.W,ax=p.a%W+.5,ay=(p.a/W|0)+.5,bx=p.b%W+.5,by=(p.b/W|0)+.5,dx=bx-ax,dy=by-ay,l=Math.hypot(dx,dy)||1,o=(rng()-.5)*l*amp,mx=(ax+bx)/2-dy/l*o,my=(ay+by)/2+dx/l*o,m=new Map();
+  for(const[u,i]of pdLineZ(ax,ay,mx,my,hw,1))m.set(i,Math.min(m.get(i)??9,u*.5));for(const[u,i]of pdLineZ(mx,my,bx,by,hw,1))m.set(i,Math.min(m.get(i)??9,.5+u*.5));return m}
+function mv1Ctr(ts){let sx=0,sy=0;const W=G.W;for(const i of ts){sx+=i%W;sy+=i/W|0}const n=Math.max(1,ts.length);return[sx/n+.5,sy/n+.5]}
+function mv1Spread(ts,n,d){const W=G.W,o=[];for(let k=0;k<ts.length*3&&o.length<n;k++){const i=ts[ri(ts.length)];if(o.some(j=>Math.hypot(j%W-i%W,(j/W|0)-(i/W|0))<d))continue;o.push(i)}return o}
+const mv1I32=a=>Int32Array.from(a);
+function mv1St(w,go,ti,tx,z,zc,ops,o){const[cx,cy]=mv1Ctr(z||[]);return Object.assign({w,go,ti,tx,z:z?mv1I32(z):null,zc,cx,cy,ops:ops||[]},o||{})}
+function mv1Op(at,d,op,pal,ts){return{at,d,op,pal,ts:mv1I32(ts),k:0}}
+/* ---------- les six plans (hôte) : renvoient l'événement ou null si la carte ne s'y prête pas ---------- */
+function mv1Plan(E,i){const t0=G.time,go=t0+10,K=Math.max(1,G.K),W=G.W,H=G.H,N=G.N,k=E.k,s2=i>0;let A=null;
+  if(k==='continent'){let bi=0;G.isz.forEach((z,j)=>{if(z>G.isz[bi])bi=j});let sx=0,sy=0,n=0;for(let t=0;t<N;t++)if(G.island[t]===bi){sx+=t%W;sy+=t/W|0;n++}if(n<200)return null;const cx=sx/n,cy=sy/n;
+    const a=s2&&E.ra!=null?E.ra+Math.PI/2+(rng()-.5)*.5:rng()*Math.PI;E.ra=a;const dx=Math.cos(a),dy=Math.sin(a),ph=rng()*6.28,hw=(s2?1.9:1.35)*K,z=[];
+    for(let t=0;t<N;t++){if(G.island[t]!==bi||G.blocked[t])continue;const x=t%W+.5-cx,y=(t/W|0)+.5-cy,u=x*dx+y*dy,v=-x*dy+y*dx,w=5*K*Math.sin(u*.06+ph)+2.2*K*Math.sin(u*.17+ph*2);if(Math.abs(v-w)<=hw*(1+.35*Math.sin(u*.29+ph))&&mv1Ok(t))z.push([u,t])}
+    if(z.length<30)return null;z.sort((p,q)=>Math.abs(p[0])-Math.abs(q[0]));const ts=z.map(q=>q[1]),M=new Uint8Array(N);for(const t of ts)M[t]=1;
+    const ed=[];for(let t=0;t<N;t++){if(M[t]||G.island[t]!==bi||G.blocked[t])continue;const x=t%W,y=t/W|0;let nb=0;for(let yy=y-2;yy<=y+2&&!nb;yy++)for(let xx=x-2;xx<=x+2;xx++)if(xx>=0&&yy>=0&&xx<W&&yy<H&&M[yy*W+xx]){nb=1;break}if(nb)ed.push(t)}
+    const us=z.map(q=>q[0]).sort((p,q)=>p-q),nb=s2?4:3,br=[];for(let j=0;j<nb;j++){const uc=us[Math.floor(us.length*(j+1)/(nb+1))];for(const[u,t]of z)if(Math.abs(u-uc)<=1.7*K&&eamFree(t))br.push(t)}
+    const loot=mv1Spread(ed,s2?12:8,7*K).map(t=>({t,g:s2?40:30,s:s2?25:18,w:0,got:-1}));
+    A={nm:MV1[k].n,end:go+42,loot,ed:mv1I32(ed),st:[mv1St(t0,go,MV1[k].n,'La terre gronde : dans 10 s, une faille va s’ouvrir le long de la ligne rouge et engloutir ce qui s’y trouve. Écartez-vous, puis prenez les filons dorés sur ses bords !',ts,'255,70,40',[mv1Op(go,5,'block','abyss',ts)]),
+      mv1St(go+14,go+14,'Des ponts de pierre','La pierre se soude au-dessus du gouffre : '+nb+' ponts rouvrent les fronts.',null,'',[mv1Op(go+14,2,'unblock','bridge',br)],{q:1,cl:'Ponts de pierre'})]}}
+  if(A){A.k=k;A.i=i;A.t0=t0}return A}
+/* ---------- déroulé (hôte et invités) ---------- */
+// applique les cases d'une opération entre a et b ; renvoie 1 si la terre/mer change, 2 si des cases se bloquent, 4 si les couleurs changent
+function mv1Ops(E,o,a,b,host){const W=G.W,T=G.terrain,BL=G.blocked,L=new Map(),lo=LQ.on||LQ.lv>=1;let ch=0;
+  const lose=i=>{const v=G.owner[i];if(v<0)return;const D=G.nations[v];G.owner[i]=-1;D.tiles--;L.set(v,(L.get(v)||0)+1);const bd=G.bAt.get(i);if(bd){G.bld.splice(G.bld.indexOf(bd),1);G.bAt.delete(i)}};
+  for(let j=a;j<b;j++){const i=o.ts[j],x=i%W+.5,y=(i/W|0)+.5,op=o.op;
+    if(op==='land'||op==='berg'){if(T[i])continue;if(!E.sv.has(i))E.sv.set(i,[G.TR[i],G.TG[i],G.TB[i]]);T[i]=1;G.land++;if(G.landN)G.landN++;mv1Col(i,o.pal);if(op==='berg'){BL[i]=1;E.berg[i]=1;ch|=2}ch|=5}
+    else if(op==='sea'||op==='melt'){if(!T[i])continue;if(host)lose(i);T[i]=0;G.land--;if(G.landN)G.landN--;if(E.berg[i]){E.berg[i]=0;BL[i]=0;ch|=2}mv1Sea(i,E);ch|=5}
+    else if(op==='block'){if(BL[i])continue;if(host){const v=G.owner[i];if(v>=0&&!G.nations[v].boss){neutralize(i);L.set(v,(L.get(v)||0)+1)}}BL[i]=1;E.rift[i]=1;E.rc=(E.rc|0)+1;T[i]=1;mv1Col(i,'abyss');G.land--;ch|=6}
+    else if(op==='unblock'){if(!BL[i]||E.rift[i]!==1)continue;E.rc=(E.rc|0)+1;BL[i]=0;E.rift[i]=2;mv1Col(i,'bridge');G.land++;ch|=6}
+    else if(op==='hit'){if(host&&T[i]){const v=G.owner[i];if(v>=0){const D=G.nations[v];if(D.tiles>8&&!D.boss){neutralize(i);L.set(v,(L.get(v)||0)+1)}}else{const bd=G.bAt.get(i);if(bd){G.bld.splice(G.bld.indexOf(bd),1);G.bAt.delete(i)}}}}
+    E.fr.push([i,G.time,o.pal,op]);
+    if(!RM&&Math.random()<(lo?.04:.12)){const P=o.pal,cols=P==='lava'?FIRE:P==='abyss'?['#3a2a24','#ff7a2a','#8a7a6a']:P==='sand'||P==='seabed'?['#f3e2b0','#d8c08a','#ffffff']:['#ffffff','#dff6ff','#9ed2df'];burst(x,y,P==='lava'?5:3,cols,{sp:P==='lava'||P==='abyss'?4:3,life:P==='lava'?.9:.6,up:P==='lava'?2:0})}}
+  if(host&&L.size){for(const[v,n]of L){const D=G.nations[v];if(!D||!D.alive)continue;D.troops*=1-Math.min(.3,n/Math.max(1,D.tiles+n)*1.1);if(D.tiles<=0)kill(D,-1)}
+    mqPer(me=>{const n=L.get(me);if(n&&!(E.lost||(E.lost={}))[me+':'+o.op]){E.lost[me+':'+o.op]=1;log(o.op==='hit'?'Le mur d’eau ravage vos côtes : '+n+' cases perdues.':o.op==='block'?'Le gouffre engloutit vos terres !':'Les flots engloutissent vos guerriers restés au large !','bad')}})}
+  return ch}
+// après un lot de cases : îles, côtes, masques, navires, attaques ; le fond de carte est redessiné au plus 2 fois par seconde
+function mv1Fix(E,ch,host){const W=G.W;if(ch&1){const map=mv1Isl(E);pdCoast();if(G.mmask){delete G.mmask.sea;delete G.mmask.lake}G.pdWf=null;G.pdBr=undefined;
+    if(host){const wet=i=>i!=null&&!G.terrain[i],bad=(p,k0)=>{if(!p)return false;for(let k=Math.max(1,k0|0);k<p.length-1;k++)if(!wet(p[k]))return true;return false};
+      for(const b of G.boats)if(!b.dead&&bad(b.path,b.k))b.dead=true;G.ships=G.ships.filter(u=>u.path?!bad(u.path,u.k):!G.terrain[Math.floor(u.y)*W+Math.floor(u.x)]);
+      G.mobs=G.mobs.filter(m=>G.terrain[Math.floor(m.y)*W+Math.floor(m.x)]);G.sites=G.sites.filter(s=>G.terrain[s.t]);
+      for(const a of G.attacks)if(!a.dead&&map.has(a.island))a.island=map.get(a.island)}}
+  if(host&&(ch&3))for(const a of G.attacks)if(!a.dead){a.rebuilt=false;buildHeap(a)}
+  if(ch&5){if(G.time-E.rbT>=.5){baseFor=null;E.rbT=G.time;E.rbP=0}else E.rbP=1}}
+function mv1Run(E,host){if(E.rbP&&G.time-E.rbT>=.5){baseFor=null;E.rbT=G.time;E.rbP=0}const A=E.A;if(!A)return;const t=G.time;let ch=0;
+  A.st.forEach((s,j)=>{const fk=E.v+':'+j;if(!E.fl['w'+fk]&&t>=s.w){E.fl['w'+fk]=1;mv1Warn(E,A,s,host)}if(!E.fl['g'+fk]&&t>=s.go){E.fl['g'+fk]=1;mv1Go(E,A,s,j,host)}
+    for(const o of s.ops){if(t<o.at||o.k>=o.ts.length)continue;const n=o.d>0?Math.min(o.ts.length,Math.ceil(o.ts.length*clamp((t-o.at)/o.d,0,1))):o.ts.length;if(n>o.k){const a=o.k;o.k=n;ch|=mv1Ops(E,o,a,n,host)}}});
+  if(ch)mv1Fix(E,ch,host);if(E.fr.length>600||E.fr.length&&t-E.fr[0][1]>20)E.fr=E.fr.filter(f=>t-f[1]<20).slice(-600)}
+function mv1Warn(E,A,s,host){cxSeen('mv:'+E.k);if(s.q){if(host){if(s.q===1)banner(s.ti,s.tx,'weather');else mqLA(s.ti+' : '+s.tx)}sfx(s.q===1?'clang':'splash');return}
+  sfx('warhorn');if(!RM)shake(.12);const T=PROF.mv1t=PROF.mv1t||{};if(!T[E.k]&&s===A.st[0]){T[E.k]=1;saveProf();log(MV1[E.k].tip,'warn')}
+  if(host){banner(s.ti,s.tx,'weather');G.nextEv=Math.max(G.nextEv||0,A.end+8)}}
+function mv1Go(E,A,s,j,host){const W=G.W,k=E.k,[x,y]=[s.cx,s.cy],dst=s.ops.some(o=>o.op==='sea'||o.op==='block'||o.op==='hit');
+  if(!s.q){shake(dst?.55:.35);flashScr(.12,k==='continent'||k==='mixte'?'255,150,80':'200,236,255');sfx(dst?'boom':k==='archipel'||k==='couronne'?'splash':'wind');if(k==='continent')setTimeout(()=>sfx('thud'),250);if(k==='fjords')setTimeout(()=>sfx('splash'),700);
+    if(s.z&&s.z.length&&!RM){burst(x,y,LQ.on?16:40,k==='mixte'||k==='continent'?FIRE:['#ffffff','#dff6ff','#9ed2df'],{sp:8,life:1.1});ring(x,y,12*G.K,k==='mixte'||k==='continent'?'255,140,60':'190,235,255',1.1,4)}}
+  if(!host)return;const n=A.st[j].ops[0];
+  if(k==='continent'&&j===0)mtemp(A.ed,.5,32);
+  if(k==='mixte'){E.fo.push({c:A.fc,z:A.fz,o:-1});E.fv=(E.fv|0)+1;mtemp(A.st[0].ops[0].ts,.6,36)}
+  if((k==='archipel'||k==='couronne')&&j===0&&n)mtemp(n.ts,k==='archipel'?.5:.6,k==='archipel'?45:50);
+  if(k==='iles'&&j===0&&n)mtemp(n.ts,.5,50);
+  if(k==='fjords'&&j===1)mtemp(A.st[0].ops[0].ts,.5,25);
+}
+// chaque seconde (hôte) : butin, forge naine, réactions des clans rivaux
+function mv1Sec(E){const A=E.A,W=G.W,t=G.time;
+  if(A)for(const l of A.loot){if(l.got>=0)continue;const st=A.st[0];if(t<st.go)continue;const o=G.owner[l.t];if(o<0||G.nations[o].micro)continue;l.got=o;const n=G.nations[o];n.gold+=l.g;n.stone=(n.stone||0)+l.s;n.wood=(n.wood||0)+l.w;
+    const x=l.t%W,y=l.t/W|0,nm=E.k==='continent'?'Filon':E.k==='archipel'?'Ambre':E.k==='iles'?'Défenses de morse':E.k==='mixte'?'Pierre de lave':'Épave',rw='+'+l.g+' or'+(l.s?' · +'+l.s+' pierre':'')+(l.w?' · +'+l.w+' bois':'');
+    burst(x+.5,y+.5,LQ.on?6:14,['#f2c14e','#fff3c4','#d6a243'],{sp:4,life:.7,up:2});mqPer(me=>{if(o===me){lootAt(x,y,'#f2c14e',0,nm+' : '+rw);log(nm+' ! '+rw+'.','good');if(me===0)sfx('coin')}})}
+  for(const f of E.fo){const h=eamHold(f.z,.5);if(h!==f.o){const n=h>=0?G.nations[h]:null;if(h>=0)mqPer(me=>log((h===me?'Vous tenez':n.name+' tient')+' la forge naine : +2 pierre, +1 bois et +2 or par seconde.',h===me?'good':''));f.o=h}
+    if(h>=0){const n=G.nations[h];n.stone=(n.stone||0)+2;n.wood=(n.wood||0)+1;n.gold+=2*n.m.gold}}
+  // les clans rivaux : ils quittent la zone annoncée, puis se ruent sur le butin et la forge
+  const s=A&&A.st.find(s=>t>=s.w&&t<s.go&&s.z&&s.ops.some(o=>o.op!=='land'||o.pal==='lava'));
+  if(s){const M=E.dz&&E.dzv===s.go?E.dz:(E.dz=new Uint8Array(G.N),E.dzv=s.go,(()=>{for(const i of s.z)E.dz[i]=1})(),E.dz);
+    for(const a of G.attacks){if(a.dead)continue;const n=G.nations[a.att];if(!n||n.player||n.human)continue;const f=Math.round(a.fy)*W+Math.round(a.fx);if(M[f]&&a.tgt<0)endAttack(a)}}
+  const gl=A?A.loot.filter(l=>l.got<0&&t>=A.st[0].go):[],tg=gl.map(l=>l.t).concat(E.fo.filter(f=>f.o<0||rng()<.3).map(f=>f.c));
+  if(tg.length)for(const n of G.nations){if(!n.alive||n.player||n.human||n.micro||n.boss||n.troops<n.max*.3||rng()>.3)continue;const W2=G.W,c=tg.find(i=>nearOwned(n.id,i%W2+.5,(i/W2|0)+.5,9*G.K));if(c!=null&&G.owner[c]!==n.id)launch(n.id,c,n.troops*.22,null)}}
+// Vêlage : le mur d'eau engloutit navires et flottes sur son passage
+function mv1Wave(E){const A=E.A;if(!A||E.k!=='fjords'||!A.hx||G.time<A.wv||G.time>A.wv+6.5)return;const f=clamp((G.time-A.wv)/6,0,1)*A.Dm,wd=A.hx.wd,W=G.W,hit=i=>i!=null&&wd[i]>=0&&wd[i]<=f;let n=0;
+  G.ships=G.ships.filter(u=>{const i=u.path?u.path[Math.min(u.path.length-1,u.k|0)]:Math.floor(u.y)*W+Math.floor(u.x);if(!hit(i))return true;n++;burst(i%W+.5,(i/W|0)+.5,10,['#ffffff','#9ed2df'],{sp:5,life:.8});return false});
+  for(const b of G.boats){if(b.dead)continue;const i=b.path[Math.min(b.path.length-1,b.k|0)];if(hit(i)&&!G.terrain[i]){b.dead=true;n++}}if(n&&!E.wsay){E.wsay=1;mqLA('Le mur d’eau engloutit les navires du fjord !','warn')}}
+function mv1Tick(dt){if(G.phase!=='play'||G.over)return;let E=G.mv1;if(!E){if(!mv1On())return;E=G.mv1=mv1New(G.cfg.style)}
+  if(E.nx<0)E.nx=G.cfg.truce+40+rng()*20;
+  if(!E.A&&E.n<2&&G.time>=E.nx&&!G.ev){const A=mv1Plan(E,E.n);if(A){E.A=A;E.v++;E.lost={}}else{E.n++;E.nx=Math.max(360,G.time+40)}}
+  mv1Run(E,true);mv1Wave(E);E.acc=(E.acc||0)+dt;if(E.acc>=1){E.acc=0;mv1Sec(E)}
+  if(E.A&&G.time>=E.A.end){mv1Run(E,true);E.A=null;E.n++;E.nx=E.n<2?Math.max(360,G.time+60):1e12}}
+/* ---------- multijoueur : le plan part une fois, l'avancée se rejoue chez l'invité ---------- */
+function mv1Snap(full){const E=G.mv1;if(!E)return 0;const A=E.A,o={v:E.v,n:E.n,a:A?1:0};if(A){if(full||E.sent!==E.v)o.P=mqPk(A);o.lg=A.loot.map(l=>l.got>=0?1:0)}E.sent=E.v;
+  if(E.fo.length){o.fo=E.fo.map(f=>f.o);if(full||E.fs!==E.fv)o.F=E.fo.map(f=>({c:f.c,z:packV(f.z)}));E.fs=E.fv}return o}
+function mv1View(m){if(!m||!G)return;let E=G.mv1;if(!E)E=G.mv1=mv1New(G.cfg.style);const f=NET.f||(v=>v);
+  if(m.P&&(!E.A||E.v!==m.v)){if(E.A)mv1Run(E,false);E.A=mqUp(m.P);E.v=m.v}
+  if(E.A&&m.lg)m.lg.forEach((g,j)=>{const l=E.A.loot[j];if(l&&g&&l.got<0){l.got=1;burst(l.t%G.W+.5,(l.t/G.W|0)+.5,LQ.on?6:14,['#f2c14e','#fff3c4','#d6a243'],{sp:4,life:.7,up:2})}});
+  if(m.F)E.fo=m.F.map(o=>({c:o.c,z:unpackV(o.z),o:-1}));if(m.fo)m.fo.forEach((o,j)=>{if(E.fo[j])E.fo[j].o=o<0?-1:f(o)});
+  mv1Run(E,false);if(E.A&&!m.a)E.A=null;E.n=m.n}
+// puce d'objectif : compte à rebours comme les saisons
+function mv1Chip(){const E=G.mv1,A=E&&E.A;if(!A)return'';const t=G.time;let s=null;for(const q of A.st)if(t>=q.w)s=q;if(!s)return'';
+  const nx=A.st.find(q=>q.go>t&&q!==s&&!q.q),pre=t<s.go&&!s.q,left=Math.max(1,Math.ceil((pre?s.go:nx?nx.w:A.end)-t));
+  return ` <span class="chip" style="color:${pre?'#ff9a6a':'#9ee6ff'}" title="${esc(s.tx)}">${esc(pre?s.ti:s.cl||A.nm)} ${pre?'dans '+left+' s':'· '+left+' s'}</span>`}
+function mv1Cdx(cd,X){return Object.entries(MV1).map(([k,e])=>cd(X['mv:'+k],e.ic,'Grand événement · '+STYLES[k],e.n,e.cx,'#7fd0ff'))}
+// pour les essais : déclenche l'événement tout de suite
+function mv1Force(){if(!G||G.mpClient)return false;if(!G.mv1){if(!MV1[G.cfg.style])return false;G.mv1=mv1New(G.cfg.style)}const E=G.mv1;if(E.A)return true;E.nx=G.time;if(G.ev){G.ev.end=G.time}mv1Tick(.1);return !!E.A}
+/* ---------- rendu ---------- */
+const MV1FX={sand:'240,222,170',ice:'235,248,255',lava:'255,140,50',seabed:'230,200,140',abyss:'255,110,40',bridge:'200,190,170',berg:'230,246,255',wave:'235,250,255'};
+function mv1Draw(c,S){const E=G.mv1;if(!E)return;const A=E.A,W=G.W,H=G.H,t=G.time,q=RM?0:performance.now()/1000,P=fxP(S),T=(i)=>[ox+(i%W+.5)*S,oy+((i/W|0)+.5)*S],lo=LQ.lv>=2;c.save();c.imageSmoothingEnabled=false;
+  // gouffre et ponts (permanents)
+  mv1DrawRift(c,S,E,q,P,lo);
+  // cases fraîchement changées : couleur neuve tant que le fond n'est pas redessiné, puis un éclat qui s'éteint
+  for(const[i,tt,pal,op]of E.fr){const a=t-tt;if(a<0)continue;const x=ox+(i%W)*S,y=oy+((i/W|0))*S;
+    if(tt>E.rbT){c.globalAlpha=1;c.fillStyle=`rgb(${G.TR[i]},${G.TG[i]},${G.TB[i]})`;c.fillRect(x,y,S+.6,S+.6)}
+    const life=pal==='lava'?16:op==='hit'?1.4:1.6;if(a>=life||lo)continue;let al=1-a/life;
+    if(pal==='lava'){const h=hash2(i%W,i/W|0),hot=a<2.5;c.globalAlpha=al*(RM?.7:.75+.25*Math.sin(q*6+h*9));c.fillStyle=hot?(h>.5?'#ffd860':'#ff9a2a'):h>.7?'#ff7a2a':'#b0381c';c.fillRect(x,y,S+.6,S+.6);if(!RM&&h>.93&&a>2)lmGlint(c,x+S/2,y+S/2,P,'#ffd860');continue}
+    c.globalAlpha=al*(op==='sea'||op==='hit'?.85:.6);c.fillStyle=`rgb(${MV1FX[pal]||'255,255,255'})`;c.fillRect(x,y,S+.6,S+.6)}
+  c.globalAlpha=1;
+  if(A){// zones annoncées : hachures qui palpitent + étiquette avec le compte à rebours
+    for(const s of A.st){if(!s.z||t<s.w||t>=s.go)continue;if(!s.L)s.L=eamLayer(s.z,4,(x,y,sx,sy)=>{const col=s.zc.split(',').map(Number),d=(x*4+sx+y*4+sy)%8;return d<3?[col[0],col[1],col[2],235]:[col[0],col[1],col[2],70]});
+      const u=(s.go-t)/Math.max(.1,s.go-s.w),pul=RM?.7:.45+.35*Math.abs(Math.sin(q*(3+5*(1-u))));eamBlit(c,s.L,S,pul);
+      const[lx,ly]=[ox+s.cx*S,oy+s.cy*S],txt=s.ti+' · '+Math.ceil(s.go-t),fs=Math.round(clamp(S*2.2,12,18)*UIS);c.font=`700 ${fs}px 'Averia Serif Libre',Georgia,serif`;const tw=c.measureText(txt).width;
+      c.fillStyle='rgba(16,12,8,.78)';c.fillRect(lx-tw/2-8,ly-fs*.8-4,tw+16,fs*1.5);c.strokeStyle=`rgb(${s.zc})`;c.lineWidth=2;c.strokeRect(lx-tw/2-8,ly-fs*.8-4,tw+16,fs*1.5);c.fillStyle='#fff3d8';c.textAlign='center';c.textBaseline='middle';c.fillText(txt,lx,ly-fs*.05);c.textAlign='left';c.textBaseline='alphabetic'}
+    if(E.k==='iles')mv1DrawCracks(c,S,A,t,P);
+    if(E.k==='fjords')mv1DrawFjord(c,S,A,t,q,P,lo);
+    if(A.whirl){const cx=ox+W/2*S,cy=oy+H/2*S,s0=A.st[0],s1=A.st[1],b=t<s0.go?.3+.5*clamp((t-s0.w)/10,0,1):t<s0.go+9?1:t<s1.go?.35:1;if(!G.paused)E.vph=(E.vph||0)+.05*(1+2.4*b);const land=(dx,dy)=>{const tx=Math.floor(W/2+dx/S),ty=Math.floor(H/2+dy/S);return tx<0||ty<0||tx>=W||ty>=H||G.terrain[ty*W+tx]>0};land.k=Math.round(S*1000)+((t/2)|0);
+      c.globalAlpha=.85;pxVortex(c,cx,cy,.09*H*S*(t<s0.go+9?1.4:1),E.vph,b,land);c.globalAlpha=1}
+    // butin : éclat doré qui palpite
+    for(const l of A.loot){if(l.got>=0||t<A.st[0].go+(E.k==='continent'?5:E.k==='fjords'?8:3)||!G.terrain[l.t])continue;const[x,y]=T(l.t),r=S*(1.4+(RM?0:.3*Math.sin(q*4+l.t)));if(!lo)hdGlow(c,x,y,S*3.5,'255,214,110',.45);pxRing(c,x,y,r,r,P,'#f2c14e',true);drawIcon(c,E.k==='continent'?'stone':E.k==='fjords'||E.k==='couronne'?'ship':'coin',x,y,Math.max(10,S*1.8),'#ffe9a8');if(!RM&&!lo&&((q*2+l.t)%3)<.4)lmGlint(c,x+S*.8,y-S*.8,P,'#ffffff')}}
+  // forges naines
+  for(const f of E.fo){const[x,y]=T(f.c),n=f.o>=0?G.nations[f.o]:null,R=Math.max(16,S*5);if(!lo)hdGlow(c,x,y,R*1.6,'255,150,60',.35+(RM?0:.12*Math.sin(q*3)));pxRing(c,x,y,R,R,P,n?`rgb(${n.col.join(',')})`:'rgba(255,200,120,.8)',true);
+    c.fillStyle='#2a2226';c.fillRect(x-R*.45,y-R*.1,R*.9,R*.45);c.fillStyle='#4a3e40';c.fillRect(x-R*.6,y-R*.25,R*1.2,R*.2);drawIcon(c,'hammer',x,y-R*.55,Math.max(10,R*.9),n?'#ffe08a':'#ffcf8a');if(!RM&&!lo&&Math.floor(q*3)%2)lmGlint(c,x+R*.35,y-R*.2,P,'#ffd860')}
+  c.globalAlpha=1;c.restore()}
+function mv1DrawRift(c,S,E,q,P,lo){if(!(E.k==='continent'))return;const W=G.W;const n=E.rc|0;
+  if(E.rK!==n&&(performance.now()-(E.rT||0)>200||!E.A||E.A.st.every(s=>s.ops.every(o=>o.k>=o.ts.length||G.time<o.at)))){E.rT=performance.now();const ts=[];for(let i=0;i<G.N;i++)if(E.rift[i])ts.push(i);E.rK=n;E.rL=ts.length?eamLayer(ts,4,(x,y,sx,sy)=>{const j=y*W+x,h=lmH(x*4+sx,y*4+sy);if(E.rift[j]===2){const pl=((y*4+sy)%4===0)||((x*4+sx+(y>>1)*2)%8===0);return pl?[92,84,74,255]:h>.8?[176,166,148,255]:[148,138,122,255]}
+      let edge=0;for(const k of[j-1,j+1,j-W,j+W])if(k>=0&&k<G.N&&!E.rift[k])edge=1;return edge&&h>.55?[255,120,40,255]:edge?[70,40,30,255]:h>.93?[255,150,60,255]:h>.6?[14,10,14,255]:[30,20,24,255]}):null;E.rTs=ts}
+  if(E.rL)eamBlit(c,E.rL,S,1);if(!RM&&!lo&&E.rTs&&E.rTs.length)for(let k=0;k<8;k++){const i=E.rTs[Math.floor(lmH(k,Math.floor(q*1.5+k*.37))*E.rTs.length)];if(E.rift[i]!==1)continue;const u=(q*1.5+k*.37)%1;if(u>.5)continue;lmGlint(c,ox+(i%W+.5)*S,oy+((i/W|0)+.5)*S,P,u<.25?'#ffd860':'#ff7a2a')}}
+// Grand Gel : fissures qui se dessinent pendant l'annonce du dégel
+function mv1DrawCracks(c,S,A,t,P){const s=A.st[1];if(!s||t<s.w||t>=s.go+1)return;const u=clamp((t-s.w)/(s.go-s.w),0,1),W=G.W,z=s.z;if(!s.V){const o=[],n=Math.min(48,Math.ceil(z.length/7));for(let k=0;k<n;k++){let i=z[Math.floor(hash2(k,3)*z.length)];const pts=[i];for(let st=0;st<14;st++){const j=i+[1,-1,W,-W][Math.floor(hash2(k*13+st,i&1023)*4)];if(j<0||j>=G.N||!G.terrain[j])break;i=j;pts.push(i)}o.push(pts)}s.V=o}
+  for(const pts of s.V){const n=Math.ceil(pts.length*u);for(let j=0;j<n;j++){const i=pts[j],x=pxSnap(ox+(i%W+.5)*S,P),y=pxSnap(oy+((i/W|0)+.5)*S,P);c.fillStyle='#ffffff';c.fillRect(x-P,y-P,P*3,P*3);c.fillStyle='#1d3d60';c.fillRect(x,y,P*2,P*2)}}}
+// Vêlage : le glacier au fond du fjord, puis le mur d'écume qui remonte
+function mv1DrawFjord(c,S,A,t,q,P,lo){const W=G.W,s0=A.st[0],[gx,gy]=[ox+(A.gl%W+.5)*S,oy+((A.gl/W|0)+.5)*S],cal=clamp((t-s0.go)/1.5,0,1),R=Math.max(8,S*3.4)*(1-cal*.7);
+  if(cal<1||t<A.wv+2){for(let k=0;k<7;k++){const a=k/7*6.283+.3,rr=R*(.5+.5*hash2(k,1)),x=gx+Math.cos(a)*rr*.6,y=gy+Math.sin(a)*rr*.5-R*.2*(1-cal);pxSq(c,x-P,y-P*2,P,k%2?'#eef8ff':'#bfe2f4',Math.max(1,Math.round(R/P/3)))}
+    pxSq(c,gx-P,gy-R*.5,P,'#ffffff',Math.max(1,Math.round(R/P/2)));if(t<s0.go)pxRing(c,gx,gy,R*1.4,R*1.4,P,(Math.floor(q*4)&1)?'#9ee6ff':'#ffffff',true)}
+  if(t>=A.wv&&t<A.wv+7.5){const f=clamp((t-A.wv)/6,0,1)*A.Dm,b0=Math.max(0,f-3.5*G.K),ws=A.ws,wd=A.wsd;let lo2=0,hi=ws.length;while(lo2<hi){const m=(lo2+hi)>>1;if(wd[m]<b0)lo2=m+1;else hi=m}
+    for(let j=lo2;j<ws.length&&wd[j]<=f;j++){const i=ws[j],x=ox+(i%W)*S,y=oy+((i/W|0))*S,h=hash2(i,(q*6)|0);c.globalAlpha=lo?.8:.65+.35*h;c.fillStyle=wd[j]>f-1?'#ffffff':h>.5?'#dff6ff':'#9ed2df';c.fillRect(x,y,S+.6,S+.6)}c.globalAlpha=1}}
+/* ===== /EA:mev1 ===== */
 /* ================= TERRAIN ================= */
 function noise2(sc,W,H){
   const gw=Math.ceil(W/sc)+2,gh=Math.ceil(H/sc)+2,g=new Float32Array(gw*gh);for(let i=0;i<g.length;i++)g[i]=rng();
@@ -8365,6 +8545,7 @@ const WDIR=['l’est','le sud-est','le sud','le sud-ouest','l’ouest','le nord-
 function windMsg(a){return 'Le vent tourne : il souffle vers '+WDIR[Math.round(a/(Math.PI/4))%8]+'. Vent arrière : flottes +30 %, vent de face : −30 %.'}
 function mapTick(dt){const sh=G.shape||{},W=G.W;
   if(G.eam&&!G.mpClient)eamTick(dt);
+  if(!G.mpClient)mv1Tick(dt);
   if(G.cfg.style==='archipel'&&G.phase==='play'){if(!G.wind||G.time>=G.wind.t){const a=ri(8)*Math.PI/4;G.wind={a,t:G.time+40};log(windMsg(a))}}
   if(G.cfg.style==='lacs'&&G.winter&&!G.lakeW){G.lakeW=1;log('Les lacs gèlent : leurs rives se prennent 40 % moins cher tant que dure l’hiver.','good')}else if(G.lakeW&&!G.winter)G.lakeW=0;
   // cendres refroidies, berges, etc. : multiplicateurs temporaires
@@ -8840,6 +9021,7 @@ function drawLandmarks(c,S){if(!G||!G.cfg||!pxOn())return;lmReset();const st=G.c
 
 function drawMapRules(c,S){const X=x=>ox+x*S,Y=y=>oy+y*S,W=G.W,q=performance.now()/1000;
   if(G.eam)eamDraw(c,S);
+  if(G.mv1)mv1Draw(c,S);
   if(G.lakeW&&pxOn())pxLakeIce(c,S,q);
   if(G.wind&&pxOn())pxWindRose(c,X(W/2),Y(G.H)-30,G.wind.a,q);else if(G.wind){const x=X(W/2),y=Y(G.H)-30,a=G.wind.a,L=18;c.save();c.translate(x,y);c.fillStyle='rgba(12,22,32,.6)';c.beginPath();c.arc(0,0,24,0,7);c.fill();c.rotate(a);c.strokeStyle='rgba(220,236,245,.9)';c.fillStyle='rgba(220,236,245,.9)';c.lineWidth=3;c.beginPath();c.moveTo(-L,0);c.lineTo(L-6,0);c.stroke();c.beginPath();c.moveTo(L,0);c.lineTo(L-9,-6);c.lineTo(L-9,6);c.closePath();c.fill();
     for(let k=0;k<3;k++){const f=(q*.8+k/3)%1;c.globalAlpha=1-f;c.fillRect(-L+f*2*L,-8+k*8,4,1.5)}c.restore()}
@@ -9888,6 +10070,7 @@ function hud(){{const bp=$('#b-ping'),on=!!(G.cfg&&G.cfg.mp);if(bp&&bp.hidden===
   }
   let warn=G.wsm&&G.wsm.w?esc(G.wsm.w):'';{const se=seasonAt(G.time);if(se){const S2=SEAS[se],left=Math.ceil(40-(Math.max(0,G.time)%40));warn+=` <span class="chip" style="color:${S2.c}" title="${esc(S2.d)}">${esc(S2.n)}${left<=8?' · '+left+' s':''}</span>`}}
   if(G.ev){const e=EVT[G.ev.k],on=G.time>=G.ev.start;warn+=` <span class="chip" style="color:${G.ev.k==='aurora'?'#a8f0b0':'#ffcf8a'}">${esc(e.n)} ${on?Math.ceil(G.ev.end-G.time)+' s':'dans '+Math.max(1,Math.ceil(G.ev.start-G.time))+' s'}</span>`}
+  warn+=mv1Chip();
   if(G.coal)warn+=' <span class="chip" style="color:#ff8a70">Coalition contre vous</span>';else if(cfg.coalT&&cfg.obj!=='survie'&&P.tiles/G.land>cfg.coalT-.1)warn+=` <span class="chip" style="color:#ffb070">Coalition à ${Math.round(cfg.coalT*100)} %</span>`;
   const name=G.node&&G.node.story!=null?'Chapitre '+(G.node.story+1)+' · '+STORY[G.node.story].t:cfg.boss?curBoss().n:(cfg.elite?'Élite · ':'')+OBJ[cfg.obj].n;
   const tr=G.cfg.truce-G.time;
@@ -10347,7 +10530,7 @@ function cdxMore(tab){const X=PROF.cx||{},cd=(u,ic,em,n,d,col)=>`<div class="cde
   return [...Object.entries(BOSSES).map(([k,b])=>cd(X['b:'+k],'crown',k==='jorm'?'Boss secret':'Boss',b.n,b.d,'#e2533e')),
     ...Object.entries(TITAN).map(([k,t])=>ttCdx(k,cd(PROF.tk&&PROF.tk[k],'dragon','Titan',t.n,t.d+' Son pouvoir : '+POWER[t.pw].n+'.','#ffb23a'))),
     ...MOB.map((m,i)=>cd(X['mob:'+i],'skull','Monstres',m.n,'Sortent de leur repaire ('+m.lair.toLowerCase()+') pour piller les terres. Rasez le repaire pour les arrêter.','#7a6a58')),
-    ...pdCdx(cd,X),...Object.entries(MONST).map(([k,m])=>cd(X['x:'+k],k==='rav'?'raven':'eye','Créature',m.n,m.d,'#5fc8b0'))]}
+    ...pdCdx(cd,X),...mv1Cdx(cd,X),...Object.entries(MONST).map(([k,m])=>cd(X['x:'+k],k==='rav'?'raven':'eye','Créature',m.n,m.d,'#5fc8b0'))]}
 function unlCards(){const all=UNL;const got=all.filter(u=>PROF.un[u.k]).length;
   return [`<p class="cdp" style="grid-column:1/-1"><b>${got} / ${all.length}</b> exploits accomplis : ${Math.round(got/all.length*100)}\u202f% de la saga connue.</p>`,...all.map(u=>{const ok=!!PROF.un[u.k];return `<div class="cde${ok?'':' lock'}" style="--rc:${ok?'#f2c14e':'#6a5a44'}"><span class="med">${svgIcon(ok?u.ic:'help')}</span><div><em>${ok?'Débloqué':'Exploit à accomplir'}</em><b>${ok?esc(u.n):'???'}</b><small>${esc(u.d)}</small></div></div>`})]}
 function openCodex(tab){tab=tab||'p';const L=lvInfo(),all=lockable(),un=all.filter(isUnl).length;
@@ -10639,7 +10822,7 @@ function mpSnap(full){const o=G.owner,L=NET.lo;let of=null,od=null;if(full||!L){
     n:G.nations.map(n=>[Math.round(n.troops),Math.round(n.gold),Math.round(n.max),Math.round((n.rate||0)*10)/10,n.alive?1:0,n.frozen||0,n.metCd||0,Math.round(n.wood||0),Math.round(n.stone||0),Math.round(n.trust||0),n.askCd||0,n.traitT==null?-99:n.traitT]),
     a:G.attacks.filter(a=>!a.dead).map(a=>({att:a.att,tgt:a.tgt,troops:a.troops,fx:a.fx,fy:a.fy,uid:a.uid,island:a.island,t0:a.t0})),
     bo:G.boats,sh:G.ships,ca:G.caravans,me:G.meteors,b:G.bld,si:G.sites,mo:G.mobs.map(m=>Object.assign({},m,{lair:m.lair?G.lairs.indexOf(m.lair):-1})),la:G.lairs,
-    fx:G.fx.filter(f=>f.t>G.time-3),ev:G.ev||null,fo:G.foes||[],po:G.portals,bs:G.bossState,al:G.allies,co:G.coal?[...G.coal]:null,zp:G.zoneP,tr:G.traitor,zn:G.zone&&G.cfg.obj==='errant'?{x:G.zone.x,y:G.zone.y,r:G.zone.r,tot:G.zone.tot,mv:G.zoneMv}:0,ts:G.tres?[G.tres.me,G.tres.best,G.tres.goal]:0,cv:G.convoy||0,lt:G.loot||0,tl:G.trolls||0,se:G.serps||0,rv:G.ravens||0,wl:(G.walls||[]).map(w=>[w.x,w.y,w.r,w.until]),wi:G.wind||0,lw:G.lakeW||0,th:G.throne?{o:G.throne.o,king:G.throne.king,t0:G.throne.t0,c:G.throne.c}:0,as:G.ash||0,gm:G.game?G.game.map(mqGs):0,cp:G.camps||0,tt:G.titan||0,tw:(G.tWarn||[]).map(w=>[w.x,w.y,w.r,w.t0,w.t1,w.col]),b2:G.b2||0,x:mqSnapX()}}
+    fx:G.fx.filter(f=>f.t>G.time-3),ev:G.ev||null,fo:G.foes||[],po:G.portals,bs:G.bossState,al:G.allies,co:G.coal?[...G.coal]:null,zp:G.zoneP,tr:G.traitor,zn:G.zone&&G.cfg.obj==='errant'?{x:G.zone.x,y:G.zone.y,r:G.zone.r,tot:G.zone.tot,mv:G.zoneMv}:0,ts:G.tres?[G.tres.me,G.tres.best,G.tres.goal]:0,cv:G.convoy||0,lt:G.loot||0,tl:G.trolls||0,se:G.serps||0,rv:G.ravens||0,wl:(G.walls||[]).map(w=>[w.x,w.y,w.r,w.until]),wi:G.wind||0,lw:G.lakeW||0,th:G.throne?{o:G.throne.o,king:G.throne.king,t0:G.throne.t0,c:G.throne.c}:0,as:G.ash||0,gm:G.game?G.game.map(mqGs):0,cp:G.camps||0,tt:G.titan||0,tw:(G.tWarn||[]).map(w=>[w.x,w.y,w.r,w.t0,w.t1,w.col]),b2:G.b2||0,x:mqSnapX(),m1:mv1Snap(full)}}
 function mpView(I){juReset();NET.me=I.you;const k=I.you;NET.f=v=>v===0?k:v===k?0:v;const f=NET.f;run=mpRun(I.act);if(I.camp)run.camp=I.camp;run.map={boss:{b:I.bb}};run.passives=I.pass||{};run.clan=I.clan||'';run.banners=I.banners;
   const T={};for(const key in I.T)T[key]=mqUp(I.T[key]);const N=I.W*I.H;
   G=Object.assign({node:I.node,cfg:I.cfg,W:I.W,H:I.H,N,owner:new Int16Array(N).fill(-1),capO:new Int16Array(N).fill(-2),capT:new Float32Array(N).fill(-99),nations:[],attacks:[],boats:[],bld:[],bAt:new Map(),time:0,phase:'spawn',speed:1,paused:false,acc:0,
@@ -10658,7 +10841,7 @@ function mpApply(S){const f=NET.f,o=G.owner;
     if(S.ph==='play'){if(nv===0&&Math.random()<.025)burst(i%G.W+.5,(i/G.W|0)+.5,2,['#ffe08a','#fff6d0'],{sp:4,life:.5,size:.8});else if(was===0&&nv!==0&&Math.random()<.05)burst(i%G.W+.5,(i/G.W|0)+.5,2,['#ff6a4a','#ffb09a'],{sp:4,life:.6,size:.9})}}
   if(S.sf)G.scorch=fb64(S.sf,Float32Array);else for(let j=0;j<S.sd.length;j+=2)G.scorch[S.sd[j]]=S.sd[j+1];
   if(S.bl)G.blocked=fb64(S.bl,Uint8Array);
-  const was=G.phase;G.time=S.tm;G.phase=S.ph;G.paused=S.pa;G.winter=S.w;G.zoneP=S.zp;G.traitor=S.tr;if(S.zn&&G.zone&&(S.zn.x!==G.zone.x||S.zn.y!==G.zone.y)){Object.assign(G.zone,S.zn);G.zone.own=new Map()}if(S.zn)G.zoneMv=S.zn.mv;if(S.ts)G.tres={me:S.ts[0],best:S.ts[1],goal:S.ts[2]};G.convoy=S.cv||null;G.loot=S.lt||0;G.trolls=S.tl||[];G.serps=S.se||[];G.ravens=S.rv||null;if(S.wi&&(!G.wind||G.wind.a!==S.wi.a))log(windMsg(S.wi.a));G.wind=S.wi||null;if(S.lw&&!G.lakeW)log('Les lacs gèlent : leurs rives se prennent 40 % moins cher tant que dure l’hiver.','good');G.lakeW=S.lw||0;if(S.th){const T=G.throne||(G.throne={});if(S.th.king!==T.rk&&S.th.king>=0)banner('Couronnement !',(f(S.th.king)===0?'Vous régnez':G.nations[f(S.th.king)].name+' règne')+' sur le Tablier : +20 % de croissance des troupes tant que le trône est tenu.','boon');T.o=S.th.o<0?-1:f(S.th.o);T.king=S.th.king<0?-1:f(S.th.king);T.t0=S.th.t0;T.c=S.th.c;T.rk=S.th.king}G.ash=S.as||null;mqApply(S);b2View(S.b2);
+  const was=G.phase;G.time=S.tm;G.phase=S.ph;G.paused=S.pa;G.winter=S.w;G.zoneP=S.zp;G.traitor=S.tr;if(S.zn&&G.zone&&(S.zn.x!==G.zone.x||S.zn.y!==G.zone.y)){Object.assign(G.zone,S.zn);G.zone.own=new Map()}if(S.zn)G.zoneMv=S.zn.mv;if(S.ts)G.tres={me:S.ts[0],best:S.ts[1],goal:S.ts[2]};G.convoy=S.cv||null;G.loot=S.lt||0;G.trolls=S.tl||[];G.serps=S.se||[];G.ravens=S.rv||null;if(S.wi&&(!G.wind||G.wind.a!==S.wi.a))log(windMsg(S.wi.a));G.wind=S.wi||null;if(S.lw&&!G.lakeW)log('Les lacs gèlent : leurs rives se prennent 40 % moins cher tant que dure l’hiver.','good');G.lakeW=S.lw||0;if(S.th){const T=G.throne||(G.throne={});if(S.th.king!==T.rk&&S.th.king>=0)banner('Couronnement !',(f(S.th.king)===0?'Vous régnez':G.nations[f(S.th.king)].name+' règne')+' sur le Tablier : +20 % de croissance des troupes tant que le trône est tenu.','boon');T.o=S.th.o<0?-1:f(S.th.o);T.king=S.th.king<0?-1:f(S.th.king);T.t0=S.th.t0;T.c=S.th.c;T.rk=S.th.king}G.ash=S.as||null;mqApply(S);b2View(S.b2);mv1View(S.m1);
   S.n.forEach((d,c)=>{const n=G.nations[f(c)];if(!n)return;n.troops=d[0];n.gold=d[1];n.wood=d[7]||0;n.stone=d[8]||0;n.max=d[2];n.rate=d[3];n.alive=!!d[4];n.frozen=d[5];n.metCd=d[6];if(d[9]!=null)n.trust=d[9];n.askCd=d[10]||0;n.traitT=d[11]==null?-99:d[11]});G.traitor=G.nations[0].traitT;
   G.attacks=S.a.map(a=>Object.assign(a,{att:f(a.att),tgt:f(a.tgt)}));
   G.boats=S.bo.map(b=>Object.assign(b,{owner:f(b.owner),tgt:f(b.tgt)}));G.ships=S.sh.map(u=>Object.assign(u,{owner:f(u.owner),dest:u.dest!=null?f(u.dest):u.dest}));if(G.selShip)G.selShip=G.ships.find(u=>u.uid===G.selShip.uid)||null;
