@@ -3,16 +3,16 @@
 // Sortie attendue : « échecs multijoueur 0 [] ».
 const {chromium}=require('playwright'),path=require('path');
 const GAME=require('url').pathToFileURL(path.join(__dirname,'..','index.html')).href+'?net=local';
-const fails=[],W=ms=>new Promise(r=>setTimeout(r,ms));
+const MV3S=['vallees'],fails=[],W=ms=>new Promise(r=>setTimeout(r,ms));
 const ok=(c,m)=>{console.log((c?'ok     ':'ÉCHEC  ')+m);if(!c)fails.push(m)};
 (async()=>{
  const b=await chromium.launch(),errs=[];
  const spawn=P=>P.evaluate(()=>{const G=window.__bdg.G,W=G.W;for(let k=0;k<40000;k++){const i=Math.floor(Math.random()*G.N),x=i%W,y=i/W|0;if(!G.terrain[i]||G.owner[i]!==-1||x<8||y<8||x>W-8||y>G.H-8)continue;let f=true;for(let dy=-7;dy<=7&&f;dy++)for(let dx=-7;dx<=7;dx++)if(G.owner[(y+dy)*W+x+dx]>=0){f=false;break}if(f){window.__bdg.act(null,i);return i}}return -1});
  // --- parties rapides : nouvel onglet hôte + 2 invités, mode coop ou chacun-pour-soi
- const quick=async(mode,pre)=>{const cx=await b.newContext({viewport:{width:1280,height:800}});await cx.addInitScript(()=>{if(!sessionStorage.x){localStorage.setItem('bdg_prof',JSON.stringify({tut:3,mapc:1,pasc:1,xp:500,wins:{0:1}}));localStorage.setItem('bdg_opt',JSON.stringify({tips:false}));sessionStorage.x=1}});
+ const quick=async(mode,pre,style)=>{const cx=await b.newContext({viewport:{width:1280,height:800}});await cx.addInitScript(()=>{if(!sessionStorage.x){localStorage.setItem('bdg_prof',JSON.stringify({tut:3,mapc:1,pasc:1,xp:500,wins:{0:1}}));localStorage.setItem('bdg_opt',JSON.stringify({tips:false}));sessionStorage.x=1}});
   const P=[];for(let i=0;i<3;i++){const p=await cx.newPage();p.on('pageerror',e=>errs.push(mode+' onglet '+i+' : '+e.message));await p.goto(GAME);P.push(p)}await W(700);
   await P[0].evaluate(()=>window.__bdg.mpCreate());await W(400);const cd=await P[0].evaluate(()=>window.__bdg.NET.code);for(const q of[P[1],P[2]]){await q.evaluate(c=>window.__bdg.mpJoin(c),cd);await W(300)}await W(800);
-  await P[0].evaluate(m=>{const N=window.__bdg.NET;N.set.mode=m;N.set.size='p';N.set.nAI=3},mode);await P[0].evaluate(()=>window.__bdg.mpStart());await W(1500);
+  await P[0].evaluate(([m,st])=>{const N=window.__bdg.NET;N.set.mode=m;N.set.size='p';N.set.nAI=3;if(st)N.set.style=st},[mode,style||'']);await P[0].evaluate(()=>window.__bdg.mpStart());await W(1500);
   for(const q of P)await spawn(q);await W(600);if(pre)await pre(P);await P[0].evaluate(()=>{const s=document.querySelector('#b-start');s.disabled=false;s.click()});await W(400);
   await P[0].evaluate(()=>{const G=window.__bdg.G;if(G.phase==='spawn')window.__bdg.beginBattle()});await W(800);return{cx,P}};
  {const{cx,P}=await quick('coop'),[h,a,c]=P;
@@ -65,5 +65,13 @@ const ok=(c,m)=>{console.log((c?'ok     ':'ÉCHEC  ')+m);if(!c)fails.push(m)};
   const t0=await h.evaluate(k=>window.__bdg.G.nations[k].troops,ka);await a.evaluate(t=>window.__bdg.act(null,t),t);await W(500);
   ok(await h.evaluate(([k,t0])=>window.__bdg.G.attacks.some(x=>x.att===k)||window.__bdg.G.nations[k].troops<t0,[ka,t0]),'chacun-pour-soi : après l’abandon de l’hôte, l’invité joue toujours');
   await W(3000);ok(await h.evaluate(()=>{const G=window.__bdg.G;return G.nations[0].tiles>0&&!window.__bdg.G.nations[0].player}),'chacun-pour-soi : le clan de l’hôte est mené par un chef de clan');await cx.close()}
+ // --- événements de carte (EA:mev3) : l'hôte décide, l'invité voit l'annonce, les zones, le compte à rebours et le terrain changé
+ for(const st of MV3S){const{cx,P}=await quick('coop',null,st),[h,a]=P;
+  await h.evaluate(()=>{const B=window.__bdg,G=B.G;G.ev=null;G.nextEv=1e9;mv3E().nx=0;for(let i=0;i<3;i++)B.tick()});await W(900);
+  ok(await a.evaluate(()=>{const E=window.__bdg.G.mv3;return !!E&&E.st===1&&E.z.length>0&&E.z[0].t.length>0&&/dans \d+ s/.test(document.querySelector('#h-obj').textContent)}),'événement de carte '+st+' : l’invité voit l’annonce, les zones et le compte à rebours');
+  await h.evaluate(()=>{const B=window.__bdg;for(let i=0;i<260;i++)B.tick()});await W(4800);
+  const r=await h.evaluate(()=>{const G=window.__bdg.G,o=[];for(const[i,c]of G.mv3.tc)o.push(i,c,G.terrain[i]);return o.slice(0,300)});
+  ok(r.length>0&&await a.evaluate(r=>{const G=window.__bdg.G;for(let j=0;j<r.length;j+=3)if(G.terrain[r[j]]!==r[j+2]||(G.mv3.tc.get(r[j])||0)!==r[j+1])return false;return true},r),'événement de carte '+st+' : l’invité voit le terrain changé ('+r.length/3+' cases)');
+  await cx.close()}
  for(const e of errs)fails.push('erreur JS : '+e);
  console.log('échecs multijoueur',fails.length,fails);await b.close();process.exitCode=fails.length?1:0})();
