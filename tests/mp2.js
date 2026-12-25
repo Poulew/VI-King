@@ -3,7 +3,7 @@
 // Sortie attendue : « échecs multijoueur 0 [] ».
 const {chromium}=require('playwright'),path=require('path');
 const GAME=require('url').pathToFileURL(path.join(__dirname,'..','index.html')).href+'?net=local';
-const MV3S=['vallees'],fails=[],W=ms=>new Promise(r=>setTimeout(r,ms));
+const MV3S=['vallees','littoral'],fails=[],W=ms=>new Promise(r=>setTimeout(r,ms));
 const ok=(c,m)=>{console.log((c?'ok     ':'ÉCHEC  ')+m);if(!c)fails.push(m)};
 (async()=>{
  const b=await chromium.launch(),errs=[];
@@ -67,7 +67,7 @@ const ok=(c,m)=>{console.log((c?'ok     ':'ÉCHEC  ')+m);if(!c)fails.push(m)};
   await W(3000);ok(await h.evaluate(()=>{const G=window.__bdg.G;return G.nations[0].tiles>0&&!window.__bdg.G.nations[0].player}),'chacun-pour-soi : le clan de l’hôte est mené par un chef de clan');await cx.close()}
  // --- événements de carte (EA:mev3) : l'hôte décide, l'invité voit l'annonce, les zones, le compte à rebours et le terrain changé
  for(const st of MV3S){const{cx,P}=await quick('coop',null,st),[h,a]=P;
-  await h.evaluate(()=>{const B=window.__bdg,G=B.G;G.ev=null;G.nextEv=1e9;mv3E().nx=0;for(let i=0;i<3;i++)B.tick()});await W(900);
+  await h.evaluate(()=>{const B=window.__bdg,G=B.G;G.ev=null;G.nextEv=1e9;for(let i=0;i<30;i++)B.tick();G.ev=null;mv3E().nx=0;for(let i=0;i<3;i++)B.tick()});await W(900);
   ok(await a.evaluate(()=>{const E=window.__bdg.G.mv3;return !!E&&E.st===1&&E.z.length>0&&E.z[0].t.length>0&&/dans \d+ s/.test(document.querySelector('#h-obj').textContent)}),'événement de carte '+st+' : l’invité voit l’annonce, les zones et le compte à rebours');
   await h.evaluate(()=>{const B=window.__bdg;for(let i=0;i<260;i++)B.tick()});await W(4800);
   const r=await h.evaluate(()=>{const G=window.__bdg.G,o=[];for(const[i,c]of G.mv3.tc)o.push(i,c,G.terrain[i]);return o.slice(0,300)});

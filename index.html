@@ -9205,7 +9205,7 @@ const MV3={
   tip:'Conseil : quittez les bandes blanches avant la fin du compte à rebours, puis foncez vers le col vert qui s’ouvre (pierre et coffres).'},
  littoral:{n:'La Brume',n2:'La Brume des morts',ic:'ship',col:'#cfe0d2',fx:['wind',.15,'200,220,215'],
   a:'Un banc de brume monte de la mer : dans 10 s il cache la côte, et une flotte fantôme en surgira. Repoussez-la pour son butin !',
-  d:'Un banc de brume avance de la mer et recouvre la côte : les clans s’y cachent et les terres embrumées se prennent 35\u202f% moins cher. Puis des drakkars de draugr surgissent et pillent la côte. Cliquez sur leurs équipages débarqués pour les repousser : le clan qui les achève prend leur or, et leur épave échoue en une grève neuve avec un coffre.',
+  d:'Un banc de brume avance de la mer et recouvre la côte : les clans s’y cachent et les terres embrumées se prennent 35\u202f% moins cher. Puis des drakkars de draugr surgissent, s’échouent en formant des bancs de sable qui touchent la côte, et la pillent. Cliquez sur leurs équipages débarqués pour les repousser : le clan qui les achève prend leur or, et leur épave échoue en une grève neuve avec un coffre.',
   b:'Grand événement : la Brume cache la côte, puis une flotte fantôme pille le rivage ; qui la repousse prend son butin.',
   tip:'Conseil : quand les draugr débarquent (cercles verts), cliquez dessus depuis vos terres proches pour les repousser et prendre leur butin.'},
  chaudron:{n:'Le Chaudron déborde',n2:'Le Chaudron déborde encore',ic:'meteor',col:'#ff9a4a',fx:['boom',.55,'255,140,60'],
@@ -9239,7 +9239,7 @@ const mv3K=()=>Math.max(1,G.K||1);
 function mv3Pal(p,i){const W=G.W,x=i%W,y=i/W|0,h=lmH(x*3+1,y*5+2),n=.92+h*.16,BI=BIOMES[G.cfg.biome]||BIOMES.toundra,m=c=>[c[0]*n,c[1]*n,c[2]*n];
   switch(p){case 1:return h>.86?[176,204,232]:h>.6?m([214,230,246]):m([240,246,252]);case 2:return h>.7?m([96,88,82]):m([132,122,110]);case 3:return h>.75?[255,214,96]:h>.35?[244,124,38]:[196,62,26];
    case 4:return h>.9?[96,112,58]:h>.6?m([58,52,50]):m([40,36,36]);case 5:return h>.85?[248,252,255]:m([198,224,238]);case 6:return m([206,190,148]);case 7:return m(BI.dp);case 8:return m(BI.sh);
-   case 9:return h>.8?m([112,104,92]):m([156,146,124]);case 10:return h>.75?[214,170,70]:m([164,130,88]);case 11:return h>.8?[90,140,184]:h>.3?m([176,212,232]):m([226,240,250]);case 12:return m([200,210,204])}return[128,128,128]}
+   case 9:return h>.8?m([112,104,92]):m([156,146,124]);case 10:return h>.75?[214,170,70]:m([164,130,88]);case 11:return h>.78?[232,244,252]:h>.4?m([128,178,214]):m([92,142,188]);case 12:return m([200,210,204])}return[128,128,128]}
 function mv3Set(i,code){const E=G.mv3;if(!E.o0.has(i))E.o0.set(i,[G.terrain[i],G.TR[i],G.TG[i],G.TB[i]]);const o=E.o0.get(i),was=G.terrain[i];let t,c;
   if(!code){t=o[0];c=[o[1],o[2],o[3]];E.tc.delete(i)}else{t=code>>4;c=mv3Pal(code&15,i);E.tc.set(i,code)}
   G.terrain[i]=t;G.TR[i]=clamp(c[0],0,255);G.TG[i]=clamp(c[1],0,255);G.TB[i]=clamp(c[2],0,255);if(!!was!==!!t){G.land+=t?1:-1;if(G.landN)G.landN+=t?1:-1;if(!t&&G.owner[i]>=0&&!G.mpClient)neutralize(i)}
@@ -9366,6 +9366,48 @@ MV3H.vallees={
   if(d.c1&&G.time-d.c1<2.5&&d.cc&&!RM){for(let k=0;k<(lowP?2:6);k++)pxSq(c,X(d.cc[0]+(Math.random()-.5)*6),Y(d.cc[1]-3+Math.random()*6),P,Math.random()<.5?'#6a6058':'#a49888',2)}
   if(d.c2&&d.co&&!lowP){const a=G.time-d.c2;if(a<30)for(let k=0;k<4;k++){const f=(q*.6+k*.25)%1;if(f<.3)lmGlint(c,X(d.co[0]+Math.sin(k*2.1)*3),Y(d.co[1]+Math.cos(k*1.7)*3),P,'#fff6c0')}}}};
 function mv3L0(ax,ay,bx,by){return Math.hypot(bx-ax,by-ay)||1}
+/* --- Côte des Brumes : la Brume et la flotte fantôme --- */
+function mv3Repel(E,g,o){const n=G.nations[o];g.st=3;g.t3=G.time;if(!n)return;const a=(run&&run.act)|0||1,gold=80+30*a,txt=mv3Gain(n,{g:gold,w:30,tr:.04});lootAt(Math.floor(g.tx),Math.floor(g.ty),'150,255,190',1,txt);sfx('coin');sfx('horn');
+  const me0=o;mqPer(me=>banner('Flotte fantôme repoussée !',(me0===me?'Vos guerriers rejettent':n.name+' rejette')+' les draugr à la mer'+(me0===me?' : '+txt+'.':'.')+' Leur épave s’échoue sur la côte.',me0===me?'boon':'weather'));
+  // l'épave s'échoue : une grève neuve gagnée sur la mer, avec un coffre
+  const W=G.W,[dx,dy]=g.sd||[0,0],cx=g.tx+dx*2.5,cy=g.ty+dy*2.5,K=mv3K(),t=mv3Disc(cx,cy,2*K,i=>!G.terrain[i]&&mv3Nb(i).some(j=>G.terrain[j]||Math.hypot(j%W+.5-cx,(j/W|0)+.5-cy)<1.5*K));
+  for(const i of t)mv3Set(i,16+10);const c=t.length?t[t.length>>1]:Math.floor(g.ty)*W+Math.floor(g.tx);mv3Chest(c,{g:40,w:50,s:20,nm:'l’épave de la flotte fantôme'});E.h.spit=(E.h.spit||[]).concat(t);mv3Fix()}
+MV3H.littoral={
+ plan(E,v){const W=G.W,H=G.H,K=mv3K(),T=G.terrain,side=(G.shape&&G.shape.side)|0,D=Math.round((v?17:12)*K),dist=new Uint16Array(G.N).fill(65535),q=[];
+  const seaSide=i=>{const u=(i%W)/W,y=(i/W|0)/H;return side===0?u>.5:side===1?u<.5:side===2?y>.5:y<.5};
+  for(let i=0;i<G.N;i++)if(!T[i]&&seaSide(i)&&mv3Nb(i).some(j=>T[j])){dist[i]=0;q.push(i)}
+  for(let h=0;h<q.length;h++){const c=q[h],d=dist[c];if(d>=D)continue;for(const j of mv3Nb(c))if(T[j]&&dist[j]>d+1){dist[j]=d+1;q.push(j)}}
+  const fog=[];for(let i=0;i<G.N;i++)if(T[i]&&dist[i]<=D)fog.push(i);if(fog.length<60)return false;fog.sort((a,b)=>dist[a]-dist[b]);
+  E.h.fog=fog;E.z.push({t:fog,c:'214,226,236',q:fog.map(i=>dist[i])});E.d.D=D;E.d.fd=0;
+  const cs=fog.filter(i=>dist[i]===1&&G.isz[G.island[i]]>=200),sc=i=>(G.owner[i]>=0?3:1)+G.bld.filter(b=>Math.abs(b.t%W-i%W)+Math.abs((b.t/W|0)-(i/W|0))<8).length;
+  const L=mv3Pick(cs,v?5:3,24*K,sc);if(!L.length)return false;const a=(run&&run.act)|0||1,hp=Math.round(650*(1+.35*(a-1))*(v?1.3:1)*(G.cfg.mp?1.3:1));
+  E.d.gs=L.map(t=>{const sd=mv3SeaDir(t),tx=t%W+.5,ty=(t/W|0)+.5,sx=clamp(tx+sd[0]*22*K,2,W-2),sy=clamp(ty+sd[1]*22*K,2,H-2);E.z.push({t:mv3Disc(tx,ty,4*K,i=>T[i]),c:'120,255,180'});return{t,tx,ty,sx,sy,x:sx,y:sy,sd,st:0,hp,mx:hp,r:0}});
+  return true},
+ go(E){mqLA('La brume recouvre la côte : les clans s’y cachent, et ses terres se prennent 35\u202f% moins cher.','warn')},
+ run(E,dt){const tt=G.time-E.s,h=E.h,d=E.d,K=mv3K(),W=G.W,fq=E.z[0]&&E.z[0].q;h.lost=h.lost||{};
+  const fd=Math.min(d.D,Math.floor(tt/6*d.D)+1);if(fd>d.fd&&fq){h.fi=h.fi||0;const ts=[];while(h.fi<h.fog.length&&fq[h.fi]<=fd)ts.push(h.fog[h.fi++]);mset(ts,.65);d.fd=fd}
+  if(tt>=6&&!h.sail){h.sail=1;banner('La flotte fantôme !','Des drakkars de draugr surgissent de la brume et vont piller la côte : cliquez sur leurs équipages débarqués (cercles verts) pour les repousser et prendre leur butin.','weather');sfx('warhorn')}
+  let live=0;d.gs.forEach((g,k)=>{if(g.st===0){if(tt<6){live++;return}const f=clamp((tt-6-k*.7)/5,0,1);g.x=g.sx+(g.tx-g.sx)*f;g.y=g.sy+(g.ty-g.sy)*f;live++;if(f>=1){g.st=1;g.t1=G.time;g.nt=G.time;sfx('thud');shake(.2);const W=G.W,bx=g.tx+g.sd[0]*1.5,by=g.ty+g.sd[1]*1.5,bt=mv3Disc(bx,by,1.8*K,i=>!G.terrain[i]&&mv3Nb(i).some(j=>G.terrain[j]||Math.hypot(j%W+.5-bx,(j/W|0)+.5-by)<1.2*K));for(const i of bt)mv3Set(i,16+6);h.spit=(h.spit||[]).concat(bt);mv3Fix()}return}
+    if(g.st===1){live++;if(G.time>=g.nt){g.nt=G.time+1.2;g.r=Math.min(6*K,g.r+.8*K);for(const i of mv3Disc(g.tx,g.ty,g.r,i=>G.terrain[i]&&G.owner[i]>=0))if(rng()<.3)mv3Hit(i,h.lost,1);
+        for(const n of G.nations){if(!n.alive||n.player||n.human||n.micro||n.boss||n.troops<n.max*.4||!nearOwned(n.id,g.tx,g.ty,6*K)||rng()<.5)continue;const s=n.troops*.06;n.troops-=s;g.hp-=s;if(g.hp<=0){mv3Repel(E,g,n.id);break}}}
+      if(g.st===1&&G.time-g.t1>24){g.st=2;g.t3=G.time;mqLA('Les draugr rembarquent avec leur butin et disparaissent dans la brume.','bad')}}});
+  if(G.time>=(h.ll||0)+5){h.ll=G.time;mv3Loss(h.lost,k=>'Les draugr pillent '+k+' de vos terres côtières !');h.lost={}}
+  d.hud=live&&tt>=6?'Flotte fantôme : cliquez sur ses draugr pour les repousser':tt<6?'La brume monte sur la côte':'La brume se lève dans '+Math.max(1,Math.ceil(E.s+40-G.time))+' s';d.ht=tt<6?'la brume monte':live?'repoussez la flotte':'la brume se lève';
+  if(tt>=40&&!live){if(!h.end){h.end=1;d.ff=G.time;mset(h.fog,1);mv3AIgo(h.spit||[]);mqLA('La brume se lève sur la côte.')}if(G.time-d.ff>2.5){mv3Commit();return true}}return false},
+ draw(E,c,S,q,P,lowP){const d=E.d,z=E.z[0];if(E.st!==2||!z||!z.q)return;const W=G.W,X=x=>ox+x*S,Y=y=>oy+y*S,fa=d.ff?clamp(1-(G.time-d.ff)/2.5,0,1):1;
+  // banc de brume : calque refait quand il avance d'une case
+  const key=d.fd+'|'+E.gv;if(MV3C.fk!==key||MV3C.fg!==G){MV3C.fk=key;MV3C.fg=G;let x0=1e9,y0=1e9,x1=-1,y1=-1;for(const i of z.t){const x=i%W,y=i/W|0;if(x<x0)x0=x;if(y<y0)y0=y;if(x>x1)x1=x;if(y>y1)y1=y}
+    const cv=lmCv(x1-x0+1,y1-y0+1),g=cv.getContext('2d'),im=g.createImageData(cv.width,cv.height),D=im.data;z.t.forEach((i,j)=>{const dd=z.q[j];if(dd>d.fd)return;const x=i%W,y=i/W|0,o=((y-y0)*cv.width+x-x0)*4,h=lmH(x>>1,y>>1),e=clamp((d.fd-dd)/3,.35,1);D[o]=214+h*30;D[o+1]=224+h*24;D[o+2]=230+h*20;D[o+3]=(150+h*70)*e});
+    g.putImageData(im,0,0);MV3C.fl={cv,x0,y0}}
+  mv3Blit(c,MV3C.fl,S,.92*fa);
+  if(!lowP&&fa>.1){const n=Math.min(26,4+z.t.length/120|0);for(let k=0;k<n;k++){const j=Math.floor(lmH(k,7)*z.t.length);if(z.q[j]>d.fd)continue;const i=z.t[j],u=(q*.05+lmH(k,9))%1;pxPuff(c,X(i%W+.5+u*8-4),Y((i/W|0)+.5),P,4+(k%3),'steam',.5*fa*(1-Math.abs(u-.5)*2))}}
+  // drakkars de draugr, équipages débarqués
+  const sp=lmGhostShip();for(const[k,g]of d.gs.entries()){if(g.st===4)continue;let a=1;if(g.st===2||g.st===3){a=clamp(1-(G.time-g.t3)/3,0,1);if(a<=0){continue}}
+    const sx=X(g.st>=1?g.tx+g.sd[0]*2.2:g.x),sy=Y(g.st>=1?g.ty+g.sd[1]*2.2:g.y),bob=RM?0:(Math.floor(q*2+k)&1)*P;if(G.time<E.s+6+k*.7)continue;
+    c.globalAlpha=(.75+.2*Math.sin(q*3+k))*a;lmDraw(c,sp,sx,sy+P+bob,Math.round(P*1.5),g.sd[0]>0);if(!lowP)hdGlow(c,sx,sy-8*P,P*8,'134,214,182',.35*a);c.globalAlpha=1;
+    if(g.st===1){const cx=X(g.tx),cy=Y(g.ty),R=Math.max(g.r,2.5)*S;pxRing(c,cx,cy,R,R,P,(Math.floor(q*4)&1)?'#86d6b6':'#e8f1fa',true);
+      for(let j=0;j<5;j++){const an=j*1.257+q*.6,rr=Math.min(R*.6,3*S);pxSq(c,cx+Math.cos(an)*rr,cy+Math.sin(an)*rr-P,P,'#2c3a36',2);pxSq(c,cx+Math.cos(an)*rr+P*.5,cy+Math.sin(an)*rr-P,P,'#86d6b6')}
+      const bw=Math.max(40,6*S),f=clamp(g.hp/g.mx,0,1);c.fillStyle='rgba(10,20,18,.85)';c.fillRect(cx-bw/2-1,cy-R-14,bw+2,7);c.fillStyle='#86d6b6';c.fillRect(cx-bw/2,cy-R-13,bw*f,5)}}}};
 /* ===== /EA:mev3 ===== */
 function evTick(dt){
   if(G.phase!=='play')return;
