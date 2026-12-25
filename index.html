@@ -8148,7 +8148,7 @@ function mv2Paint(E,i,c){const p=mv2Pt(E,i,c);G.terrain[i]=p[0];G.TR[i]=p[1];G.T
 function mv2Set(E,ts,code,o){o=o||{};const W=G.W,loss=new Map(),wet=new Set(),dry=new Set();let ch=0;
   for(const i of ts){if(E.cur[i]===code&&(o.blk==null||G.blocked[i]===o.blk))continue;const was=G.terrain[i],p=mv2Pt(E,i,code);if(was&&!p[0]&&!eamFree(i))continue;
     if(E.og[i]==null)E.og[i]=was*16777216+G.TR[i]*65536+G.TG[i]*256+G.TB[i];
-    if(was&&(!p[0]||o.blk===1)){const ow=G.owner[i];if(ow>=0){const D=G.nations[ow];G.owner[i]=-1;D.tiles--;loss.set(ow,(loss.get(ow)||0)+1)}const b=G.bAt.get(i);if(b){G.bld.splice(G.bld.indexOf(b),1);G.bAt.delete(i)}}
+    if(was&&(!p[0]||o.blk===1||o.raze)){const ow=G.owner[i];if(ow>=0){const D=G.nations[ow];G.owner[i]=-1;D.tiles--;loss.set(ow,(loss.get(ow)||0)+1)}const b=G.bAt.get(i);if(b){G.bld.splice(G.bld.indexOf(b),1);G.bAt.delete(i)}}
     if(!was&&p[0])dry.add(i);if(was&&!p[0])wet.add(i);
     G.terrain[i]=p[0];G.TR[i]=p[1];G.TG[i]=p[2];G.TB[i]=p[3];if(o.blk!=null)G.blocked[i]=o.blk;else if(!p[0])G.blocked[i]=0;E.cur[i]=code;ch++}
   if(!ch)return loss;
@@ -8203,7 +8203,7 @@ function mv2Hatch(c,S,ts,col,q,k,m){const W=G.W,s=Math.ceil(S),ph=RM?0:Math.floo
   c.fillStyle=`rgba(${col},${(.42+.34*pu)*k})`;for(const i of ts){const x=i%W,y=i/W|0;if(((x+y+ph)&7)<2)c.fillRect(ox+x*S,oy+y*S,s,s)}
   if(m){const lw=Math.max(1.5,S*.22);c.fillStyle=`rgba(${col},${.75+.25*pu})`;for(const i of ts){const x=i%W,y=i/W|0,X=ox+x*S,Y=oy+y*S;if(x>0&&!m[i-1])c.fillRect(X,Y,lw,s);if(x<W-1&&!m[i+1])c.fillRect(X+S-lw,Y,lw,s);if(i>=W&&!m[i-W])c.fillRect(X,Y,s,lw);if(i<G.N-W&&!m[i+W])c.fillRect(X,Y+S-lw,s,lw)}}}
 // cases peintes d'après leur code (avant la reconstruction du fond) ; teinte du clan qui les tient
-function mv2Tiles(c,S,E,ts,a,b,code,al){const W=G.W,s=Math.ceil(S);c.globalAlpha=al==null?1:al;for(let j=a;j<b;j++){const i=ts[j],p=mv2Pt(E,i,code);c.fillStyle=`rgb(${p[1]},${p[2]},${p[3]})`;c.fillRect(ox+(i%W)*S,oy+(i/W|0)*S,s,s)}
+function mv2Tiles(c,S,E,ts,a,b,code,al){const W=G.W,s=Math.ceil(S);c.globalAlpha=al==null?1:al;for(let j=a;j<b;j++){const i=ts[j],p=mv2Pt(E,i,typeof code==='number'?code:code[j]);c.fillStyle=`rgb(${p[1]},${p[2]},${p[3]})`;c.fillRect(ox+(i%W)*S,oy+(i/W|0)*S,s,s)}
   c.globalAlpha=.42*(al==null?1:al);for(let j=a;j<b;j++){const i=ts[j],o=G.owner[i];if(o<0||!G.nations[o])continue;c.fillStyle=`rgb(${G.nations[o].col.join(',')})`;c.fillRect(ox+(i%W)*S,oy+(i/W|0)*S,s,s)}c.globalAlpha=1}
 function mv2Cen(ts){let x=0,y=0;const W=G.W,n=Math.max(1,ts.length);for(const i of ts){x+=i%W;y+=i/W|0}return[x/n+.5,y/n+.5]}
 function mv2Lab(c,S,x,y,a,b,col){const fs=clamp(S*2.2,15,26),X=ox+x*S,Y=oy+y*S;b2Txt(c,a,X,Y,fs*1.35,'#ffffff');if(b)b2Txt(c,b,X,Y+fs*1.15,fs*.8,col||'#e6f6ff')}
@@ -8276,6 +8276,57 @@ MV2.lacs={n:'Le Dégel et le Gel',ic:'algiz',
     else{
       if(k==='w1'){mv2Hatch(c,S,E.z,'150,225,255',q,1,m);const[x,y]=E.lc[0];mv2Lab(c,S,x,y,String(mv2Left(E)),'Les lacs vont geler')}
       if(k==='w2'){mv2Hatch(c,S,E.z,'255,120,90',q,.85,m);const[x,y]=E.lc[0];mv2Lab(c,S,x,y,String(mv2Left(E)),'Dégel : quittez la glace','#ffd2c4')}}}};
+/* ---------- Jörmungandr : le Serpent se cabre ---------- */
+// piquants du dos du Serpent le long d'un segment (coordonnées de cases), hauteur h (en cases)
+function mv2Spikes(c,S,x0,y0,x1,y1,h,q){if(h<=.05)return;const L=Math.hypot(x1-x0,y1-y0),n=Math.max(2,Math.round(L/2.2)),nx=(y1-y0)/L,ny=-(x1-x0)/L,w=1.2;c.lineWidth=Math.max(1,S*.18);c.strokeStyle='#1c1a14';
+  for(let j=0;j<n;j++){const f=(j+.5)/n,mid=1-Math.abs(f-.5)*1.3,hh=h*(.55+.45*mid)*(1+(RM?0:.06*Math.sin(q*5+j))),px=x0+(x1-x0)*f,py=y0+(y1-y0)*f,ax=(x1-x0)/L*w,ay=(y1-y0)/L*w,tx=px+nx*hh*.35,ty=py-hh;
+    c.fillStyle=j&1?'#4d6b3c':'#5e7d44';c.beginPath();c.moveTo(ox+(px-ax)*S,oy+(py-ay)*S);c.lineTo(ox+tx*S,oy+ty*S);c.lineTo(ox+(px+ax)*S,oy+(py+ay)*S);c.closePath();c.fill();c.stroke();
+    c.fillStyle='#d8e4a8';c.beginPath();c.moveTo(ox+(px-ax*.2)*S,oy+(py-ay*.2)*S);c.lineTo(ox+tx*S,oy+ty*S);c.lineTo(ox+(px+ax*.5)*S,oy+(py+ay*.5)*S);c.closePath();c.fill()}}
+MV2.serpent={n:'Le Serpent se cabre',ic:'axe',
+  dd:'Une fois par bataille, le Serpent-Monde soulève son dos : crêtes infranchissables, puis détroits, puis écailles d’or.',
+  cx:'Le Serpent-Monde soulève son dos : deux tronçons de la terre longue deviennent des crêtes infranchissables qui broient ce qui s’y trouve. Elles retombent dans la mer et ouvrent des détroits où passent les flottes, puis le dos refait surface : la terre neuve se prend à moitié prix et chaque case d’écailles rapporte de l’or au premier qui la prend.',
+  tip:'reculez hors des bandes rouges ; quand le dos refait surface, ruez-vous sur les écailles d’or.',
+  st(E){const b=E.n?1:0;return[['w1',10,'crêtes dans {s} s',b?'Le Serpent se cabre encore':'Le Serpent se cabre','Dans 10 s, le dos du Serpent se soulève en '+(b?'trois':'deux')+' crêtes infranchissables (bandes rouges) : tout ce qui s’y trouve est broyé. Écartez-vous !'],
+    ['crete',3,'le dos se soulève'],['tenue',20,'crêtes · {s} s'],['w2',6,'effondrement dans {s} s','Le Serpent replonge','Dans 6 s, les crêtes s’effondrent dans la mer : des détroits s’ouvrent, seules les flottes y passeront.'],
+    ['plonge',2.5,'les crêtes s’effondrent'],['detroit',26,'détroits · {s} s'],['w3',6,'émersion dans {s} s','Le dos refait surface','Dans 6 s, des écailles d’or émergent des détroits (bandes dorées) : la terre neuve se prend à moitié prix et chaque case rapporte de l’or.'],
+    ['surface',2.5,'les écailles émergent'],['ecailles',25,'écailles d’or · {s} s']]},
+  plan(E){const sp=G.shape&&G.shape.spine;if(!sp||sp.length<3)return false;const W=G.W,H=G.H,N=G.N,K=Math.max(1,G.K),P=sp.map(p=>[p[0]*W,p[1]*H]),cum=[0];for(let j=1;j<P.length;j++)cum.push(cum[j-1]+Math.hypot(P[j][0]-P[j-1][0],P[j][1]-P[j-1][1]));const tot=cum[cum.length-1];
+    const nc=E.n?3:2,fr=nc===3?[.24,.5,.76]:[.32,.66],sc=fr.map(f=>tot*(f+(rng()-.5)*.08)),hw=2.4*K+1,dm=.14*H,z=[],dz={};E.cp=[];
+    for(let i=0;i<N;i++){if(!G.terrain[i]||G.blocked[i])continue;const x=i%W+.5,y=(i/W|0)+.5;let bd=1e9,bs=0;for(let j=0;j<P.length-1;j++){const a=P[j],b=P[j+1],dx=b[0]-a[0],dy=b[1]-a[1],l=dx*dx+dy*dy||1,t=clamp(((x-a[0])*dx+(y-a[1])*dy)/l,0,1),d=Math.hypot(x-a[0]-t*dx,y-a[1]-t*dy);if(d<bd){bd=d;bs=cum[j]+t*Math.sqrt(l)}}
+      if(bd>dm)continue;if(sc.some(s=>Math.abs(bs-s)<hw)){z.push(i);dz[i]=bd}}
+    if(z.length<20)return false;
+    for(const s of sc){let j=0;while(j<P.length-2&&cum[j+1]<s)j++;const a=P[j],b=P[j+1],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,t=(s-cum[j])/l,cx=a[0]+(b[0]-a[0])*t,cy=a[1]+(b[1]-a[1])*t,nx=-(b[1]-a[1])/l,ny=(b[0]-a[0])/l;
+      let r=3;for(const i of z){const d=Math.hypot(i%W+.5-cx,(i/W|0)+.5-cy);if(d<hw*3+dm)r=Math.max(r,Math.min(dm,Math.abs((i%W+.5-cx)*nx+((i/W|0)+.5-cy)*ny)))}E.cp.push([cx-nx*r,cy-ny*r,cx+nx*r,cy+ny*r,cx,cy])}
+    E.z=mv2Sort(z,i=>dz[i]+lmH(i%W,i/W|0));E.gm=new Uint8Array(N);E.c=0;E.tr=[];return true},
+  go(E,k){const z=E.z;if(k==='crete'||k==='plonge'||k==='surface')E.c=0;
+    if(k==='w1'||k==='w2')mv2Avoid(mv2Mask(z));
+    if(k==='detroit')mqLA('Le Serpent est coupé en tronçons : les fronts sont rompus, seules les flottes franchissent les détroits.','warn');
+    if(k==='ecailles'){mtemp(Array.from(z),.5,25);mv2Rush(z,.25);for(const p of E.cp){const i=Math.floor(p[5])*G.W+Math.floor(p[4]);if(G.terrain[i])mv2TrAdd(E,i,45,.05,'scale')}}},
+  run(E,k,u){const z=E.z,n=z.length,st=Math.max(10,n/5|0);
+    const step=(code,o,msg)=>{if(E.c>=n)return;const to=u>=1?n:Math.floor(u*n);if(to<E.c+st&&u<1)return;const L=mv2Set(E,z.subarray(E.c,to),code,o);E.c=to;for(const[w,v]of L)E.ls[w]=(E.ls[w]|0)+v;if(E.c>=n){mv2Rb(E);if(msg)mv2Loss(new Map(Object.entries(E.ls).map(([w,v])=>[+w,v])),msg)}};
+    if(k==='crete'){if(!E.c)E.ls={};step(2,{blk:1},'Le dos du Serpent broie {n} de vos terres.')}
+    if(k==='plonge'){if(!E.c)E.ls={};step(3,{blk:0},'')}
+    if(k==='surface'){if(!E.c)E.ls={};step(4,{blk:0},'')}},
+  sec(E,k){if(k!=='ecailles')return;const g=new Map();for(const i of E.z){if(E.gm[i])continue;const o=G.owner[i];if(o<0||!G.nations[o]||G.nations[o].micro)continue;E.gm[i]=1;g.set(o,(g.get(o)||0)+3)}
+    for(const[o,v]of g){const n=G.nations[o];n.gold+=v*n.m.gold;E.mg=E.mg||{};E.mg[o]=(E.mg[o]|0)+v}if(g.size)E.v++},
+  end(E){const g=E.mg||{};mqPer(me=>{if(g[me])log('Les écailles d’or du Serpent vous ont rapporté '+Math.round(g[me])+' or.','good')})},
+  fx(E,k,L){const lo=LQ.on||LQ.lv>=2;
+    if(k==='w1')for(const p of E.cp)ring(p[4],p[5],8,'255,120,90',1.1,4);
+    if(k==='crete'){sfx('growl');setTimeout(()=>sfx('boom'),200);shake(.6);flashScr(.06,'255,220,180');for(const p of E.cp)for(let j=0;j<5;j++){const f=j/4;burst(p[0]+(p[2]-p[0])*f,p[1]+(p[3]-p[1])*f,lo?4:14,['#8a7a62','#c8b898','#5a4a38'],{sp:6,life:1.1,up:3,sq:1})}}
+    if(k==='w2'){sfx('growl');shake(.15)}
+    if(k==='plonge'){sfx('splash');setTimeout(()=>sfx('splash'),300);shake(.5);for(const p of E.cp){burst(p[4],p[5],lo?14:46,['#dff6ff','#9ed2df','#ffffff'],{sp:9,life:1.2,up:3});ring(p[4],p[5],9,'158,220,240',1,5)}}
+    if(k==='surface'){sfx('whoosh');setTimeout(()=>sfx('coin'),300);shake(.3);for(const p of E.cp){burst(p[4],p[5],lo?12:36,['#ffe08a','#f2c14e','#fff6d0'],{sp:7,life:1.1,up:2});ring(p[4],p[5],8,'255,214,110',1,4)}}},
+  draw(c,S,E,L,q,air){const k=E.on?E.sk[E.s]:'',n=E.z?E.z.length:0,lo=LQ.on||LQ.lv>=2;if(!n||!k)return;const u=mv2U(E),m=mv2Cache(L,E,'m',()=>mv2Mask(E.z)),to=Math.min(n,Math.ceil(u*n));
+    if(!air){
+      if(k==='crete')mv2Tiles(c,S,E,E.z,0,to,2);if(k==='plonge')mv2Tiles(c,S,E,E.z,0,to,3);if(k==='surface')mv2Tiles(c,S,E,E.z,0,to,4);
+      const h=k==='crete'?u:k==='tenue'?1:k==='w2'?1:k==='plonge'?1-u:0,tr=k==='w2'&&!RM?.25*Math.sin(q*40):0;
+      if(h>0)for(const p of E.cp){c.save();c.translate(tr*S,0);mv2Spikes(c,S,p[0],p[1],p[2],p[3],h*5.5*Math.max(1,G.K*.8),q);c.restore()}
+      if(k==='plonge'&&!RM&&!lo&&Math.random()<.5){const i=E.z[Math.floor(Math.random()*Math.max(1,to))];burst(i%G.W+.5,(i/G.W|0)+.5,4,['#dff6ff','#ffffff'],{sp:5,life:.7,up:3})}
+      if(k==='ecailles'&&!RM&&!lo){const P=fxP(S);for(let j=0;j<8;j++){const i=E.z[Math.floor(lmH(j,Math.floor(q+j*.37))*n)],f=(q+j*.37)%1;if(f<.35&&!E.gm[i])lmGlint(c,ox+(i%G.W+.5)*S,oy+((i/G.W|0)+.5)*S,P,'#fff0a0')}}}
+    else{const lab=(t,col)=>{for(const p of E.cp)mv2Lab(c,S,p[4],p[5]-3,String(mv2Left(E)),t,col)};
+      if(k==='w1'){mv2Hatch(c,S,E.z,'255,110,80',q,1,m);lab('Crête du Serpent','#ffd2c4')}
+      if(k==='w2'){mv2Hatch(c,S,E.z,'120,200,255',q,.9,m);lab('Effondrement')}
+      if(k==='w3'){mv2Hatch(c,S,E.z,'255,214,110',q,1,m);lab('Écailles d’or','#fff0b8')}}}};
 /* ===== /EA:mev2 ===== */
 /* ===== EA:sprites2 ===== */
 // créatures refaites (planche Pixelwright « Créatures EA ») : gibier, pillards et leur camp, loups, tanières ; greffées dans PXS au premier dessin, l'ancien rendu reste en repli
