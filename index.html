@@ -2727,7 +2727,10 @@ const MV1={
   tip:'Conseil : la marée basse ouvre des fronts à pied entre les îles. Frappez vite, et repliez-vous avant que la mer ne remonte.'},
  iles:{n:'Le Grand Gel',ic:'algiz',d:'les détroits gèlent en ponts de glace franchissables à pied ; plus tard la glace craque et cède.',
   cx:'Le froid prend les détroits : des ponts de glace (blanc) relient les îles pendant 50 s, à moitié prix, avec des défenses de morse à ramasser. Puis des fissures apparaissent : 10 s plus tard la glace cède et ce qui s’y trouve sombre.',
-  tip:'Conseil : le Grand Gel est l’heure de l’invasion à pied. Prenez pied sur l’autre rive avant que la glace ne craque.'}};
+  tip:'Conseil : le Grand Gel est l’heure de l’invasion à pied. Prenez pied sur l’autre rive avant que la glace ne craque.'},
+ fjords:{n:'Le Vêlage',ic:'storm',d:'un glacier vêle au fond d’un fjord : un mur d’eau remonte le fjord et ravage ses côtes, puis des icebergs le ferment aux flottes.',
+  cx:'Le glacier au fond d’un fjord s’effondre : un mur d’eau remonte le fjord, engloutit les navires et ravage les côtes marquées en bleu (le fjord s’élargit). Des icebergs le ferment ensuite aux flottes pendant une minute. Les côtes ravagées se prennent à moitié prix et regorgent d’épaves.',
+  tip:'Conseil : écartez vos navires et vos troupes des côtes bleues, puis pillez les épaves que la vague laisse derrière elle.'}};
 // boss qui changent déjà le terrain : pas d'événement de carte contre eux
 const MV1_NOB={ran:1,kraken:1,logi:1,surtr:1,jorm:1,hel:1,graf:1,fenrir:1,hydra:1};
 function mv1Reg(){for(const[k,e]of Object.entries(MV1)){MAP_R[k]=(MAP_R[k]?MAP_R[k]+'<br>':'')+'Grand événement — '+e.n+' : '+e.d}MQ_CV.hx=1}
@@ -2795,6 +2798,18 @@ function mv1Plan(E,i){const t0=G.time,go=t0+10,K=Math.max(1,G.K),W=G.W,H=G.H,N=G
         :mv1St(t0,go,MV1[k].n,'La mer se retire : dans 10 s, des bancs de sable (en jaune) relieront les îles pendant 45 s. Passez à pied et ramassez l’ambre !',up,'240,200,110',[mv1Op(go,4,'land','sand',up)],{cl:'Marée basse'}),
       ice?mv1St(g1-10,g1,'La glace craque !','Dans 10 s, les ponts de glace cèdent : tout ce qui s’y trouve sombrera. Revenez sur la terre ferme !',up,'90,170,255',[mv1Op(g1,4,'sea','ice',dn)],{cr:1})
         :mv1St(g1-10,g1,'La marée remonte !','Dans 10 s, la mer recouvre les bancs de sable : tout ce qui s’y trouve sera englouti. Repliez-vous sur les îles !',up,'90,170,255',[mv1Op(g1,3,'sea','sand',dn)])]}}
+  if(k==='fjords'){const src=[];for(let x=0;x<W;x++){src.push(x,(H-1)*W+x)}for(let y=0;y<H;y++){src.push(y*W,y*W+W-1)}const od=mv1SeaBfs(src,30000);let g=-1,bs=-1;
+    for(let t=0;t<N;t++){if(od[t]<10*K)continue;const x=t%W,y=t/W|0;if(E.gl!=null&&Math.hypot(E.gl%W-x,(E.gl/W|0)-y)<30*K)continue;let ln=0;for(let yy=y-3;yy<=y+3;yy++)for(let xx=x-3;xx<=x+3;xx++)if(xx>=0&&yy>=0&&xx<W&&yy<H&&G.terrain[yy*W+xx])ln++;if(ln<14)continue;const sc=od[t]+hash2(t,7)*4;if(sc>bs){bs=sc;g=t}}
+    if(g<0)return null;E.gl=g;const Dm=Math.max(14,Math.round(od[g]*(s2?1:.8))),wd=mv1SeaBfs([g],Dm),ws=[];for(let t=0;t<N;t++)if(wd[t]>=0)ws.push([wd[t],t]);ws.sort((a,b)=>a[0]-b[0]);
+    const hit=[],gou=[];for(let t=0;t<N;t++){if(!G.terrain[t]||G.blocked[t])continue;const x=t%W,y=t/W|0;let m=1e9;for(let yy=y-2;yy<=y+2;yy++)for(let xx=x-2;xx<=x+2;xx++){if(xx<0||yy<0||xx>=W||yy>=H)continue;const v=wd[yy*W+xx];if(v>=0&&v<m)m=v}if(m>1e8)continue;
+      const f=m/Dm,p=(s2?1:.85)-.45*f;if(hash2(x*3+1,y*7+2)>=p||!mv1Ok(t))continue;hit.push([m,t]);if(G.coast[t]&&f<.5&&hash2(x*5,y*3)<.55&&eamFree(t))gou.push([m,t])}
+    hit.sort((a,b)=>a[0]-b[0]);gou.sort((a,b)=>a[0]-b[0]);if(hit.length<20)return null;
+    let b0=Math.round(Dm*.8),bw=Math.max(2,Math.round(2*K)),band=ws.filter(q=>q[0]>=b0&&q[0]<b0+bw);for(let tr=0;tr<3&&band.length>90*K;tr++){b0=Math.round(b0*.75);band=ws.filter(q=>q[0]>=b0&&q[0]<b0+bw)}
+    const bt=band.map(q=>q[1]),hts=hit.map(q=>q[1]),wv=go+1.5,mt=go+72;
+    A={nm:MV1[k].n,end:mt+4,gl:g,Dm,wv,hx:{wd},ws:mv1I32(ws.map(q=>q[1])),wsd:Uint16Array.from(ws.map(q=>q[0])),loot:mv1Spread(hts,s2?8:6,6*K).map(t=>({t,g:s2?45:35,s:0,w:15,got:-1})),
+      st:[mv1St(t0,go,MV1[k].n,'Le glacier au fond du fjord (balise bleue) va s’effondrer dans 10 s : un mur d’eau remontera le fjord et ravagera les côtes bleues. Écartez navires et troupes, puis pillez les épaves !',hts,'110,190,255',[mv1Op(wv,6,'hit','wave',hts),mv1Op(wv,6*.5,'sea','wave',gou.map(q=>q[1]))]),
+        mv1St(go+8,go+8,'Les icebergs ferment le fjord','Des icebergs bloquent le fjord aux flottes pendant une minute. Les côtes ravagées se prennent à moitié prix.',null,'',[mv1Op(go+8,2,'berg','berg',bt)],{q:1,cl:'Icebergs'}),
+        mv1St(mt,mt,'Les icebergs fondent','Le fjord est de nouveau ouvert aux flottes.',null,'',[mv1Op(mt,3,'melt','berg',bt.slice().reverse())],{q:2})]}}
   if(A){A.k=k;A.i=i;A.t0=t0}return A}
 /* ---------- déroulé (hôte et invités) ---------- */
 // applique les cases d'une opération entre a et b ; renvoie 1 si la terre/mer change, 2 si des cases se bloquent, 4 si les couleurs changent
