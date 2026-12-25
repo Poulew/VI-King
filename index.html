@@ -9490,6 +9490,32 @@ MV3H.hnefatafl={
   if(E.st===2&&d.u<1){const e=d.u<.5?2*d.u*d.u:1-2*(1-d.u)**2,x=X(d.a[0]+(d.b[0]-d.a[0])*e),y=Y(d.a[1]+(d.b[1]-d.a[1])*e)-Math.sin(d.u*Math.PI)*S*6;
     if(!lowP)hdGlow(c,x,y-s,s*3,'255,214,120',.6);pxThrone(c,x,y,s*1.3,'#f2c14e',false,0,q);if(!RM&&Math.random()<.5)burst(d.a[0]+(d.b[0]-d.a[0])*e,d.a[1]+(d.b[1]-d.a[1])*e,2,['#fff1c0','#f2c14e'],{sp:2,life:.8,up:2})}
   if(E.st===2&&d.thr&&G.throne&&G.throne.c>=0&&!lowP){const T=G.throne,x=X(T.c%G.W+.5),y=Y((T.c/G.W|0)+.5);for(let k=0;k<6;k++){const a=q*1.3+k*1.047;lmGlint(c,x+Math.cos(a)*s*1.6,y-s*.8+Math.sin(a)*s*.8,P,'#fff1c0')}}}};
+/* --- Maelström : la Gueule d'Ægir --- */
+MV3H.maelstrom={
+ plan(E,v){const W=G.W,H=G.H,K=mv3K(),T=G.terrain,h=E.h,d=E.d,cx=W/2,cy=H/2,R=(v?.27:.21)*H,ph=rng()*6.283;
+  const su=mv3Disc(cx,cy,R,i=>T[i]&&!G.blocked[i]),key=i=>{const dx=i%W+.5-cx,dy=(i/W|0)+.5-cy,r=Math.hypot(dx,dy)/R,a=((Math.atan2(dy,dx)-ph)%6.283+6.283)%6.283;return r*3+a/6.283};
+  if(su.length<20)return false;su.sort((a,b)=>key(a)-key(b));h.su=su;d.R=R;
+  const cs=[];for(let i=0;i<G.N;i++){if(T[i])continue;const r=Math.hypot(i%W+.5-cx,(i/W|0)+.5-cy);if(r<R+.04*H||r>.46*H)continue;if(mv3Nb(i).some(j=>T[j]&&!G.blocked[j]))cs.push(i)}
+  h.wk=mv3Pick(cs,v?7:5,.13*H,i=>1+(G.owner[mv3Nb(i).find(j=>T[j])]>=0?1:0));E.z.push({t:su,c:'120,200,255'});
+  for(const t of h.wk)E.z.push({t:mv3Disc(t%W+.5,(t/W|0)+.5,2.2*K,i=>!T[i]||mv3Nb(i).some(j=>!T[j])),c:'255,214,90'});d.wk=h.wk.map(t=>[t%W+.5,(t/W|0)+.5]);return true},
+ run(E,dt){const tt=G.time-E.s,h=E.h,d=E.d,W=G.W,H=G.H,cx=W/2,cy=H/2,K=mv3K();h.lost=h.lost||{};
+  if(!h.sh){h.sh=1;const r2=(d.R+.03*H)**2,gone={};G.boats=G.boats.filter(b=>{const[x,y]=uxy(b);if((x-cx)**2+(y-cy)**2>r2)return true;gone[b.owner]=(gone[b.owner]|0)+1;return false});
+    if(G.ships)for(const u of G.ships){const[x,y]=uxy(u);if((x-cx)**2+(y-cy)**2<=r2){u.dead=true;gone[u.owner]=(gone[u.owner]|0)+1}}
+    for(const o in gone)mqPer(me=>{if(+o===me)log('Le tourbillon engloutit '+gone[o]+' de vos navires !','bad')});sfx('whoosh')}
+  const u=clamp(tt/5,0,1),n=Math.floor(u*h.su.length);d.u=u;h.si=h.si||0;for(;h.si<n;h.si++){const i=h.su[h.si];mv3Hit(i,h.lost);mv3Set(i,7)}
+  if(tt>=5.3&&!h.k1){h.k1=1;mv3Loss(h.lost,k=>'Ægir avale '+k+' de vos terres.');mv3Commit();sfx('boom');shake(.4);banner('Ægir recrache !','Des épaves chargées d’or s’échouent sur les côtes : le premier clan qui en prend une emporte sa cargaison.','boon')}
+  if(h.k1){h.wi=h.wi||0;const a=(run&&run.act)|0||1;while(h.wi<h.wk.length&&tt>=6+h.wi*.45+1.1){const t=h.wk[h.wi++],x=t%W+.5,y=(t/W|0)+.5,ts=mv3Disc(x,y,1.6*K,i=>!G.terrain[i]&&(i===t||mv3Nb(i).some(j=>G.terrain[j])));
+      for(const i of ts)mv3Set(i,16+10);mv3Chest(t,{g:80+20*a,w:40,nm:'une épave chargée d’or'});burst(x,y,14,['#f2c14e','#fff1c0','#7f9c8c'],{sp:6,life:1,up:3});sfx('thud');shake(.15)}
+    if(h.wi>=h.wk.length&&!h.k2){h.k2=1;mv3Commit();mv3AIgo(h.wk.slice())}}
+  d.hud=h.k1?(h.k2?'Prenez les épaves dorées sur les côtes':'Ægir recrache des épaves'):'La Gueule d’Ægir aspire les côtes';d.ht=h.k2?'épaves à prendre':'';
+  return h.k2&&tt>=9.5},
+ draw(E,c,S,q,P,lowP){const d=E.d,W=G.W,H=G.H;if(E.st!==2||!d.R)return;const cx=ox+W/2*S,cy=oy+H/2*S,X=x=>ox+x*S,Y=y=>oy+y*S;
+  if(d.u<1||G.time-E.s<9){const gr=d.u<1?Math.sin(d.u*Math.PI):Math.max(0,1-(G.time-E.s-5.3)/3),R=(.12*H+(d.R-.12*H)*.8*gr)*S;LM.vph+=RM?0:.04;c.globalAlpha=.85*Math.max(.25,gr);
+    const land=(dx,dy)=>{const tx=Math.floor(W/2+dx/S),ty=Math.floor(H/2+dy/S);return tx<0||ty<0||tx>=W||ty>=H||G.terrain[ty*W+tx]>0};land.k=Math.round(S*1000)+1;pxVortex(c,cx,cy,R,LM.vph,1,land);c.globalAlpha=1;
+    if(!lowP&&d.u<1)for(let k=0;k<16;k++){const a=q*2.2+k*.393,r=d.R*S*(1-((q*.4+k/16)%1));pxSq(c,cx+Math.cos(a)*r,cy+Math.sin(a)*r,P,(k&1)?'#cfe0d2':'#8fd6ff',2)}}
+  // épaves recrachées : vol depuis le centre jusqu'à la côte
+  const tt=G.time-E.s;if(d.wk&&tt>=5.3)d.wk.forEach(([x,y],k)=>{const f=clamp((tt-6-k*.45)/1.1,0,1);if(f<=0||f>=1)return;const px=X(W/2+(x-W/2)*f),py=Y(H/2+(y-H/2)*f)-Math.sin(f*Math.PI)*S*10;
+    lmDraw(c,lmGhostShip(),px,py,Math.round(P*1.2),x>W/2);if(!lowP)hdGlow(c,px,py,S*3,'255,214,120',.5)})}};
 /* ===== /EA:mev3 ===== */
 function evTick(dt){
   if(G.phase!=='play')return;
