@@ -9429,6 +9429,32 @@ MV3H.chaudron={
   const H=MV3C.hot,n=Math.min(H.length,lowP?60:260);for(let k=0;k<n;k++){const i=H[Math.floor(lmH(k,Math.floor(q*6+k*.37))*H.length)],f=lmH(i,Math.floor(q*5));c.fillStyle=f>.66?'#fff3c0':f>.33?'#ffd860':'#ff7a2a';c.fillRect(Math.floor(X(i%W+lmH(i,3)*.6)),Math.floor(Y((i/W|0)+lmH(i,5)*.6)),P,P)}
   if(!lowP&&H.length)for(let k=0;k<3;k++){const i=H[Math.floor(Math.random()*H.length)];pxPuff(c,X(i%W+.5),Y((i/W|0)-.5-Math.random()*2),P,2+k,'smoke',.45)}
   if(d.fl&&d.uf>0&&d.uf<1)for(const[ax,ay,bx,by]of d.fl){const hx=ax+(bx-ax)*d.uf,hy=ay+(by-ay)*d.uf;if(!lowP)hdGlow(c,X(hx),Y(hy),S*5,'255,140,40',.55);if(!RM&&Math.random()<.4)burst(hx,hy,5,FIRE,{sp:3,life:.7,up:2})}}};
+/* --- Mur de Niflheim : le Mur cède, puis se referme --- */
+MV3H.niflheim={
+ plan(E,v){const W=G.W,H=G.H,K=mv3K(),T=G.terrain,h=E.h,d=E.d,M=E.mem,y0=Math.round(.24*H),y1=Math.round(.52*H);
+  if(v&&M.cr&&M.cr.length){h.cr=M.cr.slice().reverse();h.ib=M.ib||[];d.xc=M.xc;d.v1=1;E.z.push({t:h.cr,c:'255,90,70'});if(h.ib.length)E.z.push({t:h.ib,c:'255,214,140'});return true}
+  const mc=new Int16Array(W),lc=new Int16Array(W),bot=new Int16Array(W).fill(-1);for(let y=y0;y<=y1;y++)for(let x=0;x<W;x++){const i=y*W+x;if(!T[i])continue;lc[x]++;if(T[i]===3){mc[x]++;bot[x]=y}}
+  const gaps=[];for(let x=0;x<W;x++)if(lc[x]>4&&mc[x]===0)gaps.push(x);const hw=Math.round(3.2*K),cand=[];
+  for(let x=Math.round(.12*W);x<=.88*W;x++){let ok=true;for(let k=-hw;k<=hw;k++)if(!mc[x+k])ok=false;if(ok&&!gaps.some(g=>Math.abs(g-x)<.12*W))cand.push(x)}if(!cand.length)return false;
+  const xc=cand[ri(cand.length)],cr=[];for(let y=y0;y<=y1;y++)for(let x=xc-hw-2;x<=xc+hw+2;x++){const j=Math.round(Math.sin(y*.35)*1.2);if(Math.abs(x-xc-j)>hw)continue;const i=y*W+x;if(T[i]===3&&!G.blocked[i])cr.push(i)}if(cr.length<8)return false;
+  cr.sort((a,b)=>(a/W|0)-(b/W|0));const ib=[],dl=Math.round(5*K);for(let x=0;x<W;x++){if(bot[x]<0||Math.abs(x-xc)<=hw+2)continue;for(let y=bot[x]+1;y<=Math.min(H-1,bot[x]+dl);y++){const i=y*W+x;if(T[i]&&T[i]!==3&&!G.blocked[i])ib.push(i)}}
+  ib.sort((a,b)=>(a/W|0)-(b/W|0));h.cr=cr;h.ib=ib;d.xc=xc;M.cr=cr;M.ib=ib;M.xc=xc;E.z.push({t:cr,c:'130,210,255'});return true},
+ run(E,dt){const tt=G.time-E.s,h=E.h,d=E.d;h.lost=h.lost||{};
+  if(d.v1){const u=clamp(tt/2.5,0,1),n=Math.floor(u*h.cr.length);h.ci=h.ci||0;for(;h.ci<n;h.ci++){const i=h.cr[h.ci];mv3Hit(i,h.lost);mv3Set(i,0)}d.u=u;
+    if(!h.th){h.th=1;for(const i of h.ib)mv3Set(i,0);mset(h.ib,1);mtemp(h.ib,.5,15)}
+    if(tt>=2.7&&!h.k1){h.k1=1;mv3Loss(h.lost,k=>'Le mur se referme sur '+k+' de vos terres.');mv3Commit();E.mem={};mqLA('Le mur de glace s’est refermé. Au pied du mur, la glace recule : la moraine se prend à moitié prix pendant 15 s.','good')}return tt>=3}
+  const u=clamp(tt/3,0,1),n=Math.floor(u*h.cr.length);h.ci=h.ci||0;for(;h.ci<n;h.ci++)mv3Set(h.cr[h.ci],16+11);d.u=u;
+  if(tt>=3.2&&!h.k1){h.k1=1;mv3Commit();for(const t of mv3Pick(h.cr,2,5*mv3K()))mv3Chest(t,{g:70,tr:.06,nm:'un trésor de givre'});mv3AIgo(h.cr);sfx('horn');mqLA('Le mur de glace s’ouvre : un troisième col traverse la montagne, et deux trésors de givre y attendent !','good')}
+  if(tt>=8&&!h.wa&&h.ib.length){h.wa=1;E.z=[{t:h.ib,c:'200,236,255'}];E.gv++;d.ia=G.time+6;banner('La glace avance','Dans 6 s, le glacier gèle la bande bleue au pied du mur : ces terres deviendront deux fois plus dures à prendre.','weather');sfx('wind')}
+  if(d.ia&&!h.fz){d.hud='La glace avance dans '+Math.max(1,Math.ceil(d.ia-G.time))+' s';d.ht='la glace avance dans '+Math.max(1,Math.ceil(d.ia-G.time))+' s'}
+  if(d.ia&&G.time>=d.ia){const f=clamp((G.time-d.ia)/2.5,0,1),m=Math.floor(f*h.ib.length);h.bi=h.bi||0;for(;h.bi<m;h.bi++){const i=h.ib[h.bi];mv3Set(i,(G.terrain[i]||1)*16+5)}d.f=f;
+    if(f>=1&&!h.fz){h.fz=1;mset(h.ib,2);mv3Commit();d.hud='';d.ht='';E.z=[];E.gv++;mqLA('Le glacier a avancé : la bande gelée est deux fois plus dure à prendre — tenez-la, elle vous protège.','warn')}}
+  return h.k1&&(!h.ib.length||h.fz)},
+ draw(E,c,S,q,P,lowP){const d=E.d,W=G.W;if(E.st===0||d.xc==null)return;const X=x=>ox+x*S,Y=y=>oy+y*S;
+  if(E.st===2&&d.ia&&G.time<d.ia)for(const z of E.z)mv3Blit(c,mv3ZL(z),S,RM?.5:.3+.4*Math.abs(Math.sin(q*6)));
+  if(E.st===1&&!d.v1&&!RM){const H=G.H,y0=.24*H,y1=.52*H,u=(q*.8)%1;for(let k=0;k<12;k++){const y=y0+(y1-y0)*((k/12+u)%1);if(lmH(k,Math.floor(q*3))<.5)pxSq(c,X(d.xc+Math.sin(y*.35)*1.2),Y(y),P,'#ffffff',2)}}
+  if(E.st===2&&d.u>0&&d.u<1){const H=G.H,y=(.24+(.52-.24)*(d.v1?1-d.u:d.u))*H;if(!lowP)hdGlow(c,X(d.xc),Y(y),S*6,'200,240,255',.6);if(!RM){burst(d.xc,y,3,['#ffffff','#bfe6f5','#7fb8e0'],{sp:5,life:.8,up:1});if(Math.random()<.15)shake(.05)}}
+  if(E.st===2&&d.f>0&&d.f<1&&!lowP)for(let k=0;k<10;k++)lmGlint(c,X(Math.random()*W),Y(G.H*(.44+Math.random()*.08)),P,'#ffffff')}};
 /* ===== /EA:mev3 ===== */
 function evTick(dt){
   if(G.phase!=='play')return;

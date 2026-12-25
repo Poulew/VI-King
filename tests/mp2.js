@@ -3,7 +3,7 @@
 // Sortie attendue : « échecs multijoueur 0 [] ».
 const {chromium}=require('playwright'),path=require('path');
 const GAME=require('url').pathToFileURL(path.join(__dirname,'..','index.html')).href+'?net=local';
-const MV3S=['vallees','littoral','chaudron'],fails=[],W=ms=>new Promise(r=>setTimeout(r,ms));
+const MV3S=['vallees','littoral','chaudron','niflheim'],fails=[],W=ms=>new Promise(r=>setTimeout(r,ms));
 const ok=(c,m)=>{console.log((c?'ok     ':'ÉCHEC  ')+m);if(!c)fails.push(m)};
 (async()=>{
  const b=await chromium.launch(),errs=[];
