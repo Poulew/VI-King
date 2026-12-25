@@ -8408,6 +8408,44 @@ MV2.ygg={n:'Níðhögg ronge les racines',ic:'tree',
       if(k==='pommes'&&!lo)hdGlow(c,ox+E.tc[0]*S,oy+E.tc[1]*S,S*20,'255,214,110',.2+.08*Math.sin(q*2))}
     else{if(k==='w1'){mv2Hatch(c,S,E.z,'255,90,70',q,1,m);const[x,y]=mv2Cen(E.z);mv2Lab(c,S,x,y,String(mv2Left(E)),'Níðhögg va ronger cette racine','#ffd2c4');mv2Lab(c,S,E.tc[0],E.tc[1]-6,'','Pommes d’or d’Iðunn','#fff0a0')}
       if(k==='ronge'){const to=Math.min(n-1,Math.floor(u*n)),i=E.z[to],j=E.z[Math.max(0,to-8)],a=Math.atan2((i/W|0)-(j/W|0),i%W-j%W);mv2Nid(c,S,i%W+.5,(i/W|0)+.5,isFinite(a)?a:0,q)}}}};
+/* ---------- Le Grand Fleuve : le Grand Débordement ---------- */
+MV2.fleuve={n:'Le Grand Débordement',ic:'storm',
+  dd:'Une fois par bataille, le fleuve déborde, noie ses berges et emporte les gués ; à la décrue, limon fertile et nouveaux gués.',
+  cx:'Le fleuve sort de son lit : ses berges sont englouties avec ce qui s’y trouve et les gués sont emportés, si bien que seules les flottes traversent. À la décrue, les berges reviennent couvertes de limon fertile : elles se prennent à moitié prix et chaque case tenue fait grandir les troupes. Les anciens gués restent sous l’eau, deux nouveaux apparaissent ailleurs.',
+  tip:'reculez des berges avant la crue, puis reprenez le limon brun à la décrue : il nourrit vos troupes.',
+  st(E){const b=E.n?1:0;return[['w1',10,'crue dans {s} s',b?'Le fleuve gronde encore':'Le Grand Débordement','Dans 10 s, le fleuve sort de son lit (bandes bleues) et emporte les gués : ce qui est sur ses berges sera englouti. Reculez !'],
+    ['crue',4,'le fleuve déborde'],['haute',24,'hautes eaux · {s} s'],['w2',6,'décrue dans {s} s','La décrue','Dans 6 s, les eaux se retirent : le limon fertile se prend à moitié prix et nourrit vos troupes. Deux nouveaux gués apparaissent (vert).'],
+    ['decrue',4,'les eaux se retirent'],['limon',30,'limon fertile · {s} s']]},
+  plan(E){const sh=G.shape;if(!sh||!sh.river)return false;const W=G.W,H=G.H,N=G.N,R=sh.river.map(p=>[p[0]*H,p[1]*H]),fd=new Set(sh.fords||[]),hw=.045*H,band=hw+(E.n?6:4.5)*Math.max(1,G.K*.8),z=[],dz={},ford=[],nf=[];
+    const near=(x,y)=>{let bd=1e9,bj=-1;for(let j=0;j<R.length-1;j++){const d=segD(x,y,R[j],R[j+1]);if(d<bd){bd=d;bj=j}}return[bd,bj]};
+    const cand=[];for(let j=3;j<R.length-4;j++)if([...fd].every(f=>Math.abs(f-j)>3))cand.push(j);const nj=cand.sort(()=>rng()-.5).filter((j,k,a)=>a.slice(0,k).every(q=>Math.abs(q-j)>4)).slice(0,2);
+    for(let i=0;i<N;i++){const x=i%W+.5,y=(i/W|0)+.5;if(x<1||x>W-1)continue;const[d,j]=near(x,y);if(G.terrain[i]){if(G.blocked[i])continue;if(d<band||fd.has(j)&&d<hw+2){z.push(i);dz[i]=d;if(fd.has(j)&&d<hw+1.5)ford.push(i)}}else if(nj.includes(j)&&d<hw+1.5)nf.push(i)}
+    if(z.length<30)return false;E.z=mv2Sort(z,i=>dz[i]+lmH(i%W,i/W|0)*1.2);const fm=mv2Mask(ford);E.zk=Uint8Array.from(E.z,i=>fm[i]?3:9);E.nf=Int32Array.from(nf);E.c=0;E.tr=[];E.mid=mv2Cen(z);return true},
+  go(E,k){if(k==='w1')mv2Avoid(mv2Mask(E.z));if(k==='crue'||k==='decrue'){E.c=0;E.ls={}}
+    if(k==='haute')mqLA('Les gués sont emportés : seules les flottes franchissent le fleuve en crue.','warn');
+    if(k==='limon'){const sl=Array.from(E.z).filter((i,j)=>E.zk[j]===9);mtemp(sl,.5,30);mv2Rush(sl,.22);mv2Rush(E.nf,.2)}},
+  run(E,k,u){const z=E.z,n=z.length;
+    if(k==='crue'&&E.c<n){const to=u>=1?n:Math.floor(u*n);if(to<E.c+Math.max(12,n/6|0)&&u<1)return;const L=mv2Set(E,z.subarray(E.c,to),8);for(const[o,v]of L)E.ls[o]=(E.ls[o]|0)+v;E.c=to;
+      if(E.c>=n){mv2Rb(E);mv2Loss(new Map(Object.entries(E.ls).map(([o,v])=>[+o,v])),'La crue engloutit {n} de vos terres sur les berges.')}}
+    if(k==='decrue'&&E.c<n){const to=u>=1?n:Math.floor(u*n);if(to<E.c+Math.max(12,n/6|0)&&u<1)return;for(const cd of[9,3]){const sl=[];for(let j=n-to;j<n-E.c;j++)if(E.zk[j]===cd)sl.push(z[j]);if(sl.length)mv2Set(E,sl,cd)}E.c=to;
+      if(E.c>=n){if(E.nf.length)mv2Set(E,E.nf,10);mv2Rb(E);mqLA('La décrue laisse un limon fertile ; les anciens gués restent sous l’eau, deux nouveaux sont apparus.','good')}}},
+  sec(E,k){if(k!=='limon')return;const m=new Map();for(let j=0;j<E.z.length;j++){if(E.zk[j]!==9)continue;const o=G.owner[E.z[j]];if(o>=0)m.set(o,(m.get(o)||0)+1)}
+    for(const[o,c]of m){const n=G.nations[o];if(!n||n.micro)continue;const g=c*.9/G.K2;n.troops=Math.min(n.max*1.1,n.troops+g);E.lm=E.lm||{};E.lm[o]=(E.lm[o]||0)+g}},
+  end(E){const g=E.lm||{};mqPer(me=>{if(g[me]>=1)log('Le limon du fleuve a nourri '+fmt(Math.round(g[me]))+' de vos guerriers.','good')})},
+  fx(E,k,L){const lo=LQ.on||LQ.lv>=2,[x,y]=E.mid;
+    if(k==='crue'){sfx('splash');setTimeout(()=>sfx('wind'),200);shake(.4);for(let j=0;j<6;j++){const i=E.z[Math.floor(j/6*E.z.length)];burst(i%G.W+.5,(i/G.W|0)+.5,lo?8:24,['#dff6ff','#9ed2df','#7a9a8a','#ffffff'],{sp:7,life:1.1,up:2})}}
+    if(k==='decrue'){sfx('whoosh');shake(.2);for(const i of E.nf)if(i%9===0)ring(i%G.W+.5,(i/G.W|0)+.5,3,'140,220,120',.9,3)}},
+  draw(c,S,E,L,q,air){const k=E.on?E.sk[E.s]:'',W=G.W,n=E.z?E.z.length:0,lo=LQ.on||LQ.lv>=2;if(!n||!k)return;const u=mv2U(E),m=mv2Cache(L,E,'m',()=>mv2Mask(E.z)),s=Math.ceil(S);
+    if(!air){
+      if(k==='crue'){const to=Math.min(n,Math.ceil(u*n));mv2Tiles(c,S,E,E.z,0,to,8);c.fillStyle='rgba(240,250,255,.85)';for(let j=Math.max(0,to-Math.max(20,n/10|0));j<to;j++){const i=E.z[j];if(lmH(i,Math.floor(q*6))>.5)c.fillRect(ox+(i%W)*S,oy+(i/W|0)*S,s,s)}
+        if(!RM&&!lo&&Math.random()<.5){const i=E.z[Math.max(0,to-1-Math.floor(Math.random()*20))];burst(i%W+.5,(i/W|0)+.5,4,['#ffffff','#dff6ff'],{sp:4,life:.6,up:2})}}
+      if(k==='haute'&&!RM&&!lo){c.fillStyle='rgba(230,245,255,.5)';for(let j=0;j<n;j+=5){const i=E.z[j];if(((i%W)+Math.floor(q*4))%9===0)c.fillRect(ox+(i%W)*S,oy+(i/W|0)*S,s*2,Math.max(1,s*.4))}}
+      if(k==='decrue'){const to=Math.min(n,Math.ceil(u*n));mv2Tiles(c,S,E,E.z,n-to,n,E.zk)}
+      if(k==='limon'){const d=Math.max(1,S*.34);for(let j=0;j<n;j++){if(E.zk[j]!==9)continue;const i=E.z[j],x=i%W,y=i/W|0,h=lmH(x,y);c.fillStyle=h>.5?'rgba(150,112,58,.55)':'rgba(120,150,60,.6)';c.fillRect(ox+x*S+h*S*.6,oy+y*S+lmH(y,x)*S*.6,d,d*(h>.5?1:2))}}}
+    else{const[x,y]=E.mid;
+      if(k==='w1'){mv2Hatch(c,S,E.z,'110,190,255',q,1,m);mv2Lab(c,S,x,y,String(mv2Left(E)),'Crue : quittez les berges')}
+      if(k==='limon'){const sl=mv2Cache(L,E,'sl',()=>Array.from(E.z).filter((i,j)=>E.zk[j]===9));mv2Hatch(c,S,sl,'200,160,90',q,.35);mv2Lab(c,S,x,y,'','Limon fertile : +troupes','#f4e0b8')}
+      if(k==='w2'){mv2Hatch(c,S,E.z,'200,150,90',q,.8,m);mv2Hatch(c,S,E.nf,'140,230,120',q,1.2);mv2Lab(c,S,x,y,String(mv2Left(E)),'Décrue : limon fertile','#f4e0b8')}}}};
 /* ===== /EA:mev2 ===== */
 /* ===== EA:sprites2 ===== */
 // créatures refaites (planche Pixelwright « Créatures EA ») : gibier, pillards et leur camp, loups, tanières ; greffées dans PXS au premier dessin, l'ancien rendu reste en repli
