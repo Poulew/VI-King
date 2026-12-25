@@ -9455,6 +9455,41 @@ MV3H.niflheim={
   if(E.st===1&&!d.v1&&!RM){const H=G.H,y0=.24*H,y1=.52*H,u=(q*.8)%1;for(let k=0;k<12;k++){const y=y0+(y1-y0)*((k/12+u)%1);if(lmH(k,Math.floor(q*3))<.5)pxSq(c,X(d.xc+Math.sin(y*.35)*1.2),Y(y),P,'#ffffff',2)}}
   if(E.st===2&&d.u>0&&d.u<1){const H=G.H,y=(.24+(.52-.24)*(d.v1?1-d.u:d.u))*H;if(!lowP)hdGlow(c,X(d.xc),Y(y),S*6,'200,240,255',.6);if(!RM){burst(d.xc,y,3,['#ffffff','#bfe6f5','#7fb8e0'],{sp:5,life:.8,up:1});if(Math.random()<.15)shake(.05)}}
   if(E.st===2&&d.f>0&&d.f<1&&!lowP)for(let k=0;k<10;k++)lmGlint(c,X(Math.random()*W),Y(G.H*(.44+Math.random()*.08)),P,'#ffffff')}};
+/* --- Tablier du Roi : le Roi se déplace --- */
+MV3H.hnefatafl={
+ plan(E,v){const W=G.W,H=G.H,K=mv3K(),T=G.terrain,h=E.h,d=E.d,M=E.mem,g=[.17,.5,.83],gy=[.18,.5,.82],TH=G.throne;if(!TH||TH.isl<0)return false;
+  const cxy=TH.c>=0?[TH.c%W+.5,(TH.c/W|0)+.5]:[W/2,H/2];d.a=cxy;
+  if(v&&M.b){d.b=[W/2,H/2];h.sk=M.ri.slice();h.rs=M.sk.slice();d.v1=1}
+  else{const segs=[];for(let i=0;i<3;i++)for(let j=0;j<2;j++){segs.push([g[j]+.1,gy[i],g[j+1]-.1,gy[i]]);segs.push([g[i],gy[j]+.1,g[i],gy[j+1]-.1])}
+    const isl=[];for(const x of g)for(const y of gy)if(x!==.5||y!==.5)isl.push([x,y]);const b=isl[ri(isl.length)];d.b=[b[0]*W,b[1]*H];
+    const ex=[],no=[];for(const s of segs){const mx=Math.round((s[0]+s[2])/2*W),my=Math.round((s[1]+s[3])/2*H);(T[my*W+mx]?ex:no).push(s)}
+    const sh=a=>{for(let i=a.length-1;i>0;i--){const j=ri(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};sh(ex);sh(no);
+    // les chaussées qui touchent l'île du trône ne sombrent pas toutes : il faut pouvoir y aller
+    const near=s=>Math.min(Math.hypot(s[0]*W-d.b[0],s[1]*H-d.b[1]),Math.hypot(s[2]*W-d.b[0],s[3]*H-d.b[1]))<.2*H;
+    const sk=ex.filter(s=>!near(s)).slice(0,v?4:3),rs=no.slice(0,v?4:Math.max(2,Math.min(3,no.length)));if(!rs.some(near)){const n=no.find(s=>near(s)&&!rs.includes(s));if(n)rs.push(n)}
+    h.sk=[];for(const s of sk){const ax=s[0]*W,ay=s[1]*H,bx=s[2]*W,by=s[3]*H,L=Math.hypot(bx-ax,by-ay),u=.12;h.sk.push(mv3Cap(ax+(bx-ax)*u,ay+(by-ay)*u,bx-(bx-ax)*u,by-(by-ay)*u,.03*H,i=>T[i]&&!G.blocked[i]))}
+    h.rs=[];for(const s of rs){const ax=s[0]*W,ay=s[1]*H,bx=s[2]*W,by=s[3]*H,e=.06;h.rs.push(mv3Cap(ax-(bx-ax)*e,ay-(by-ay)*e,bx+(bx-ax)*e,by+(by-ay)*e,.017*H,i=>!T[i]))}
+    h.sk=h.sk.filter(t=>t.length>4);h.rs=h.rs.filter(t=>t.length>4);M.b=d.b;M.sk=h.sk;M.ri=h.rs}
+  for(const t of h.sk)E.z.push({t,c:'255,80,60'});for(const t of h.rs)E.z.push({t,c:'110,190,255'});
+  const tz=mv3Disc(d.b[0],d.b[1],.1*H,i=>T[i]||h.rs.some(r=>r.includes(i)));h.tz=tz;E.z.push({t:mv3Disc(d.b[0],d.b[1],.045*H,i=>T[i]),c:'255,214,90'});return true},
+ run(E,dt){const tt=G.time-E.s,h=E.h,d=E.d,TH=G.throne,W=G.W;h.lost=h.lost||{};
+  if(!h.dep){h.dep=1;const k=TH.king;if(k>=0){const n=G.nations[k];mqPer(me=>log((k===me?'Vous êtes déchu':n.name+' est déchu')+' : le trône quitte son île.',k===me?'bad':'warn'))}TH.c=-1;TH.king=-1;TH.o=-1;TH.z=[];sfx('mv3rmb')}
+  d.u=clamp(tt/4.5,0,1);
+  const su=clamp(tt/3,0,1);h.si=h.si||h.sk.map(()=>0);h.sk.forEach((t,j)=>{const n=Math.floor(su*t.length);for(;h.si[j]<n;h.si[j]++){const i=t[h.si[j]];if(d.v1&&(G.mv3.tc.get(i)||0)){mv3Hit(i,h.lost);mv3Set(i,0)}else{mv3Hit(i,h.lost);mv3Set(i,7)}}});
+  const ru=clamp((tt-1.5)/3,0,1);h.ri=h.ri||h.rs.map(()=>0);h.rs.forEach((t,j)=>{const n=Math.floor(ru*t.length);for(;h.ri[j]<n;h.ri[j]++){const i=t[h.ri[j]];mv3Set(i,d.v1&&(G.mv3.tc.get(i)||0)?0:16+9)}});
+  if(tt>=1.5&&!h.r1){h.r1=1;sfx('thud');shake(.25)}
+  if(tt>=4.8&&!h.k1){h.k1=1;mv3Loss(h.lost,k=>'La mer engloutit '+k+' de vos terres sur les chaussées.');mv3Commit();const b=d.b,cx=Math.floor(b[0]),cy=Math.floor(b[1]);
+    TH.z=mv3Disc(b[0],b[1],.1*G.H,i=>G.terrain[i]);TH.c=cy*W+cx;TH.sz=Math.max(1,TH.z.length);TH.isl=1;TH.o=-1;TH.t0=G.time;d.thr=1;mv3AIgo(h.tz.filter(i=>G.terrain[i]));
+    for(const n of G.nations){if(!n.alive||n.player||n.human||n.micro||n.boss)continue;const t=h.tz[ri(h.tz.length)];if(G.terrain[t]&&mv3Nb(t).some(j=>G.owner[j]===n.id))launch(n.id,t,n.troops*.35,t)}
+    sfx('horn');shake(.3);mqLA(d.v1?'Le trône est revenu au centre du Tablier : le premier qui le prend reçoit le trésor royal.':'Le trône s’est posé sur une nouvelle île : le premier qui le prend reçoit le trésor royal.','good')}
+  if(h.k1){d.hud=d.thr?'Prenez le trône déplacé : trésor royal au premier':'';d.ht=d.thr?'trésor royal à prendre':''}
+  if(h.k1&&(!d.thr||tt>60)){d.thr=0;return true}return false},
+ draw(E,c,S,q,P,lowP){const d=E.d;if(!d.a||!d.b)return;const X=x=>ox+x*S,Y=y=>oy+y*S,s=Math.max(8,S*2.4);
+  if(E.st===1){const f=(q*.5)%1,ax=X(d.a[0]),ay=Y(d.a[1]),bx=X(d.b[0]),by=Y(d.b[1]);for(let k=0;k<14;k++){const u=(k/14+f)%1;pxSq(c,ax+(bx-ax)*u,ay+(by-ay)*u,P,(k&1)?'#f2c14e':'#fff1c0',2)}
+    pxRing(c,bx,by,.045*G.H*S,.045*G.H*S,P,(Math.floor(q*4)&1)?'#f2c14e':'#ffffff',true);return}
+  if(E.st===2&&d.u<1){const e=d.u<.5?2*d.u*d.u:1-2*(1-d.u)**2,x=X(d.a[0]+(d.b[0]-d.a[0])*e),y=Y(d.a[1]+(d.b[1]-d.a[1])*e)-Math.sin(d.u*Math.PI)*S*6;
+    if(!lowP)hdGlow(c,x,y-s,s*3,'255,214,120',.6);pxThrone(c,x,y,s*1.3,'#f2c14e',false,0,q);if(!RM&&Math.random()<.5)burst(d.a[0]+(d.b[0]-d.a[0])*e,d.a[1]+(d.b[1]-d.a[1])*e,2,['#fff1c0','#f2c14e'],{sp:2,life:.8,up:2})}
+  if(E.st===2&&d.thr&&G.throne&&G.throne.c>=0&&!lowP){const T=G.throne,x=X(T.c%G.W+.5),y=Y((T.c/G.W|0)+.5);for(let k=0;k<6;k++){const a=q*1.3+k*1.047;lmGlint(c,x+Math.cos(a)*s*1.6,y-s*.8+Math.sin(a)*s*.8,P,'#fff1c0')}}}};
 /* ===== /EA:mev3 ===== */
 function evTick(dt){
   if(G.phase!=='play')return;
