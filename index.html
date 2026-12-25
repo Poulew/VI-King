@@ -2724,7 +2724,10 @@ const MV1={
   tip:'Conseil : préparez un bateau vers le cercle rouge ; la première flotte sur l’île neuve s’empare de la forge naine.'},
  archipel:{n:'La Grande Marée basse',ic:'land',d:'la mer se retire 45 s et des bancs de sable relient les îles ; puis la marée remonte et engloutit ce qui y reste.',
   cx:'La mer se retire : des bancs de sable (jaune) relient les îles pendant 45 s, on y passe à pied et ils se prennent à moitié prix, avec de l’ambre à ramasser. Puis la marée remonte (annoncée) : tout ce qui est resté sur le sable est englouti.',
-  tip:'Conseil : la marée basse ouvre des fronts à pied entre les îles. Frappez vite, et repliez-vous avant que la mer ne remonte.'}};
+  tip:'Conseil : la marée basse ouvre des fronts à pied entre les îles. Frappez vite, et repliez-vous avant que la mer ne remonte.'},
+ iles:{n:'Le Grand Gel',ic:'algiz',d:'les détroits gèlent en ponts de glace franchissables à pied ; plus tard la glace craque et cède.',
+  cx:'Le froid prend les détroits : des ponts de glace (blanc) relient les îles pendant 50 s, à moitié prix, avec des défenses de morse à ramasser. Puis des fissures apparaissent : 10 s plus tard la glace cède et ce qui s’y trouve sombre.',
+  tip:'Conseil : le Grand Gel est l’heure de l’invasion à pied. Prenez pied sur l’autre rive avant que la glace ne craque.'}};
 // boss qui changent déjà le terrain : pas d'événement de carte contre eux
 const MV1_NOB={ran:1,kraken:1,logi:1,surtr:1,jorm:1,hel:1,graf:1,fenrir:1,hydra:1};
 function mv1Reg(){for(const[k,e]of Object.entries(MV1)){MAP_R[k]=(MAP_R[k]?MAP_R[k]+'<br>':'')+'Grand événement — '+e.n+' : '+e.d}MQ_CV.hx=1}
