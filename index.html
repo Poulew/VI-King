@@ -2718,7 +2718,10 @@ function eamDraw(c,S){const E=G.eam;if(!E)return;const W=G.W,H=G.H,q=RM?0:perfor
 const MV1={
  continent:{n:'Le Réveil de la Terre',ic:'axe',d:'une faille annoncée fend le continent en gouffre infranchissable, puis des ponts de pierre l’enjambent ; ses bords regorgent de filons d’or et de pierre.',
   cx:'Une ligne rouge traverse le continent : 10 s plus tard, la terre s’y ouvre en gouffre infranchissable, coupant fronts et clans en deux (troupes et bâtiments engloutis). Des ponts de pierre se forment ensuite. Les bords de la faille se prennent à moitié prix et cachent des filons (or et pierre au premier qui les prend).',
-  tip:'Conseil : quand la terre gronde, sortez vos troupes de la ligne rouge, puis ruez-vous sur les filons dorés au bord du gouffre.'}};
+  tip:'Conseil : quand la terre gronde, sortez vos troupes de la ligne rouge, puis ruez-vous sur les filons dorés au bord du gouffre.'},
+ mixte:{n:'L’Île qui surgit',ic:'meteor',d:'un volcan sous-marin fait surgir une île neuve au large, avec une forge naine qui enrichit son maître.',
+  cx:'Un cercle rouge bouillonne en mer : 10 s plus tard, une île de lave surgit (navires engloutis), refroidit et se prend moins cher. À son centre, une forge naine : le clan qui en tient les abords reçoit pierre, bois et or chaque seconde.',
+  tip:'Conseil : préparez un bateau vers le cercle rouge ; la première flotte sur l’île neuve s’empare de la forge naine.'}};
 // boss qui changent déjà le terrain : pas d'événement de carte contre eux
 const MV1_NOB={ran:1,kraken:1,logi:1,surtr:1,jorm:1,hel:1,graf:1,fenrir:1,hydra:1};
 function mv1Reg(){for(const[k,e]of Object.entries(MV1)){MAP_R[k]=(MAP_R[k]?MAP_R[k]+'<br>':'')+'Grand événement — '+e.n+' : '+e.d}MQ_CV.hx=1}
@@ -2771,6 +2774,12 @@ function mv1Plan(E,i){const t0=G.time,go=t0+10,K=Math.max(1,G.K),W=G.W,H=G.H,N=G
     const loot=mv1Spread(ed,s2?12:8,7*K).map(t=>({t,g:s2?40:30,s:s2?25:18,w:0,got:-1}));
     A={nm:MV1[k].n,end:go+42,loot,ed:mv1I32(ed),st:[mv1St(t0,go,MV1[k].n,'La terre gronde : dans 10 s, une faille va s’ouvrir le long de la ligne rouge et engloutir ce qui s’y trouve. Écartez-vous, puis prenez les filons dorés sur ses bords !',ts,'255,70,40',[mv1Op(go,5,'block','abyss',ts)]),
       mv1St(go+14,go+14,'Des ponts de pierre','La pierre se soude au-dessus du gouffre : '+nb+' ponts rouvrent les fronts.',null,'',[mv1Op(go+14,2,'unblock','bridge',br)],{q:1,cl:'Ponts de pierre'})]}}
+  if(k==='mixte'){const sd=mv1SeaD();let R=Math.round((s2?9:7.5)*K),c=-1;
+    for(let tr=0;tr<2&&c<0;tr++){let bs=-1e9;for(let t=0;t<N;t++){const d=sd[t];if(d<R+3||d>R+14)continue;const x=t%W,y=t/W|0;if(x<R+4||y<R+4||x>W-R-5||y>H-R-5)continue;if(E.fo.some(f=>Math.hypot(f.c%W-x,(f.c/W|0)-y)<R*4))continue;const sc=-Math.hypot(x-W/2,y-H/2)/H*3-d*.05+hash2(t,G.time|0)*1.4;if(sc>bs){bs=sc;c=t}}if(c<0)R=Math.round(R*.7)}
+    if(c<0)return null;const x0=c%W+.5,y0=(c/W|0)+.5,ph=rng()*6.28,ph2=rng()*6.28,z=[];
+    for(let y=Math.floor(y0-R*1.4);y<=y0+R*1.4;y++)for(let x=Math.floor(x0-R*1.4);x<=x0+R*1.4;x++){if(x<1||y<1||x>=W-1||y>=H-1)continue;const t=y*W+x;if(G.terrain[t])continue;const dx=x+.5-x0,dy=y+.5-y0,r=Math.hypot(dx,dy),th=Math.atan2(dy,dx),rm=R*(.8+.24*Math.sin(th*3+ph)+.12*Math.sin(th*5+ph2));if(r<=rm)z.push([r/rm+hash2(x,y)*.08,t])}
+    z.sort((p,q)=>p[0]-q[0]);const ts=z.map(q=>q[1]),fz=z.filter(q=>q[0]<.42).map(q=>q[1]);
+    A={nm:MV1[k].n,end:go+30,loot:mv1Spread(ts.slice(ts.length>>1),3,4*K).map(t=>({t,g:25,s:15,w:0,got:-1})),fc:c,fz:mv1I32(fz),st:[mv1St(t0,go,MV1[k].n,'Un volcan sous-marin s’éveille : dans 10 s, une île va surgir dans le cercle rouge (navires engloutis). Prenez-la : sa forge naine donne pierre, bois et or à son maître.',ts,'255,110,40',[mv1Op(go,7,'land','lava',ts)])]}}
   if(A){A.k=k;A.i=i;A.t0=t0}return A}
 /* ---------- déroulé (hôte et invités) ---------- */
 // applique les cases d'une opération entre a et b ; renvoie 1 si la terre/mer change, 2 si des cases se bloquent, 4 si les couleurs changent

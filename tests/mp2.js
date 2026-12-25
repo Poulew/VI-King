@@ -21,6 +21,13 @@ const ok=(c,m)=>{console.log((c?'ok     ':'ÉCHEC  ')+m);if(!c)fails.push(m)};
   ok(await c.evaluate(()=>/Capituler/.test(document.querySelector('#mqv')?.textContent||'')),'partie rapide coop : le vote de capitulation s’ouvre chez chacun');
   for(const q of[h,c])await q.evaluate(()=>[...document.querySelectorAll('#mqv .o button')].find(x=>/Capituler/.test(x.textContent)).click());await W(1800);
   ok(await h.evaluate(()=>!!window.__bdg.G.over)&&await c.evaluate(()=>!!window.__bdg.G.over),'partie rapide coop : la majorité capitule, la fin arrive chez les invités');await cx.close()}
+ // --- grand événement de carte (EA:mev1) : l'hôte le déclenche, l'invité voit l'annonce puis le terrain changé
+ {const{cx,P}=await quick('coop'),[h,a]=P;
+  const st=await h.evaluate(()=>{const G=window.__bdg.G;if(G.cfg.style!=='mixte'&&G.cfg.style!=='couronne')G.mv1=mv1New('mixte');return mv1Force()&&G.mv1.k});
+  const land=q=>q.evaluate(()=>{const G=window.__bdg.G;let n=0;for(let i=0;i<G.N;i++)if(G.terrain[i])n++;return n});const l0=await land(a);await W(1500);
+  ok(st&&await a.evaluate(()=>{const G=window.__bdg.G;return !!(G.mv1&&G.mv1.A)&&/dans \d+/.test(mv1Chip())&&/surgit|assèche/.test(document.body.textContent)}),'grand événement de carte : l’invité voit l’annonce ('+st+')');
+  await h.evaluate(()=>{const G=window.__bdg.G,t=G.time+22;let k=0;while(G.time<t&&k++<4000&&!G.over)tick()});await W(4800);const l1=await land(a);
+  ok(l1!==l0,'grand événement de carte : l’invité voit le terrain changé ('+l0+' → '+l1+')');await cx.close()}
  // --- passifs « accès anticipé » : chacun garde les siens, appliqués à son clan
  {const{cx,P}=await quick('coop',async P=>{const pa=await P[1].evaluate(()=>window.__bdg.NET.lob.you);await P[0].evaluate(pa=>{const r=window.__bdg.run;r.passives={piece:1,mouton:1};r.mpPass=r.mpPass||{};r.mpPass[pa]={fourmi:1,mouton:1,chevres:1,roues:1}},pa)}),[h,a,c]=P;
   const pa=await a.evaluate(()=>window.__bdg.NET.lob.you),ka=await h.evaluate(p=>window.__bdg.NET.pmap[p],pa);
