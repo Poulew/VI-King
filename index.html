@@ -8327,6 +8327,54 @@ MV2.serpent={n:'Le Serpent se cabre',ic:'axe',
       if(k==='w1'){mv2Hatch(c,S,E.z,'255,110,80',q,1,m);lab('Crête du Serpent','#ffd2c4')}
       if(k==='w2'){mv2Hatch(c,S,E.z,'120,200,255',q,.9,m);lab('Effondrement')}
       if(k==='w3'){mv2Hatch(c,S,E.z,'255,214,110',q,1,m);lab('Écailles d’or','#fff0b8')}}}};
+/* ---------- Terre runique : le Chant de la Rune ---------- */
+function mv2RuneHold(E,ts){const m=new Map();for(const i of ts){const o=G.owner[i];if(o>=0&&G.nations[o]&&!G.nations[o].micro)m.set(o,(m.get(o)||0)+1)}let b=-1,bc=0;for(const[o,c]of m)if(c>bc){bc=c;b=o}return bc>=ts.length*.4?b:-1}
+function mv2RuneG(on){for(const n of G.nations)if(n&&n.mv2G){n.eamG=1;n.mv2G=0}if(on>=0){const n=G.nations[on];n.eamG=1.5;n.mv2G=1}}
+MV2.rune={n:'Le Chant de la Rune',ic:'algiz',
+  dd:'Une fois par bataille, les branches de la rune s’illuminent une à une, puis son carrefour explose en un lac runique.',
+  cx:'Les branches de la rune s’illuminent l’une après l’autre : le clan qui tient au moins 40\u202f% d’une branche allumée touche 6 or par seconde et sa croissance augmente de moitié. Puis le carrefour explose, annoncé 10 s avant : tout y est rasé, un lac runique s’ouvre au milieu de la terre et des éclats de rune (or et troupes) jaillissent sur ses rives.',
+  tip:'portez vos forces sur la branche qui s’allume, puis quittez le cercle violet avant l’explosion et ramassez les éclats.',
+  st(E){const b=E.n?1:0,st=[['w1',8,'éveil dans {s} s',b?'La Rune chante encore':'Le Chant de la Rune','Les branches de la rune vont s’illuminer une à une : tenez 40\u202f% d’une branche allumée pour 6 or par seconde et +50\u202f% de croissance.']];
+    E.br.forEach((_,j)=>st.push(['b'+j,13,'branche '+ROMAN[j]+' allumée · {s} s']));
+    return st.concat([['w2',10,'explosion dans {s} s','Explosion runique !','Dans 10 s, le carrefour de la rune explose (cercle violet) : tout y est rasé et un lac runique s’ouvre. Des éclats de rune jailliront sur ses rives.'],['boum',2,'le carrefour explose'],['eclats',22,'éclats de rune · {s} s']])},
+  plan(E){const R=RUNES[(G.shape&&G.shape.rune)||'']||null;if(!R)return false;const W=G.W,H=G.H,N=G.N,K=Math.max(1,G.K),A=W/H,bw=Math.min(.9,.62/A*1.6),x0=.5-bw/2,sg=R.map(([a,b])=>[[(x0+a[0]*bw)*W,(.06+a[1]*.88)*H],[(x0+b[0]*bw)*W,(.06+b[1]*.88)*H]]),th=.068*H,B=sg.map(()=>[]),T={};
+    for(let i=0;i<N;i++){if(!G.terrain[i]||G.blocked[i])continue;const x=i%W+.5,y=(i/W|0)+.5;let bd=th,bj=-1,bt=0;sg.forEach(([a,b],j)=>{const dx=b[0]-a[0],dy=b[1]-a[1],l=dx*dx+dy*dy||1,t=clamp(((x-a[0])*dx+(y-a[1])*dy)/l,0,1),d=Math.hypot(x-a[0]-t*dx,y-a[1]-t*dy);if(d<bd){bd=d;bj=j;bt=t}});if(bj>=0){B[bj].push(i);T[i]=bt}}
+    const cand=B.map((ts,j)=>({ts,j})).filter(o=>o.ts.length>=30).sort(()=>rng()-.5).slice(0,3);if(cand.length<2)return false;const fl=rng()<.5;
+    E.br=cand.map(o=>mv2Sort(o.ts,i=>fl?T[i]:1-T[i]));E.bp=cand.map(o=>{const[a,b]=sg[o.j];return fl?[a[0],a[1],b[0],b[1]]:[b[0],b[1],a[0],a[1]]});
+    // carrefour : le point où le plus de branches se touchent
+    const nd=[];for(let a=0;a<sg.length;a++)for(let b=a+1;b<sg.length;b++){let best=null,bd=1e9;for(let k=0;k<=20;k++){const p=[sg[a][0][0]+(sg[a][1][0]-sg[a][0][0])*k/20,sg[a][0][1]+(sg[a][1][1]-sg[a][0][1])*k/20],d=segD(p[0],p[1],sg[b][0],sg[b][1]);if(d<bd){bd=d;best=p}}if(bd<.04*H)nd.push(best)}
+    let c=nd.length?nd.sort((p,q)=>nd.filter(r=>Math.hypot(r[0]-q[0],r[1]-q[1])<6).length-nd.filter(r=>Math.hypot(r[0]-p[0],r[1]-p[1])<6).length)[E.n%nd.length]:[(sg[0][0][0]+sg[0][1][0])/2,(sg[0][0][1]+sg[0][1][1])/2];
+    E.nc=[c[0],c[1]];const R1=(E.n?7.5:6.5)*K,R2=R1*.6,bz=[];for(let y=Math.floor(c[1]-R1-1);y<=c[1]+R1+1;y++)for(let x=Math.floor(c[0]-R1-1);x<=c[0]+R1+1;x++){if(x<0||y<0||x>=W||y>=H)continue;const i=y*W+x,d=Math.hypot(x+.5-c[0],y+.5-c[1]);if(d<=R1&&G.terrain[i])bz.push(i)}
+    if(bz.length<10)return false;E.bz=mv2Sort(bz,i=>Math.hypot(i%W+.5-c[0],(i/W|0)+.5-c[1]));E.bk=Uint8Array.from(E.bz,i=>Math.hypot(i%W+.5-c[0],(i/W|0)+.5-c[1])<=R2?5:6);E.R1=R1;E.c=0;E.tr=[];E.hd=-1;return true},
+  go(E,k){const W=G.W;
+    if(k[0]==='b'&&k.length===2){const j=+k[1],ts=E.br[j];mtemp(Array.from(ts),.7,13);E.hd=-1;mqLA('La branche '+ROMAN[j]+' de la rune s’illumine : tenez-la pour son or et sa force.','good');mv2Rush(ts,.22)}
+    if(k==='w2'){mv2RuneG(-1);E.hd=-1;mv2Avoid(mv2Mask(E.bz))}
+    if(k==='boum')E.c=0;
+    if(k==='eclats'){const c=E.nc,R=E.R1+2.5,n=E.n?7:5;for(let j=0;j<n;j++){const a=j/n*6.283+rng()*.5;for(let d=0;d<6;d++){const x=Math.floor(c[0]+Math.cos(a)*(R+d)),y=Math.floor(c[1]+Math.sin(a)*(R+d)),i=y*W+x;if(x>=0&&y>=0&&x<W&&y<G.H&&G.terrain[i]&&!G.blocked[i]){mv2TrAdd(E,i,50,.05,'shard');break}}}
+      mv2Rush(E.tr.map(r=>r.t),.18)}},
+  run(E,k,u){if(k!=='boum'||E.c>=E.bz.length)return;const n=E.bz.length,to=u>=1?n:Math.floor(Math.min(1,u*2.5)*n);if(to<=E.c)return;const ls={};
+    for(const cd of[5,6]){const sl=[];for(let j=E.c;j<to;j++)if(E.bk[j]===cd)sl.push(E.bz[j]);if(!sl.length)continue;const L=mv2Set(E,sl,cd,{raze:1,blk:0,kl:.35});for(const[o,v]of L)ls[o]=(ls[o]|0)+v}E.c=to;E.ls=E.ls||{};for(const o in ls)E.ls[o]=(E.ls[o]|0)+ls[o];
+    if(E.c>=n){mv2Rb(E);mv2Loss(new Map(Object.entries(E.ls).map(([o,v])=>[+o,v])),'L’explosion runique emporte {n} de vos terres.');E.ls={};mqLA('Un lac runique s’est ouvert au carrefour : la rune est coupée en son cœur.','warn')}},
+  sec(E,k){if(k[0]!=='b'||k.length!==2)return;const ts=E.br[+k[1]],h=mv2RuneHold(E,ts);if(h!==E.hd){const old=E.hd;E.hd=h;E.v++;mv2RuneG(h);
+      mqPer(me=>{if(h===me)log('Vous tenez la branche allumée : +6 or par seconde, +50\u202f% de croissance.','good');else if(h>=0)log(G.nations[h].name+' tient la branche allumée de la rune.');else if(old===me)log('Vous perdez la branche allumée.','bad')})}
+    if(h>=0){const n=G.nations[h];n.gold+=6*n.m.gold}},
+  end(E){mv2RuneG(-1)},
+  fx(E,k,L){const lo=LQ.on||LQ.lv>=2,c=E.nc;
+    if(k[0]==='b'&&k.length===2){sfx('ward');const p=E.bp[+k[1]];ring(p[0],p[1],6,'200,150,255',1,4);burst(p[0],p[1],lo?10:30,['#e8d4ff','#c79bff','#fff6d0'],{sp:6,life:1})}
+    if(k==='w2'){sfx('growl');ring(c[0],c[1],E.R1,'190,120,255',1.2,5)}
+    if(k==='boum'){sfx('boom');setTimeout(()=>sfx('boom'),180);setTimeout(()=>sfx('splash'),500);shake(.8);flashScr(.22,'210,170,255');for(let j=0;j<3;j++)ring(c[0],c[1],E.R1*(1+j*.7),j?'255,236,200':'200,150,255',1+j*.3,6-j*2);
+      burst(c[0],c[1],lo?30:110,['#ffffff','#e8d4ff','#c79bff','#7a4ad0','#fff6d0'],{sp:14,life:1.4,up:3,size:1.4})}},
+  draw(c,S,E,L,q,air){const k=E.on?E.sk[E.s]:'',W=G.W,lo=LQ.on||LQ.lv>=2;if(!k||!E.br)return;const u=mv2U(E),s=Math.ceil(S),cx=E.nc[0],cy=E.nc[1];
+    if(!air){const cur=k[0]==='b'&&k.length===2?+k[1]:-1;
+      E.br.forEach((ts,j)=>{const done=k==='w2'||k==='boum'||k==='eclats'||cur>j;if(cur!==j&&!done)return;const n=ts.length,el=G.time-E.ts[E.s],hd=cur===j?Math.min(n,Math.floor(el/2.2*n)):n;
+        for(let t=0;t<hd;t+=1){const i=ts[t],wv=RM?.6:.5+.5*Math.sin(q*4-t*.06);c.fillStyle=cur===j?`rgba(${t>hd-12?'255,240,200':((t>>2)&1?'214,170,255':'186,130,255')},${(.4+.35*wv)})`:'rgba(190,140,255,.16)';c.fillRect(ox+(i%W)*S,oy+(i/W|0)*S,s,s)}
+        if(cur===j&&!lo&&hd<n){const i=ts[Math.max(0,hd-1)];hdGlow(c,ox+(i%W+.5)*S,oy+((i/W|0)+.5)*S,S*7,'230,200,255',.8)}});
+      if(k==='boum'){const n=E.bz.length,to=Math.min(n,Math.ceil(Math.min(1,u*2.5)*n));mv2Tiles(c,S,E,E.bz,0,to,E.bk);c.strokeStyle=`rgba(240,220,255,${1-u})`;c.lineWidth=Math.max(3,S*.8);c.beginPath();c.arc(ox+cx*S,oy+cy*S,E.R1*S*(.3+u*2.2),0,7);c.stroke()}
+      if((k==='eclats'||k==='boum')&&!lo){hdGlow(c,ox+cx*S,oy+cy*S,E.R1*S*1.4,'170,110,255',.35+.15*Math.sin(q*2))}}
+    else{
+      if(k==='w1'){E.br.forEach((ts,j)=>mv2Hatch(c,S,ts,'200,150,255',q,.55));mv2Lab(c,S,cx,cy,String(mv2Left(E)),'La rune s’éveille','#e8d4ff')}
+      if(k[0]==='b'&&k.length===2){const p=E.bp[+k[1]],h=E.hd>=0&&G.nations[E.hd],mx=(p[0]+p[2])/2,my=(p[1]+p[3])/2;mv2Lab(c,S,mx,my,String(mv2Left(E)),h?'Tenue par '+(E.hd===0?'vous':h.name):'Branche allumée : prenez-la','#e8d4ff')}
+      if(k==='w2')b2DrawZ(c,S,{z:[{x:cx,y:cy,r:E.R1,t0:E.ts[E.s],t1:E.ts[E.s+1],col:'190,120,255',lab:'Explosion runique'}]},q,x=>ox+x*S,y=>oy+y*S)}}};
 /* ===== /EA:mev2 ===== */
 /* ===== EA:sprites2 ===== */
 // créatures refaites (planche Pixelwright « Créatures EA ») : gibier, pillards et leur camp, loups, tanières ; greffées dans PXS au premier dessin, l'ancien rendu reste en repli
