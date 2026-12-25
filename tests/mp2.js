@@ -77,8 +77,10 @@ const ok=(c,m)=>{console.log((c?'ok     ':'ÉCHEC  ')+m);if(!c)fails.push(m)};
   await h.evaluate(()=>{const B=window.__bdg,G=B.G;G.ev=null;G.nextEv=1e9;for(let i=0;i<30;i++)B.tick();G.ev=null;mv3E().nx=0;for(let i=0;i<3;i++)B.tick()});await W(900);
   ok(await a.evaluate(()=>{const E=window.__bdg.G.mv3;return !!E&&E.st===1&&E.z.length>0&&E.z[0].t.length>0&&/dans \d+ s/.test(document.querySelector('#h-obj').textContent)}),'événement de carte '+st+' : l’invité voit l’annonce, les zones et le compte à rebours');
   await h.evaluate(()=>{const B=window.__bdg;for(let i=0;i<260;i++)B.tick()});await W(4800);
-  const r=await h.evaluate(()=>{const G=window.__bdg.G,o=[];for(const[i,c]of G.mv3.tc)o.push(i,c,G.terrain[i]);return o.slice(0,300)});
-  ok(r.length>0&&await a.evaluate(r=>{const G=window.__bdg.G;for(let j=0;j<r.length;j+=3)if(G.terrain[r[j]]!==r[j+2]||(G.mv3.tc.get(r[j])||0)!==r[j+1])return false;return true},r),'événement de carte '+st+' : l’invité voit le terrain changé ('+r.length/3+' cases)');
+  // l'hôte peut encore changer des cases pendant la comparaison : on relit l'hôte et on laisse au plus 4 s à l'invité pour le rattraper
+  let r=[],same=false;for(let k=0;k<16&&!same;k++){if(k)await W(250);r=await h.evaluate(()=>{const G=window.__bdg.G,o=[];for(const[i,c]of G.mv3.tc)o.push(i,c,G.terrain[i]);return o.slice(0,300)});
+   same=r.length>0&&await a.evaluate(r=>{const G=window.__bdg.G;for(let j=0;j<r.length;j+=3)if(G.terrain[r[j]]!==r[j+2]||(G.mv3.tc.get(r[j])||0)!==r[j+1])return false;return true},r)}
+  ok(same,'événement de carte '+st+' : l’invité voit le terrain changé ('+r.length/3+' cases)');
   await cx.close()}
  // --- événements de carte (EA:mev2) : l'hôte lance l'événement, l'invité voit l'annonce, les zones et le terrain changé
  for(const st of['lacs','serpent','rune','ygg','fleuve','bifrost']){const cx=await b.newContext({viewport:{width:1280,height:800}});await cx.addInitScript(()=>{if(!sessionStorage.x){localStorage.setItem('bdg_prof',JSON.stringify({tut:3,mapc:1,pasc:1,xp:500,wins:{0:1}}));localStorage.setItem('bdg_opt',JSON.stringify({tips:false}));sessionStorage.x=1}});

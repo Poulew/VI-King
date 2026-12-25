@@ -169,7 +169,8 @@ const ok=(c,m)=>{console.log((c?'ok     ':'ÉCHEC  ')+m);if(!c)fails.push(m)};
  await H.evaluate(()=>{const B=window.__bdg,n=B.run.map.rows[1].find(Boolean);n.type='combat';n.obj='conquete';n.mod=null;n.mod2=null;n.style='aurore';n.biome=null;n.pactAsked=1;B.enterNode(n)});await W(2500);
  ok(await H.evaluate(()=>window.__bdg.G.cfg.style==='aurore'&&!!window.__bdg.G.eam),'cartes : une carte spéciale se joue en multijoueur');
  if(rel)ok(await A.evaluate(k=>!!(window.__bdg.run.relics||{})[k]&&window.__bdg.mq.hasPower(k),rel),'reliques : l’invité a le pouvoir de relique dans sa barre');
- ok(await A.evaluate(()=>{const G=window.__bdg.G;return !!G.eam&&G.eam.k==='aurore'&&ArrayBuffer.isView(G.shape.brT)&&ArrayBuffer.isView(G.eam.mine)}),'cartes : l’invité reçoit la carte spéciale et son état');
+ {const t0=Date.now();let okA=false;while(!okA&&Date.now()-t0<12000){okA=await A.evaluate(()=>{const G=window.__bdg.G;return !!G&&!!G.eam&&G.eam.k==='aurore'&&!!G.shape&&ArrayBuffer.isView(G.shape.brT)&&ArrayBuffer.isView(G.eam.mine)});if(!okA)await W(200)}
+  ok(okA,'cartes : l’invité reçoit la carte spéciale et son état')}
  {const i=await H.evaluate(()=>{const G=window.__bdg.G,b=G.eam.br[0];b.on=0;for(const i of G.terrain.keys())if(G.terrain[i]&&!G.blocked[i]&&G.owner[i]<0){G.blocked[i]=1;return i}return -1});await W(600);
   ok(await A.evaluate(i=>{const G=window.__bdg.G;return G.blocked[i]===1&&G.eam.br[0].on===0},i),'cartes : les ponts et cases bloquées suivent chez l’invité')}
  // --- boss de l'accès anticipé en coop : mécanique active, état visible chez l'invité, l'équipe compte
