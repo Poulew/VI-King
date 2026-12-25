@@ -2730,7 +2730,10 @@ const MV1={
   tip:'Conseil : le Grand Gel est l’heure de l’invasion à pied. Prenez pied sur l’autre rive avant que la glace ne craque.'},
  fjords:{n:'Le Vêlage',ic:'storm',d:'un glacier vêle au fond d’un fjord : un mur d’eau remonte le fjord et ravage ses côtes, puis des icebergs le ferment aux flottes.',
   cx:'Le glacier au fond d’un fjord s’effondre : un mur d’eau remonte le fjord, engloutit les navires et ravage les côtes marquées en bleu (le fjord s’élargit). Des icebergs le ferment ensuite aux flottes pendant une minute. Les côtes ravagées se prennent à moitié prix et regorgent d’épaves.',
-  tip:'Conseil : écartez vos navires et vos troupes des côtes bleues, puis pillez les épaves que la vague laisse derrière elle.'}};
+  tip:'Conseil : écartez vos navires et vos troupes des côtes bleues, puis pillez les épaves que la vague laisse derrière elle.'},
+ couronne:{n:'La Mer s’assèche',ic:'coin',d:'la mer intérieure se vide par un tourbillon et révèle un fond marin plein d’épaves ; elle se remplit à nouveau une minute plus tard.',
+  cx:'Le tourbillon central aspire la mer intérieure : son fond (ocre) devient terre à prendre, à prix réduit, semé d’épaves pleines d’or. Une minute plus tard, la mer revient (annoncée) et engloutit ce qui reste sur le fond.',
+  tip:'Conseil : le fond de la mer est un raccourci entre toutes les îles. Pillez les épaves, puis rentrez avant le retour des flots.'}};
 // boss qui changent déjà le terrain : pas d'événement de carte contre eux
 const MV1_NOB={ran:1,kraken:1,logi:1,surtr:1,jorm:1,hel:1,graf:1,fenrir:1,hydra:1};
 function mv1Reg(){for(const[k,e]of Object.entries(MV1)){MAP_R[k]=(MAP_R[k]?MAP_R[k]+'<br>':'')+'Grand événement — '+e.n+' : '+e.d}MQ_CV.hx=1}
@@ -2810,6 +2813,11 @@ function mv1Plan(E,i){const t0=G.time,go=t0+10,K=Math.max(1,G.K),W=G.W,H=G.H,N=G
       st:[mv1St(t0,go,MV1[k].n,'Le glacier au fond du fjord (balise bleue) va s’effondrer dans 10 s : un mur d’eau remontera le fjord et ravagera les côtes bleues. Écartez navires et troupes, puis pillez les épaves !',hts,'110,190,255',[mv1Op(wv,6,'hit','wave',hts),mv1Op(wv,6*.5,'sea','wave',gou.map(q=>q[1]))]),
         mv1St(go+8,go+8,'Les icebergs ferment le fjord','Des icebergs bloquent le fjord aux flottes pendant une minute. Les côtes ravagées se prennent à moitié prix.',null,'',[mv1Op(go+8,2,'berg','berg',bt)],{q:1,cl:'Icebergs'}),
         mv1St(mt,mt,'Les icebergs fondent','Le fjord est de nouveau ouvert aux flottes.',null,'',[mv1Op(mt,3,'melt','berg',bt.slice().reverse())],{q:2})]}}
+  if(k==='couronne'){const z=[];for(let t=0;t<N;t++){if(G.terrain[t])continue;const x=t%W,y=t/W|0,dx=(x/W-.5)*2,dy=(y/H-.5)*2,r=Math.hypot(dx,dy);if(r<.5&&r>.065&&x>2&&y>2&&x<W-3&&y<H-3)z.push([r,t])}if(z.length<200)return null;
+    const dr=z.map(([r,t])=>[-r+hash2(t%W>>1,(t/W|0)>>1)*.06,t]).sort((a,b)=>a[0]-b[0]).map(q=>q[1]),fl=dr.slice().reverse(),g1=go+9+(s2?40:50);
+    A={nm:MV1[k].n,end:g1+(s2?3:4)+1,whirl:1,loot:mv1Spread(dr,s2?12:8,9*K).map(t=>({t,g:s2?60:40,s:0,w:10,got:-1})),
+      st:[mv1St(t0,go,MV1[k].n,'Le tourbillon s’ouvre : dans 10 s, la mer intérieure va se vider. Son fond (ocre) sera à prendre, avec des épaves pleines d’or !',dr,'235,180,90',[mv1Op(go,9,'land','seabed',dr)],{cl:'Mer asséchée'}),
+        mv1St(g1-10,g1,'La mer revient !','Dans 10 s, la mer intérieure se remplit : ce qui reste sur le fond sera englouti. Remontez sur les îles !',dr,'90,170,255',[mv1Op(g1,s2?3:4,'sea','seabed',fl)])]}}
   if(A){A.k=k;A.i=i;A.t0=t0}return A}
 /* ---------- déroulé (hôte et invités) ---------- */
 // applique les cases d'une opération entre a et b ; renvoie 1 si la terre/mer change, 2 si des cases se bloquent, 4 si les couleurs changent
