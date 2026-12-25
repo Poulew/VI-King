@@ -8240,10 +8240,10 @@ MV2.lacs={n:'Le Dégel et le Gel',ic:'algiz',
   plan(E){const W=G.W,N=G.N,seen=new Uint8Array(N),Ls=[];
     for(let s=0;s<N;s++){if(G.terrain[s]||seen[s])continue;const q=[s];seen[s]=1;let edge=0;for(let h=0;h<q.length;h++){const c=q[h],x=c%W;if(x===0||x===W-1||c<W||c>=N-W)edge=1;for(const j of[x>0?c-1:-1,x<W-1?c+1:-1,c-W,c+W])if(j>=0&&j<N&&!G.terrain[j]&&!seen[j]){seen[j]=1;q.push(j)}}
       if(!edge&&q.length>=10&&q.length<=6000)Ls.push(q)}
-    if(!Ls.length){// carte sans lac fermé : une banquise se forme le long d'une côte
-      const cs=[];for(let i=0;i<N;i+=3)if(G.coast[i])cs.push(i);if(!cs.length)return false;const c0=cs[ri(cs.length)],cx=c0%W,cy=c0/W|0,R=26*Math.max(1,G.K),sea=new Uint8Array(N);for(let i=0;i<N;i++)if(!G.terrain[i])sea[i]=1;
+    if(Ls.reduce((s,q)=>s+q.length,0)<40){// carte sans vrai lac fermé : une banquise se forme le long d'une côte
+      const cs=[];for(let i=0;i<N;i+=3)if(G.coast[i])cs.push(i);if(!cs.length)return false;const R=26*Math.max(1,G.K),sea=new Uint8Array(N);for(let i=0;i<N;i++)if(!G.terrain[i])sea[i]=1;
       const dl=mv2Dist(sea,Array.from(G.coast.keys()).filter(i=>G.coast[i]).flatMap(i=>{const x=i%W;return[x>0?i-1:-1,x<W-1?i+1:-1,i-W,i+W].filter(j=>j>=0&&j<N&&sea[j])}));
-      const q=[];for(let i=0;i<N;i++)if(sea[i]&&dl[i]>=0&&dl[i]<=3&&(i%W-cx)**2+((i/W|0)-cy)**2<R*R)q.push(i);if(q.length<40)return false;Ls.push(q)}
+      let q=[];for(let t=0;t<6&&q.length<40;t++){const c0=cs[ri(cs.length)],cx=c0%W,cy=c0/W|0;q=[];for(let i=0;i<N;i++)if(sea[i]&&dl[i]>=0&&dl[i]<=3&&(i%W-cx)**2+((i/W|0)-cy)**2<R*R)q.push(i)}if(q.length<40&&!Ls.length)return false;if(q.length)Ls.push(q)}
     Ls.sort((a,b)=>b.length-a.length);const cap=Math.max(700,N*.05);let tot=0;const use=[];for(const q of Ls){if(tot>cap&&use.length>=2)break;use.push(q);tot+=q.length}if(tot<40)return false;
     const all=[].concat(...use),m=mv2Mask(all),src=all.filter(i=>{const x=i%W;return(x>0&&G.terrain[i-1])||(x<W-1&&G.terrain[i+1])||(i>=W&&G.terrain[i-W])||(i<N-W&&G.terrain[i+W])}),d=mv2Dist(m,src);
     E.z=mv2Sort(all,i=>d[i]+lmH(i%W,i/W|0)*1.5);E.lc=use.slice(0,3).map(q=>mv2Cen(q));

@@ -74,7 +74,7 @@ const ok=(c,m)=>{console.log((c?'ok     ':'ÉCHEC  ')+m);if(!c)fails.push(m)};
   const f=await h.evaluate(()=>mv2Force());await W(900);if(!f)console.log('mev2 '+st,await h.evaluate(()=>[window.__bdg.G.cfg.style,JSON.stringify(window.__bdg.G.mv2).slice(0,200)]));
   const an=await a.evaluate(()=>{const E=window.__bdg.G.mv2;return !!(E&&E.on&&E.s===0)&&/·/.test(document.querySelector('#h-obj').textContent)&&(window.__bdg.G.dlog||[]).some(x=>x.t>=0&&x.x.length>10)});
   // l'hôte avance l'événement jusqu'au bout, l'invité doit avoir le même terrain
-  if(f)await h.evaluate(()=>{const B=window.__bdg,G=B.G;let n=0;const t1=G.mv2.ts[2];while(G.time<t1+.5&&n<3000){B.tick();n++}});await W(1500);
+  if(f)await h.evaluate(()=>{const B=window.__bdg,G=B.G;let n=0;while(G.mv2.on&&!G.mv2.rb&&n<8000){B.tick();n++}});await W(1500);
   const th=await h.evaluate(()=>{const G=window.__bdg.G;return[Object.keys(G.mv2.cur).length,Object.keys(G.mv2.cur).reduce((s,k)=>s+G.terrain[k]*7+G.blocked[k],0)]});
   const ta=await a.evaluate(()=>{const G=window.__bdg.G;return G.mv2?[Object.keys(G.mv2.cur).length,Object.keys(G.mv2.cur).reduce((s,k)=>s+G.terrain[k]*7+G.blocked[k],0)]:[-1,-1]});
   ok(f&&an&&th[0]>0&&th[0]===ta[0]&&th[1]===ta[1],'événement de carte '+st+' : l’invité voit l’annonce et le terrain changé '+JSON.stringify([f,an,th,ta]));await cx.close()}
