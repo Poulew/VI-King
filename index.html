@@ -6280,10 +6280,10 @@ function b2Setup(B,bid){G.b2=null;G.b2m=null;const D=B2[bid];if(!D||G.wsm||B.cap
   const m=G.b2m=new Uint8Array(G.N),R=E.R;for(let y=Math.floor(E.cy-R-1);y<=E.cy+R+1;y++)for(let x=Math.floor(E.cx-R-1);x<=E.cx+R+1;x++){if(x<0||y<0||x>=W||y>=G.H)continue;const i=y*W+x;if(G.owner[i]===B.id&&Math.hypot(x+.5-E.cx,y+.5-E.cy)<=R+.5)m[i]=1}
   D.setup(E,B)}
 function b2Up(E){return E.ph===1?100:E.ph===2?66:33}
-function b2Hit(n,x,y,q){const E=G.b2;if(!E||E.hp<=0||E.won||G.time<E.calm||!(n>0))return 0;const lo=E.ph===1?66:E.ph===2?33:0,v=Math.min(n,E.hp-lo);E.hp-=v;E.prog=G.time;E.hitT=G.time;
+function b2Hit(n,x,y,q){const E=G.b2;if(!E||E.hp<=0||E.won||G.time<E.calm||!(n>0))return 0;const lo=E.ph===1?66:E.ph===2?33:0,v=Math.min(n,E.hp-lo);E.hp-=v;if(v>0)(E.pdm=E.pdm||{})[E.ph]=((E.pdm||{})[E.ph]||0)+v;E.prog=G.time;E.hitT=G.time;
   if(x!=null&&!q){ring(x,y,5,'255,214,120',.6,4);burst(x,y,26,['#ffe08a','#fff6d0','#e2533e'],{sp:7,life:.7});G.fx.push({x,y:y-.8,r:0,t:G.time,col:'255,214,120',txt:'−'+(v<1?v.toFixed(1):Math.round(v))+'\u202f%',sz:1.25});shake(.25);sfx('clang')}
   if(E.hp<=lo+.01){E.hp=lo;if(lo>0)b2Phase(E.ph+1);else b2Win()}return v}
-function b2Heal(n,x,y){const E=G.b2;if(!E||E.won||!(n>0))return;const v=Math.min(n,b2Up(E)-E.hp);if(v<=0)return;E.hp+=v;if(x!=null){ring(x,y,3,'230,240,255',.5,3);G.fx.push({x,y:y-.6,r:0,t:G.time,col:'210,235,255',txt:'+'+(v<1?v.toFixed(1):Math.round(v))+'\u202f%',sz:1})}}
+function b2Heal(n,x,y){const E=G.b2;if(!E||E.won||!(n>0))return;const pd=(E.pdm||{})[E.ph]||0,ph=(E.phl||{})[E.ph]||0,v=Math.min(n,b2Up(E)-E.hp,.5*pd-ph);if(!(v>0))return;E.hp+=v;(E.phl=E.phl||{})[E.ph]=ph+v;if(x!=null){ring(x,y,3,'230,240,255',.5,3);G.fx.push({x,y:y-.6,r:0,t:G.time,col:'210,235,255',txt:'+'+(v<1?v.toFixed(1):Math.round(v))+'\u202f%',sz:1})}}
 function b2Phase(ph){const E=G.b2,B=G.nations[E.B],D=B2[E.k];E.ph=ph;G.bossState.phase=ph;E.calm=G.time+b2s(5);E.z=[];E.prog=G.time+b2s(5);
   shake(.7);sfx('horn');flashScr(.16,'255,226,170');ring(E.cx,E.cy,E.R+9,'255,214,120',1.3,6);burst(E.cx,E.cy,70,['#ffe08a','#fff6d0','rgb('+B.col+')'],{sp:11,life:1.1});
   const T=D.ph&&D.ph[ph-2]||['Phase '+ROMAN[ph-1],''];banner(T[0],T[1],'boss');b2Log('Phase '+ROMAN[ph-1]+' : '+T[1],'warn');if(D.phase)D.phase(E,B,ph)}
@@ -6542,21 +6542,21 @@ B2.valk={
  ph0:['La chevauchée de Sigrún','Seules les Valkyries abattues la blessent : forts et pierres de garde sur leur route, ou un clic sur elles.'],
  ph:[['Sigrún emporte vos morts !','Désormais, chaque case que vous perdez la soigne, comme chaque Valkyrie qui se pose.'],['Sigrún descend du ciel !','Elle se pose sur un point annoncé : encerclez-la (60\u202f% des cases autour d’elle) avant qu’elle ne reparte.']],
  setup(E,B){E.wv=b2s(8);E.kills=0;E.rd=[];E.sl=[];E.dn=null;E.hb=0},
- phase(E,B,ph){if(ph===3){E.dn={st:'idle',t:G.time+b2s(1)};E.wv=b2s(30)}},
+ phase(E,B,ph){if(ph===3){E.hb=0;E.dn={st:'idle',t:G.time+b2s(1)};E.wv=b2s(30)}},
  why(E){return 'seules ses Valkyries abattues la blessent'+(E.ph===3?', et l’encerclement quand elle se pose':'')},
  tick(E,B,dt){E.wv-=dt;if(E.wv<=0){E.wv=b2s(E.ph===1?28:E.ph===2?25:36);const n=E.ph===1?3:E.ph===2?4:2,used=[];
    for(let k=0;k<n;k++){let t=b2TeamBld();for(let j=0;j<4&&used.includes(t);j++)t=b2TeamBld();if(t<0||used.includes(t))t=b2HumCap();used.push(t);b2Zone({k:'vk',x:t%G.W+.5,y:(t/G.W|0)+.5,r:2.2,t,lab:k?'':'Valkyries'},4)}
    b2Log('Une chevauchée de '+n+' Valkyries va fondre sur les cercles rouges : forts et pierres de garde les abattront au passage.','warn')}
   const al=new Set(G.foes.filter(f=>f.k==='rider'&&!f.dead).map(f=>f.uid));
   for(const r of E.rd){const f=G.foes.find(o=>o.uid===r.u);if(f&&!f.dead){r.x=f.x;r.y=f.y;r.t=f.tt;continue}if(r.k||al.has(r.u))continue;r.k=1;
-   if(G.bAt.get(r.t)&&b2Team(G.owner[r.t]))b2vKill(E,r.x,r.y);else{b2Heal(E.ph===1?1.5:3,E.cx,E.cy);b2Log('Une Valkyrie emporte sa proie : Sigrún reprend des forces.','bad')}}E.rd=E.rd.filter(r=>!r.k);
+   if(G.bAt.get(r.t)&&b2Team(G.owner[r.t]))b2vKill(E,r.x,r.y);else{b2Heal(E.ph===2?3:1.5,E.cx,E.cy);b2Log('Une Valkyrie emporte sa proie : Sigrún reprend des forces.','bad')}}E.rd=E.rd.filter(r=>!r.k);
   if(E.hb>0){const v=Math.min(E.hb,.5*dt);E.hb-=v;b2Heal(v)}if(E.sl.length)E.sl=E.sl.filter(s=>G.time-s.t<b2s(1.6));
   if(E.ph===3)b2vLand(E,B,dt)},
  strike(E,B,z){if(z.k==='vk'){if(foeSpawn(B,'rider')){const f=G.foes[G.foes.length-1];f.tt=z.t;f.hp*=E.mul;f.max=f.hp;E.rd.push({u:f.uid,t:z.t,x:f.x,y:f.y,k:0})}}
   else if(z.k==='land'){E.away=1;const W=G.W,d=E.dn={st:'on',x:z.x,y:z.y,r:z.r,t2:G.time+b2s(24),cd:b2s(1.5),f:0};for(let yy=Math.floor(z.y-1.5);yy<=z.y+1.5;yy++)for(let xx=Math.floor(z.x-1.5);xx<=z.x+1.5;xx++){const i=yy*W+xx;if(i>=0&&i<G.N&&G.terrain[i]&&!G.blocked[i]&&Math.hypot(xx+.5-z.x,yy+.5-z.y)<=1.5){const o=G.owner[i];if(o!==E.B&&!(o>=0&&G.nations[o].cap===i))capture(i,E.B)}}
    shake(.6);sfx('boom');flashScr(.14,'230,235,255');ring(z.x,z.y,z.r,'230,235,255',.9,5);burst(z.x,z.y,60,['#ffffff','#dfe6ff','#ffe08a'],{sp:11,life:1});b2Log('Sigrún s’est posée ! Tenez les cases autour d’elle pour la blesser.','warn')}},
  foe(E,f,byP){if(f.k!=='rider')return;const r=E.rd.find(o=>o.u===f.uid);if(r)r.k=1;b2vKill(E,f.x,f.y)},
- cap(E,t,o,n){if(E.ph<2||!b2Team(o)||b2Team(n))return;E.hb+=.045;if(E.sl.length<14&&rng()<.3)E.sl.push({x:t%G.W+.5,y:(t/G.W|0)+.5,t:G.time})},
+ cap(E,t,o,n){if(E.ph!==2||!b2Team(o)||b2Team(n))return;if(n===E.B||rng()<.25)E.hb=Math.min(3,E.hb+.045);if(E.sl.length<14&&rng()<.3)E.sl.push({x:t%G.W+.5,y:(t/G.W|0)+.5,t:G.time})},
  click(E,t){const d=E.dn,x=t%G.W+.5,y=(t/G.W|0)+.5;if(d&&d.st==='on'&&Math.hypot(x-d.x,y-d.y)<1.8){log('Sigrún ne se laisse pas toucher : encerclez-la, tenez les cases autour d’elle.','warn');return true}return false},
  obj(E){if(E.ph<3)return 'Abattez les Valkyries (forts, pierres de garde, clic) : '+E.kills+' abattue'+(E.kills>1?'s':'')+(E.ph===2?' · chaque case perdue la soigne':'');
   const d=E.dn;if(d&&d.st==='on')return 'Encerclez Sigrún : '+Math.round((d.f||0)*100)+'\u202f% des cases autour d’elle (60\u202f% requis) · elle repart dans '+Math.max(0,Math.ceil((d.t2-G.time)/PACE))+' s';return 'Sigrún va se poser : guettez le cercle annoncé, et abattez ses Valkyries'},
