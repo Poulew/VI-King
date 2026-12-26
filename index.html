@@ -2777,29 +2777,35 @@ function mv1Pairs(nmax,w0,w1,zmin){const W=G.W,H=G.H,isz=G.isz,c=[];
 function mv1Bank(p,hw,amp){const W=G.W,ax=p.a%W+.5,ay=(p.a/W|0)+.5,bx=p.b%W+.5,by=(p.b/W|0)+.5,dx=bx-ax,dy=by-ay,l=Math.hypot(dx,dy)||1,o=(rng()-.5)*l*amp,mx=(ax+bx)/2-dy/l*o,my=(ay+by)/2+dx/l*o,m=new Map();
   for(const[u,i]of pdLineZ(ax,ay,mx,my,hw,1))m.set(i,Math.min(m.get(i)??9,u*.5));for(const[u,i]of pdLineZ(mx,my,bx,by,hw,1))m.set(i,Math.min(m.get(i)??9,.5+u*.5));return m}
 function mv1Ctr(ts){let sx=0,sy=0;const W=G.W;for(const i of ts){sx+=i%W;sy+=i/W|0}const n=Math.max(1,ts.length);return[sx/n+.5,sy/n+.5]}
-function mv1Spread(ts,n,d){const W=G.W,o=[];for(let k=0;k<ts.length*3&&o.length<n;k++){const i=ts[ri(ts.length)];if(o.some(j=>Math.hypot(j%W-i%W,(j/W|0)-(i/W|0))<d))continue;o.push(i)}return o}
+// placement : chaque clan humain trouve au moins une récompense de l'événement à portée de ses terres (case de la zone la plus proche, pas encore à lui)
+function mv1Near(o,pool){const W=G.W,hs=G.nations.filter(n=>n&&n.alive&&(n.player||n.human)&&!n.micro);if(!hs.length||!o.length||!pool||!pool.length)return o;const lim=Math.max(1,o.length>>1);let k=0;
+  for(const h of hs){if(k>=lim)break;const own=[];for(let i=0;i<G.N;i++)if(G.owner[i]===h.id)own.push(i);if(!own.length)continue;const S=[];for(let j=0;j<160;j++)S.push(own[ri(own.length)]);
+    const dd=i=>{let m=1e18;for(const q of S){const d=(q%W-i%W)**2+((q/W|0)-(i/W|0))**2;if(d<m)m=d}return m};let b=-1,bd=1e18;for(let j=0;j<Math.min(pool.length,500);j++){const i=pool[ri(pool.length)];if(G.owner[i]===h.id)continue;const d=dd(i);if(d<bd){bd=d;b=i}}
+    if(b<0||o.includes(b)||o.some(t=>dd(t)<=bd*1.5+16))continue;o[o.length-1-k]=b;k++}return o}
+function mv1Spread(ts,n,d){const W=G.W,o=[];for(let k=0;k<ts.length*3&&o.length<n;k++){const i=ts[ri(ts.length)];if(o.some(j=>Math.hypot(j%W-i%W,(j/W|0)-(i/W|0))<d))continue;o.push(i)}return mv1Near(o,ts)}
 const mv1I32=a=>Int32Array.from(a);
 function mv1St(w,go,ti,tx,z,zc,ops,o){const[cx,cy]=mv1Ctr(z||[]);return Object.assign({w,go,ti,tx,z:z?mv1I32(z):null,zc,cx,cy,ops:ops||[]},o||{})}
 function mv1Op(at,d,op,pal,ts){return{at,d,op,pal,ts:mv1I32(ts),k:0}}
 /* ---------- les six plans (hôte) : renvoient l'événement ou null si la carte ne s'y prête pas ---------- */
 function mv1Plan(E,i){const t0=G.time,go=t0+10,K=Math.max(1,G.K),W=G.W,H=G.H,N=G.N,k=E.k,s2=i>0;let A=null;
   if(k==='continent'){let bi=0;G.isz.forEach((z,j)=>{if(z>G.isz[bi])bi=j});let sx=0,sy=0,n=0;for(let t=0;t<N;t++)if(G.island[t]===bi){sx+=t%W;sy+=t/W|0;n++}if(n<200)return null;const cx=sx/n,cy=sy/n;
-    const a=s2&&E.ra!=null?E.ra+Math.PI/2+(rng()-.5)*.5:rng()*Math.PI;E.ra=a;const dx=Math.cos(a),dy=Math.sin(a),ph=rng()*6.28,hw=(s2?1.5:1.1)*K,z=[];
+    const a=s2&&E.ra!=null?E.ra+Math.PI/2+(rng()-.5)*.5:rng()*Math.PI;E.ra=a;const dx=Math.cos(a),dy=Math.sin(a),ph=rng()*6.28,hw=(s2?1.2:.85)*K,z=[];
     for(let t=0;t<N;t++){if(G.island[t]!==bi||G.blocked[t])continue;const x=t%W+.5-cx,y=(t/W|0)+.5-cy,u=x*dx+y*dy,v=-x*dy+y*dx,w=5*K*Math.sin(u*.06+ph)+2.2*K*Math.sin(u*.17+ph*2);if(Math.abs(v-w)<=hw*(1+.35*Math.sin(u*.29+ph))&&mv1Ok(t))z.push([u,t])}
-    if(z.length<30)return null;z.sort((p,q)=>Math.abs(p[0])-Math.abs(q[0]));const ts=mv1Cap(z.map(q=>q[1]),.08),M=new Uint8Array(N);for(const t of ts)M[t]=1;
+    if(z.length<30)return null;z.sort((p,q)=>Math.abs(p[0])-Math.abs(q[0]));const ts=mv1Cap(z.map(q=>q[1]),.04),M=new Uint8Array(N);for(const t of ts)M[t]=1;
     const ed=[];for(let t=0;t<N;t++){if(M[t]||G.island[t]!==bi||G.blocked[t])continue;const x=t%W,y=t/W|0;let nb=0;for(let yy=y-2;yy<=y+2&&!nb;yy++)for(let xx=x-2;xx<=x+2;xx++)if(xx>=0&&yy>=0&&xx<W&&yy<H&&M[yy*W+xx]){nb=1;break}if(nb)ed.push(t)}
-    const us=z.map(q=>q[0]).sort((p,q)=>p-q),nb=s2?6:5,br=[];for(let j=0;j<nb;j++){const uc=us[Math.floor(us.length*(j+1)/(nb+1))];for(const[u,t]of z)if(Math.abs(u-uc)<=2.2*K&&eamFree(t))br.push(t)}
-    const loot=mv1Spread(ed,s2?12:8,7*K).map(t=>({t,g:s2?40:30,s:s2?25:18,w:0,sg:s2?6:8,got:-1}));
+    const us=z.map(q=>q[0]).sort((p,q)=>p-q),nb=s2?11:10,br=[];for(let j=0;j<nb;j++){const uc=us[Math.floor(us.length*(j+1)/(nb+1))];for(const[u,t]of z)if(Math.abs(u-uc)<=2.6*K&&eamFree(t))br.push(t)}
+    const loot=mv1Spread(ed,s2?12:8,7*K).map(t=>({t,g:s2?40:30,s:s2?25:18,w:0,sg:s2?9:12,got:-1}));
     A={nm:MV1[k].n,end:go+42,loot,ed:mv1I32(ed),st:[mv1St(t0,go,MV1[k].n,'La terre gronde : dans 10 s, une faille va s’ouvrir le long de la ligne rouge et engloutir ce qui s’y trouve. Écartez-vous, puis prenez les filons dorés sur ses bords !',ts,'255,70,40',[mv1Op(go,5,'block','abyss',ts)]),
-      mv1St(go+9,go+9,'Des ponts de pierre','La pierre se soude au-dessus du gouffre : '+nb+' ponts rouvrent les fronts.',null,'',[mv1Op(go+9,2,'unblock','bridge',br)],{q:1,cl:'Ponts de pierre'})]}}
+      mv1St(go+3,go+3,'Des ponts de pierre','La pierre se soude au-dessus du gouffre : '+nb+' ponts rouvrent les fronts.',null,'',[mv1Op(go+3,2,'unblock','bridge',br)],{q:1,cl:'Ponts de pierre'})]}}
   if(k==='mixte'){const sd=mv1SeaD();let R=Math.round((s2?9:7.5)*K),c=-1;
     for(let tr=0;tr<2&&c<0;tr++){let bs=-1e9;for(let t=0;t<N;t++){const d=sd[t];if(d<R+3||d>R+14)continue;const x=t%W,y=t/W|0;if(x<R+4||y<R+4||x>W-R-5||y>H-R-5)continue;if(E.fo.some(f=>Math.hypot(f.c%W-x,(f.c/W|0)-y)<R*4))continue;const sc=-Math.hypot(x-W/2,y-H/2)/H*3-d*.05+hash2(t,G.time|0)*1.4;if(sc>bs){bs=sc;c=t}}if(c<0)R=Math.round(R*.7)}
     if(c<0)return null;const x0=c%W+.5,y0=(c/W|0)+.5,ph=rng()*6.28,ph2=rng()*6.28,z=[];
     for(let y=Math.floor(y0-R*1.4);y<=y0+R*1.4;y++)for(let x=Math.floor(x0-R*1.4);x<=x0+R*1.4;x++){if(x<1||y<1||x>=W-1||y>=H-1)continue;const t=y*W+x;if(G.terrain[t])continue;const dx=x+.5-x0,dy=y+.5-y0,r=Math.hypot(dx,dy),th=Math.atan2(dy,dx),rm=R*(.8+.24*Math.sin(th*3+ph)+.12*Math.sin(th*5+ph2));if(r<=rm)z.push([r/rm+hash2(x,y)*.08,t])}
     z.sort((p,q)=>p[0]-q[0]);const ts=z.map(q=>q[1]),fz=z.filter(q=>q[0]<.42).map(q=>q[1]);
-    A={nm:MV1[k].n,end:go+30,loot:mv1Spread(ts.slice(ts.length>>1),3,4*K).map(t=>({t,g:25,s:15,w:0,sg:12,got:-1})),fc:c,fz:mv1I32(fz),st:[mv1St(t0,go,MV1[k].n,'Un volcan sous-marin s’éveille : dans 10 s, une île va surgir dans le cercle rouge (navires engloutis). Prenez-la : sa forge naine donne pierre, bois et or à son maître.',ts,'255,110,40',[mv1Op(go,7,'land','lava',ts)])]}}
+    A={nm:MV1[k].n,end:go+30,loot:mv1Spread(ts.slice(ts.length>>1),3,4*K).map(t=>({t,g:25,s:15,w:0,sg:16,got:-1})),fc:c,fz:mv1I32(fz),st:[mv1St(t0,go,MV1[k].n,'Un volcan sous-marin s’éveille : dans 10 s, une île va surgir dans le cercle rouge (navires engloutis). Prenez-la : sa forge naine donne pierre, bois et or à son maître.',ts,'255,110,40',[mv1Op(go,7,'land','lava',ts)])]}}
   if(k==='archipel'||k==='iles'){const ice=k==='iles',P=ice?mv1Pairs(s2?5:3,3,40*K,180*G.K2):mv1Pairs(s2?9:6,3,24*K,50*G.K2);if(!P.length)return null;const M=new Map(),loot=[];
-    for(const p of P){const b=mv1Bank(p,(ice?(s2?2.6:2.1):(s2?1.6:1.25))*K,ice?.2:.35);const mid=[...b].sort((x,y)=>Math.abs(x[1]-.5)-Math.abs(y[1]-.5));if(mid.length)loot.push({t:mid[0][0],g:ice?35:(s2?45:30),s:0,w:ice?0:10,sg:ice?(s2?18:26):(s2?8:11),got:-1});for(const[i,u]of b)if(!M.has(i))M.set(i,u)}
+    for(const p of P){const b=mv1Bank(p,(ice?(s2?2.6:2.1):(s2?1.6:1.25))*K,ice?.2:.35);const mid=[...b].sort((x,y)=>Math.abs(x[1]-.5)-Math.abs(y[1]-.5));if(mid.length)loot.push({t:mid[0][0],g:ice?35:(s2?45:30),s:0,w:ice?0:10,sg:ice?(s2?24:34):(s2?12:16),got:-1});for(const[i,u]of b)if(!M.has(i))M.set(i,u)}
+    {const lt=mv1Near(loot.map(l=>l.t),[...M.keys()]);loot.forEach((l,j)=>l.t=lt[j])}
     {const sd=mv1SeaD(),F=Math.round((ice?1.4:1.6)*K)+(s2?1:0);for(let t=0;t<N;t++){const d=sd[t],x=t%W,y=t/W|0;if(d>0&&d<=F&&x>2&&y>2&&x<W-3&&y<H-3&&!M.has(t))M.set(t,(d-1)/(F+1)*.42)}}
     const L=[...M].filter(([i])=>eamFree(i)),up=L.map(([i,u])=>[Math.min(u,1-u)+hash2(i%W,i/W|0)*.05,i]).sort((a,b)=>a[0]-b[0]).map(q=>q[1]);if(up.length<12)return null;
     const dn=ice?L.map(([i])=>[hash2((i%W)>>2,(i/W|0)>>2)+hash2(i%W,i/W|0)*.15,i]).sort((a,b)=>a[0]-b[0]).map(q=>q[1]):up.slice().reverse(),hold=ice?50:45,g1=go+(ice?6:4)+hold;
@@ -2815,18 +2821,22 @@ function mv1Plan(E,i){const t0=G.time,go=t0+10,K=Math.max(1,G.K),W=G.W,H=G.H,N=G
     hit.sort((a,b)=>a[0]-b[0]);gou.sort((a,b)=>a[0]-b[0]);if(hit.length<20)return null;
     let b0=Math.round(Dm*.8),bw=Math.max(2,Math.round(2*K)),band=ws.filter(q=>q[0]>=b0&&q[0]<b0+bw);for(let tr=0;tr<3&&band.length>90*K;tr++){b0=Math.round(b0*.75);band=ws.filter(q=>q[0]>=b0&&q[0]<b0+bw)}
     const bt=band.map(q=>q[1]),hts=mv1Cap(hit.map(q=>q[1]),.08),hs=new Set(hts),wv=go+1.5,mt=go+72;
-    A={nm:MV1[k].n,end:mt+4,gl:g,Dm,wv,hx:{wd},ws:mv1I32(ws.map(q=>q[1])),wsd:Uint16Array.from(ws.map(q=>q[0])),loot:mv1Spread(hts,s2?8:6,6*K).map(t=>({t,g:s2?45:35,s:0,w:15,sg:s2?10:12,got:-1})),
+    A={nm:MV1[k].n,end:mt+4,gl:g,Dm,wv,hx:{wd},ws:mv1I32(ws.map(q=>q[1])),wsd:Uint16Array.from(ws.map(q=>q[0])),loot:mv1Spread(hts,s2?8:6,6*K).map(t=>({t,g:s2?45:35,s:0,w:15,sg:s2?11:17,got:-1})),
       st:[mv1St(t0,go,MV1[k].n,'Le glacier au fond du fjord (balise bleue) va s’effondrer dans 10 s : un mur d’eau remontera le fjord et ravagera les côtes bleues. Écartez navires et troupes, puis pillez les épaves !',hts,'110,190,255',[mv1Op(wv,6,'hit','wave',hts),mv1Op(wv,6*.5,'sea','wave',gou.filter(q=>hs.has(q[1])).map(q=>q[1]))]),
         mv1St(go+8,go+8,'Les icebergs ferment le fjord','Des icebergs bloquent le fjord aux flottes pendant une minute. Les côtes ravagées se prennent à moitié prix.',null,'',[mv1Op(go+8,2,'berg','berg',bt)],{q:1,cl:'Icebergs'}),
         mv1St(mt,mt,'Les icebergs fondent','Le fjord est de nouveau ouvert aux flottes.',null,'',[mv1Op(mt,3,'melt','berg',bt.slice().reverse())],{q:2})]}}
   if(k==='couronne'){const z=[];for(let t=0;t<N;t++){if(G.terrain[t])continue;const x=t%W,y=t/W|0,dx=(x/W-.5)*2,dy=(y/H-.5)*2,r=Math.hypot(dx,dy);if(r<.5&&r>.065&&x>2&&y>2&&x<W-3&&y<H-3)z.push([r,t])}if(z.length<200)return null;
     const dr=z.map(([r,t])=>[-r+hash2(t%W>>1,(t/W|0)>>1)*.06,t]).sort((a,b)=>a[0]-b[0]).map(q=>q[1]),fl=dr.slice().reverse(),g1=go+9+(s2?40:50);
-    A={nm:MV1[k].n,end:g1+(s2?3:4)+1,whirl:1,loot:mv1Spread(dr,s2?12:8,9*K).map(t=>({t,g:s2?60:40,s:0,w:10,sg:s2?4:5,got:-1})),
+    A={nm:MV1[k].n,end:g1+(s2?3:4)+1,whirl:1,loot:mv1Spread(dr,s2?12:8,9*K).map(t=>({t,g:s2?60:40,s:0,w:10,sg:s2?4:6,got:-1})),
       st:[mv1St(t0,go,MV1[k].n,'Le tourbillon s’ouvre : dans 10 s, la mer intérieure va se vider. Son fond (ocre) sera à prendre, avec des épaves pleines d’or !',dr,'235,180,90',[mv1Op(go,9,'land','seabed',dr)],{cl:'Mer asséchée'}),
         mv1St(g1-10,g1,'La mer revient !','Dans 10 s, la mer intérieure se remplit : ce qui reste sur le fond sera englouti. Remontez sur les îles !',dr,'90,170,255',[mv1Op(g1,s2?3:4,'sea','seabed',fl)])]}}
   if(A){A.k=k;A.i=i;A.t0=t0}return A}
 /* ---------- déroulé (hôte et invités) ---------- */
 // applique les cases d'une opération entre a et b ; renvoie 1 si la terre/mer change, 2 si des cases se bloquent, 4 si les couleurs changent
+// poches : une petite enclave de terre libre emmurée par la zone bloquée (gouffre, éboulis) est rendue neutre, sinon son maître survit hors d'atteinte et la bataille ne finit plus
+function mv1Pocket(lim){const N=G.N,W=G.W,T=G.terrain,BL=G.blocked,c=new Uint8Array(N),q=[];for(let s=0;s<N;s++){if(!T[s]||BL[s]||c[s])continue;q.length=0;q.push(s);c[s]=1;let bk=0;
+  for(let h=0;h<q.length;h++){const i=q[h],x=i%W;for(const j of[x>0?i-1:-1,x<W-1?i+1:-1,i-W,i+W]){if(j<0||j>=N||!T[j])continue;if(BL[j]){bk=1;continue}if(!c[j]){c[j]=1;q.push(j)}}}
+  if(bk&&q.length<lim)for(const i of q){const o=G.owner[i];if(o>=0&&!G.nations[o].boss)neutralize(i)}}}
 function mv1Ops(E,o,a,b,host){const W=G.W,T=G.terrain,BL=G.blocked,L=new Map(),lo=LQ.on||LQ.lv>=1;let ch=0;
   const lose=i=>{const v=G.owner[i];if(v<0)return;const D=G.nations[v];G.owner[i]=-1;D.tiles--;L.set(v,(L.get(v)||0)+1);const bd=G.bAt.get(i);if(bd){G.bld.splice(G.bld.indexOf(bd),1);G.bAt.delete(i)}};
   for(let j=a;j<b;j++){const i=o.ts[j],x=i%W+.5,y=(i/W|0)+.5,op=o.op;
@@ -2839,6 +2849,7 @@ function mv1Ops(E,o,a,b,host){const W=G.W,T=G.terrain,BL=G.blocked,L=new Map(),l
     if(!RM&&Math.random()<(lo?.04:.12)){const P=o.pal,cols=P==='lava'?FIRE:P==='abyss'?['#3a2a24','#ff7a2a','#8a7a6a']:P==='sand'||P==='seabed'?['#f3e2b0','#d8c08a','#ffffff']:['#ffffff','#dff6ff','#9ed2df'];burst(x,y,P==='lava'?5:3,cols,{sp:P==='lava'||P==='abyss'?4:3,life:P==='lava'?.9:.6,up:P==='lava'?2:0})}}
   if(host&&L.size){const kf=o.op==='sea'?.3:1;for(const[v,n]of L){const D=G.nations[v];if(!D||!D.alive)continue;D.troops*=1-Math.min(.3*kf,n/Math.max(1,D.tiles+n)*1.1*kf);if(D.tiles<=0)kill(D,-1)}
     mqPer(me=>{const n=L.get(me);if(n&&!(E.lost||(E.lost={}))[me+':'+o.op]){E.lost[me+':'+o.op]=1;log(o.op==='hit'?'Le mur d’eau ravage vos côtes : '+n+' cases perdues.':o.op==='block'?'Le gouffre engloutit vos terres !':'Les flots engloutissent vos guerriers restés au large !','bad')}})}
+  if(host&&ch&&o.op==='unblock')mv1Pocket(Math.max(40,G.land*.004|0));
   return ch}
 // après un lot de cases : îles, côtes, masques, navires, attaques ; le fond de carte est redessiné au plus 2 fois par seconde
 function mv1Fix(E,ch,host){const W=G.W;if(ch&1){const map=mv1Isl(E);pdCoast();if(G.mmask){delete G.mmask.sea;delete G.mmask.lake}G.pdWf=null;G.pdBr=undefined;
@@ -2871,7 +2882,7 @@ function mv1Sec(E){const A=E.A,W=G.W,t=G.time;
     const x=l.t%W,y=l.t/W|0,nm=E.k==='continent'?'Filon':E.k==='archipel'?'Ambre':E.k==='iles'?'Défenses de morse':E.k==='mixte'?'Pierre de lave':'Épave',rw='+'+fmt(pg)+' or'+(ps?' · +'+fmt(ps)+' pierre':'')+(pw?' · +'+fmt(pw)+' bois':'');
     burst(x+.5,y+.5,LQ.on?6:14,['#f2c14e','#fff3c4','#d6a243'],{sp:4,life:.7,up:2});mqPer(me=>{if(o===me){lootAt(x,y,'#f2c14e',0,nm+' : '+rw);log(nm+' ! '+rw+'.','good');if(me===0)sfx('coin')}})}
   for(const f of E.fo){const h=eamHold(f.z,.5);if(h!==f.o){const n=h>=0?G.nations[h]:null;if(h>=0)mqPer(me=>log((h===me?'Vous tenez':n.name+' tient')+' la forge naine : pierre, bois et or chaque seconde, tant que son feu brûle.',h===me?'good':''));f.o=h}
-    if(h>=0){const n=G.nations[h],dc=Math.max(.15,1-(t-(f.t==null?t:f.t))/200);n.stone=(n.stone||0)+1.5*dc;n.wood=(n.wood||0)+dc;n.gold+=Math.max(2*n.m.gold,.3*mv1Inc(n))*dc}}
+    if(h>=0){const n=G.nations[h],dc=Math.max(.15,1-(t-(f.t==null?t:f.t))/200);n.stone=(n.stone||0)+1.5*dc;n.wood=(n.wood||0)+dc;n.gold+=Math.max(2*n.m.gold,.4*mv1Inc(n))*dc}}
   // les clans rivaux : ils quittent la zone annoncée, puis se ruent sur le butin et la forge
   const s=A&&A.st.find(s=>t>=s.w&&t<s.go&&s.z&&s.ops.some(o=>o.op!=='land'||o.pal==='lava'));
   if(s){const M=E.dz&&E.dzv===s.go?E.dz:(E.dz=new Uint8Array(G.N),E.dzv=s.go,(()=>{for(const i of s.z)E.dz[i]=1})(),E.dz);
