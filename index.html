@@ -8385,7 +8385,7 @@ function mv2Set(E,ts,code,o){o=o||{};const W=G.W,loss=new Map(),wet=new Set(),dr
     if(!was&&p[0])dry.add(i);if(was&&!p[0])wet.add(i);
     G.terrain[i]=p[0];G.TR[i]=p[1];G.TG[i]=p[2];G.TB[i]=p[3];if(o.blk!=null)G.blocked[i]=o.blk;else if(!p[0])G.blocked[i]=0;E.cur[i]=code;ch++}
   if(!ch)return loss;
-  for(const[ow,k]of loss){const D=G.nations[ow];if(!D||!D.alive)continue;if(D.tiles<=0){kill(D,-1);continue}D.troops*=1-Math.min(o.kl||.3,k/Math.max(1,D.tiles+k)*1.2)}
+  for(const[ow,k]of loss){const D=G.nations[ow];if(!D||!D.alive)continue;if(D.tiles<=0){kill(D,-1);continue}D.troops*=1-Math.min(o.kl||.3,k/Math.max(1,D.tiles+k)*1.2*(o.kf||1))}
   if(dry.size)G.ships=G.ships.filter(u=>!dry.has(Math.floor(u.y)*W+Math.floor(u.x)));
   if(wet.size){G.mobs=G.mobs.filter(m=>!wet.has(Math.floor(m.y)*W+Math.floor(m.x)));G.sites=G.sites.filter(s=>!wet.has(s.t));if(G.game)G.game=G.game.filter(g=>!wet.has(Math.floor(g.y)*W+Math.floor(g.x)))}
   if(dry.size||wet.size)mv2Topo();else for(const a of G.attacks)if(!a.dead){a.rebuilt=false;buildHeap(a)}
@@ -8399,6 +8399,8 @@ function mv2Topo(){const{W,N,terrain}=G,old=G.island,isl=new Int32Array(N).fill(
   for(const c of cs){let id=c.b;if(id<0||used.has(id))id=nid++;used.add(id);for(const j of c.m)isl[j]=id;isz[id]=c.n}
   for(let k=0;k<isz.length;k++)if(isz[k]==null)isz[k]=0;G.island=isl;G.isz=isz;pdCoast();G.mmask={};
   if(!G.mpClient)for(const a of G.attacks)if(!a.dead){a.rebuilt=false;buildHeap(a)}}
+// plafond : dans une zone destructrice, un clan ne perd jamais plus de f de ses terres (les cases en trop sont épargnées)
+function mv2Cap(ts,f,c){c=c||new Map();const o=[];for(const t of ts){const w=G.owner[t];if(w>=0&&G.nations[w]){const k=(c.get(w)||0)+1;if(k>Math.max(6,G.nations[w].tiles*f))continue;c.set(w,k)}o.push(t)}return o}
 function mv2Rb(E){E.rb++;E.v++;baseFor=null}
 // liste de cases, triée par f (petit d'abord)
 function mv2Sort(ts,f){return Int32Array.from(ts.map(i=>[f(i),i]).sort((a,b)=>a[0]-b[0]).map(a=>a[1]))}
@@ -8413,11 +8415,14 @@ function mv2Rush(ts,fr){for(const n of G.nations){if(!n.alive||n.player||n.human
 // pertes subies par la case et messages : chacun apprend ce qu'il a perdu
 function mv2Loss(loss,txt){mqPer(me=>{const k=loss.get(me);if(k)log(txt.replace('{n}',k),'bad')})}
 /* ---------- trésors (coffres, pommes, éclats) : le premier clan qui prend la case l'emporte ---------- */
-function mv2TrAdd(E,t,g,p,k,at){E.tr.push({t,g:Math.round(g*(1+.25*((run&&run.act||1)-1))),p,k,at:at==null?G.time:at,got:-1})}
+// revenu en or par seconde d'un clan (même calcul que le tick) : étalon des récompenses
+function mv2Inc(n){return(1.5+n.tiles*.035/G.K2+(n.cities||0)*bv(n,'city','cityGold'))*n.m.gold+((n.posts||0)*bv(n,'post','postGold')+(n.ports||0)*bv(n,'port','portGold'))*MO(n).trade}
+// sg : secondes de revenu du preneur (le montant g reste un plancher)
+function mv2TrAdd(E,t,g,p,k,at,sg){E.tr.push({t,g:Math.round(g*(1+.25*((run&&run.act||1)-1))),sg:sg||0,p,k,at:at==null?G.time:at,got:-1})}
 function mv2TrTick(E){for(const r of E.tr){if(r.got>=0||G.time<r.at)continue;const o=G.owner[r.t];if(o<0)continue;const n=G.nations[o];if(!n||n.micro||!n.alive)continue;
-    r.got=o;E.v++;n.gold+=r.g;n.troops=Math.min(n.max*1.25,n.troops+n.max*r.p);const x=r.t%G.W,y=r.t/G.W|0,nm=MV2TR[r.k]||'trésor';
-    G.fx.push({x:x+.5,y:y-.6,r:0,t:G.time,col:'255,224,138',txt:'+'+r.g+' or'+(r.p?' · +'+Math.round(r.p*100)+'\u202f% troupes':''),sz:1.1});
-    mqPer(me=>{if(o===me){log('Vous prenez '+nm+' : +'+r.g+' or'+(r.p?', +'+Math.round(r.p*100)+'\u202f% de troupes':'')+'.','good');if(me===0)sfx('coin')}else log(n.name+' s’empare de '+nm+'.')})}}
+    r.got=o;E.v++;const pg=Math.round(Math.max(r.g,r.sg*mv2Inc(n)));n.gold+=pg;n.troops=Math.min(n.max*1.25,n.troops+n.max*r.p);const x=r.t%G.W,y=r.t/G.W|0,nm=MV2TR[r.k]||'trésor';
+    G.fx.push({x:x+.5,y:y-.6,r:0,t:G.time,col:'255,224,138',txt:'+'+fmt(pg)+' or'+(r.p?' · +'+Math.round(r.p*100)+'\u202f% troupes':''),sz:1.1});
+    mqPer(me=>{if(o===me){log('Vous prenez '+nm+' : +'+fmt(pg)+' or'+(r.p?', +'+Math.round(r.p*100)+'\u202f% de troupes':'')+'.','good');if(me===0)sfx('coin')}else log(n.name+' s’empare de '+nm+'.')})}}
 const MV2TR={chest:'un trésor pris dans la glace',apple:'une pomme d’or d’Iðunn',shard:'un éclat de rune',horn:'le trésor de Heimdall',scale:'une écaille d’or'};
 function mv2TrDraw(c,S,E,q){const W=G.W,u=Math.max(11,S*2.3);for(const r of E.tr){if(r.got>=0||G.time<r.at)continue;const x=ox+(r.t%W+.5)*S,y=oy+((r.t/W|0)+.5)*S,b=RM?0:Math.sin(q*3+r.t)*u*.12;
     if(!LQ.on)hdGlow(c,x,y,u*2.2,r.k==='shard'?'200,150,255':'255,214,110',.5+.2*Math.sin(q*4+r.t));
@@ -8481,7 +8486,7 @@ MV2.lacs={n:'Le Dégel et le Gel',ic:'algiz',
     const all=[].concat(...use),m=mv2Mask(all),src=all.filter(i=>{const x=i%W;return(x>0&&G.terrain[i-1])||(x<W-1&&G.terrain[i+1])||(i>=W&&G.terrain[i-W])||(i<N-W&&G.terrain[i+W])}),d=mv2Dist(m,src);
     E.z=mv2Sort(all,i=>d[i]+lmH(i%W,i/W|0)*1.5);E.lc=use.slice(0,3).map(q=>mv2Cen(q));
     const deep=all.slice().sort((a,b)=>d[b]-d[a]),tr=[];for(const i of deep){if(tr.length>=(E.n?6:4))break;if(tr.every(j=>(j%W-i%W)**2+((j/W|0)-(i/W|0))**2>81))tr.push(i)}
-    E.tr=[];for(const t of tr)mv2TrAdd(E,t,E.n?75:55,.06,'chest',G.time+14);
+    E.tr=[];for(const t of tr)mv2TrAdd(E,t,E.n?75:55,.06,'chest',G.time+14,E.n?13:18);
     E.cr=[];for(const q of use.slice(0,6)){const[x,y]=mv2Cen(q);for(let k=0;k<(q.length>300?4:2);k++)E.cr.push(mv2Walk(m,x,y,22,1.6))}
     E.c=0;E.ls={};return true},
   go(E,k){if(k==='gel')E.c=0;
@@ -8490,7 +8495,7 @@ MV2.lacs={n:'Le Dégel et le Gel',ic:'algiz',
     if(k==='degel'){E.c=0;E.ls={}}},
   run(E,k,u){const n=E.z.length;
     if(k==='gel'&&E.c<n){const to=Math.floor(u*n);if(to>=E.c+Math.max(12,n/6|0)||u>=1){mv2Set(E,E.z.subarray(E.c,u>=1?n:to),1);E.c=u>=1?n:to;if(E.c>=n)mv2Rb(E)}}
-    if(k==='degel'&&E.c<n){const to=u>=1?n:Math.floor(u*n);if(to>=E.c+Math.max(12,n/5|0)||u>=1){const L=mv2Set(E,E.z.subarray(n-to,n-E.c),0);for(const[o,v]of L)E.ls[o]=(E.ls[o]|0)+v;E.c=to;
+    if(k==='degel'&&E.c<n){const to=u>=1?n:Math.floor(u*n);if(to>=E.c+Math.max(12,n/5|0)||u>=1){const L=mv2Set(E,E.z.subarray(n-to,n-E.c),0,{kf:.5});for(const[o,v]of L)E.ls[o]=(E.ls[o]|0)+v;E.c=to;
       if(E.c>=n){mv2Rb(E);mv2Loss(new Map(Object.entries(E.ls).map(([o,v])=>[+o,v])),'Le dégel engloutit {n} de vos terres et une part de vos guerriers.');mqLA('Les lacs ont dégelé : ils coupent de nouveau les fronts.')}}}},
   fx(E,k,L){const lo=LQ.on||LQ.lv>=2;
     if(k==='w1'){sfx('wind');for(const[x,y]of E.lc)ring(x,y,10,'170,230,255',1.2,4)}
@@ -8524,24 +8529,24 @@ MV2.serpent={n:'Le Serpent se cabre',ic:'axe',
     ['plonge',2.5,'les crêtes s’effondrent'],['detroit',26,'détroits · {s} s'],['w3',6,'émersion dans {s} s','Le dos refait surface','Dans 6 s, des écailles d’or émergent des détroits (bandes dorées) : la terre neuve se prend à moitié prix et chaque case rapporte de l’or.'],
     ['surface',2.5,'les écailles émergent'],['ecailles',25,'écailles d’or · {s} s']]},
   plan(E){const sp=G.shape&&G.shape.spine;if(!sp||sp.length<3)return false;const W=G.W,H=G.H,N=G.N,K=Math.max(1,G.K),P=sp.map(p=>[p[0]*W,p[1]*H]),cum=[0];for(let j=1;j<P.length;j++)cum.push(cum[j-1]+Math.hypot(P[j][0]-P[j-1][0],P[j][1]-P[j-1][1]));const tot=cum[cum.length-1];
-    const nc=E.n?3:2,fr=nc===3?[.24,.5,.76]:[.32,.66],sc=fr.map(f=>tot*(f+(rng()-.5)*.08)),hw=2.4*K+1,dm=.14*H,z=[],dz={};E.cp=[];
+    const nc=E.n?3:2,fr=nc===3?[.24,.5,.76]:[.32,.66],sc=fr.map(f=>tot*(f+(rng()-.5)*.08)),hw=2*K+1,dm=.14*H,z=[],dz={};E.cp=[];
     for(let i=0;i<N;i++){if(!G.terrain[i]||G.blocked[i])continue;const x=i%W+.5,y=(i/W|0)+.5;let bd=1e9,bs=0;for(let j=0;j<P.length-1;j++){const a=P[j],b=P[j+1],dx=b[0]-a[0],dy=b[1]-a[1],l=dx*dx+dy*dy||1,t=clamp(((x-a[0])*dx+(y-a[1])*dy)/l,0,1),d=Math.hypot(x-a[0]-t*dx,y-a[1]-t*dy);if(d<bd){bd=d;bs=cum[j]+t*Math.sqrt(l)}}
       if(bd>dm)continue;if(sc.some(s=>Math.abs(bs-s)<hw)){z.push(i);dz[i]=bd}}
-    if(z.length<20)return false;
+    if(z.length<20)return false;{const zc=mv2Cap(Array.from(mv2Sort(z,i=>dz[i])),.08);z.length=0;for(const i of zc)z.push(i)}
     for(const s of sc){let j=0;while(j<P.length-2&&cum[j+1]<s)j++;const a=P[j],b=P[j+1],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,t=(s-cum[j])/l,cx=a[0]+(b[0]-a[0])*t,cy=a[1]+(b[1]-a[1])*t,nx=-(b[1]-a[1])/l,ny=(b[0]-a[0])/l;
       let r=3;for(const i of z){const d=Math.hypot(i%W+.5-cx,(i/W|0)+.5-cy);if(d<hw*3+dm)r=Math.max(r,Math.min(dm,Math.abs((i%W+.5-cx)*nx+((i/W|0)+.5-cy)*ny)))}E.cp.push([cx-nx*r,cy-ny*r,cx+nx*r,cy+ny*r,cx,cy])}
     E.z=mv2Sort(z,i=>dz[i]+lmH(i%W,i/W|0));E.gm=new Uint8Array(N);E.c=0;E.tr=[];return true},
   go(E,k){const z=E.z;if(k==='crete'||k==='plonge'||k==='surface')E.c=0;
     if(k==='w1'||k==='w2')mv2Avoid(mv2Mask(z));
     if(k==='detroit')mqLA('Le Serpent est coupé en tronçons : les fronts sont rompus, seules les flottes franchissent les détroits.','warn');
-    if(k==='ecailles'){mtemp(Array.from(z),.5,25);mv2Rush(z,.25);for(const p of E.cp){const i=Math.floor(p[5])*G.W+Math.floor(p[4]);if(G.terrain[i])mv2TrAdd(E,i,45,.05,'scale')}}},
+    if(k==='ecailles'){mtemp(Array.from(z),.5,25);mv2Rush(z,.25);for(const p of E.cp){const i=Math.floor(p[5])*G.W+Math.floor(p[4]);if(G.terrain[i])mv2TrAdd(E,i,45,.05,'scale',null,8)}}},
   run(E,k,u){const z=E.z,n=z.length,st=Math.max(10,n/5|0);
     const step=(code,o,msg)=>{if(E.c>=n)return;const to=u>=1?n:Math.floor(u*n);if(to<E.c+st&&u<1)return;const L=mv2Set(E,z.subarray(E.c,to),code,o);E.c=to;for(const[w,v]of L)E.ls[w]=(E.ls[w]|0)+v;if(E.c>=n){mv2Rb(E);if(msg)mv2Loss(new Map(Object.entries(E.ls).map(([w,v])=>[+w,v])),msg)}};
-    if(k==='crete'){if(!E.c)E.ls={};step(2,{blk:1},'Le dos du Serpent broie {n} de vos terres.')}
+    if(k==='crete'){if(!E.c)E.ls={};step(2,{blk:1,kf:.6},'Le dos du Serpent broie {n} de vos terres.')}
     if(k==='plonge'){if(!E.c)E.ls={};step(3,{blk:0},'')}
     if(k==='surface'){if(!E.c)E.ls={};step(4,{blk:0},'')}},
-  sec(E,k){if(k!=='ecailles')return;const g=new Map();for(const i of E.z){if(E.gm[i])continue;const o=G.owner[i];if(o<0||!G.nations[o]||G.nations[o].micro)continue;E.gm[i]=1;g.set(o,(g.get(o)||0)+3)}
-    for(const[o,v]of g){const n=G.nations[o];n.gold+=v*n.m.gold;E.mg=E.mg||{};E.mg[o]=(E.mg[o]|0)+v}if(g.size)E.v++},
+  sec(E,k){if(k!=='ecailles')return;const g=new Map();for(const i of E.z){if(E.gm[i])continue;const o=G.owner[i];if(o<0||!G.nations[o]||G.nations[o].micro)continue;E.gm[i]=1;g.set(o,(g.get(o)||0)+1)}
+    for(const[o,c]of g){const n=G.nations[o],v=c*Math.max(3*n.m.gold,35*mv2Inc(n)/Math.max(1,E.z.length));n.gold+=v;E.mg=E.mg||{};E.mg[o]=(E.mg[o]|0)+v}if(g.size)E.v++},
   end(E){const g=E.mg||{};mqPer(me=>{if(g[me])log('Les écailles d’or du Serpent vous ont rapporté '+Math.round(g[me])+' or.','good')})},
   fx(E,k,L){const lo=LQ.on||LQ.lv>=2;
     if(k==='w1')for(const p of E.cp)ring(p[4],p[5],8,'255,120,90',1.1,4);
@@ -8562,12 +8567,12 @@ MV2.serpent={n:'Le Serpent se cabre',ic:'axe',
       if(k==='w3'){mv2Hatch(c,S,E.z,'255,214,110',q,1,m);lab('Écailles d’or','#fff0b8')}}}};
 /* ---------- Terre runique : le Chant de la Rune ---------- */
 function mv2RuneHold(E,ts){const m=new Map();for(const i of ts){const o=G.owner[i];if(o>=0&&G.nations[o]&&!G.nations[o].micro)m.set(o,(m.get(o)||0)+1)}let b=-1,bc=0;for(const[o,c]of m)if(c>bc){bc=c;b=o}return bc>=ts.length*.4?b:-1}
-function mv2RuneG(on){for(const n of G.nations)if(n&&n.mv2G){n.eamG=1;n.mv2G=0}if(on>=0){const n=G.nations[on];n.eamG=1.5;n.mv2G=1}}
+function mv2RuneG(on){for(const n of G.nations)if(n&&n.mv2G){n.eamG=1;n.mv2G=0}if(on>=0){const n=G.nations[on];n.eamG=1.3;n.mv2G=1}}
 MV2.rune={n:'Le Chant de la Rune',ic:'algiz',
   dd:'Une fois par bataille, les branches de la rune s’illuminent une à une, puis son carrefour explose en un lac runique.',
-  cx:'Les branches de la rune s’illuminent l’une après l’autre : le clan qui tient au moins 40\u202f% d’une branche allumée touche 6 or par seconde et sa croissance augmente de moitié. Puis le carrefour explose, annoncé 10 s avant : tout y est rasé, un lac runique s’ouvre au milieu de la terre et des éclats de rune (or et troupes) jaillissent sur ses rives.',
+  cx:'Les branches de la rune s’illuminent l’une après l’autre : le clan qui tient au moins 40\u202f% d’une branche allumée touche chaque seconde une part de son revenu en or et sa croissance augmente de 30\u202f%. Puis le carrefour explose, annoncé 10 s avant : tout y est rasé, un lac runique s’ouvre au milieu de la terre et des éclats de rune (or et troupes) jaillissent sur ses rives.',
   tip:'portez vos forces sur la branche qui s’allume, puis quittez le cercle violet avant l’explosion et ramassez les éclats.',
-  st(E){const b=E.n?1:0,st=[['w1',8,'éveil dans {s} s',b?'La Rune chante encore':'Le Chant de la Rune','Les branches de la rune vont s’illuminer une à une : tenez 40\u202f% d’une branche allumée pour 6 or par seconde et +50\u202f% de croissance.']];
+  st(E){const b=E.n?1:0,st=[['w1',8,'éveil dans {s} s',b?'La Rune chante encore':'Le Chant de la Rune','Les branches de la rune vont s’illuminer une à une : tenez 40\u202f% d’une branche allumée pour un surcroît d’or chaque seconde et +30\u202f% de croissance.']];
     E.br.forEach((_,j)=>st.push(['b'+j,13,'branche '+ROMAN[j]+' allumée · {s} s']));
     return st.concat([['w2',10,'explosion dans {s} s','Explosion runique !','Dans 10 s, le carrefour de la rune explose (cercle violet) : tout y est rasé et un lac runique s’ouvre. Des éclats de rune jailliront sur ses rives.'],['boum',2,'le carrefour explose'],['eclats',22,'éclats de rune · {s} s']])},
   plan(E){const R=RUNES[(G.shape&&G.shape.rune)||'']||null;if(!R)return false;const W=G.W,H=G.H,N=G.N,K=Math.max(1,G.K),A=W/H,bw=Math.min(.9,.62/A*1.6),x0=.5-bw/2,sg=R.map(([a,b])=>[[(x0+a[0]*bw)*W,(.06+a[1]*.88)*H],[(x0+b[0]*bw)*W,(.06+b[1]*.88)*H]]),th=.068*H,B=sg.map(()=>[]),T={};
@@ -8578,19 +8583,19 @@ MV2.rune={n:'Le Chant de la Rune',ic:'algiz',
     const nd=[];for(let a=0;a<sg.length;a++)for(let b=a+1;b<sg.length;b++){let best=null,bd=1e9;for(let k=0;k<=20;k++){const p=[sg[a][0][0]+(sg[a][1][0]-sg[a][0][0])*k/20,sg[a][0][1]+(sg[a][1][1]-sg[a][0][1])*k/20],d=segD(p[0],p[1],sg[b][0],sg[b][1]);if(d<bd){bd=d;best=p}}if(bd<.04*H)nd.push(best)}
     let c=nd.length?nd.sort((p,q)=>nd.filter(r=>Math.hypot(r[0]-q[0],r[1]-q[1])<6).length-nd.filter(r=>Math.hypot(r[0]-p[0],r[1]-p[1])<6).length)[E.n%nd.length]:[(sg[0][0][0]+sg[0][1][0])/2,(sg[0][0][1]+sg[0][1][1])/2];
     E.nc=[c[0],c[1]];const R1=(E.n?7.5:6.5)*K,R2=R1*.6,bz=[];for(let y=Math.floor(c[1]-R1-1);y<=c[1]+R1+1;y++)for(let x=Math.floor(c[0]-R1-1);x<=c[0]+R1+1;x++){if(x<0||y<0||x>=W||y>=H)continue;const i=y*W+x,d=Math.hypot(x+.5-c[0],y+.5-c[1]);if(d<=R1&&G.terrain[i])bz.push(i)}
-    if(bz.length<10)return false;E.bz=mv2Sort(bz,i=>Math.hypot(i%W+.5-c[0],(i/W|0)+.5-c[1]));E.bk=Uint8Array.from(E.bz,i=>Math.hypot(i%W+.5-c[0],(i/W|0)+.5-c[1])<=R2?5:6);E.R1=R1;E.c=0;E.tr=[];E.hd=-1;return true},
+    if(bz.length<10)return false;E.bz=Int32Array.from(mv2Cap(Array.from(mv2Sort(bz,i=>Math.hypot(i%W+.5-c[0],(i/W|0)+.5-c[1]))),.08));E.bk=Uint8Array.from(E.bz,i=>Math.hypot(i%W+.5-c[0],(i/W|0)+.5-c[1])<=R2?5:6);E.R1=R1;E.c=0;E.tr=[];E.hd=-1;return true},
   go(E,k){const W=G.W;
     if(k[0]==='b'&&k.length===2){const j=+k[1],ts=E.br[j];mtemp(Array.from(ts),.7,13);E.hd=-1;mqLA('La branche '+ROMAN[j]+' de la rune s’illumine : tenez-la pour son or et sa force.','good');mv2Rush(ts,.22)}
     if(k==='w2'){mv2RuneG(-1);E.hd=-1;mv2Avoid(mv2Mask(E.bz))}
     if(k==='boum')E.c=0;
-    if(k==='eclats'){const c=E.nc,R=E.R1+2.5,n=E.n?7:5;for(let j=0;j<n;j++){const a=j/n*6.283+rng()*.5;for(let d=0;d<6;d++){const x=Math.floor(c[0]+Math.cos(a)*(R+d)),y=Math.floor(c[1]+Math.sin(a)*(R+d)),i=y*W+x;if(x>=0&&y>=0&&x<W&&y<G.H&&G.terrain[i]&&!G.blocked[i]){mv2TrAdd(E,i,50,.05,'shard');break}}}
+    if(k==='eclats'){const c=E.nc,R=E.R1+2.5,n=E.n?7:5;for(let j=0;j<n;j++){const a=j/n*6.283+rng()*.5;for(let d=0;d<6;d++){const x=Math.floor(c[0]+Math.cos(a)*(R+d)),y=Math.floor(c[1]+Math.sin(a)*(R+d)),i=y*W+x;if(x>=0&&y>=0&&x<W&&y<G.H&&G.terrain[i]&&!G.blocked[i]){mv2TrAdd(E,i,50,.05,'shard',null,E.n?5:6);break}}}
       mv2Rush(E.tr.map(r=>r.t),.18)}},
   run(E,k,u){if(k!=='boum'||E.c>=E.bz.length)return;const n=E.bz.length,to=u>=1?n:Math.floor(Math.min(1,u*2.5)*n);if(to<=E.c)return;const ls={};
     for(const cd of[5,6]){const sl=[];for(let j=E.c;j<to;j++)if(E.bk[j]===cd)sl.push(E.bz[j]);if(!sl.length)continue;const L=mv2Set(E,sl,cd,{raze:1,blk:0,kl:.35});for(const[o,v]of L)ls[o]=(ls[o]|0)+v}E.c=to;E.ls=E.ls||{};for(const o in ls)E.ls[o]=(E.ls[o]|0)+ls[o];
     if(E.c>=n){mv2Rb(E);mv2Loss(new Map(Object.entries(E.ls).map(([o,v])=>[+o,v])),'L’explosion runique emporte {n} de vos terres.');E.ls={};mqLA('Un lac runique s’est ouvert au carrefour : la rune est coupée en son cœur.','warn')}},
   sec(E,k){if(k[0]!=='b'||k.length!==2)return;const ts=E.br[+k[1]],h=mv2RuneHold(E,ts);if(h!==E.hd){const old=E.hd;E.hd=h;E.v++;mv2RuneG(h);
-      mqPer(me=>{if(h===me)log('Vous tenez la branche allumée : +6 or par seconde, +50\u202f% de croissance.','good');else if(h>=0)log(G.nations[h].name+' tient la branche allumée de la rune.');else if(old===me)log('Vous perdez la branche allumée.','bad')})}
-    if(h>=0){const n=G.nations[h];n.gold+=6*n.m.gold}},
+      mqPer(me=>{if(h===me)log('Vous tenez la branche allumée : surcroît d’or chaque seconde, +30\u202f% de croissance.','good');else if(h>=0)log(G.nations[h].name+' tient la branche allumée de la rune.');else if(old===me)log('Vous perdez la branche allumée.','bad')})}
+    if(h>=0){const n=G.nations[h];n.gold+=Math.max(6*n.m.gold,.4*mv2Inc(n))}},
   end(E){mv2RuneG(-1)},
   fx(E,k,L){const lo=LQ.on||LQ.lv>=2,c=E.nc;
     if(k[0]==='b'&&k.length===2){sfx('ward');const p=E.bp[+k[1]];ring(p[0],p[1],6,'200,150,255',1,4);burst(p[0],p[1],lo?10:30,['#e8d4ff','#c79bff','#fff6d0'],{sp:6,life:1})}
@@ -8625,11 +8630,11 @@ MV2.ygg={n:'Níðhögg ronge les racines',ic:'tree',
     for(let i=0;i<N;i++){const y=(i/W|0)+.5;if(y<.6*H||!G.terrain[i]||G.blocked[i])continue;const x=i%W+.5;let bd=th,bj=-1,bs=0;
       R.forEach((P,j)=>{let acc=0;for(let k=0;k<2;k++){const a=P[k],b=P[k+1],dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1,t=clamp(((x-a[0])*dx+(y-a[1])*dy)/(l*l),0,1),d=Math.hypot(x-a[0]-t*dx,y-a[1]-t*dy);if(d<bd){bd=d;bj=j;bs=acc+t*l}acc+=l}});
       if(bj>=0){B[bj].push(i);Sx[i]=bs}}
-    const L=R.map(P=>Math.hypot(P[1][0]-P[0][0],P[1][1]-P[0][1])+Math.hypot(P[2][0]-P[1][0],P[2][1]-P[1][1])),cand=B.map((ts,j)=>({j,ts:ts.filter(i=>Sx[i]>L[j]*.32)})).filter(o=>o.ts.length>=30).sort((a,b)=>b.ts.length-a.ts.length);
-    if(!cand.length)return false;const o=cand[Math.min(cand.length-1,E.n?1+ri(Math.max(1,cand.length-1)):0)];E.z=mv2Sort(o.ts,i=>-Sx[i]+lmH(i%W,i/W|0)*2);E.rp=R[o.j].map(p=>[p[0],p[1]]);
+    const L=R.map(P=>Math.hypot(P[1][0]-P[0][0],P[1][1]-P[0][1])+Math.hypot(P[2][0]-P[1][0],P[2][1]-P[1][1])),cand=B.map((ts,j)=>({j,ts:ts.filter(i=>Sx[i]>L[j]*.45)})).filter(o=>o.ts.length>=30).sort((a,b)=>b.ts.length-a.ts.length);
+    if(!cand.length)return false;const o=cand[Math.min(cand.length-1,E.n?1+ri(Math.max(1,cand.length-1)):0)];E.z=Int32Array.from(mv2Cap(Array.from(mv2Sort(o.ts,i=>-Sx[i]+lmH(i%W,i/W|0)*2)),.08));E.rp=R[o.j].map(p=>[p[0],p[1]]);
     const tk=[];for(let i=0;i<N;i++){const x=i%W+.5,y=(i/W|0)+.5;if(G.terrain[i]&&!G.blocked[i]&&Math.abs(x-W/2)<.065*H&&y>.38*H&&y<.68*H)tk.push(i)}
     E.tr=[];const ap=[];for(let k=0;k<400&&ap.length<(E.n?8:6)&&tk.length;k++){const i=tk[ri(tk.length)];if(ap.every(j=>(j%W-i%W)**2+((j/W|0)-(i/W|0))**2>36))ap.push(i)}
-    for(const t of ap)mv2TrAdd(E,t,60,.1,'apple',G.time+10);E.c=0;E.tc=mv2Cen(tk.length?tk:[N>>1]);return E.z.length>0},
+    for(const t of ap)mv2TrAdd(E,t,60,.05,'apple',G.time+10,E.n?10:12);E.c=0;E.tc=mv2Cen(tk.length?tk:[N>>1]);return E.z.length>0},
   go(E,k){if(k==='w1')mv2Avoid(mv2Mask(E.z));if(k==='ronge'){E.c=0;E.ls={};mqLA('Le tronc d’Yggdrasil fleurit : des pommes d’or d’Iðunn mûrissent sur ses branches basses.','good');mv2Rush(E.tr.map(r=>r.t),.2)}},
   run(E,k,u){if(k!=='ronge'||E.c>=E.z.length)return;const n=E.z.length,to=u>=1?n:Math.floor(u*n);if(to<E.c+Math.max(6,n/12|0)&&u<1)return;const L=mv2Set(E,E.z.subarray(E.c,to),7,{blk:1,kl:.25});for(const[o,v]of L)E.ls[o]=(E.ls[o]|0)+v;E.c=to;
     if(E.c>=n){mv2Rb(E);mv2Loss(new Map(Object.entries(E.ls).map(([o,v])=>[+o,v])),'La racine tombe dans le vide avec {n} de vos terres.');mqLA('La racine rongée est tombée dans le vide : l’abîme est infranchissable.','warn')}},
@@ -8649,21 +8654,21 @@ MV2.fleuve={n:'Le Grand Débordement',ic:'storm',
   st(E){const b=E.n?1:0;return[['w1',10,'crue dans {s} s',b?'Le fleuve gronde encore':'Le Grand Débordement','Dans 10 s, le fleuve sort de son lit (bandes bleues) et emporte les gués : ce qui est sur ses berges sera englouti. Reculez !'],
     ['crue',4,'le fleuve déborde'],['haute',24,'hautes eaux · {s} s'],['w2',6,'décrue dans {s} s','La décrue','Dans 6 s, les eaux se retirent : le limon fertile se prend à moitié prix et nourrit vos troupes. Deux nouveaux gués apparaissent (vert).'],
     ['decrue',4,'les eaux se retirent'],['limon',30,'limon fertile · {s} s']]},
-  plan(E){const sh=G.shape;if(!sh||!sh.river)return false;const W=G.W,H=G.H,N=G.N,R=sh.river.map(p=>[p[0]*H,p[1]*H]),fd=new Set(sh.fords||[]),hw=.045*H,band=hw+(E.n?6:4.5)*Math.max(1,G.K*.8),z=[],dz={},ford=[],nf=[];
+  plan(E){const sh=G.shape;if(!sh||!sh.river)return false;const W=G.W,H=G.H,N=G.N,R=sh.river.map(p=>[p[0]*H,p[1]*H]),fd=new Set(sh.fords||[]),hw=.045*H,band=hw+(E.n?4.5:3.2)*Math.max(1,G.K*.8),z=[],dz={},ford=[],nf=[];
     const near=(x,y)=>{let bd=1e9,bj=-1;for(let j=0;j<R.length-1;j++){const d=segD(x,y,R[j],R[j+1]);if(d<bd){bd=d;bj=j}}return[bd,bj]};
     const cand=[];for(let j=3;j<R.length-4;j++)if([...fd].every(f=>Math.abs(f-j)>3))cand.push(j);const nj=cand.sort(()=>rng()-.5).filter((j,k,a)=>a.slice(0,k).every(q=>Math.abs(q-j)>4)).slice(0,2);
     for(let i=0;i<N;i++){const x=i%W+.5,y=(i/W|0)+.5;if(x<1||x>W-1)continue;const[d,j]=near(x,y);if(G.terrain[i]){if(G.blocked[i])continue;if(d<band||fd.has(j)&&d<hw+2){z.push(i);dz[i]=d;if(fd.has(j)&&d<hw+1.5)ford.push(i)}}else if(nj.includes(j)&&d<hw+1.5)nf.push(i)}
-    if(z.length<30)return false;E.z=mv2Sort(z,i=>dz[i]+lmH(i%W,i/W|0)*1.2);const fm=mv2Mask(ford);E.zk=Uint8Array.from(E.z,i=>fm[i]?3:9);E.nf=Int32Array.from(nf);E.c=0;E.tr=[];E.mid=mv2Cen(z);return true},
+    if(z.length<30)return false;E.z=Int32Array.from(mv2Cap(Array.from(mv2Sort(z,i=>dz[i]+lmH(i%W,i/W|0)*1.2)),.08));const fm=mv2Mask(ford);E.zk=Uint8Array.from(E.z,i=>fm[i]?3:9);E.nl=0;E.nf=Int32Array.from(nf);E.c=0;E.tr=[];E.mid=mv2Cen(z);return true},
   go(E,k){if(k==='w1')mv2Avoid(mv2Mask(E.z));if(k==='crue'||k==='decrue'){E.c=0;E.ls={}}
     if(k==='haute')mqLA('Les gués sont emportés : seules les flottes franchissent le fleuve en crue.','warn');
     if(k==='limon'){const sl=Array.from(E.z).filter((i,j)=>E.zk[j]===9);mtemp(sl,.5,30);mv2Rush(sl,.22);mv2Rush(E.nf,.2)}},
   run(E,k,u){const z=E.z,n=z.length;
-    if(k==='crue'&&E.c<n){const to=u>=1?n:Math.floor(u*n);if(to<E.c+Math.max(12,n/6|0)&&u<1)return;const L=mv2Set(E,z.subarray(E.c,to),8);for(const[o,v]of L)E.ls[o]=(E.ls[o]|0)+v;E.c=to;
+    if(k==='crue'&&E.c<n){const to=u>=1?n:Math.floor(u*n);if(to<E.c+Math.max(12,n/6|0)&&u<1)return;const L=mv2Set(E,z.subarray(E.c,to),8,{kf:.3});for(const[o,v]of L)E.ls[o]=(E.ls[o]|0)+v;E.c=to;
       if(E.c>=n){mv2Rb(E);mv2Loss(new Map(Object.entries(E.ls).map(([o,v])=>[+o,v])),'La crue engloutit {n} de vos terres sur les berges.')}}
     if(k==='decrue'&&E.c<n){const to=u>=1?n:Math.floor(u*n);if(to<E.c+Math.max(12,n/6|0)&&u<1)return;for(const cd of[9,3]){const sl=[];for(let j=n-to;j<n-E.c;j++)if(E.zk[j]===cd)sl.push(z[j]);if(sl.length)mv2Set(E,sl,cd)}E.c=to;
       if(E.c>=n){if(E.nf.length)mv2Set(E,E.nf,10);mv2Rb(E);mqLA('La décrue laisse un limon fertile ; les anciens gués restent sous l’eau, deux nouveaux sont apparus.','good')}}},
   sec(E,k){if(k!=='limon')return;const m=new Map();for(let j=0;j<E.z.length;j++){if(E.zk[j]!==9)continue;const o=G.owner[E.z[j]];if(o>=0)m.set(o,(m.get(o)||0)+1)}
-    for(const[o,c]of m){const n=G.nations[o];if(!n||n.micro)continue;const g=c*.9/G.K2;n.troops=Math.min(n.max*1.1,n.troops+g);E.lm=E.lm||{};E.lm[o]=(E.lm[o]||0)+g}},
+    for(const[o,c]of m){const n=G.nations[o];if(!n||n.micro)continue;const g=c*.9/G.K2+n.max*.08*c/Math.max(1,E.nl||(E.nl=E.zk.filter(v=>v===9).length));n.troops=Math.min(n.max*1.1,n.troops+g);E.lm=E.lm||{};E.lm[o]=(E.lm[o]||0)+g}},
   end(E){const g=E.lm||{};mqPer(me=>{if(g[me]>=1)log('Le limon du fleuve a nourri '+fmt(Math.round(g[me]))+' de vos guerriers.','good')})},
   fx(E,k,L){const lo=LQ.on||LQ.lv>=2,[x,y]=E.mid;
     if(k==='crue'){sfx('splash');setTimeout(()=>sfx('wind'),200);shake(.4);for(let j=0;j<6;j++){const i=E.z[Math.floor(j/6*E.z.length)];burst(i%G.W+.5,(i/G.W|0)+.5,lo?8:24,['#dff6ff','#9ed2df','#7a9a8a','#ffffff'],{sp:7,life:1.1,up:2})}}
@@ -8705,7 +8710,7 @@ MV2.bifrost={n:'Le Pont arc-en-ciel',ic:'horn',
     E.oz=new Int32Array(0);if(cr.length){const[ya,yb]=cr[ri(cr.length)],w=Math.max(2,Math.round(1.3*K)),oz=[];for(let y=ya-2;y<=yb+2;y++)for(let x=xc-w;x<=xc+w;x++){if(x<0||y<0||x>=W||y>=H)continue;const i=y*W+x;if(T[i]&&!G.blocked[i])oz.push(i)}E.oz=Int32Array.from(oz);E.oc=[xc+.5,(ya+yb)/2+.5]}
     E.c=0;E.tr=[];return true},
   go(E,k){if(k==='pont')E.c=0;
-    if(k==='tenue'){mtemp(Array.from(E.z),.5,26);const m=E.bm,i=Math.floor(m[1])*G.W+Math.floor(m[0]);let t=-1,bd=1e9;for(const j of E.z){const d=Math.hypot(j%G.W+.5-m[0],(j/G.W|0)+.5-m[1]);if(d<bd){bd=d;t=j}}if(t>=0)mv2TrAdd(E,t,140,.14,'horn');mv2Rush(E.z,.3);mqLA('Le pont de lumière relie les deux terres : il se prend à moitié prix.','good')}
+    if(k==='tenue'){mtemp(Array.from(E.z),.5,26);const m=E.bm,i=Math.floor(m[1])*G.W+Math.floor(m[0]);let t=-1,bd=1e9;for(const j of E.z){const d=Math.hypot(j%G.W+.5-m[0],(j/G.W|0)+.5-m[1]);if(d<bd){bd=d;t=j}}if(t>=0)mv2TrAdd(E,t,140,.1,'horn',null,E.n?34:40);mv2Rush(E.z,.3);mqLA('Le pont de lumière relie les deux terres : il se prend à moitié prix.','good')}
     if(k==='w2'&&E.oz.length)mv2Avoid(mv2Mask(E.oz));
     if(k==='foudre')E.c=0},
   run(E,k,u){if(k==='pont'&&E.c<E.z.length){const n=E.z.length,to=u>=1?n:Math.floor(u*n);if(to<E.c+Math.max(4,n/8|0)&&u<1)return;mv2Set(E,E.z.subarray(E.c,to),11);E.c=to;if(E.c>=n)mv2Rb(E)}
