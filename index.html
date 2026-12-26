@@ -2720,7 +2720,7 @@ const MV1={
   cx:'Une ligne rouge traverse le continent : 10 s plus tard, la terre s’y ouvre en gouffre infranchissable, coupant fronts et clans en deux (troupes et bâtiments engloutis). Des ponts de pierre se forment ensuite. Les bords de la faille se prennent à moitié prix et cachent des filons (or et pierre au premier qui les prend).',
   tip:'Conseil : quand la terre gronde, sortez vos troupes de la ligne rouge, puis ruez-vous sur les filons dorés au bord du gouffre.'},
  mixte:{n:'L’Île qui surgit',ic:'meteor',d:'un volcan sous-marin fait surgir une île neuve au large, avec une forge naine qui enrichit son maître.',
-  cx:'Un cercle rouge bouillonne en mer : 10 s plus tard, une île de lave surgit (navires engloutis), refroidit et se prend moins cher. À son centre, une forge naine : le clan qui en tient les abords reçoit pierre, bois et or chaque seconde.',
+  cx:'Un cercle rouge bouillonne en mer : 10 s plus tard, une île de lave surgit (navires engloutis), refroidit et se prend moins cher. À son centre, une forge naine : le clan qui en tient les abords reçoit pierre, bois et or chaque seconde, de moins en moins à mesure qu’elle refroidit.',
   tip:'Conseil : préparez un bateau vers le cercle rouge ; la première flotte sur l’île neuve s’empare de la forge naine.'},
  archipel:{n:'La Grande Marée basse',ic:'land',d:'la mer se retire 45 s et des bancs de sable relient les îles ; puis la marée remonte et engloutit ce qui y reste.',
   cx:'La mer se retire : des bancs de sable (jaune) relient les îles pendant 45 s, on y passe à pied et ils se prennent à moitié prix, avec de l’ambre à ramasser. Puis la marée remonte (annoncée) : tout ce qui est resté sur le sable est englouti.',
@@ -2739,6 +2739,12 @@ const MV1_NOB={ran:1,kraken:1,logi:1,surtr:1,jorm:1,hel:1,graf:1,fenrir:1,hydra:
 function mv1Reg(){for(const[k,e]of Object.entries(MV1)){MAP_R[k]=(MAP_R[k]?MAP_R[k]+'<br>':'')+'Grand événement — '+e.n+' : '+e.d}MQ_CV.hx=1}
 setTimeout(mv1Reg,0);
 function mv1New(k){const N=G.N;return{k,n:0,v:0,nx:-1,A:null,fr:[],rbT:-9,rbP:0,sv:new Map(),berg:new Uint8Array(N),rift:new Uint8Array(N),fo:[],fl:{},sent:-1}}
+// revenu en or par seconde d'un clan (même calcul que le tick) : les récompenses se comptent en secondes de revenu
+function mv1Inc(n){return(1.5+n.tiles*.035/G.K2+(n.cities||0)*bv(n,'city','cityGold'))*n.m.gold+((n.posts||0)*bv(n,'post','postGold')+(n.ports||0)*bv(n,'port','portGold'))*MO(n).trade}
+// butin : l.g/l.s/l.w sont des planchers, l.sg des secondes de revenu en or ; bois et pierre suivent la racine du gain
+function mv1Pay(n,l){const g=Math.round(Math.max(l.g,(l.sg||0)*mv1Inc(n))),k=Math.sqrt(g/Math.max(1,l.g));return[g,Math.round(l.s*k),Math.round(l.w*k)]}
+// plafond : dans une zone destructrice, un clan ne perd jamais plus de f de ses terres (les cases en trop sont épargnées)
+function mv1Cap(ts,f,c){c=c||new Map();const o=[];for(const t of ts){const w=G.owner[t];if(w>=0&&G.nations[w]){const k=(c.get(w)||0)+1;if(k>Math.max(6,G.nations[w].tiles*f))continue;c.set(w,k)}o.push(t)}return o}
 function mv1On(){const c=G.cfg;if(!MV1[c.style]||(run&&run.story)||G.mpClient)return false;if(c.boss&&MV1_NOB[bossId()])return false;return true}
 // ---------- outils de terrain ----------
 const MV1P={sand:[[220,200,152],[198,178,132]],ice:[[204,230,246],[176,212,236]],lava:[[66,50,48],[92,60,46]],seabed:[[160,140,104],[128,114,90]],abyss:[[24,18,22],[58,30,24]],bridge:[[154,142,124],[122,112,100]],berg:[[234,246,252],[188,220,240]]};
@@ -2778,23 +2784,23 @@ function mv1Op(at,d,op,pal,ts){return{at,d,op,pal,ts:mv1I32(ts),k:0}}
 /* ---------- les six plans (hôte) : renvoient l'événement ou null si la carte ne s'y prête pas ---------- */
 function mv1Plan(E,i){const t0=G.time,go=t0+10,K=Math.max(1,G.K),W=G.W,H=G.H,N=G.N,k=E.k,s2=i>0;let A=null;
   if(k==='continent'){let bi=0;G.isz.forEach((z,j)=>{if(z>G.isz[bi])bi=j});let sx=0,sy=0,n=0;for(let t=0;t<N;t++)if(G.island[t]===bi){sx+=t%W;sy+=t/W|0;n++}if(n<200)return null;const cx=sx/n,cy=sy/n;
-    const a=s2&&E.ra!=null?E.ra+Math.PI/2+(rng()-.5)*.5:rng()*Math.PI;E.ra=a;const dx=Math.cos(a),dy=Math.sin(a),ph=rng()*6.28,hw=(s2?1.9:1.35)*K,z=[];
+    const a=s2&&E.ra!=null?E.ra+Math.PI/2+(rng()-.5)*.5:rng()*Math.PI;E.ra=a;const dx=Math.cos(a),dy=Math.sin(a),ph=rng()*6.28,hw=(s2?1.5:1.1)*K,z=[];
     for(let t=0;t<N;t++){if(G.island[t]!==bi||G.blocked[t])continue;const x=t%W+.5-cx,y=(t/W|0)+.5-cy,u=x*dx+y*dy,v=-x*dy+y*dx,w=5*K*Math.sin(u*.06+ph)+2.2*K*Math.sin(u*.17+ph*2);if(Math.abs(v-w)<=hw*(1+.35*Math.sin(u*.29+ph))&&mv1Ok(t))z.push([u,t])}
-    if(z.length<30)return null;z.sort((p,q)=>Math.abs(p[0])-Math.abs(q[0]));const ts=z.map(q=>q[1]),M=new Uint8Array(N);for(const t of ts)M[t]=1;
+    if(z.length<30)return null;z.sort((p,q)=>Math.abs(p[0])-Math.abs(q[0]));const ts=mv1Cap(z.map(q=>q[1]),.08),M=new Uint8Array(N);for(const t of ts)M[t]=1;
     const ed=[];for(let t=0;t<N;t++){if(M[t]||G.island[t]!==bi||G.blocked[t])continue;const x=t%W,y=t/W|0;let nb=0;for(let yy=y-2;yy<=y+2&&!nb;yy++)for(let xx=x-2;xx<=x+2;xx++)if(xx>=0&&yy>=0&&xx<W&&yy<H&&M[yy*W+xx]){nb=1;break}if(nb)ed.push(t)}
-    const us=z.map(q=>q[0]).sort((p,q)=>p-q),nb=s2?4:3,br=[];for(let j=0;j<nb;j++){const uc=us[Math.floor(us.length*(j+1)/(nb+1))];for(const[u,t]of z)if(Math.abs(u-uc)<=1.7*K&&eamFree(t))br.push(t)}
-    const loot=mv1Spread(ed,s2?12:8,7*K).map(t=>({t,g:s2?40:30,s:s2?25:18,w:0,got:-1}));
+    const us=z.map(q=>q[0]).sort((p,q)=>p-q),nb=s2?6:5,br=[];for(let j=0;j<nb;j++){const uc=us[Math.floor(us.length*(j+1)/(nb+1))];for(const[u,t]of z)if(Math.abs(u-uc)<=2.2*K&&eamFree(t))br.push(t)}
+    const loot=mv1Spread(ed,s2?12:8,7*K).map(t=>({t,g:s2?40:30,s:s2?25:18,w:0,sg:s2?6:8,got:-1}));
     A={nm:MV1[k].n,end:go+42,loot,ed:mv1I32(ed),st:[mv1St(t0,go,MV1[k].n,'La terre gronde : dans 10 s, une faille va s’ouvrir le long de la ligne rouge et engloutir ce qui s’y trouve. Écartez-vous, puis prenez les filons dorés sur ses bords !',ts,'255,70,40',[mv1Op(go,5,'block','abyss',ts)]),
-      mv1St(go+14,go+14,'Des ponts de pierre','La pierre se soude au-dessus du gouffre : '+nb+' ponts rouvrent les fronts.',null,'',[mv1Op(go+14,2,'unblock','bridge',br)],{q:1,cl:'Ponts de pierre'})]}}
+      mv1St(go+9,go+9,'Des ponts de pierre','La pierre se soude au-dessus du gouffre : '+nb+' ponts rouvrent les fronts.',null,'',[mv1Op(go+9,2,'unblock','bridge',br)],{q:1,cl:'Ponts de pierre'})]}}
   if(k==='mixte'){const sd=mv1SeaD();let R=Math.round((s2?9:7.5)*K),c=-1;
     for(let tr=0;tr<2&&c<0;tr++){let bs=-1e9;for(let t=0;t<N;t++){const d=sd[t];if(d<R+3||d>R+14)continue;const x=t%W,y=t/W|0;if(x<R+4||y<R+4||x>W-R-5||y>H-R-5)continue;if(E.fo.some(f=>Math.hypot(f.c%W-x,(f.c/W|0)-y)<R*4))continue;const sc=-Math.hypot(x-W/2,y-H/2)/H*3-d*.05+hash2(t,G.time|0)*1.4;if(sc>bs){bs=sc;c=t}}if(c<0)R=Math.round(R*.7)}
     if(c<0)return null;const x0=c%W+.5,y0=(c/W|0)+.5,ph=rng()*6.28,ph2=rng()*6.28,z=[];
     for(let y=Math.floor(y0-R*1.4);y<=y0+R*1.4;y++)for(let x=Math.floor(x0-R*1.4);x<=x0+R*1.4;x++){if(x<1||y<1||x>=W-1||y>=H-1)continue;const t=y*W+x;if(G.terrain[t])continue;const dx=x+.5-x0,dy=y+.5-y0,r=Math.hypot(dx,dy),th=Math.atan2(dy,dx),rm=R*(.8+.24*Math.sin(th*3+ph)+.12*Math.sin(th*5+ph2));if(r<=rm)z.push([r/rm+hash2(x,y)*.08,t])}
     z.sort((p,q)=>p[0]-q[0]);const ts=z.map(q=>q[1]),fz=z.filter(q=>q[0]<.42).map(q=>q[1]);
-    A={nm:MV1[k].n,end:go+30,loot:mv1Spread(ts.slice(ts.length>>1),3,4*K).map(t=>({t,g:25,s:15,w:0,got:-1})),fc:c,fz:mv1I32(fz),st:[mv1St(t0,go,MV1[k].n,'Un volcan sous-marin s’éveille : dans 10 s, une île va surgir dans le cercle rouge (navires engloutis). Prenez-la : sa forge naine donne pierre, bois et or à son maître.',ts,'255,110,40',[mv1Op(go,7,'land','lava',ts)])]}}
+    A={nm:MV1[k].n,end:go+30,loot:mv1Spread(ts.slice(ts.length>>1),3,4*K).map(t=>({t,g:25,s:15,w:0,sg:12,got:-1})),fc:c,fz:mv1I32(fz),st:[mv1St(t0,go,MV1[k].n,'Un volcan sous-marin s’éveille : dans 10 s, une île va surgir dans le cercle rouge (navires engloutis). Prenez-la : sa forge naine donne pierre, bois et or à son maître.',ts,'255,110,40',[mv1Op(go,7,'land','lava',ts)])]}}
   if(k==='archipel'||k==='iles'){const ice=k==='iles',P=ice?mv1Pairs(s2?5:3,3,40*K,180*G.K2):mv1Pairs(s2?9:6,3,24*K,50*G.K2);if(!P.length)return null;const M=new Map(),loot=[];
-    for(const p of P){const b=mv1Bank(p,(ice?(s2?2.6:2.1):(s2?1.9:1.5))*K,ice?.2:.35);const mid=[...b].sort((x,y)=>Math.abs(x[1]-.5)-Math.abs(y[1]-.5));if(mid.length)loot.push({t:mid[0][0],g:ice?35:(s2?45:30),s:0,w:ice?0:10,got:-1});for(const[i,u]of b)if(!M.has(i))M.set(i,u)}
-    {const sd=mv1SeaD(),F=Math.round((ice?1.6:2.3)*K)+(s2?1:0);for(let t=0;t<N;t++){const d=sd[t],x=t%W,y=t/W|0;if(d>0&&d<=F&&x>2&&y>2&&x<W-3&&y<H-3&&!M.has(t))M.set(t,(d-1)/(F+1)*.42)}}
+    for(const p of P){const b=mv1Bank(p,(ice?(s2?2.6:2.1):(s2?1.6:1.25))*K,ice?.2:.35);const mid=[...b].sort((x,y)=>Math.abs(x[1]-.5)-Math.abs(y[1]-.5));if(mid.length)loot.push({t:mid[0][0],g:ice?35:(s2?45:30),s:0,w:ice?0:10,sg:ice?(s2?18:26):(s2?8:11),got:-1});for(const[i,u]of b)if(!M.has(i))M.set(i,u)}
+    {const sd=mv1SeaD(),F=Math.round((ice?1.4:1.6)*K)+(s2?1:0);for(let t=0;t<N;t++){const d=sd[t],x=t%W,y=t/W|0;if(d>0&&d<=F&&x>2&&y>2&&x<W-3&&y<H-3&&!M.has(t))M.set(t,(d-1)/(F+1)*.42)}}
     const L=[...M].filter(([i])=>eamFree(i)),up=L.map(([i,u])=>[Math.min(u,1-u)+hash2(i%W,i/W|0)*.05,i]).sort((a,b)=>a[0]-b[0]).map(q=>q[1]);if(up.length<12)return null;
     const dn=ice?L.map(([i])=>[hash2((i%W)>>2,(i/W|0)>>2)+hash2(i%W,i/W|0)*.15,i]).sort((a,b)=>a[0]-b[0]).map(q=>q[1]):up.slice().reverse(),hold=ice?50:45,g1=go+(ice?6:4)+hold;
     A={nm:MV1[k].n,end:g1+(ice?4:3)+1,loot,st:[ice?mv1St(t0,go,MV1[k].n,'Un froid terrible descend : dans 10 s, les détroits vont geler en ponts de glace (en blanc) pendant 50 s. Lancez vos troupes à pied sur l’autre rive !',up,'200,236,255',[mv1Op(go,6,'land','ice',up)],{cl:'Ponts de glace'})
@@ -2805,17 +2811,17 @@ function mv1Plan(E,i){const t0=G.time,go=t0+10,K=Math.max(1,G.K),W=G.W,H=G.H,N=G
     for(let t=0;t<N;t++){if(od[t]<10*K)continue;const x=t%W,y=t/W|0;if(E.gl!=null&&Math.hypot(E.gl%W-x,(E.gl/W|0)-y)<30*K)continue;let ln=0;for(let yy=y-3;yy<=y+3;yy++)for(let xx=x-3;xx<=x+3;xx++)if(xx>=0&&yy>=0&&xx<W&&yy<H&&G.terrain[yy*W+xx])ln++;if(ln<14)continue;const sc=od[t]+hash2(t,7)*4;if(sc>bs){bs=sc;g=t}}
     if(g<0)return null;E.gl=g;const Dm=Math.max(14,Math.round(od[g]*(s2?1:.8))),wd=mv1SeaBfs([g],Dm),ws=[];for(let t=0;t<N;t++)if(wd[t]>=0)ws.push([wd[t],t]);ws.sort((a,b)=>a[0]-b[0]);
     const hit=[],gou=[];for(let t=0;t<N;t++){if(!G.terrain[t]||G.blocked[t])continue;const x=t%W,y=t/W|0;let m=1e9;for(let yy=y-2;yy<=y+2;yy++)for(let xx=x-2;xx<=x+2;xx++){if(xx<0||yy<0||xx>=W||yy>=H)continue;const v=wd[yy*W+xx];if(v>=0&&v<m)m=v}if(m>1e8)continue;
-      const f=m/Dm,p=(s2?1:.85)-.45*f;if(hash2(x*3+1,y*7+2)>=p||!mv1Ok(t))continue;hit.push([m,t]);if(G.coast[t]&&f<.5&&hash2(x*5,y*3)<.55&&eamFree(t))gou.push([m,t])}
+      const f=m/Dm,p=(s2?.8:.7)-.4*f;if(hash2(x*3+1,y*7+2)>=p||!mv1Ok(t))continue;hit.push([m,t]);if(G.coast[t]&&f<.5&&hash2(x*5,y*3)<.55&&eamFree(t))gou.push([m,t])}
     hit.sort((a,b)=>a[0]-b[0]);gou.sort((a,b)=>a[0]-b[0]);if(hit.length<20)return null;
     let b0=Math.round(Dm*.8),bw=Math.max(2,Math.round(2*K)),band=ws.filter(q=>q[0]>=b0&&q[0]<b0+bw);for(let tr=0;tr<3&&band.length>90*K;tr++){b0=Math.round(b0*.75);band=ws.filter(q=>q[0]>=b0&&q[0]<b0+bw)}
-    const bt=band.map(q=>q[1]),hts=hit.map(q=>q[1]),wv=go+1.5,mt=go+72;
-    A={nm:MV1[k].n,end:mt+4,gl:g,Dm,wv,hx:{wd},ws:mv1I32(ws.map(q=>q[1])),wsd:Uint16Array.from(ws.map(q=>q[0])),loot:mv1Spread(hts,s2?8:6,6*K).map(t=>({t,g:s2?45:35,s:0,w:15,got:-1})),
-      st:[mv1St(t0,go,MV1[k].n,'Le glacier au fond du fjord (balise bleue) va s’effondrer dans 10 s : un mur d’eau remontera le fjord et ravagera les côtes bleues. Écartez navires et troupes, puis pillez les épaves !',hts,'110,190,255',[mv1Op(wv,6,'hit','wave',hts),mv1Op(wv,6*.5,'sea','wave',gou.map(q=>q[1]))]),
+    const bt=band.map(q=>q[1]),hts=mv1Cap(hit.map(q=>q[1]),.08),hs=new Set(hts),wv=go+1.5,mt=go+72;
+    A={nm:MV1[k].n,end:mt+4,gl:g,Dm,wv,hx:{wd},ws:mv1I32(ws.map(q=>q[1])),wsd:Uint16Array.from(ws.map(q=>q[0])),loot:mv1Spread(hts,s2?8:6,6*K).map(t=>({t,g:s2?45:35,s:0,w:15,sg:s2?10:12,got:-1})),
+      st:[mv1St(t0,go,MV1[k].n,'Le glacier au fond du fjord (balise bleue) va s’effondrer dans 10 s : un mur d’eau remontera le fjord et ravagera les côtes bleues. Écartez navires et troupes, puis pillez les épaves !',hts,'110,190,255',[mv1Op(wv,6,'hit','wave',hts),mv1Op(wv,6*.5,'sea','wave',gou.filter(q=>hs.has(q[1])).map(q=>q[1]))]),
         mv1St(go+8,go+8,'Les icebergs ferment le fjord','Des icebergs bloquent le fjord aux flottes pendant une minute. Les côtes ravagées se prennent à moitié prix.',null,'',[mv1Op(go+8,2,'berg','berg',bt)],{q:1,cl:'Icebergs'}),
         mv1St(mt,mt,'Les icebergs fondent','Le fjord est de nouveau ouvert aux flottes.',null,'',[mv1Op(mt,3,'melt','berg',bt.slice().reverse())],{q:2})]}}
   if(k==='couronne'){const z=[];for(let t=0;t<N;t++){if(G.terrain[t])continue;const x=t%W,y=t/W|0,dx=(x/W-.5)*2,dy=(y/H-.5)*2,r=Math.hypot(dx,dy);if(r<.5&&r>.065&&x>2&&y>2&&x<W-3&&y<H-3)z.push([r,t])}if(z.length<200)return null;
     const dr=z.map(([r,t])=>[-r+hash2(t%W>>1,(t/W|0)>>1)*.06,t]).sort((a,b)=>a[0]-b[0]).map(q=>q[1]),fl=dr.slice().reverse(),g1=go+9+(s2?40:50);
-    A={nm:MV1[k].n,end:g1+(s2?3:4)+1,whirl:1,loot:mv1Spread(dr,s2?12:8,9*K).map(t=>({t,g:s2?60:40,s:0,w:10,got:-1})),
+    A={nm:MV1[k].n,end:g1+(s2?3:4)+1,whirl:1,loot:mv1Spread(dr,s2?12:8,9*K).map(t=>({t,g:s2?60:40,s:0,w:10,sg:s2?4:5,got:-1})),
       st:[mv1St(t0,go,MV1[k].n,'Le tourbillon s’ouvre : dans 10 s, la mer intérieure va se vider. Son fond (ocre) sera à prendre, avec des épaves pleines d’or !',dr,'235,180,90',[mv1Op(go,9,'land','seabed',dr)],{cl:'Mer asséchée'}),
         mv1St(g1-10,g1,'La mer revient !','Dans 10 s, la mer intérieure se remplit : ce qui reste sur le fond sera englouti. Remontez sur les îles !',dr,'90,170,255',[mv1Op(g1,s2?3:4,'sea','seabed',fl)])]}}
   if(A){A.k=k;A.i=i;A.t0=t0}return A}
@@ -2831,7 +2837,7 @@ function mv1Ops(E,o,a,b,host){const W=G.W,T=G.terrain,BL=G.blocked,L=new Map(),l
     else if(op==='hit'){if(host&&T[i]){const v=G.owner[i];if(v>=0){const D=G.nations[v];if(D.tiles>8&&!D.boss){neutralize(i);L.set(v,(L.get(v)||0)+1)}}else{const bd=G.bAt.get(i);if(bd){G.bld.splice(G.bld.indexOf(bd),1);G.bAt.delete(i)}}}}
     E.fr.push([i,G.time,o.pal,op]);
     if(!RM&&Math.random()<(lo?.04:.12)){const P=o.pal,cols=P==='lava'?FIRE:P==='abyss'?['#3a2a24','#ff7a2a','#8a7a6a']:P==='sand'||P==='seabed'?['#f3e2b0','#d8c08a','#ffffff']:['#ffffff','#dff6ff','#9ed2df'];burst(x,y,P==='lava'?5:3,cols,{sp:P==='lava'||P==='abyss'?4:3,life:P==='lava'?.9:.6,up:P==='lava'?2:0})}}
-  if(host&&L.size){for(const[v,n]of L){const D=G.nations[v];if(!D||!D.alive)continue;D.troops*=1-Math.min(.3,n/Math.max(1,D.tiles+n)*1.1);if(D.tiles<=0)kill(D,-1)}
+  if(host&&L.size){const kf=o.op==='sea'?.3:1;for(const[v,n]of L){const D=G.nations[v];if(!D||!D.alive)continue;D.troops*=1-Math.min(.3*kf,n/Math.max(1,D.tiles+n)*1.1*kf);if(D.tiles<=0)kill(D,-1)}
     mqPer(me=>{const n=L.get(me);if(n&&!(E.lost||(E.lost={}))[me+':'+o.op]){E.lost[me+':'+o.op]=1;log(o.op==='hit'?'Le mur d’eau ravage vos côtes : '+n+' cases perdues.':o.op==='block'?'Le gouffre engloutit vos terres !':'Les flots engloutissent vos guerriers restés au large !','bad')}})}
   return ch}
 // après un lot de cases : îles, côtes, masques, navires, attaques ; le fond de carte est redessiné au plus 2 fois par seconde
@@ -2854,18 +2860,18 @@ function mv1Go(E,A,s,j,host){const W=G.W,k=E.k,[x,y]=[s.cx,s.cy],dst=s.ops.some(
     if(s.z&&s.z.length&&!RM){burst(x,y,LQ.on?16:40,k==='mixte'||k==='continent'?FIRE:['#ffffff','#dff6ff','#9ed2df'],{sp:8,life:1.1});ring(x,y,12*G.K,k==='mixte'||k==='continent'?'255,140,60':'190,235,255',1.1,4)}}
   if(!host)return;const n=A.st[j].ops[0];
   if(k==='continent'&&j===0)mtemp(A.ed,.5,32);
-  if(k==='mixte'){E.fo.push({c:A.fc,z:A.fz,o:-1});E.fv=(E.fv|0)+1;mtemp(A.st[0].ops[0].ts,.6,36)}
+  if(k==='mixte'){E.fo.push({c:A.fc,z:A.fz,o:-1,t:G.time});E.fv=(E.fv|0)+1;mtemp(A.st[0].ops[0].ts,.6,36)}
   if((k==='archipel'||k==='couronne')&&j===0&&n)mtemp(n.ts,k==='archipel'?.5:.6,k==='archipel'?45:50);
   if(k==='iles'&&j===0&&n)mtemp(n.ts,.5,50);
   if(k==='fjords'&&j===1)mtemp(A.st[0].ops[0].ts,.5,25);
 }
 // chaque seconde (hôte) : butin, forge naine, réactions des clans rivaux
 function mv1Sec(E){const A=E.A,W=G.W,t=G.time;
-  if(A)for(const l of A.loot){if(l.got>=0)continue;const st=A.st[0];if(t<st.go)continue;const o=G.owner[l.t];if(o<0||G.nations[o].micro)continue;l.got=o;const n=G.nations[o];n.gold+=l.g;n.stone=(n.stone||0)+l.s;n.wood=(n.wood||0)+l.w;
-    const x=l.t%W,y=l.t/W|0,nm=E.k==='continent'?'Filon':E.k==='archipel'?'Ambre':E.k==='iles'?'Défenses de morse':E.k==='mixte'?'Pierre de lave':'Épave',rw='+'+l.g+' or'+(l.s?' · +'+l.s+' pierre':'')+(l.w?' · +'+l.w+' bois':'');
+  if(A)for(const l of A.loot){if(l.got>=0)continue;const st=A.st[0];if(t<st.go)continue;const o=G.owner[l.t];if(o<0||G.nations[o].micro)continue;l.got=o;const n=G.nations[o],[pg,ps,pw]=mv1Pay(n,l);n.gold+=pg;n.stone=(n.stone||0)+ps;n.wood=(n.wood||0)+pw;
+    const x=l.t%W,y=l.t/W|0,nm=E.k==='continent'?'Filon':E.k==='archipel'?'Ambre':E.k==='iles'?'Défenses de morse':E.k==='mixte'?'Pierre de lave':'Épave',rw='+'+fmt(pg)+' or'+(ps?' · +'+fmt(ps)+' pierre':'')+(pw?' · +'+fmt(pw)+' bois':'');
     burst(x+.5,y+.5,LQ.on?6:14,['#f2c14e','#fff3c4','#d6a243'],{sp:4,life:.7,up:2});mqPer(me=>{if(o===me){lootAt(x,y,'#f2c14e',0,nm+' : '+rw);log(nm+' ! '+rw+'.','good');if(me===0)sfx('coin')}})}
-  for(const f of E.fo){const h=eamHold(f.z,.5);if(h!==f.o){const n=h>=0?G.nations[h]:null;if(h>=0)mqPer(me=>log((h===me?'Vous tenez':n.name+' tient')+' la forge naine : +2 pierre, +1 bois et +2 or par seconde.',h===me?'good':''));f.o=h}
-    if(h>=0){const n=G.nations[h];n.stone=(n.stone||0)+2;n.wood=(n.wood||0)+1;n.gold+=2*n.m.gold}}
+  for(const f of E.fo){const h=eamHold(f.z,.5);if(h!==f.o){const n=h>=0?G.nations[h]:null;if(h>=0)mqPer(me=>log((h===me?'Vous tenez':n.name+' tient')+' la forge naine : pierre, bois et or chaque seconde, tant que son feu brûle.',h===me?'good':''));f.o=h}
+    if(h>=0){const n=G.nations[h],dc=Math.max(.15,1-(t-(f.t==null?t:f.t))/200);n.stone=(n.stone||0)+1.5*dc;n.wood=(n.wood||0)+dc;n.gold+=Math.max(2*n.m.gold,.3*mv1Inc(n))*dc}}
   // les clans rivaux : ils quittent la zone annoncée, puis se ruent sur le butin et la forge
   const s=A&&A.st.find(s=>t>=s.w&&t<s.go&&s.z&&s.ops.some(o=>o.op!=='land'||o.pal==='lava'));
   if(s){const M=E.dz&&E.dzv===s.go?E.dz:(E.dz=new Uint8Array(G.N),E.dzv=s.go,(()=>{for(const i of s.z)E.dz[i]=1})(),E.dz);
