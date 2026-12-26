@@ -8429,6 +8429,13 @@ function mv2Loss(loss,txt){mqPer(me=>{const k=loss.get(me);if(k)log(txt.replace(
 // revenu en or par seconde d'un clan (même calcul que le tick) : étalon des récompenses
 function mv2Inc(n){return(1.5+n.tiles*.035/G.K2+(n.cities||0)*bv(n,'city','cityGold'))*n.m.gold+((n.posts||0)*bv(n,'post','postGold')+(n.ports||0)*bv(n,'port','portGold'))*MO(n).trade}
 // sg : secondes de revenu du preneur (le montant g reste un plancher)
+// placement : chaque clan humain trouve au moins une récompense de l'événement à portée de ses terres (case de la zone la plus proche, pas encore à lui)
+function mv2Near(o,pool){const W=G.W,hs=G.nations.filter(n=>n&&n.alive&&(n.player||n.human)&&!n.micro);if(!hs.length||!o.length||!pool||!pool.length)return o;const lim=Math.max(1,o.length>>1);let k=0;
+  for(const h of hs){if(k>=lim)break;const own=[];for(let i=0;i<G.N;i++)if(G.owner[i]===h.id)own.push(i);if(!own.length)continue;const S=[];for(let j=0;j<160;j++)S.push(own[ri(own.length)]);
+    const dd=i=>{let m=1e18;for(const q of S){const d=(q%W-i%W)**2+((q/W|0)-(i/W|0))**2;if(d<m)m=d}return m};let b=-1,bd=1e18;for(let j=0;j<Math.min(pool.length,500);j++){const i=pool[ri(pool.length)];if(G.owner[i]===h.id)continue;const d=dd(i);if(d<bd){bd=d;b=i}}
+    if(b<0||o.includes(b)||o.some(t=>dd(t)<=bd*1.5+16))continue;o[o.length-1-k]=b;k++}return o}
+// déplace les trésors ajoutés depuis l'indice a
+function mv2NearT(E,a,pool){const t=mv2Near(E.tr.slice(a).map(r=>r.t),pool);t.forEach((v,j)=>E.tr[a+j].t=v)}
 function mv2TrAdd(E,t,g,p,k,at,sg){E.tr.push({t,g:Math.round(g*(1+.25*((run&&run.act||1)-1))),sg:sg||0,p,k,at:at==null?G.time:at,got:-1})}
 function mv2TrTick(E){for(const r of E.tr){if(r.got>=0||G.time<r.at)continue;const o=G.owner[r.t];if(o<0)continue;const n=G.nations[o];if(!n||n.micro||!n.alive)continue;
     r.got=o;E.v++;const pg=Math.round(Math.max(r.g,r.sg*mv2Inc(n)));n.gold+=pg;n.troops=Math.min(n.max*1.25,n.troops+n.max*r.p);const x=r.t%G.W,y=r.t/G.W|0,nm=MV2TR[r.k]||'trésor';
@@ -8497,7 +8504,7 @@ MV2.lacs={n:'Le Dégel et le Gel',ic:'algiz',
     const all=[].concat(...use),m=mv2Mask(all),src=all.filter(i=>{const x=i%W;return(x>0&&G.terrain[i-1])||(x<W-1&&G.terrain[i+1])||(i>=W&&G.terrain[i-W])||(i<N-W&&G.terrain[i+W])}),d=mv2Dist(m,src);
     E.z=mv2Sort(all,i=>d[i]+lmH(i%W,i/W|0)*1.5);E.lc=use.slice(0,3).map(q=>mv2Cen(q));
     const deep=all.slice().sort((a,b)=>d[b]-d[a]),tr=[];for(const i of deep){if(tr.length>=(E.n?6:4))break;if(tr.every(j=>(j%W-i%W)**2+((j/W|0)-(i/W|0))**2>81))tr.push(i)}
-    E.tr=[];for(const t of tr)mv2TrAdd(E,t,E.n?75:55,.06,'chest',G.time+14,E.n?13:18);
+    E.tr=[];for(const t of tr)mv2TrAdd(E,t,E.n?75:55,.06,'chest',G.time+14,E.n?20:27);mv2NearT(E,0,all);
     E.cr=[];for(const q of use.slice(0,6)){const[x,y]=mv2Cen(q);for(let k=0;k<(q.length>300?4:2);k++)E.cr.push(mv2Walk(m,x,y,22,1.6))}
     E.c=0;E.ls={};return true},
   go(E,k){if(k==='gel')E.c=0;
@@ -8550,14 +8557,14 @@ MV2.serpent={n:'Le Serpent se cabre',ic:'axe',
   go(E,k){const z=E.z;if(k==='crete'||k==='plonge'||k==='surface')E.c=0;
     if(k==='w1'||k==='w2')mv2Avoid(mv2Mask(z));
     if(k==='detroit')mqLA('Le Serpent est coupé en tronçons : les fronts sont rompus, seules les flottes franchissent les détroits.','warn');
-    if(k==='ecailles'){mtemp(Array.from(z),.5,25);mv2Rush(z,.25);for(const p of E.cp){const i=Math.floor(p[5])*G.W+Math.floor(p[4]);if(G.terrain[i])mv2TrAdd(E,i,45,.05,'scale',null,8)}}},
+    if(k==='ecailles'){mtemp(Array.from(z),.5,25);mv2Rush(z,.25);for(const p of E.cp){const i=Math.floor(p[5])*G.W+Math.floor(p[4]);if(G.terrain[i])mv2TrAdd(E,i,45,.05,'scale',null,10)}mv2NearT(E,0,Array.from(z))}},
   run(E,k,u){const z=E.z,n=z.length,st=Math.max(10,n/5|0);
     const step=(code,o,msg)=>{if(E.c>=n)return;const to=u>=1?n:Math.floor(u*n);if(to<E.c+st&&u<1)return;const L=mv2Set(E,z.subarray(E.c,to),code,o);E.c=to;for(const[w,v]of L)E.ls[w]=(E.ls[w]|0)+v;if(E.c>=n){mv2Rb(E);if(msg)mv2Loss(new Map(Object.entries(E.ls).map(([w,v])=>[+w,v])),msg)}};
     if(k==='crete'){if(!E.c)E.ls={};step(2,{blk:1,kf:.6},'Le dos du Serpent broie {n} de vos terres.')}
     if(k==='plonge'){if(!E.c)E.ls={};step(3,{blk:0},'')}
     if(k==='surface'){if(!E.c)E.ls={};step(4,{blk:0},'')}},
   sec(E,k){if(k!=='ecailles')return;const g=new Map();for(const i of E.z){if(E.gm[i])continue;const o=G.owner[i];if(o<0||!G.nations[o]||G.nations[o].micro)continue;E.gm[i]=1;g.set(o,(g.get(o)||0)+1)}
-    for(const[o,c]of g){const n=G.nations[o],v=c*Math.max(3*n.m.gold,35*mv2Inc(n)/Math.max(1,E.z.length));n.gold+=v;E.mg=E.mg||{};E.mg[o]=(E.mg[o]|0)+v}if(g.size)E.v++},
+    for(const[o,c]of g){const n=G.nations[o],v=c*Math.max(3*n.m.gold,45*mv2Inc(n)/Math.max(1,E.z.length));n.gold+=v;E.mg=E.mg||{};E.mg[o]=(E.mg[o]|0)+v}if(g.size)E.v++},
   end(E){const g=E.mg||{};mqPer(me=>{if(g[me])log('Les écailles d’or du Serpent vous ont rapporté '+Math.round(g[me])+' or.','good')})},
   fx(E,k,L){const lo=LQ.on||LQ.lv>=2;
     if(k==='w1')for(const p of E.cp)ring(p[4],p[5],8,'255,120,90',1.1,4);
@@ -8606,7 +8613,7 @@ MV2.rune={n:'Le Chant de la Rune',ic:'algiz',
     if(E.c>=n){mv2Rb(E);mv2Loss(new Map(Object.entries(E.ls).map(([o,v])=>[+o,v])),'L’explosion runique emporte {n} de vos terres.');E.ls={};mqLA('Un lac runique s’est ouvert au carrefour : la rune est coupée en son cœur.','warn')}},
   sec(E,k){if(k[0]!=='b'||k.length!==2)return;const ts=E.br[+k[1]],h=mv2RuneHold(E,ts);if(h!==E.hd){const old=E.hd;E.hd=h;E.v++;mv2RuneG(h);
       mqPer(me=>{if(h===me)log('Vous tenez la branche allumée : surcroît d’or chaque seconde, +30\u202f% de croissance.','good');else if(h>=0)log(G.nations[h].name+' tient la branche allumée de la rune.');else if(old===me)log('Vous perdez la branche allumée.','bad')})}
-    if(h>=0){const n=G.nations[h];n.gold+=Math.max(6*n.m.gold,.4*mv2Inc(n))}},
+    if(h>=0){const n=G.nations[h];n.gold+=Math.max(6*n.m.gold,.75*mv2Inc(n))}},
   end(E){mv2RuneG(-1)},
   fx(E,k,L){const lo=LQ.on||LQ.lv>=2,c=E.nc;
     if(k[0]==='b'&&k.length===2){sfx('ward');const p=E.bp[+k[1]];ring(p[0],p[1],6,'200,150,255',1,4);burst(p[0],p[1],lo?10:30,['#e8d4ff','#c79bff','#fff6d0'],{sp:6,life:1})}
@@ -8645,7 +8652,7 @@ MV2.ygg={n:'Níðhögg ronge les racines',ic:'tree',
     if(!cand.length)return false;const o=cand[Math.min(cand.length-1,E.n?1+ri(Math.max(1,cand.length-1)):0)];E.z=Int32Array.from(mv2Cap(Array.from(mv2Sort(o.ts,i=>-Sx[i]+lmH(i%W,i/W|0)*2)),.08));E.rp=R[o.j].map(p=>[p[0],p[1]]);
     const tk=[];for(let i=0;i<N;i++){const x=i%W+.5,y=(i/W|0)+.5;if(G.terrain[i]&&!G.blocked[i]&&Math.abs(x-W/2)<.065*H&&y>.38*H&&y<.68*H)tk.push(i)}
     E.tr=[];const ap=[];for(let k=0;k<400&&ap.length<(E.n?8:6)&&tk.length;k++){const i=tk[ri(tk.length)];if(ap.every(j=>(j%W-i%W)**2+((j/W|0)-(i/W|0))**2>36))ap.push(i)}
-    for(const t of ap)mv2TrAdd(E,t,60,.05,'apple',G.time+10,E.n?10:12);E.c=0;E.tc=mv2Cen(tk.length?tk:[N>>1]);return E.z.length>0},
+    for(const t of ap)mv2TrAdd(E,t,60,.05,'apple',G.time+10,E.n?18:22);mv2NearT(E,0,tk);E.c=0;E.tc=mv2Cen(tk.length?tk:[N>>1]);return E.z.length>0},
   go(E,k){if(k==='w1')mv2Avoid(mv2Mask(E.z));if(k==='ronge'){E.c=0;E.ls={};mqLA('Le tronc d’Yggdrasil fleurit : des pommes d’or d’Iðunn mûrissent sur ses branches basses.','good');mv2Rush(E.tr.map(r=>r.t),.2)}},
   run(E,k,u){if(k!=='ronge'||E.c>=E.z.length)return;const n=E.z.length,to=u>=1?n:Math.floor(u*n);if(to<E.c+Math.max(6,n/12|0)&&u<1)return;const L=mv2Set(E,E.z.subarray(E.c,to),7,{blk:1,kl:.25});for(const[o,v]of L)E.ls[o]=(E.ls[o]|0)+v;E.c=to;
     if(E.c>=n){mv2Rb(E);mv2Loss(new Map(Object.entries(E.ls).map(([o,v])=>[+o,v])),'La racine tombe dans le vide avec {n} de vos terres.');mqLA('La racine rongée est tombée dans le vide : l’abîme est infranchissable.','warn')}},
@@ -8663,23 +8670,23 @@ MV2.fleuve={n:'Le Grand Débordement',ic:'storm',
   cx:'Le fleuve sort de son lit : ses berges sont englouties avec ce qui s’y trouve et les gués sont emportés, si bien que seules les flottes traversent. À la décrue, les berges reviennent couvertes de limon fertile : elles se prennent à moitié prix et chaque case tenue fait grandir les troupes. Les anciens gués restent sous l’eau, deux nouveaux apparaissent ailleurs.',
   tip:'reculez des berges avant la crue, puis reprenez le limon brun à la décrue : il nourrit vos troupes.',
   st(E){const b=E.n?1:0;return[['w1',10,'crue dans {s} s',b?'Le fleuve gronde encore':'Le Grand Débordement','Dans 10 s, le fleuve sort de son lit (bandes bleues) et emporte les gués : ce qui est sur ses berges sera englouti. Reculez !'],
-    ['crue',4,'le fleuve déborde'],['haute',24,'hautes eaux · {s} s'],['w2',6,'décrue dans {s} s','La décrue','Dans 6 s, les eaux se retirent : le limon fertile se prend à moitié prix et nourrit vos troupes. Deux nouveaux gués apparaissent (vert).'],
+    ['crue',4,'le fleuve déborde'],['haute',10,'hautes eaux · {s} s'],['w2',6,'décrue dans {s} s','La décrue','Dans 6 s, les eaux se retirent : le limon fertile se prend à moitié prix et nourrit vos troupes. Deux nouveaux gués apparaissent (vert).'],
     ['decrue',4,'les eaux se retirent'],['limon',30,'limon fertile · {s} s']]},
-  plan(E){const sh=G.shape;if(!sh||!sh.river)return false;const W=G.W,H=G.H,N=G.N,R=sh.river.map(p=>[p[0]*H,p[1]*H]),fd=new Set(sh.fords||[]),hw=.045*H,band=hw+(E.n?4.5:3.2)*Math.max(1,G.K*.8),z=[],dz={},ford=[],nf=[];
+  plan(E){const sh=G.shape;if(!sh||!sh.river)return false;const W=G.W,H=G.H,N=G.N,R=sh.river.map(p=>[p[0]*H,p[1]*H]),fd=new Set(sh.fords||[]),hw=.045*H,band=hw+(E.n?3:2)*Math.max(1,G.K*.8),z=[],dz={},ford=[],nf=[];
     const near=(x,y)=>{let bd=1e9,bj=-1;for(let j=0;j<R.length-1;j++){const d=segD(x,y,R[j],R[j+1]);if(d<bd){bd=d;bj=j}}return[bd,bj]};
     const cand=[];for(let j=3;j<R.length-4;j++)if([...fd].every(f=>Math.abs(f-j)>3))cand.push(j);const nj=cand.sort(()=>rng()-.5).filter((j,k,a)=>a.slice(0,k).every(q=>Math.abs(q-j)>4)).slice(0,2);
     for(let i=0;i<N;i++){const x=i%W+.5,y=(i/W|0)+.5;if(x<1||x>W-1)continue;const[d,j]=near(x,y);if(G.terrain[i]){if(G.blocked[i])continue;if(d<band||fd.has(j)&&d<hw+2){z.push(i);dz[i]=d;if(fd.has(j)&&d<hw+1.5)ford.push(i)}}else if(nj.includes(j)&&d<hw+1.5)nf.push(i)}
-    if(z.length<30)return false;E.z=Int32Array.from(mv2Cap(Array.from(mv2Sort(z,i=>dz[i]+lmH(i%W,i/W|0)*1.2)),.08));const fm=mv2Mask(ford);E.zk=Uint8Array.from(E.z,i=>fm[i]?3:9);E.nl=0;E.nf=Int32Array.from(nf);E.c=0;E.tr=[];E.mid=mv2Cen(z);return true},
+    if(z.length<30)return false;E.z=Int32Array.from(mv2Cap(Array.from(mv2Sort(z,i=>dz[i]+lmH(i%W,i/W|0)*1.2)),.04));const fm=mv2Mask(ford);E.zk=Uint8Array.from(E.z,i=>fm[i]?3:9);E.nl=0;E.nf=Int32Array.from(nf);E.c=0;E.tr=[];E.mid=mv2Cen(z);return true},
   go(E,k){if(k==='w1')mv2Avoid(mv2Mask(E.z));if(k==='crue'||k==='decrue'){E.c=0;E.ls={}}
     if(k==='haute')mqLA('Les gués sont emportés : seules les flottes franchissent le fleuve en crue.','warn');
     if(k==='limon'){const sl=Array.from(E.z).filter((i,j)=>E.zk[j]===9);mtemp(sl,.5,30);mv2Rush(sl,.22);mv2Rush(E.nf,.2)}},
   run(E,k,u){const z=E.z,n=z.length;
-    if(k==='crue'&&E.c<n){const to=u>=1?n:Math.floor(u*n);if(to<E.c+Math.max(12,n/6|0)&&u<1)return;const L=mv2Set(E,z.subarray(E.c,to),8,{kf:.3});for(const[o,v]of L)E.ls[o]=(E.ls[o]|0)+v;E.c=to;
+    if(k==='crue'&&E.c<n){const to=u>=1?n:Math.floor(u*n);if(to<E.c+Math.max(12,n/6|0)&&u<1)return;const L=mv2Set(E,z.subarray(E.c,to),8,{kf:.15});for(const[o,v]of L)E.ls[o]=(E.ls[o]|0)+v;E.c=to;
       if(E.c>=n){mv2Rb(E);mv2Loss(new Map(Object.entries(E.ls).map(([o,v])=>[+o,v])),'La crue engloutit {n} de vos terres sur les berges.')}}
     if(k==='decrue'&&E.c<n){const to=u>=1?n:Math.floor(u*n);if(to<E.c+Math.max(12,n/6|0)&&u<1)return;for(const cd of[9,3]){const sl=[];for(let j=n-to;j<n-E.c;j++)if(E.zk[j]===cd)sl.push(z[j]);if(sl.length)mv2Set(E,sl,cd)}E.c=to;
       if(E.c>=n){if(E.nf.length)mv2Set(E,E.nf,10);mv2Rb(E);mqLA('La décrue laisse un limon fertile ; les anciens gués restent sous l’eau, deux nouveaux sont apparus.','good')}}},
   sec(E,k){if(k!=='limon')return;const m=new Map();for(let j=0;j<E.z.length;j++){if(E.zk[j]!==9)continue;const o=G.owner[E.z[j]];if(o>=0)m.set(o,(m.get(o)||0)+1)}
-    for(const[o,c]of m){const n=G.nations[o];if(!n||n.micro)continue;const g=c*.9/G.K2+n.max*.08*c/Math.max(1,E.nl||(E.nl=E.zk.filter(v=>v===9).length));n.troops=Math.min(n.max*1.1,n.troops+g);E.lm=E.lm||{};E.lm[o]=(E.lm[o]||0)+g}},
+    for(const[o,c]of m){const n=G.nations[o];if(!n||n.micro)continue;const g=c*.9/G.K2+n.max*.22*c/Math.max(1,E.nl||(E.nl=E.zk.filter(v=>v===9).length));n.troops=Math.min(n.max*1.1,n.troops+g);E.lm=E.lm||{};E.lm[o]=(E.lm[o]||0)+g}},
   end(E){const g=E.lm||{};mqPer(me=>{if(g[me]>=1)log('Le limon du fleuve a nourri '+fmt(Math.round(g[me]))+' de vos guerriers.','good')})},
   fx(E,k,L){const lo=LQ.on||LQ.lv>=2,[x,y]=E.mid;
     if(k==='crue'){sfx('splash');setTimeout(()=>sfx('wind'),200);shake(.4);for(let j=0;j<6;j++){const i=E.z[Math.floor(j/6*E.z.length)];burst(i%G.W+.5,(i/G.W|0)+.5,lo?8:24,['#dff6ff','#9ed2df','#7a9a8a','#ffffff'],{sp:7,life:1.1,up:2})}}
@@ -8721,7 +8728,7 @@ MV2.bifrost={n:'Le Pont arc-en-ciel',ic:'horn',
     E.oz=new Int32Array(0);if(cr.length){const[ya,yb]=cr[ri(cr.length)],w=Math.max(2,Math.round(1.3*K)),oz=[];for(let y=ya-2;y<=yb+2;y++)for(let x=xc-w;x<=xc+w;x++){if(x<0||y<0||x>=W||y>=H)continue;const i=y*W+x;if(T[i]&&!G.blocked[i])oz.push(i)}E.oz=Int32Array.from(oz);E.oc=[xc+.5,(ya+yb)/2+.5]}
     E.c=0;E.tr=[];return true},
   go(E,k){if(k==='pont')E.c=0;
-    if(k==='tenue'){mtemp(Array.from(E.z),.5,26);const m=E.bm,i=Math.floor(m[1])*G.W+Math.floor(m[0]);let t=-1,bd=1e9;for(const j of E.z){const d=Math.hypot(j%G.W+.5-m[0],(j/G.W|0)+.5-m[1]);if(d<bd){bd=d;t=j}}if(t>=0)mv2TrAdd(E,t,140,.1,'horn',null,E.n?34:40);mv2Rush(E.z,.3);mqLA('Le pont de lumière relie les deux terres : il se prend à moitié prix.','good')}
+    if(k==='tenue'){mtemp(Array.from(E.z),.5,26);const m=E.bm,i=Math.floor(m[1])*G.W+Math.floor(m[0]);let t=-1,bd=1e9;for(const j of E.z){const d=Math.hypot(j%G.W+.5-m[0],(j/G.W|0)+.5-m[1]);if(d<bd){bd=d;t=j}}if(t>=0)mv2TrAdd(E,t,140,.1,'horn',null,E.n?75:90);mv2Rush(E.z,.3);mqLA('Le pont de lumière relie les deux terres : il se prend à moitié prix.','good')}
     if(k==='w2'&&E.oz.length)mv2Avoid(mv2Mask(E.oz));
     if(k==='foudre')E.c=0},
   run(E,k,u){if(k==='pont'&&E.c<E.z.length){const n=E.z.length,to=u>=1?n:Math.floor(u*n);if(to<E.c+Math.max(4,n/8|0)&&u<1)return;mv2Set(E,E.z.subarray(E.c,to),11);E.c=to;if(E.c>=n)mv2Rb(E)}
