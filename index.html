@@ -9903,7 +9903,7 @@ function mv3Fix(){const E=G.mv3,W=G.W;E.dirty=0;E.fixT=G.time;pdCoast();mv3Isl()
   if(!G.mpClient)for(const a of G.attacks)if(!a.dead){a.rebuilt=false;buildHeap(a)}}
 function mv3Commit(){const E=G.mv3;mv3Fix();E.ov.clear();E.cm++;baseFor=null}
 function mv3Hit(i,lost,sc){const o=G.owner[i];if(o>=0){lost[o]=(lost[o]|0)+1;neutralize(i)}if(sc)G.scorch[i]=Math.max(G.scorch[i],G.time+12)}
-function mv3Loss(lost,msg){for(const o in lost){const D=G.nations[o];if(!D||!D.alive)continue;const k=lost[o];D.troops*=1-Math.min(.3,k/Math.max(1,D.tiles+k)*1.1)}mqPer(me=>{if(lost[me])log(msg(lost[me]),'bad')})}
+function mv3Loss(lost,msg,kf){kf=kf||1;for(const o in lost){const D=G.nations[o];if(!D||!D.alive)continue;const k=lost[o];D.troops*=1-Math.min(.3*kf,k/Math.max(1,D.tiles+k)*1.1*kf)}mqPer(me=>{if(lost[me])log(msg(lost[me]),'bad')})}
 // plafond : dans une zone destructrice, un clan ne perd jamais plus de f de ses terres (les cases en trop sont épargnées)
 function mv3LCap(ts,f,c){c=c||new Map();const o=[];for(const t of ts){const w=G.owner[t];if(w>=0&&G.nations[w]){const k=(c.get(w)||0)+1;if(k>Math.max(6,G.nations[w].tiles*f))continue;c.set(w,k)}o.push(t)}return o}
 function mv3Blk(i){const E=G.mv3;if(!G.blocked[i]){G.blocked[i]=1;E.bk.add(i)}}
@@ -9919,12 +9919,21 @@ function mv3Pick(c,n,sep,score){const o=[],W=G.W;c=c.slice();for(let k=0;k<n&&c.
 /* ---------- récompenses, IA ---------- */
 // revenu en or par seconde d'un clan (même calcul que le tick) : étalon des récompenses
 function mv3Inc(n){return(1.5+n.tiles*.035/G.K2+(n.cities||0)*bv(n,'city','cityGold'))*n.m.gold+((n.posts||0)*bv(n,'post','postGold')+(n.ports||0)*bv(n,'port','portGold'))*MO(n).trade}
+// placement : chaque clan humain trouve au moins une récompense de l'événement à portée de ses terres (case de la zone la plus proche, pas encore à lui)
+function mv3Near(o,pool){const W=G.W,hs=G.nations.filter(n=>n&&n.alive&&(n.player||n.human)&&!n.micro);if(!hs.length||!o.length||!pool||!pool.length)return o;const lim=Math.max(1,o.length>>1);let k=0;
+  for(const h of hs){if(k>=lim)break;const own=[];for(let i=0;i<G.N;i++)if(G.owner[i]===h.id)own.push(i);if(!own.length)continue;const S=[];for(let j=0;j<160;j++)S.push(own[ri(own.length)]);
+    const dd=i=>{let m=1e18;for(const q of S){const d=(q%W-i%W)**2+((q/W|0)-(i/W|0))**2;if(d<m)m=d}return m};let b=-1,bd=1e18;for(let j=0;j<Math.min(pool.length,500);j++){const i=pool[ri(pool.length)];if(G.owner[i]===h.id)continue;const d=dd(i);if(d<bd){bd=d;b=i}}
+    if(b<0||o.includes(b)||o.some(t=>dd(t)<=bd*1.5+16))continue;o[o.length-1-k]=b;k++}return o}
+// poches : une petite enclave de terre libre emmurée par la zone bloquée (gouffre, éboulis) est rendue neutre, sinon son maître survit hors d'atteinte et la bataille ne finit plus
+function mv3Pocket(lim){const N=G.N,W=G.W,T=G.terrain,BL=G.blocked,c=new Uint8Array(N),q=[];for(let s=0;s<N;s++){if(!T[s]||BL[s]||c[s])continue;q.length=0;q.push(s);c[s]=1;let bk=0;
+  for(let h=0;h<q.length;h++){const i=q[h],x=i%W;for(const j of[x>0?i-1:-1,x<W-1?i+1:-1,i-W,i+W]){if(j<0||j>=N||!T[j])continue;if(BL[j]){bk=1;continue}if(!c[j]){c[j]=1;q.push(j)}}}
+  if(bk&&q.length<lim)for(const i of q){const o=G.owner[i];if(o>=0&&!G.nations[o].boss)neutralize(i)}}}
 function mv3Chest(t,o){G.mv3.ch.push(Object.assign({t,g:0,w:0,s:0,tr:0,got:0},o))}
 function mv3Gain(n,c){const x=c.t%G.W,y=c.t/G.W|0,L=[],g=Math.round(Math.max(c.g||0,(c.sg||0)*mv3Inc(n))),k=c.g?Math.sqrt(g/c.g):1,w=Math.round((c.w||0)*k),s=Math.round((c.s||0)*k);if(g){n.gold+=g;L.push('+'+fmt(g)+' or')}if(w){n.wood=(n.wood||0)+w;L.push('+'+fmt(w)+' bois')}if(s){n.stone=(n.stone||0)+s;L.push('+'+fmt(s)+' pierre')}if(c.tr){const k=Math.round(n.max*c.tr);n.troops+=k;L.push('+'+fmt(k)+' troupes')}return L.join(', ')}
 function mv3Sec(E){const W=G.W;for(const c of E.ch){if(c.got)continue;const o=G.owner[c.t];if(o<0)continue;const n=G.nations[o];if(!n||!n.alive||n.micro)continue;c.got=1;const txt=mv3Gain(n,c);
     lootAt(c.t%W,c.t/W|0,'255,220,120',1,txt);sfx('coin');mqPer(me=>log((o===me?'Vous prenez ':n.name+' prend ')+(c.nm||'un coffre')+(o===me?' : '+txt+'.':'.'),o===me?'good':''))}
   E.inc=E.inc.filter(r=>G.time<r.until);for(const r of E.inc){const c={};for(const i of r.t){const o=G.owner[i];if(o>=0)c[o]=(c[o]|0)+1}for(const o in c){const n=G.nations[o];if(!n||!n.alive)continue;if(r.g)n.gold+=c[o]*Math.max(r.g*(n.m.gold||1),(r.m||0)*mv3Inc(n)/Math.max(1,n.tiles));if(r.s)n.stone=(n.stone||0)+c[o]*r.s}}
-  if(E.d.thr&&G.throne&&G.throne.o>=0){const o=G.throne.o,n=G.nations[o];E.d.thr=0;if(n){const g=Math.round(Math.max(90+30*((run&&run.act)|0),55*mv3Inc(n)));n.gold+=g;lootAt(G.throne.c%W,G.throne.c/W|0,'255,210,90',1,'+'+fmt(g)+' or');sfx('coin');mqPer(me=>banner('Le trésor royal',(o===me?'Vous prenez':n.name+' prend')+' le trône déplacé : +'+fmt(g)+' or.',o===me?'boon':'weather'))}}}
+  if(E.d.thr&&G.throne&&G.throne.o>=0){const o=G.throne.o,n=G.nations[o];E.d.thr=0;if(n){const g=Math.round(Math.max(90+30*((run&&run.act)|0),110*mv3Inc(n)));n.gold+=g;lootAt(G.throne.c%W,G.throne.c/W|0,'255,210,90',1,'+'+fmt(g)+' or');sfx('coin');mqPer(me=>banner('Le trésor royal',(o===me?'Vous prenez':n.name+' prend')+' le trône déplacé : +'+fmt(g)+' or.',o===me?'boon':'weather'))}}}
 function mv3AIgo(ts){if(!ts||!ts.length)return;for(const n of G.nations){if(!n.alive||n.player||n.human||n.micro||n.boss||n.troops<n.max*.22)continue;for(let k=0;k<80;k++){const i=ts[ri(ts.length)];if(!G.terrain[i]||G.blocked[i]||G.owner[i]===n.id)continue;if(mv3Nb(i).some(j=>G.owner[j]===n.id)){launch(n.id,i,n.troops*.3,{x:i%G.W,y:i/G.W|0});break}}}}
 // pendant l'annonce, les clans rivaux replient les offensives lancées vers les zones touchées
 function mv3Evac(E){const zs=E.h.zs;if(!zs)return;const W=G.W;for(const a of G.attacks){if(a.dead)continue;const A=G.nations[a.att];if(!A||A.player||A.human)continue;if(zs.has(Math.round(a.fy)*W+Math.round(a.fx))){A.troops+=a.troops*.9;a.troops=0;a.dead=true}}}
@@ -9991,9 +10000,9 @@ function mv3Pca(M){const W=G.W;let mx=0,my=0;for(const i of M){mx+=i%W;my+=i/W|0
 function mv3Ray(x,y,dx,dy,n,f){const W=G.W,H=G.H;for(let s=1;s<=n;s++){const X=Math.round(x+dx*s),Y=Math.round(y+dy*s);if(X<0||Y<0||X>=W||Y>=H)return -1;if(f(Y*W+X))return s}return -1}
 MV3H.vallees={
  plan(E,v){const W=G.W,K=mv3K(),T=G.terrain,M=[];for(let i=0;i<G.N;i++)if(T[i]===3&&!G.blocked[i])M.push(i);if(M.length<40)return false;
-  const[ux,uy]=mv3Pca(M),vx=-uy,vy=ux,h=E.h,d=E.d,used=[],n=v?5:3,L=(v?19:15)*K,hw=(v?2.8:2.3)*K,soft=i=>T[i]&&T[i]!==3&&!G.blocked[i],isM=i=>T[i]===3;h.av=[];d.av=[];
+  const[ux,uy]=mv3Pca(M),vx=-uy,vy=ux,h=E.h,d=E.d,used=[],n=v?4:2,L=(v?15:11)*K,hw=(v?2:1.5)*K,soft=i=>T[i]&&T[i]!==3&&!G.blocked[i],isM=i=>T[i]===3;h.av=[];d.av=[];
   for(let k=0;k<400&&h.av.length<n;k++){const m=M[ri(M.length)],mx=m%W+.5,my=(m/W|0)+.5;if(mx<10*K||my<10*K||mx>W-10*K||my>G.H-10*K)continue;if(used.some(([x,y])=>(x-mx)**2+(y-my)**2<(15*K)**2))continue;
-    const s=rng()<.5?-1:1,j=(rng()-.5)*.5,dx=vx*s+ux*j,dy=vy*s+uy*j,l=Math.hypot(dx,dy);if(mv3Ray(mx,my,dx/l,dy/l,3*K,soft)<0)continue;const bx=mx+dx/l*L,by=my+dy/l*L,t=mv3LCap(mv3Cap(mx,my,bx,by,hw,soft),.08,h.lc||(h.lc=new Map()));if(t.length<10*K)continue;
+    const s=rng()<.5?-1:1,j=(rng()-.5)*.5,dx=vx*s+ux*j,dy=vy*s+uy*j,l=Math.hypot(dx,dy);if(mv3Ray(mx,my,dx/l,dy/l,3*K,soft)<0)continue;const bx=mx+dx/l*L,by=my+dy/l*L,t=mv3LCap(mv3Cap(mx,my,bx,by,hw,soft),.04,h.lc||(h.lc=new Map()));if(t.length<10*K)continue;
     used.push([mx,my]);h.av.push(t);d.av.push([mx,my,bx,by,hw]);E.z.push({t,c:'120,200,255'})}
   if(!h.av.length)return false;const far=(x,y,r)=>!used.some(([a,b])=>(a-x)**2+(b-y)**2<r*r);
   // col qui s'effondre : une trouée entre deux tronçons de crête
@@ -10005,12 +10014,13 @@ MV3H.vallees={
   return true},
  run(E,dt){const tt=G.time-E.s,h=E.h,d=E.d,u=clamp(tt/3.2,0,1);h.hi=h.hi||h.av.map(()=>0);h.lost=h.lost||{};d.u=u;
   h.av.forEach((t,j)=>{const n=Math.floor(u*t.length);for(;h.hi[j]<n;h.hi[j]++){const i=t[h.hi[j]];mv3Hit(i,h.lost);mv3Set(i,G.terrain[i]*16+1);mv3Blk(i)}});
+  if(!G.mpClient&&!h.melt)for(const t of h.av.concat(h.c1?[h.cc]:[]))for(const i of t)if(G.blocked[i]&&G.owner[i]>=0)mv3Hit(i,h.lost);
   if(tt>=1.6&&!h.c1&&h.cc){h.c1=1;d.c1=G.time;for(const i of h.cc){mv3Hit(i,h.lost);mv3Set(i,3*16+2);mv3Blk(i)}shake(.5);sfx('boom');mqLA('Un col s’effondre sous les éboulis : il est désormais infranchissable.','warn')}
-  if(tt>=3.4&&!h.c2&&h.co){h.c2=1;d.c2=G.time;for(const i of h.co){mv3Set(i,16+2);mv3Unb(i)}for(const t of mv3Pick(h.co,2,4*mv3K()))mv3Chest(t,{g:60,s:30,sg:22,nm:'un coffre du col'});E.inc.push({t:h.co,s:.08,until:G.time+90});
+  if(tt>=3.4&&!h.c2&&h.co){h.c2=1;d.c2=G.time;for(const i of h.co){mv3Set(i,16+2);mv3Unb(i)}for(const t of mv3Near(mv3Pick(h.co,2,4*mv3K()),h.co))mv3Chest(t,{g:60,s:30,sg:50,nm:'un coffre du col'});E.inc.push({t:h.co,s:.15,until:G.time+90});
     sfx('horn');mqLA('Un nouveau col s’ouvre dans la montagne : ses filons rapportent de la pierre, et deux coffres y attendent !','good')}
-  if(tt>=3.7&&!h.k1){h.k1=1;mv3Loss(h.lost,k=>'L’avalanche ensevelit '+k+' de vos terres.');mv3Commit();mv3AIgo(h.co);d.hud='La neige fond dans 20 s'}
+  if(tt>=3.7&&!h.k1){h.k1=1;mv3Loss(h.lost,k=>'L’avalanche ensevelit '+k+' de vos terres.',.3);mv3Commit();mv3AIgo(h.co);d.hud='La neige fond dans 20 s'}
   if(h.k1&&!h.melt)d.hud='La neige fond dans '+Math.max(1,Math.ceil(E.s+23-G.time))+' s',d.ht='fonte dans '+Math.max(1,Math.ceil(E.s+23-G.time))+' s';
-  if(tt>=23&&!h.melt){h.melt=1;const all=[].concat(...h.av);for(const i of all){mv3Unb(i);mv3Set(i,(G.terrain[i]||1)*16+12)}mtemp(all,.5,20);mv3Commit();mv3AIgo(all);d.hud='';d.ht='';mqLA('La neige fond : le névé se prend à moitié prix pendant 20 s.','good')}
+  if(tt>=23&&!h.melt){h.melt=1;const all=[].concat(...h.av);for(const i of all){mv3Unb(i);mv3Set(i,(G.terrain[i]||1)*16+12)}if(!G.mpClient)mv3Pocket(Math.max(40,G.land*.004|0));mtemp(all,.5,20);mv3Commit();mv3AIgo(all);d.hud='';d.ht='';mqLA('La neige fond : le névé se prend à moitié prix pendant 20 s.','good')}
   return tt>=23.5},
  draw(E,c,S,q,P,lowP){const d=E.d;if(E.st!==2||!d.av)return;if(d.c1)for(const z of E.z)if(z.c!=='120,200,255'&&(z.c==='255,110,70'||d.c2))mv3Blit(c,mv3ZL(z),S,RM?.3:.22+.14*Math.sin(q*3));const X=x=>ox+x*S,Y=y=>oy+y*S,u=d.u||0;
   if(u<1)for(const[ax,ay,bx,by,hw]of d.av){const hx=ax+(bx-ax)*u,hy=ay+(by-ay)*u,nx=-(by-ay),ny=bx-ax,l=Math.hypot(nx,ny)||1;
@@ -10073,7 +10083,7 @@ MV3H.chaudron={
   if(tt>=2&&!h.s2){h.s2=1;sfx('boom');shake(.35);mqLA('La lave déborde du bassin et dévale les trois cols !','bad')}
   if(tt>=8.3&&!h.k1){h.k1=1;mv3Loss(h.lost,k=>'La lave engloutit '+k+' de vos terres.');mv3Commit()}
   if(h.k1&&!h.cool){d.hud='La lave refroidit dans '+Math.max(1,Math.ceil(E.s+28-G.time))+' s';d.ht='refroidit dans '+Math.max(1,Math.ceil(E.s+28-G.time))+' s'}
-  if(tt>=28&&!h.cool){h.cool=1;const all=h.ba.concat(...h.fl);for(const i of all){mv3Unb(i);mv3Set(i,16+4)}mtemp(all,.5,20);E.inc.push({t:all,g:.035/G.K2,m:25,until:G.time+180});mv3Commit();mv3AIgo(all);d.hud='';d.ht='';
+  if(tt>=28&&!h.cool){h.cool=1;const all=h.ba.concat(...h.fl);for(const i of all){mv3Unb(i);mv3Set(i,16+4)}mtemp(all,.5,20);E.inc.push({t:all,g:.035/G.K2,m:E.v?12:35,until:G.time+180});mv3Commit();mv3AIgo(all);d.hud='';d.ht='';
     sfx('horn');mqLA('La lave refroidit en terre noire : chaque case tenue rapporte de l’or pendant trois minutes, et elle se prend à moitié prix pendant 20 s.','good')}
   return tt>=28.4},
  draw(E,c,S,q,P,lowP){const d=E.d,W=G.W;if(E.st!==2)return;const X=x=>ox+x*S,Y=y=>oy+y*S;
@@ -10097,7 +10107,7 @@ MV3H.niflheim={
     if(!h.th){h.th=1;for(const i of h.ib)mv3Set(i,0);mset(h.ib,1);mtemp(h.ib,.5,15)}
     if(tt>=2.7&&!h.k1){h.k1=1;mv3Loss(h.lost,k=>'Le mur se referme sur '+k+' de vos terres.');mv3Commit();E.mem={};mqLA('Le mur de glace s’est refermé. Au pied du mur, la glace recule : la moraine se prend à moitié prix pendant 15 s.','good')}return tt>=3}
   const u=clamp(tt/3,0,1),n=Math.floor(u*h.cr.length);h.ci=h.ci||0;for(;h.ci<n;h.ci++)mv3Set(h.cr[h.ci],16+11);d.u=u;
-  if(tt>=3.2&&!h.k1){h.k1=1;mv3Commit();for(const t of mv3Pick(h.cr,2,5*mv3K()))mv3Chest(t,{g:70,tr:.05,sg:24,nm:'un trésor de givre'});mv3AIgo(h.cr);sfx('horn');mqLA('Le mur de glace s’ouvre : un troisième col traverse la montagne, et deux trésors de givre y attendent !','good')}
+  if(tt>=3.2&&!h.k1){h.k1=1;mv3Commit();for(const t of mv3Near(mv3Pick(h.cr,2,5*mv3K()),h.cr))mv3Chest(t,{g:70,tr:.05,sg:46,nm:'un trésor de givre'});mv3AIgo(h.cr);sfx('horn');mqLA('Le mur de glace s’ouvre : un troisième col traverse la montagne, et deux trésors de givre y attendent !','good')}
   if(tt>=8&&!h.wa&&h.ib.length){h.wa=1;E.z=[{t:h.ib,c:'200,236,255'}];E.gv++;d.ia=G.time+6;banner('La glace avance','Dans 6 s, le glacier gèle la bande bleue au pied du mur : ces terres deviendront deux fois plus dures à prendre.','weather');sfx('wind')}
   if(d.ia&&!h.fz){d.hud='La glace avance dans '+Math.max(1,Math.ceil(d.ia-G.time))+' s';d.ht='la glace avance dans '+Math.max(1,Math.ceil(d.ia-G.time))+' s'}
   if(d.ia&&G.time>=d.ia){const f=clamp((G.time-d.ia)/2.5,0,1),m=Math.floor(f*h.ib.length);h.bi=h.bi||0;for(;h.bi<m;h.bi++){const i=h.ib[h.bi];mv3Set(i,(G.terrain[i]||1)*16+5)}d.f=f;
@@ -10148,20 +10158,22 @@ MV3H.hnefatafl={
   if(E.st===2&&d.thr&&G.throne&&G.throne.c>=0&&!lowP){const T=G.throne,x=X(T.c%G.W+.5),y=Y((T.c/G.W|0)+.5);for(let k=0;k<6;k++){const a=q*1.3+k*1.047;lmGlint(c,x+Math.cos(a)*s*1.6,y-s*.8+Math.sin(a)*s*.8,P,'#fff1c0')}}}};
 /* --- Maelström : la Gueule d'Ægir --- */
 MV3H.maelstrom={
- plan(E,v){const W=G.W,H=G.H,K=mv3K(),T=G.terrain,h=E.h,d=E.d,cx=W/2,cy=H/2,R=(v?.22:.17)*H,ph=rng()*6.283;
+ plan(E,v){const W=G.W,H=G.H,K=mv3K(),T=G.terrain,h=E.h,d=E.d,cx=W/2,cy=H/2,R=(v?.15:.11)*H,ph=rng()*6.283;
   const su=mv3Disc(cx,cy,R,i=>T[i]&&!G.blocked[i]),key=i=>{const dx=i%W+.5-cx,dy=(i/W|0)+.5-cy,r=Math.hypot(dx,dy)/R,a=((Math.atan2(dy,dx)-ph)%6.283+6.283)%6.283;return r*3+a/6.283};
   if(su.length<20)return false;su.sort((a,b)=>key(a)-key(b));h.su=mv3LCap(su,.08);d.R=R;
   const cs=[];for(let i=0;i<G.N;i++){if(T[i])continue;const r=Math.hypot(i%W+.5-cx,(i/W|0)+.5-cy);if(r<R+.04*H||r>.46*H)continue;if(mv3Nb(i).some(j=>T[j]&&!G.blocked[j]))cs.push(i)}
-  h.wk=mv3Pick(cs,v?7:5,.13*H,i=>1+(G.owner[mv3Nb(i).find(j=>T[j])]>=0?1:0));E.z.push({t:su,c:'120,200,255'});
+  h.wk=mv3Near(mv3Pick(cs,v?7:5,.13*H,i=>1+(G.owner[mv3Nb(i).find(j=>T[j])]>=0?1:0)),cs);E.z.push({t:su,c:'120,200,255'});
   for(const t of h.wk)E.z.push({t:mv3Disc(t%W+.5,(t/W|0)+.5,2.2*K,i=>!T[i]||mv3Nb(i).some(j=>!T[j])),c:'255,214,90'});d.wk=h.wk.map(t=>[t%W+.5,(t/W|0)+.5]);return true},
  run(E,dt){const tt=G.time-E.s,h=E.h,d=E.d,W=G.W,H=G.H,cx=W/2,cy=H/2,K=mv3K();h.lost=h.lost||{};
   if(!h.sh){h.sh=1;const r2=(d.R+.03*H)**2,gone={};G.boats=G.boats.filter(b=>{const[x,y]=uxy(b);if((x-cx)**2+(y-cy)**2>r2)return true;gone[b.owner]=(gone[b.owner]|0)+1;return false});
     if(G.ships)for(const u of G.ships){const[x,y]=u.path?uxy(u):[u.x,u.y];if((x-cx)**2+(y-cy)**2<=r2){u.dead=true;gone[u.owner]=(gone[u.owner]|0)+1}}
     for(const o in gone)mqPer(me=>{if(+o===me)log('Le tourbillon engloutit '+gone[o]+' de vos navires !','bad')});sfx('whoosh')}
   const u=clamp(tt/5,0,1),n=Math.floor(u*h.su.length);d.u=u;h.si=h.si||0;for(;h.si<n;h.si++){const i=h.su[h.si];mv3Hit(i,h.lost);mv3Set(i,7)}
+  // une attaque déjà lancée ne doit pas reprendre une case engloutie (sinon un clan survit sur l'eau et la bataille ne finit plus)
+  if(!G.mpClient)for(let j=0;j<h.si;j++){const i=h.su[j];if(G.owner[i]>=0&&!G.terrain[i])mv3Hit(i,h.lost)}
   if(tt>=5.3&&!h.k1){h.k1=1;mv3Loss(h.lost,k=>'Ægir avale '+k+' de vos terres.');mv3Commit();sfx('boom');shake(.4);banner('Ægir recrache !','Des épaves chargées d’or s’échouent sur les côtes : le premier clan qui en prend une emporte sa cargaison.','boon')}
   if(h.k1){h.wi=h.wi||0;const a=(run&&run.act)|0||1;while(h.wi<h.wk.length&&tt>=6+h.wi*.45+1.1){const t=h.wk[h.wi++],x=t%W+.5,y=(t/W|0)+.5,ts=mv3Disc(x,y,1.6*K,i=>!G.terrain[i]&&(i===t||mv3Nb(i).some(j=>G.terrain[j])));
-      for(const i of ts)mv3Set(i,16+10);mv3Chest(t,{g:80+20*a,w:40,sg:E.v?9:12,nm:'une épave chargée d’or'});burst(x,y,14,['#f2c14e','#fff1c0','#7f9c8c'],{sp:6,life:1,up:3});sfx('thud');shake(.15)}
+      for(const i of ts)mv3Set(i,16+10);mv3Chest(t,{g:80+20*a,w:40,sg:E.v?14:18,nm:'une épave chargée d’or'});burst(x,y,14,['#f2c14e','#fff1c0','#7f9c8c'],{sp:6,life:1,up:3});sfx('thud');shake(.15)}
     if(h.wi>=h.wk.length&&!h.k2){h.k2=1;mv3Commit();mv3AIgo(h.wk.slice())}}
   d.hud=h.k1?(h.k2?'Prenez les épaves dorées sur les côtes':'Ægir recrache des épaves'):'La Gueule d’Ægir aspire les côtes';d.ht=h.k2?'épaves à prendre':'';
   return h.k2&&tt>=9.5},
